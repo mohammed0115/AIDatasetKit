@@ -10,10 +10,21 @@ from aidatasetkit.transform.cleaning import (
     replace_values_operation,
 )
 from aidatasetkit.transform.executor import apply_transform
+from aidatasetkit.transform.join import JoinResult, apply_join, join_tables_operation
+from aidatasetkit.transform.lineage import (
+    TransformPipeline,
+    TransformPipelineResult,
+    TransformStepRecord,
+)
 from aidatasetkit.transform.reshape import (
     group_aggregate_operation,
     pivot_operation,
     unpivot_operation,
+)
+from aidatasetkit.transform.scaling import (
+    FittedTableScaler,
+    fit_table_scaler,
+    scale_columns_operation,
 )
 from aidatasetkit.transform.types import (
     CAST_COLUMNS,
@@ -25,6 +36,7 @@ from aidatasetkit.transform.types import (
     FILL_MISSING,
     FILTER_ROWS,
     GROUP_AGGREGATE,
+    JOIN_TABLES,
     MAP_CATEGORIES,
     NORMALIZE_TEXT,
     PARSE_DATES,
@@ -32,6 +44,7 @@ from aidatasetkit.transform.types import (
     RENAME_COLUMNS,
     REORDER_COLUMNS,
     REPLACE_VALUES,
+    SCALE_COLUMNS,
     SELECT_COLUMNS,
     SORT_ROWS,
     TransformLimits,
@@ -59,7 +72,10 @@ __all__ = [
     "DROP_MISSING",
     "FILL_MISSING",
     "FILTER_ROWS",
+    "FittedTableScaler",
     "GROUP_AGGREGATE",
+    "JOIN_TABLES",
+    "JoinResult",
     "MAP_CATEGORIES",
     "NORMALIZE_TEXT",
     "PARSE_DATES",
@@ -67,12 +83,17 @@ __all__ = [
     "RENAME_COLUMNS",
     "REORDER_COLUMNS",
     "REPLACE_VALUES",
+    "SCALE_COLUMNS",
     "SELECT_COLUMNS",
     "SORT_ROWS",
-    "UNPIVOT",
     "TransformLimits",
     "TransformOperation",
+    "TransformPipeline",
+    "TransformPipelineResult",
     "TransformResult",
+    "TransformStepRecord",
+    "UNPIVOT",
+    "apply_join",
     "apply_transform",
     "cast_columns_operation",
     "clean_numeric_operation",
@@ -82,7 +103,9 @@ __all__ = [
     "drop_missing_operation",
     "fill_missing_operation",
     "filter_rows_operation",
+    "fit_table_scaler",
     "group_aggregate_operation",
+    "join_tables_operation",
     "map_categories_operation",
     "normalize_text_operation",
     "operation_evidence",
@@ -91,6 +114,7 @@ __all__ = [
     "rename_columns_operation",
     "reorder_columns_operation",
     "replace_values_operation",
+    "scale_columns_operation",
     "select_columns_operation",
     "sort_rows_operation",
     "unpivot_operation",

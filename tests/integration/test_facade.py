@@ -971,6 +971,8 @@ class TestTheFacadeDoesNotDoScienceOfItsOwn:
             # G0-01. The one independent estimate: the external test frame,
             # measured once, after which the experiment is frozen. Same shape.
             "evaluate_final", "final_evaluation",
+            # G3-W5. General-purpose transforms — facade delegates only.
+            "transform", "transform_pipeline", "join_tables",
         }
 
 

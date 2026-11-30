@@ -32,6 +32,7 @@ from typing import Any
 from aidatasetkit.core.exceptions import (
     AIDatasetKitError,
     AmbiguousModelAliasError,
+    ConfigurationError,
     IncompatibleModelError,
 )
 from aidatasetkit.ingestion import (
@@ -287,6 +288,40 @@ def build_parser() -> argparse.ArgumentParser:
         ("--max-field-length", "max_field_length", "Maximum CSV/TSV field characters.", _DEFAULT_INGESTION_LIMITS.max_field_length),
     ):
         audit.add_argument(option, dest=destination, type=_positive_integer, default=default, help=help_text)
+
+    transform = subparsers.add_parser(
+        "transform",
+        help="Apply a declared JSON transform recipe to a table (no eval/exec).",
+        description=(
+            "Load one CSV/TSV table and apply a JSON recipe of declared "
+            "transform operations. Writes the output table and a privacy-safe "
+            "lineage JSON. Arbitrary expressions and callables are refused."
+        ),
+    )
+    transform.add_argument("path", type=Path, help="Input CSV or TSV path.")
+    transform.add_argument(
+        "--recipe",
+        type=Path,
+        required=True,
+        help="JSON file: {\"operations\": [{\"operation_id\": ..., \"parameters\": {...}}, ...]}",
+    )
+    transform.add_argument(
+        "--output",
+        type=Path,
+        required=True,
+        help="Output CSV path for the transformed table.",
+    )
+    transform.add_argument(
+        "--lineage-out",
+        type=Path,
+        default=None,
+        help="Optional path for transform lineage JSON (defaults beside --output).",
+    )
+    transform.add_argument(
+        "--debug",
+        action="store_true",
+        help="Show a traceback on unexpected failures.",
+    )
     audit.add_argument(
         "--debug", action="store_true", help="Show the full traceback on failure."
     )
@@ -314,6 +349,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
     try:
+        if args.command == "transform":
+            return _transform(args)
         return _audit(args)
     except AIDatasetKitError as error:
         return _fail(f"{type(error).__name__}: {error}", args)
@@ -731,6 +768,53 @@ def _exit_code(verdict: Verdict, fail_on: str) -> int:
     if verdict is Verdict.REVIEW_REQUIRED:
         return EXIT_CODES["review"]
     return EXIT_CODES["review"]
+
+
+def _transform(args: argparse.Namespace) -> int:
+    """Apply a declared transform recipe. No expressions, no callables."""
+    import json
+
+    from aidatasetkit.evidence.serialization import canonical_json
+    from aidatasetkit.ingestion import load_table
+    from aidatasetkit.transform import TransformOperation, TransformPipeline
+
+    path = args.path
+    if not path.is_file():
+        raise FileNotFoundError(path)
+    recipe_path = args.recipe
+    if not recipe_path.is_file():
+        raise FileNotFoundError(recipe_path)
+    payload = json.loads(recipe_path.read_text(encoding="utf-8"))
+    if not isinstance(payload, dict) or "operations" not in payload:
+        raise ConfigurationError("transform recipe must be an object with 'operations'.")
+    raw_ops = payload["operations"]
+    if not isinstance(raw_ops, list) or not raw_ops:
+        raise ConfigurationError("operations must be a non-empty list.")
+    operations: list[TransformOperation] = []
+    for index, item in enumerate(raw_ops):
+        if not isinstance(item, dict):
+            raise ConfigurationError(f"operations[{index}] must be an object.")
+        op_id = item.get("operation_id")
+        params = item.get("parameters")
+        if not isinstance(op_id, str) or not op_id:
+            raise ConfigurationError(f"operations[{index}].operation_id is required.")
+        if not isinstance(params, dict):
+            raise ConfigurationError(f"operations[{index}].parameters must be an object.")
+        if op_id == "join_tables":
+            raise ConfigurationError(
+                "join_tables requires two inputs; use the Python API apply_join."
+            )
+        operations.append(TransformOperation(operation_id=op_id, parameters=params))
+
+    frame = load_table(path)
+    result = TransformPipeline().run(frame, operations)
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    result.frame.to_csv(args.output, index=False)
+    lineage_path = args.lineage_out or args.output.with_suffix(".lineage.json")
+    lineage_path.write_text(canonical_json(result.to_dict()) + "\n", encoding="utf-8")
+    print(f"wrote {args.output}")
+    print(f"wrote {lineage_path}")
+    return EXIT_CODES["ok"]
 
 
 if __name__ == "__main__":  # pragma: no cover

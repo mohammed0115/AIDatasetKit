@@ -33,6 +33,8 @@ __all__ = [
     "GROUP_AGGREGATE",
     "PIVOT",
     "UNPIVOT",
+    "SCALE_COLUMNS",
+    "JOIN_TABLES",
     "TransformLimits",
     "TransformOperation",
     "TransformResult",
@@ -73,6 +75,8 @@ PARSE_DATES = "parse_dates"
 GROUP_AGGREGATE = "group_aggregate"
 PIVOT = "pivot"
 UNPIVOT = "unpivot"
+SCALE_COLUMNS = "scale_columns"
+JOIN_TABLES = "join_tables"
 
 _FILTER_OPS = frozenset(
     {"eq", "ne", "gt", "ge", "lt", "le", "in", "not_in", "is_null", "is_not_null"}

@@ -342,6 +342,79 @@ class AIDataFacade:
             )
 
     # ------------------------------------------------------------------ #
+    # General-purpose transforms (delegate only — no local analytics)
+    # ------------------------------------------------------------------ #
+
+    def transform(
+        self,
+        frame: pd.DataFrame,
+        operation: Any,
+        *,
+        limits: Any | None = None,
+    ) -> Any:
+        """Apply one declared :class:`~aidatasetkit.transform.TransformOperation`.
+
+        Delegates to :func:`~aidatasetkit.transform.apply_transform`. Does not
+        alter the session's loaded train/test frames.
+        """
+        from aidatasetkit.transform import TransformOperation, apply_transform
+
+        if not isinstance(operation, TransformOperation):
+            raise SchemaError(
+                "transform() requires a TransformOperation from aidatasetkit.transform."
+            )
+        self._require_frame(frame, "transform")
+        self._require_unique_columns(frame, "transform")
+        return apply_transform(frame, operation, limits=limits)
+
+    def transform_pipeline(
+        self,
+        frame: pd.DataFrame,
+        operations: Any,
+        *,
+        frames: dict[str, pd.DataFrame] | None = None,
+        limits: Any | None = None,
+    ) -> Any:
+        """Run an ordered transform pipeline with lineage evidence.
+
+        Delegates to :class:`~aidatasetkit.transform.TransformPipeline`.
+        """
+        from aidatasetkit.transform import TransformLimits, TransformPipeline
+
+        self._require_frame(frame, "transform_pipeline")
+        self._require_unique_columns(frame, "transform_pipeline")
+        if frames:
+            for role, extra in frames.items():
+                self._require_frame(extra, f"transform_pipeline:{role}")
+                self._require_unique_columns(extra, f"transform_pipeline:{role}")
+        pipeline = TransformPipeline(limits=limits if limits is not None else TransformLimits())
+        return pipeline.run(frame, operations, frames=frames)
+
+    def join_tables(
+        self,
+        left: pd.DataFrame,
+        right: pd.DataFrame,
+        operation: Any,
+        *,
+        limits: Any | None = None,
+    ) -> Any:
+        """Join two frames via a declared join operation.
+
+        Delegates to :func:`~aidatasetkit.transform.apply_join`.
+        """
+        from aidatasetkit.transform import TransformOperation, apply_join
+
+        if not isinstance(operation, TransformOperation):
+            raise SchemaError(
+                "join_tables() requires a TransformOperation from aidatasetkit.transform."
+            )
+        self._require_frame(left, "join_left")
+        self._require_frame(right, "join_right")
+        self._require_unique_columns(left, "join_left")
+        self._require_unique_columns(right, "join_right")
+        return apply_join(left, right, operation, limits=limits)
+
+    # ------------------------------------------------------------------ #
     # Load
     # ------------------------------------------------------------------ #
 

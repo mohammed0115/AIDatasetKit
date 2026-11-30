@@ -369,47 +369,40 @@ def normalize_text(frame: pd.DataFrame, parameters: Mapping[str, Any]) -> Handle
             raise ValidationError(
                 f"normalize_text refuses non-text column {column!r}."
             )
-        new_values = []
-        changed = []
-        for value in series.tolist():
-            if value is None or value is pd.NA or (isinstance(value, float) and np.isnan(value)):
-                new_values.append(pd.NA)
-                changed.append(False)
-                continue
-            try:
-                if pd.isna(value) and not isinstance(value, str):
-                    new_values.append(pd.NA)
-                    changed.append(False)
-                    continue
-            except (TypeError, ValueError):
-                pass
-            if not isinstance(value, str):
+        non_null = series.notna()
+        if non_null.any():
+            sample = series.loc[non_null]
+            # Refuse non-strings without scanning via a slow Python loop when possible.
+            if not all(isinstance(value, str) for value in sample.tolist()):
                 raise ValidationError(
                     f"normalize_text requires string values in column {column!r}."
                 )
-            text = value
-            form = parameters["unicode_form"]
-            if form != "none":
-                text = unicodedata.normalize(form, text)
-            if parameters["strip"]:
-                text = text.strip()
-            if parameters["collapse_whitespace"]:
-                text = " ".join(text.split())
-            case = parameters["case"]
-            if case == "lower":
-                text = text.lower()
-            elif case == "upper":
-                text = text.upper()
-            if parameters["empty_to_null"] and text == "":
-                new_values.append(pd.NA)
-                changed.append(True)
-                continue
-            new_values.append(text)
-            changed.append(text != value)
-        out[column] = pd.Series(new_values, index=series.index, dtype="string")
-        mask = pd.Series(changed, index=series.index)
-        cells += int(mask.sum())
-        rows_touched.update(out.index[mask].tolist())
+        text = series.astype("string")
+        form = parameters["unicode_form"]
+        if form != "none":
+            text = text.map(
+                lambda value, form=form: unicodedata.normalize(form, value)
+                if isinstance(value, str)
+                else value
+            )
+        if parameters["strip"]:
+            text = text.str.strip()
+        if parameters["collapse_whitespace"]:
+            text = text.str.replace(r"\s+", " ", regex=True).str.strip()
+        case = parameters["case"]
+        if case == "lower":
+            text = text.str.lower()
+        elif case == "upper":
+            text = text.str.upper()
+        if parameters["empty_to_null"]:
+            text = text.mask(text == "", pd.NA)
+        changed = (series.astype("string") != text) & (series.notna() | text.notna())
+        # Original null stays null / unchanged flag false when both null
+        both_null = series.isna() & text.isna()
+        changed = changed & ~both_null
+        out[column] = text
+        cells += int(changed.sum())
+        rows_touched.update(out.index[changed.fillna(False)].tolist())
     return HandlerOutput(
         frame=out,
         metrics=MappingProxyType(
@@ -445,37 +438,30 @@ def map_categories(
     out = frame.copy()
     cells = 0
     rows_touched: set[Any] = set()
+    mapping_dict = dict(mapping)
+    keys = list(mapping_dict.keys())
     for column in columns:
         series = out[column]
-        result = []
-        changed = []
-        for value in series.tolist():
-            try:
-                is_missing = value is None or value is pd.NA or pd.isna(value)
-            except (TypeError, ValueError):
-                is_missing = False
-            if is_missing and not isinstance(value, str):
-                result.append(pd.NA)
-                changed.append(False)
-                continue
-            if value in mapping:
-                new_value = mapping[value]
-                result.append(new_value)
-                changed.append(new_value != value)
-            elif unknown == "keep":
-                result.append(value)
-                changed.append(False)
-            elif unknown == "null":
-                result.append(pd.NA)
-                changed.append(True)
-            else:
-                raise ValidationError(
-                    f"map_categories found an unmapped category in column {column!r}."
-                )
-        out[column] = pd.Series(result, index=series.index)
-        mask = pd.Series(changed, index=series.index)
-        cells += int(mask.sum())
-        rows_touched.update(out.index[mask].tolist())
+        null_mask = series.isna()
+        in_map = series.isin(keys) & ~null_mask
+        if unknown == "raise" and bool((~in_map & ~null_mask).any()):
+            raise ValidationError(
+                f"map_categories found an unmapped category in column {column!r}."
+            )
+        mapped = series.map(mapping_dict)
+        if unknown == "keep":
+            result = mapped.where(in_map, series)
+        else:
+            # null unknown values (and raise already validated)
+            result = mapped.where(in_map | null_mask, pd.NA)
+            result = result.mask(null_mask, pd.NA)
+        changed = ~(
+            (result.isna() & series.isna())
+            | ((result == series) & result.notna() & series.notna())
+        )
+        out[column] = result
+        cells += int(changed.fillna(True).sum())
+        rows_touched.update(out.index[changed.fillna(True)].tolist())
     return HandlerOutput(
         frame=out,
         metrics=MappingProxyType(
