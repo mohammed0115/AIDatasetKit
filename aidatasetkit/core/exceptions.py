@@ -31,6 +31,8 @@ __all__ = [
     "AmbiguousModelAliasError",
     "MissingDependencyError",
     "PreprocessingError",
+    "TransformError",
+    "TransformResourceLimitError",
     "AmbiguousFeatureRoleError",
     "MissingOrdinalOrderError",
     "NoUsableFeaturesError",
@@ -196,6 +198,32 @@ class MissingDependencyError(AIDatasetKitError):
 
 class PreprocessingError(AIDatasetKitError):
     """Base class for preprocessing planning and building failures."""
+
+
+class TransformError(AIDatasetKitError):
+    """Base class for general-purpose tabular transformation failures.
+
+    Distinct from :class:`PreprocessingError`: transforms reshape analyst tables;
+    preprocessing builds model matrices.
+    """
+
+
+class TransformResourceLimitError(TransformError):
+    """An in-memory transform exceeded a configured resource limit."""
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        limit_name: str,
+        configured_limit: int,
+        observed_value: int,
+    ) -> None:
+        self.code = "TRANSFORM_RESOURCE_LIMIT"
+        self.limit_name = limit_name
+        self.configured_limit = configured_limit
+        self.observed_value = observed_value
+        super().__init__(message)
 
 
 class AmbiguousFeatureRoleError(PreprocessingError):

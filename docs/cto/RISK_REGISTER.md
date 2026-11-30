@@ -1,0 +1,24 @@
+# Risk Register
+
+```text
+DOCUMENT = RISK_REGISTER
+UPDATED  = 2026-11-30
+```
+
+| ID | Risk | Likelihood | Impact | Mitigation | Owner |
+|---|---|---|---|---|---|
+| R-001 | Push/CI remains blocked → G7-W1 never seals | High | High | Owner push with authorized credentials; never bypass ACL | PO |
+| R-002 | Parallel waves collide on evidence schema / facade / CLI | Medium | High | Freeze shared contracts; branch ownership; integration order | CTO |
+| R-003 | Scope creep expands 232 denominator | Medium | High | Extension proposal required; no silent additions | CTO + PO |
+| R-004 | Custom transform engine duplicates preprocessing | Medium | High | G3 reuses contracts/fingerprints; no model-path duplication | Eng |
+| R-005 | Unsafe expression evaluation in derived columns | Medium | Critical | Declared ops only; never `eval`/`exec` | Eng + Sec |
+| R-006 | Silent coercion / silent row drop in cleaning | Medium | High | Explicit policies; evidence for every discard | Eng |
+| R-007 | Join Cartesian / row explosion | Medium | Critical | Explicit keys, cardinality checks, resource limits | Eng |
+| R-008 | YAML/XML/SQL ingestion attacks | Medium | Critical | Safe loaders; no XXE; parameterized SQL; no auto-connect | Sec |
+| R-009 | Model persistence without trusted-load policy | Low | Critical | Defer until approved + security policy | CTO |
+| R-010 | Optional ML deps (XGB/LGBM/CatBoost) pull scope | Medium | Medium | Extension proposal only | CTO + PO |
+| R-011 | Performance claims without hardware evidence | Medium | Medium | G11 benchmarks with recorded environment | QA |
+| R-012 | Masari-specific logic leaks into core | Low | High | Public API only; Scenario H external | Arch |
+| R-013 | Privacy leakage in default reports | Medium | High | Bounded examples; no raw PII defaults | Sec |
+| R-014 | Weakening tests to pass gates | Low | Critical | Forbidden by directive; reject such PRs | CTO |
+| R-015 | Goldens / training behavior drift during G3 | Medium | High | Hard stop if preprocessing/training/Golden change without auth | Eng |
