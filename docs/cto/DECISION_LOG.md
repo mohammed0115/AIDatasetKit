@@ -30,3 +30,6 @@ UPDATED  = 2026-11-30
 | D-021 | 2026-11-30 | OBS-001 = CONFIRMED_ENVIRONMENTAL_FLAKE; no threshold change | Eng | ACCEPTED |
 | D-022 | 2026-11-30 | Filter/derive literals redacted in default transform evidence | Eng | RULE |
 | D-023 | 2026-11-30 | G3 capability promotion deferred to G3-W5 | Directive | RULE |
+| D-024 | 2026-11-30 | CTO-006 GO for G3-W3 data cleaning | CTO | ACCEPTED |
+| D-025 | 2026-11-30 | Outliers / G3-05 scaling deferred (not W3 register cleaning) | Eng | ACCEPTED |
+| D-026 | 2026-11-30 | parse_dates requires explicit format; no locale numeric guessing | Eng | RULE |
