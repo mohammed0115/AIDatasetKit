@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Any
 
@@ -14,6 +13,7 @@ from aidatasetkit.core.exceptions import (
     TransformResourceLimitError,
     ValidationError,
 )
+from aidatasetkit.transform.output import HandlerOutput
 from aidatasetkit.transform.types import (
     CAST_COLUMNS,
     DERIVE_COLUMN,
@@ -29,15 +29,13 @@ from aidatasetkit.transform.types import (
 
 __all__ = ["HandlerOutput", "get_handler"]
 
-
-@dataclass(frozen=True, slots=True)
-class HandlerOutput:
-    frame: pd.DataFrame
-    warnings: tuple[str, ...] = ()
-    metrics: Mapping[str, int] = MappingProxyType({})
+_HANDLERS: dict | None = None
 
 
 def get_handler(operation_id: str):
+    global _HANDLERS
+    if _HANDLERS is None:
+        _HANDLERS = _build_handlers()
     return _HANDLERS.get(operation_id)
 
 
@@ -410,14 +408,19 @@ def _cast_date(
     return converted, int(converted.notna().sum()), int(failed.sum())
 
 
-_HANDLERS = {
-    SELECT_COLUMNS: select_columns,
-    DROP_COLUMNS: drop_columns,
-    RENAME_COLUMNS: rename_columns,
-    REORDER_COLUMNS: reorder_columns,
-    FILTER_ROWS: filter_rows,
-    SORT_ROWS: sort_rows,
-    CAST_COLUMNS: cast_columns,
-    DROP_DUPLICATES: drop_duplicates,
-    DERIVE_COLUMN: derive_column,
-}
+def _build_handlers() -> dict:
+    from aidatasetkit.transform.cleaning import CLEANING_HANDLERS
+
+    handlers = {
+        SELECT_COLUMNS: select_columns,
+        DROP_COLUMNS: drop_columns,
+        RENAME_COLUMNS: rename_columns,
+        REORDER_COLUMNS: reorder_columns,
+        FILTER_ROWS: filter_rows,
+        SORT_ROWS: sort_rows,
+        CAST_COLUMNS: cast_columns,
+        DROP_DUPLICATES: drop_duplicates,
+        DERIVE_COLUMN: derive_column,
+    }
+    handlers.update(CLEANING_HANDLERS)
+    return handlers

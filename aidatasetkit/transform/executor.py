@@ -18,13 +18,18 @@ from aidatasetkit.core.exceptions import (
     ValidationError,
 )
 from aidatasetkit.evidence.fingerprint import dataset_fingerprint, schema_fingerprint
-from aidatasetkit.transform.operations import HandlerOutput, get_handler
+from aidatasetkit.transform.operations import get_handler
+from aidatasetkit.transform.output import HandlerOutput
 from aidatasetkit.transform.types import (
     FILTER_ROWS,
+    MAP_CATEGORIES,
+    REPLACE_VALUES,
     TransformLimits,
     TransformOperation,
     TransformResult,
 )
+
+_LIMITED_OPS = frozenset({FILTER_ROWS, REPLACE_VALUES, MAP_CATEGORIES})
 
 __all__ = ["apply_transform"]
 
@@ -60,7 +65,7 @@ def apply_transform(
     input_rows = int(len(frame))
     input_cols = int(frame.shape[1])
 
-    if operation.operation_id == FILTER_ROWS:
+    if operation.operation_id in _LIMITED_OPS:
         output = handler(frame, operation.parameters, limits=policy)
     else:
         output = handler(frame, operation.parameters)

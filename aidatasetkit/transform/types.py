@@ -23,6 +23,13 @@ __all__ = [
     "CAST_COLUMNS",
     "DROP_DUPLICATES",
     "DERIVE_COLUMN",
+    "DROP_MISSING",
+    "FILL_MISSING",
+    "REPLACE_VALUES",
+    "NORMALIZE_TEXT",
+    "MAP_CATEGORIES",
+    "CLEAN_NUMERIC",
+    "PARSE_DATES",
     "TransformLimits",
     "TransformOperation",
     "TransformResult",
@@ -42,6 +49,7 @@ _DEFAULT_MAX_ROWS = 1_000_000
 _DEFAULT_MAX_COLUMNS = 1_000
 _DEFAULT_MAX_CELLS = 10_000_000
 _DEFAULT_MAX_FILTER_VALUES = 10_000
+_DEFAULT_MAX_MAPPING_ENTRIES = 10_000
 
 SELECT_COLUMNS = "select_columns"
 DROP_COLUMNS = "drop_columns"
@@ -52,13 +60,31 @@ SORT_ROWS = "sort_rows"
 CAST_COLUMNS = "cast_columns"
 DROP_DUPLICATES = "drop_duplicates"
 DERIVE_COLUMN = "derive_column"
+DROP_MISSING = "drop_missing"
+FILL_MISSING = "fill_missing"
+REPLACE_VALUES = "replace_values"
+NORMALIZE_TEXT = "normalize_text"
+MAP_CATEGORIES = "map_categories"
+CLEAN_NUMERIC = "clean_numeric"
+PARSE_DATES = "parse_dates"
 
 _FILTER_OPS = frozenset(
     {"eq", "ne", "gt", "ge", "lt", "le", "in", "not_in", "is_null", "is_not_null"}
 )
 _CAST_TYPES = frozenset({"text", "integer", "number", "boolean", "date"})
 _DERIVE_OPS = frozenset({"add", "sub", "mul", "div"})
-_SENSITIVE_PARAM_KEYS = frozenset({"value", "values", "constant", "left_constant", "right_constant"})
+_SENSITIVE_PARAM_KEYS = frozenset(
+    {
+        "value",
+        "values",
+        "constant",
+        "left_constant",
+        "right_constant",
+        "sentinels",
+        "replacement",
+        "mapping",
+    }
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -69,9 +95,16 @@ class TransformLimits:
     max_columns: int | None = _DEFAULT_MAX_COLUMNS
     max_cells: int | None = _DEFAULT_MAX_CELLS
     max_filter_values: int | None = _DEFAULT_MAX_FILTER_VALUES
+    max_mapping_entries: int | None = _DEFAULT_MAX_MAPPING_ENTRIES
 
     def __post_init__(self) -> None:
-        for name in ("max_rows", "max_columns", "max_cells", "max_filter_values"):
+        for name in (
+            "max_rows",
+            "max_columns",
+            "max_cells",
+            "max_filter_values",
+            "max_mapping_entries",
+        ):
             value = getattr(self, name)
             if value is None:
                 continue
@@ -388,7 +421,7 @@ def derive_column_operation(
     )
 
 
-def _unique_names(
+def _unique_names(  # noqa: PLW0603 — shared helper for transform builders
     columns: Sequence[str],
     *,
     field: str,
@@ -433,6 +466,8 @@ def _jsonable(value: Any) -> Any:
 
 def _evidence_value(key: str, value: Any) -> Any:
     if key in _SENSITIVE_PARAM_KEYS:
+        if isinstance(value, Mapping):
+            return {"redacted": True, "count": len(value)}
         if isinstance(value, tuple):
             return {"redacted": True, "count": len(value)}
         return {"redacted": True, "present": True}
