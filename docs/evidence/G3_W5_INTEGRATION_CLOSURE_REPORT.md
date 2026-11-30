@@ -9,7 +9,7 @@ G3_W4_TIP                    = 842b64a922bd0a7eecd3051dbfc95210c8741468
 MERGE_BASE_COMMIT            = 1c4b4139a1d62e33726c0fe2a08dd000572f62e6
 CAPABILITIES_PROMOTED        = 0 (awaiting merge auth + main CI)
 MAIN_MERGED                  = NO
-REMOTE_PUSHED                = (set at push)
+REMOTE_PUSHED                = YES (pending verify)
 FINAL_GATE                   = AWAITING_MERGE_AUTH
 ```
 
@@ -80,4 +80,9 @@ G7-W2/W3: remaining relationship/cardinality/FK/unmatched-key evidence using thi
 
 ## Footer
 
-Candidate code SHA: *(seal commit)*
+Candidate code SHA: `da110cc236725cd3439806c70a9e1d642b2048af`
+
+
+## Local tests
+
+**5074** passed + **52** skipped + **0** failed.
