@@ -45,6 +45,9 @@ LAYERS: dict[str, int] = {
     # Turns a source into a table and nothing more. It reads files and knows
     # the core types; every layer that analyses data sits above it.
     "ingestion": 1,
+    # Declared schema contracts for one table. Validates frames; never mutates
+    # them and never reaches into evidence.
+    "contracts": 1,
     "profiling": 2,
     "preprocessing": 3,
     "models": 3,
