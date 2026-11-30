@@ -32,7 +32,7 @@ None.
 
 | ID | Severity | Description | Status |
 |---|---|---|---|
-| OBS-001 | P3 | `test_counting_performance` ratio assertions failed under full-suite host load (43m wall); **passed in isolation** (3/3 in 1.6s). Unrelated to transform package. | ACCEPTED residual for local gate; do not weaken asserts |
+| OBS-001 | P3 | `test_counting_performance` ratio assertions failed under full-suite host load; **passed in isolation**. `counting.py` blob identical on `cc748fa` and `0ebac48`. | **CONFIRMED_ENVIRONMENTAL_FLAKE** — closed for G3 regression purposes; do not weaken asserts |
 
 ## Certification blockers
 
