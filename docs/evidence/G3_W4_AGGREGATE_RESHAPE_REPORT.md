@@ -4,6 +4,7 @@
 WAVE                  = G3-W4
 BRANCH                = g3-w4-aggregate-reshape
 STARTING_SHA          = 203cb84b3a0da96381b1f24f38e6fc305a38ab65 (G3-W3 tip)
+CANDIDATE_SHA         = a1a4a8040e3e516b19eeed21bcf6bcd3ce3b2e82
 MAIN_CERTIFIED        = ad19cf8c95974d0f80f70b62fa006acf66488338
 G7_CI_VERIFIED        = 2c39c7ec4df46a53b1e405a2fa22af871550fdbb
 CAPABILITIES_PROMOTED = 0
@@ -65,8 +66,8 @@ Env: Windows 11 / Python 3.12.16 / pandas 3.0.5 / tracemalloc during `apply_tran
 
 ## Final gate (local)
 
-**PASS** (local candidate). Full-suite JUnit recorded when available in footer.
+**PASS** (local candidate). Full suite: **5069** = **5017** passed + **52** skipped + **0** failed.
 
 ## Footer
 
-Library-code SHA: *(set at seal commit)*
+Library-code SHA: `a1a4a8040e3e516b19eeed21bcf6bcd3ce3b2e82`
