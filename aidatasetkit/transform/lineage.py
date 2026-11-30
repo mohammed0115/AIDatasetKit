@@ -14,6 +14,10 @@ from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import Any
 
+def _empty_metrics() -> Mapping[str, int]:
+    return MappingProxyType({})
+
+
 import pandas as pd
 
 from aidatasetkit.core.exceptions import ValidationError
@@ -45,7 +49,7 @@ class TransformStepRecord:
     output_row_count: int
     output_column_count: int
     status: str
-    metrics: Mapping[str, int] = MappingProxyType({})
+    metrics: Mapping[str, int] = field(default_factory=_empty_metrics)
     warnings: tuple[str, ...] = ()
     error: str | None = None
 
