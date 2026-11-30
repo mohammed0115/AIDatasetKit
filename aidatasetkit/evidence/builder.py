@@ -50,7 +50,8 @@ from aidatasetkit.evidence.fingerprint import (
     dataset_fingerprint,
     schema_fingerprint,
 )
-from aidatasetkit.evidence.policy import decide_verdict
+from aidatasetkit.contracts.types import SchemaContractReport
+from aidatasetkit.evidence.policy import decide_verdict, merge_verdicts
 from aidatasetkit.ingestion.types import LoadMetadata, SourceSelector
 from aidatasetkit.evidence.types import (
     ARTIFACT_SCHEMA_VERSION,
@@ -71,6 +72,7 @@ from aidatasetkit.evidence.types import (
     ChunkedProfilingEvidence,
     ChunkedSamplingEvidence,
     IngestionEvidence,
+    SchemaContractEvidence,
     SourceSelectorEvidence,
     LabelRef,
     ModelEvidence,
@@ -241,6 +243,7 @@ class AuditBuilder:
         created_at: str | None = None,
         ingestion: LoadMetadata | None = None,
         source_selector: SourceSelector | None = None,
+        schema_contract: SchemaContractReport | None = None,
     ) -> AuditArtifact:
         """Assemble the artifact.
 
@@ -267,6 +270,7 @@ class AuditBuilder:
                 the verdict ``BLOCKED`` while still producing an artifact.
             environment: Captured versions. Defaults to the current environment.
             created_at: ISO timestamp. Defaults to now, in UTC.
+            schema_contract: Result of a schema-contract check, when one ran.
 
         Returns:
             A complete :class:`AuditArtifact`.
@@ -282,6 +286,15 @@ class AuditBuilder:
         verdict, reasons = decide_verdict(
             findings, decisions, blocked_reason=blocked_reason
         )
+        contract_evidence = _schema_contract_evidence(schema_contract)
+        if contract_evidence is not None and contract_evidence.affects_verdict:
+            contract_verdict = Verdict(contract_evidence.verdict)
+            verdict, reasons = merge_verdicts(
+                verdict,
+                reasons,
+                contract_verdict,
+                contract_evidence.verdict_reasons,
+            )
 
         identity = DatasetIdentity(
             fingerprint=dataset_fingerprint(_frame_for_fingerprint(frame)),
@@ -296,6 +309,7 @@ class AuditBuilder:
         )
         resolved_settings = self._settings(settings, plan, model, target, kit_config)
         resolved_settings = _with_source_selector(resolved_settings, source_selector)
+        resolved_settings = _with_schema_contract(resolved_settings, schema_contract)
 
         return AuditArtifact(
             schema_version=ARTIFACT_SCHEMA_VERSION,
@@ -322,6 +336,7 @@ class AuditBuilder:
             chunked_profiling=None,
             source_selector=_selector_evidence(source_selector),
             date_inference=_date_evidence(facts),
+            schema_contract=contract_evidence,
         )
 
     def build_chunked(
@@ -384,6 +399,7 @@ class AuditBuilder:
             chunked_profiling=evidence,
             source_selector=None,
             date_inference=None,
+            schema_contract=None,
         )
 
     @staticmethod
@@ -849,6 +865,39 @@ def _with_source_selector(
     recorded = dict(settings)
     recorded["source_selector"] = {"kind": selector.kind, "name": selector.name}
     return recorded
+
+
+def _with_schema_contract(
+    settings: dict[str, Any], report: SchemaContractReport | None
+) -> dict[str, Any]:
+    """Record the contract declaration in settings when a check ran.
+
+    The path is deliberately absent: two audits of the same contract content are
+    the same audit even when the file lives in different directories.
+    """
+    if report is None:
+        return settings
+    recorded = dict(settings)
+    recorded["schema_contract"] = canonical(dict(report.contract), path="schema_contract")
+    return recorded
+
+
+def _schema_contract_evidence(
+    report: SchemaContractReport | None,
+) -> SchemaContractEvidence | None:
+    if report is None:
+        return None
+    return SchemaContractEvidence(
+        verdict=report.verdict.value,
+        verdict_reasons=report.verdict_reasons,
+        violations=tuple(item.to_dict() for item in report.violations),
+        contract=report.contract,
+        checked_row_count=report.checked_row_count,
+        checked_column_count=report.checked_column_count,
+        max_example_rows=report.max_example_rows,
+        affects_verdict=True,
+        source_mutated=False,
+    )
 
 
 def _selector_evidence(selector: SourceSelector | None) -> SourceSelectorEvidence | None:

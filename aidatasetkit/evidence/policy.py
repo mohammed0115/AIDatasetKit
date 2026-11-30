@@ -17,7 +17,7 @@ from collections.abc import Sequence
 from aidatasetkit.core.types import Severity
 from aidatasetkit.evidence.types import DecisionEvidence, FindingEvidence, Verdict
 
-__all__ = ["VERDICT_ORDER", "decide_verdict", "verdict_at_least"]
+__all__ = ["VERDICT_ORDER", "decide_verdict", "merge_verdicts", "verdict_at_least"]
 
 #: Least to most serious. Used for ``--fail-on`` comparisons, so the order is
 #: part of the CLI contract rather than an implementation detail.
@@ -32,6 +32,29 @@ VERDICT_ORDER: tuple[Verdict, ...] = (
 def verdict_at_least(verdict: Verdict, threshold: Verdict) -> bool:
     """Whether ``verdict`` is at least as serious as ``threshold``."""
     return VERDICT_ORDER.index(verdict) >= VERDICT_ORDER.index(threshold)
+
+
+def merge_verdicts(
+    primary: Verdict,
+    primary_reasons: Sequence[str],
+    secondary: Verdict,
+    secondary_reasons: Sequence[str],
+) -> tuple[Verdict, tuple[str, ...]]:
+    """Keep the more serious verdict; concatenate reasons when both contribute.
+
+    Used so a schema-contract verdict and the quality/policy verdict share one
+    ladder without inventing a second policy.
+    """
+    if VERDICT_ORDER.index(secondary) > VERDICT_ORDER.index(primary):
+        return secondary, tuple(secondary_reasons)
+    if secondary is primary and secondary is not Verdict.READY:
+        # Same non-ready rung: surface both reason lists, primary first.
+        merged = list(primary_reasons)
+        for reason in secondary_reasons:
+            if reason not in merged:
+                merged.append(reason)
+        return primary, tuple(merged)
+    return primary, tuple(primary_reasons)
 
 
 def decide_verdict(

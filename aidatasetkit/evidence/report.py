@@ -94,6 +94,7 @@ def render_report(artifact: Mapping[str, Any]) -> str:
         _identity(artifact, dataset),
         _ingestion(artifact),
         _date_inference(artifact),
+        _schema_contract(artifact),
         _columns(artifact),
         _datetimes(artifact),
         _findings(artifact),
@@ -155,6 +156,45 @@ def _date_inference(artifact) -> str:
         intro
         + "<table><tr><th>column</th><th>inferred semantic type</th>"
         "<th>matched/non-blank</th><th>timezone policy</th></tr>"
+        f"{body}</table>\n"
+    )
+
+
+def _schema_contract(artifact) -> str:
+    """Caller-declared schema contract check. Absent when no contract was supplied."""
+    if "schema_contract" not in artifact:
+        return ""
+    record = artifact.get("schema_contract")
+    if not record:
+        return (
+            "<h2>Schema contract</h2>\n"
+            "<p>No schema contract was supplied for this run.</p>\n"
+        )
+    violations = record.get("violations") or ()
+    intro = (
+        "<h2>Schema contract</h2>\n"
+        f"<p>Contract verdict: {_e(record.get('verdict'))}. "
+        f"Checked {_e(record.get('checked_row_count'))} rows × "
+        f"{_e(record.get('checked_column_count'))} columns. "
+        "Source table unchanged. Cell values are not shown.</p>\n"
+    )
+    if not violations:
+        return intro + "<p>No contract violations.</p>\n"
+    body = "".join(
+        "<tr>"
+        f"<td>{_e(item.get('code'))}</td>"
+        f"<td>{_e(item.get('column'))}</td>"
+        f"<td>{_e(item.get('field_path'))}</td>"
+        f"<td>{_e(item.get('affected_row_count'))}</td>"
+        f"<td>{_e(item.get('example_rows'))}</td>"
+        f"<td>{_e(item.get('message'))}</td>"
+        "</tr>"
+        for item in violations
+    )
+    return (
+        intro
+        + "<table><tr><th>code</th><th>column</th><th>field path</th>"
+        "<th>rows</th><th>example rows</th><th>message</th></tr>"
         f"{body}</table>\n"
     )
 

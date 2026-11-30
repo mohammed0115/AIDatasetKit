@@ -47,6 +47,7 @@ __all__ = [
     "IngestionEvidence",
     "LabelRef",
     "ModelEvidence",
+    "SchemaContractEvidence",
     "TargetEvidence",
     "Verdict",
 ]
@@ -76,7 +77,11 @@ __all__ = [
 #: 1.5 -- G2-W1: each column evidence record gains a nullable ``datetime``
 #:       summary. Native datetime columns carry bounded range, observed spacing,
 #:       and optional explicit fixed-cadence gap measurements.
-ARTIFACT_SCHEMA_VERSION = "1.5"
+#: 1.6 -- G7-W1: the top-level ``schema_contract`` record. ``null`` unless the
+#:       caller supplied a schema contract. The record holds the contract
+#:       declaration, structured violations with stable codes and field paths,
+#:       and a contract verdict on the same ladder as the audit verdict.
+ARTIFACT_SCHEMA_VERSION = "1.6"
 
 
 class EvidenceSource(StrEnum):
@@ -93,6 +98,7 @@ class EvidenceSource(StrEnum):
     PREPROCESSING = "preprocessing"
     MODEL_CAPABILITIES = "model_capabilities"
     ENVIRONMENT = "environment"
+    SCHEMA_CONTRACT = "schema_contract"
 
 
 class FitScope(StrEnum):
@@ -944,6 +950,38 @@ class DateInferenceEvidence:
 
 
 @dataclass(frozen=True, slots=True)
+class SchemaContractEvidence:
+    """Structured schema-contract check, or absent when no contract was supplied.
+
+    Cell values are never recorded. Violations carry stable codes, field paths,
+    affected-row counts, and a bounded list of example row numbers.
+    """
+
+    verdict: str
+    verdict_reasons: tuple[str, ...]
+    violations: tuple[Mapping[str, Any], ...]
+    contract: Mapping[str, Any]
+    checked_row_count: int
+    checked_column_count: int
+    max_example_rows: int
+    affects_verdict: bool = True
+    source_mutated: bool = False
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "verdict": self.verdict,
+            "verdict_reasons": list(self.verdict_reasons),
+            "violations": [dict(item) for item in self.violations],
+            "contract": dict(self.contract),
+            "checked_row_count": self.checked_row_count,
+            "checked_column_count": self.checked_column_count,
+            "max_example_rows": self.max_example_rows,
+            "affects_verdict": self.affects_verdict,
+            "source_mutated": self.source_mutated,
+        }
+
+
+@dataclass(frozen=True, slots=True)
 class AuditArtifact:
     """One run's evidence, in one object.
 
@@ -978,6 +1016,7 @@ class AuditArtifact:
     chunked_profiling: ChunkedProfilingEvidence | None = None
     source_selector: SourceSelectorEvidence | None = None
     date_inference: DateInferenceEvidence | None = None
+    schema_contract: SchemaContractEvidence | None = None
 
     # ---------------------------------------------------------------- #
     # Serialisation
@@ -1021,6 +1060,11 @@ class AuditArtifact:
             ),
             "date_inference": (
                 self.date_inference.to_dict() if self.date_inference is not None else None
+            ),
+            "schema_contract": (
+                canonical(self.schema_contract.to_dict(), path="schema_contract")
+                if self.schema_contract is not None
+                else None
             ),
             "config": self.config.to_dict(),
             "target": self.target.to_dict() if self.target else None,

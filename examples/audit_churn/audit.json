@@ -906,13 +906,14 @@
       "aidatasetkit": "0.1.0a1",
       "numpy": "2.5.2",
       "pandas": "3.0.5",
-      "python": "3.12.14",
+      "python": "3.12.16",
       "scikit_learn": "1.9.0",
       "scipy": "1.18.0"
     },
-    "semantic_fingerprint": "d889bc29c93faa0133d4bee392d9cff9e07c781bf54c2b720bc31fb57f6c7daf"
+    "semantic_fingerprint": "d0a34f2fb6e743d72309ec71ffae9fbdec25542903d34ea9d056b1bea4f30ba3"
   },
-  "schema_version": "1.5",
+  "schema_contract": null,
+  "schema_version": "1.6",
   "source_selector": null,
   "stage": "prepared",
   "target": {

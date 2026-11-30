@@ -57,7 +57,7 @@ class TestCommittedCurrentExamples:
     )
     def test_pandas_major_datetime_fixture_contract(self, name):
         fixture = _load(name)
-        assert fixture["schema_version"] == ARTIFACT_SCHEMA_VERSION == "1.5", (
+        assert fixture["schema_version"] == ARTIFACT_SCHEMA_VERSION == "1.6", (
             "pandas-major datetime fixture contract"
         )
         settings = fixture["config"]["settings"]
@@ -76,7 +76,7 @@ class TestCommittedCurrentExamples:
     def test_the_current_outputs_use_the_live_schema(self):
         audit = _load("audit.json")
         lineage = _load("lineage.json")
-        assert ARTIFACT_SCHEMA_VERSION == "1.5"
+        assert ARTIFACT_SCHEMA_VERSION == "1.6"
         assert audit["schema_version"] == ARTIFACT_SCHEMA_VERSION
         assert lineage["schema_version"] == ARTIFACT_SCHEMA_VERSION
         assert PUBLICATION_SCHEMA_VERSION == "1.0"

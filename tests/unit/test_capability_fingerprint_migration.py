@@ -144,13 +144,15 @@ def _rollback_schema_1_3(semantic: dict) -> None:
 
 
 def _rollback_schema_1_4(semantic: dict) -> None:
-    if semantic["schema_version"] == "1.5":
+    if semantic["schema_version"] in {"1.5", "1.6"}:
         _rollback_schema_1_5(semantic)
     semantic["schema_version"] = "1.3"
     del semantic["date_inference"]
 
 
 def _rollback_schema_1_5(semantic: dict) -> None:
+    if semantic["schema_version"] == "1.6":
+        _rollback_schema_1_6(semantic)
     semantic["schema_version"] = "1.4"
     for column in semantic["columns"]:
         del column["datetime"]
@@ -160,6 +162,11 @@ def _rollback_schema_1_5(semantic: dict) -> None:
     semantic["config"]["fingerprint"] = config_fingerprint(
         semantic["config"]["settings"]
     )
+
+
+def _rollback_schema_1_6(semantic: dict) -> None:
+    semantic["schema_version"] = "1.5"
+    del semantic["schema_contract"]
 
 
 def _rollback_threshold(name: str) -> Callable[[dict], None]:
@@ -247,6 +254,12 @@ CHAIN: tuple[Step, ...] = (
         after="d889bc29c93faa0133d4bee392d9cff9e07c781bf54c2b720bc31fb57f6c7daf",
         rollback=_rollback_schema_1_5,
     ),
+    Step(
+        "G7-W1 artifact schema 1.5 -> 1.6 and schema_contract record",
+        before="d889bc29c93faa0133d4bee392d9cff9e07c781bf54c2b720bc31fb57f6c7daf",
+        after="d0a34f2fb6e743d72309ec71ffae9fbdec25542903d34ea9d056b1bea4f30ba3",
+        rollback=_rollback_schema_1_6,
+    ),
 )
 
 #: The identity the committed reference fixture must carry today.
@@ -271,10 +284,7 @@ def semantic() -> dict:
 
 class TestTheChain:
     def test_datetime_schema_step_is_exact_and_reversible(self):
-        from aidatasetkit.evidence import ARTIFACT_SCHEMA_VERSION
-
-        assert ARTIFACT_SCHEMA_VERSION == "1.5", "datetime migration chain incomplete"
-        step = CHAIN[-1]
+        step = CHAIN[-2]
         assert (
             step.name, step.before, step.after
         ) == (
@@ -283,12 +293,33 @@ class TestTheChain:
             "d889bc29c93faa0133d4bee392d9cff9e07c781bf54c2b720bc31fb57f6c7daf",
         ), "datetime migration chain incomplete"
         semantic = _stored()
+        # Roll the fixture back through the current tip first.
+        CHAIN[-1].rollback(semantic)
         assert config_fingerprint(semantic) == step.after
         step.rollback(semantic)
         assert semantic["schema_version"] == "1.4"
         assert all("datetime" not in column for column in semantic["columns"])
         assert "expected_datetime_cadence" not in semantic["config"]["settings"]["thresholds"]
         assert config_fingerprint(semantic) == step.before, "datetime migration rollback incorrect"
+
+    def test_schema_contract_step_is_exact_and_reversible(self):
+        from aidatasetkit.evidence import ARTIFACT_SCHEMA_VERSION
+
+        assert ARTIFACT_SCHEMA_VERSION == "1.6", "schema-contract migration chain incomplete"
+        step = CHAIN[-1]
+        assert step.name.startswith("G7-W1"), "schema-contract migration chain incomplete"
+        assert step.before == (
+            "d889bc29c93faa0133d4bee392d9cff9e07c781bf54c2b720bc31fb57f6c7daf"
+        )
+        semantic = _stored()
+        assert config_fingerprint(semantic) == step.after
+        assert "schema_contract" in semantic
+        step.rollback(semantic)
+        assert semantic["schema_version"] == "1.5"
+        assert "schema_contract" not in semantic
+        assert config_fingerprint(semantic) == step.before, (
+            "schema-contract migration rollback incorrect"
+        )
 
     def test_every_step_moves_the_identity(self):
         """Otherwise a step is asserting that nothing happened."""
@@ -413,10 +444,10 @@ class TestTheSchemaStep:
     def test_the_current_code_writes_1_5(self, semantic):
         from aidatasetkit.evidence import ARTIFACT_SCHEMA_VERSION
 
-        assert semantic["schema_version"] == ARTIFACT_SCHEMA_VERSION == "1.5"
+        assert semantic["schema_version"] == ARTIFACT_SCHEMA_VERSION == "1.6"
 
     def test_the_fixture_declares_1_5(self):
-        assert _stored()["schema_version"] == "1.5"
+        assert _stored()["schema_version"] == "1.6"
 
     def test_setting_the_version_back_reproduces_the_intermediate_artifact(self):
         """The 1.0-with-ingestion artifact that 90ecfae published."""
@@ -554,12 +585,23 @@ class TestTheDatetimeSchemaStep:
 
     def test_only_the_datetime_contract_moved(self):
         current, previous = _stored(), _stored()
+        _rollback_schema_1_6(current)
+        _rollback_schema_1_6(previous)
         _rollback_schema_1_5(previous)
         changed = set(current) ^ set(previous)
         changed.update(
             key for key in current.keys() & previous.keys() if current[key] != previous[key]
         )
         assert changed == {"schema_version", "columns", "config"}
+
+    def test_only_the_schema_contract_record_moved(self):
+        current, previous = _stored(), _stored()
+        _rollback_schema_1_6(previous)
+        changed = set(current) ^ set(previous)
+        changed.update(
+            key for key in current.keys() & previous.keys() if current[key] != previous[key]
+        )
+        assert changed == {"schema_version", "schema_contract"}
 
 
 class TestTheCvFoldsStep:
