@@ -1,16 +1,16 @@
 # POST-G0 Capability Reality Audit — AIDatasetKit
 
 ```text
-CURRENT_GATE                 = G0 closed; G1-W1 through G1-W10 and G2-W1 closed
-CURRENT_ACTIVITY             = G2-W1 PASS; stop; do not start another capability
+CURRENT_GATE                 = G0 closed; G1-W1 through G1-W10, G2-W1, and G7-W1 (branch) closed locally
+CURRENT_ACTIVITY             = G7-W1 local PASS on g7-w1-schema-contract; stop; await review / branch CI
 G0_STATUS                    = PASS (16/16)
 G0_MAIN_INTEGRATION          = PASS
 GATES_FULLY_PASSED           = 1
 TOTAL_GATES                  = 13
-OVERALL_CERTIFIED_PROGRESS   = 49.57%   (115 proven / 232 applicable, G0–G12; updated after G2-W1, §0)
+OVERALL_CERTIFIED_PROGRESS   = 52.16%   (121 proven / 232 applicable, G0–G12; updated after G7-W1, §0)
 AUDIT_GATE                   = PASS     (the audit is complete with evidence; G1–G12 are not fully closed)
 READY_FOR_G1_IMPLEMENTATION  = YES      (G1-W10 is PASS; G1 remains in progress)
-NEXT_AUTHORIZED_ACTION       = stop; await separate authorization
+NEXT_AUTHORIZED_ACTION       = stop; await review of g7-w1-schema-contract (no main merge in this wave)
 ```
 
 **حدود هذا المستند:**
@@ -289,6 +289,27 @@ AUDIT_DOCUMENTS       = CORRECT
   overall = 115/232 = **49.57%**. G2 status-detail counts are 16 / 0 / 2 / 4.
 - Evidence: `docs/evidence/G2_W1_DATETIME_PROFILING_REPORT.md`.
 
+**تحديث 20 — G7-W1 SchemaContract (local PASS; awaiting review):**
+
+- **G7-02, G7-05, G7-06, G7-07, G7-11, G7-13: `SUPPORTED_AND_TESTED`.**
+  Package `aidatasetkit.contracts` validates a DataFrame against a caller-
+  declared schema contract (required/optional columns, expected types, key
+  uniqueness, closed category lists, conditional requirements, extra-column
+  policy). Violations are structured with stable codes, field paths, affected
+  row counts, and bounded example row numbers. No cell values. Source frame
+  unchanged. Artifact schema `1.6` adds top-level `schema_contract`. CLI
+  `--contract path.json`. Verdict merges with the existing audit ladder.
+- **G7-04 and G7-12 stay `PARTIAL`.** **G7-01, G7-03, G7-08, G7-09, G7-10 stay
+  `MISSING`.** Joins and cross-dataset work remain G7-W2/W3.
+- Owner-authorized additions beyond the original roadmap sentence: closed
+  `allowed_values` and conditional required columns.
+- Golden verdict remains `blocked`. Publication schema `1.0`. Package
+  `0.1.0a1`. Preprocessing and training paths unchanged.
+- Recorded progress is G7 = 6/13 = **46.15%** and overall = 121/232 =
+  **52.16%**. G7 status-detail counts are 6 / 0 / 2 / 5.
+- Evidence: `docs/evidence/G7_W1_SCHEMA_CONTRACT_REPORT.md`.
+- **No main merge and no release tag in this wave.**
+
 ## 1. Main integration
 
 | البند | القيمة |
@@ -476,18 +497,18 @@ G0_MAIN_INTEGRATION = PASS
 | G6-11 | G6 | Composite metrics | `MISSING` | — | — | None | P2 |
 | G6-12 | G6 | Deterministic scoring primitives | `MISSING` | — | — | None | P1 |
 | G7-01 | G7 | Joins | `MISSING` | — | — | None | P1 |
-| G7-02 | G7 | Key validation | `MISSING` | — | — | None | P1 |
+| G7-02 | G7 | Key validation | `SUPPORTED_AND_TESTED` | contracts: composite key non-null + unique | test_schema_contract.py; CLI --contract | — | — |
 | G7-03 | G7 | One-to-one / one-to-many validation | `MISSING` | — | — | None | P1 |
-| G7-04 | G7 | Schema compatibility between datasets | `PARTIAL` | prediction validates columns against training; schema fingerprints | test_facade.py, test_evidence_fingerprint.py | Train/predict only; no general contract | P1 |
-| G7-05 | G7 | Required columns | `PARTIAL` | target / id_column presence checks | test_facade.py | No declared schema | P1 |
-| G7-06 | G7 | Optional columns | `MISSING` | — | — | None | P2 |
-| G7-07 | G7 | Expected types | `MISSING` | — | — | None | P1 |
+| G7-04 | G7 | Schema compatibility between datasets | `PARTIAL` | prediction validates columns against training; schema fingerprints | test_facade.py, test_evidence_fingerprint.py | Train/predict only; no general multi-dataset contract | P1 |
+| G7-05 | G7 | Required columns | `SUPPORTED_AND_TESTED` | SchemaContract required_columns + missing_required_column / missing_required_value | test_schema_contract.py | — | — |
+| G7-06 | G7 | Optional columns | `SUPPORTED_AND_TESTED` | SchemaContract optional_columns; extra_columns allow/report/refuse | test_schema_contract.py | — | — |
+| G7-07 | G7 | Expected types | `SUPPORTED_AND_TESTED` | text/integer/number/boolean/date/category + wrong_type | test_schema_contract.py | — | — |
 | G7-08 | G7 | Relationship discovery | `MISSING` | — | — | None | P3 |
 | G7-09 | G7 | Cross-dataset aggregation | `MISSING` | — | — | None | P2 |
 | G7-10 | G7 | Cross-dataset comparison | `MISSING` | — | — | None | P2 |
-| G7-11 | G7 | Malformed records report | `MISSING` | — | — | None | P2 |
+| G7-11 | G7 | Malformed records report | `SUPPORTED_AND_TESTED` | SchemaContractReport violations with codes, paths, row counts, example rows | test_schema_contract.py, test_cli_schema_contract.py | Cell values never included | — |
 | G7-12 | G7 | Empty inputs across datasets | `PARTIAL` | facade refuses an empty train or test frame | test_facade.py | Single-dataset only | P2 |
-| G7-13 | G7 | Structured, actionable validation errors | `PARTIAL` | typed exceptions with messages | test_exceptions.py | No machine-readable codes or field paths | P2 |
+| G7-13 | G7 | Structured, actionable validation errors | `SUPPORTED_AND_TESTED` | ViolationCode + field_path + ContractVerdict; JSON loader errors | test_schema_contract.py, test_exceptions.py | — | — |
 | G8-01 | G8 | Bar chart | `SUPPORTED_AND_TESTED` | ChartType.BAR; VisualizationService.bar | test_visualization_service.py | — | — |
 | G8-02 | G8 | Line chart | `MISSING` | no ChartType | — | None | P1 |
 | G8-03 | G8 | Scatter | `SUPPORTED_AND_TESTED` | ChartType.SCATTER | test_visualization_service.py | — | — |
@@ -798,13 +819,13 @@ G0_MAIN_INTEGRATION = PASS
 | G4 | EDA & Statistics | 9 | 13 | 69.23% | AUDIT | ارتباط فئوي واختبارات |
 | G5 | Trends & Comparisons | 0 | 15 | 0.00% | AUDIT | بعد G3 |
 | G6 | Segmentation & Scoring | 2 | 12 | 16.67% | AUDIT | بعد G3 |
-| G7 | Multi-dataset & Schema | 0 | 13 | 0.00% | AUDIT | بعد G1 وG3 |
+| G7 | Multi-dataset & Schema | 6 | 13 | 46.15% | AUDIT | G7-W1 local PASS; joins/cross-dataset remain |
 | G8 | Visualization & Reporting | 15 | 23 | 65.22% | AUDIT | line/time series وتصدير |
 | G9 | AI-ready Context | 8 | 12 | 66.67% | AUDIT | أقسام context |
 | G10 | Provenance/Security/Privacy/Errors | 18 | 28 | 64.29% | AUDIT | أخطاء الموارد والمدخلات |
 | G11 | Performance & Certification | 5 | 21 | 23.81% | AUDIT | 4 بنود MISSING→PARTIAL في G0.1؛ benchmarks في CI |
 | G12 | Masari Consumer Integration | 2 | 14 | 14.29% | AUDIT | بعد G1–G9 |
-| **All** | G0–G12 | **115** | **232** | **49.57%** | — | — |
+| **All** | G0–G12 | **121** | **232** | **52.16%** | — | — |
 
 **تفصيل الحالات لكل بوابة** (حتى لا يختفي العمل الموجود غير المكتمل):
 
@@ -817,7 +838,7 @@ G0_MAIN_INTEGRATION = PASS
 | G4 | 9 | 0 | 2 | 2 | 0 | 0 | 0 |
 | G5 | 0 | 0 | 1 | 14 | 0 | 0 | 0 |
 | G6 | 2 | 0 | 3 | 7 | 0 | 0 | 0 |
-| G7 | 0 | 0 | 4 | 9 | 0 | 0 | 0 |
+| G7 | 6 | 0 | 2 | 5 | 0 | 0 | 0 |
 | G8 | 15 | 0 | 1 | 7 | 0 | 0 | 0 |
 | G9 | 8 | 1 | 2 | 1 | 0 | 0 | 0 |
 | G10 | 18 | 4 | 4 | 2 | 0 | 3 | 0 |
@@ -825,15 +846,15 @@ G0_MAIN_INTEGRATION = PASS
 | G12 | 2 | 0 | 7 | 5 | 0 | 1 | 0 |
 
 ```text
-CURRENT_GATE                 = G0 closed; G1-W1 through G1-W10 and G2-W1 closed
-CURRENT_ACTIVITY             = G2-W1 PASS
+CURRENT_GATE                 = G0 closed; G1-W1 through G1-W10, G2-W1, and G7-W1 (branch) closed locally
+CURRENT_ACTIVITY             = G7-W1 local PASS; await review / branch CI
 G0_STATUS                    = PASS
 G0_MAIN_INTEGRATION          = PASS
 GATES_FULLY_PASSED           = 1
 TOTAL_GATES                  = 13
-OVERALL_CERTIFIED_PROGRESS   = 49.57%
+OVERALL_CERTIFIED_PROGRESS   = 52.16%
 READY_FOR_G1_IMPLEMENTATION  = YES (G1 remains in progress)
-NEXT_AUTHORIZED_ACTION       = stop; await separate authorization
+NEXT_AUTHORIZED_ACTION       = stop; await review of g7-w1-schema-contract (no main merge)
 ```
 
 **التمييز المطلوب:**
