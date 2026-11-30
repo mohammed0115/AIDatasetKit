@@ -385,7 +385,6 @@
     "population": "full",
     "required_match_ratio": 1.0
   },
-  "schema_contract": null,
   "decisions": [
     {
       "action": "review",
@@ -900,6 +899,7 @@
     "task_type": "classification"
   },
   "plan_fingerprint": "90b978c9c9dc745a9a9d0d0f8f0143ca",
+  "schema_contract": null,
   "schema_version": "1.6",
   "source_selector": null,
   "stage": "prepared",
