@@ -7,7 +7,7 @@ UPDATED  = 2026-11-30
 
 | ID | Risk | Likelihood | Impact | Mitigation | Owner |
 |---|---|---|---|---|---|
-| R-001 | Push/CI remains blocked → G7-W1 never seals | High | High | Owner push with authorized credentials; never bypass ACL | PO |
+| R-001 | Push/CI remains blocked → G7-W1 never seals | Low | High | **MITIGATED** — push + CI seal on `2c39c7e`; merge auth remains | PO |
 | R-002 | Parallel waves collide on evidence schema / facade / CLI | Medium | High | Freeze shared contracts; branch ownership; integration order | CTO |
 | R-003 | Scope creep expands 232 denominator | Medium | High | Extension proposal required; no silent additions | CTO + PO |
 | R-004 | Custom transform engine duplicates preprocessing | Medium | High | G3 reuses contracts/fingerprints; no model-path duplication | Eng |

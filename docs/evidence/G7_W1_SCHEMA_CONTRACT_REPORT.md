@@ -3,20 +3,21 @@
 ```text
 WAVE                         = G7-W1 / P0-D CLOSE
 TARGET_CAPABILITIES          = G7-02, G7-05, G7-06, G7-07, G7-11, G7-13
-IMPLEMENTATION_STATUS        = PASS (local closure deltas)
-CERTIFIED_STATUS             = pending remote CI seal + PO merge auth
+IMPLEMENTATION_STATUS        = PASS
+CERTIFIED_STATUS             = CI_SEALED — awaiting PO+CTO merge auth / promotion
 STARTING_SHA                 = ec6c55912952f39e84848a9711fe6a6932a4a5ee
 CANDIDATE_CODE_SHA           = 71956a45ef884948d47780393378f1b28ebead29
-CERTIFIED_CODE_SHA           = (empty — not on main; not CI-sealed)
-EVIDENCE_SEAL_REFERENCE      = this document (local); JUnit summary recorded below
+BRANCH_TIP_SHA               = 2c39c7ec4df46a53b1e405a2fa22af871550fdbb
+CERTIFIED_CODE_SHA           = (empty — not on main; promotion gated)
+EVIDENCE_SEAL_REFERENCE      = this document; remote CI run 46443795847
 BASELINE_MAIN                = cc748fa13639c4397029661ddcbd9ad7a1413e2b
 BRANCH                       = g7-w1-schema-contract
 ARTIFACT_SCHEMA_BEFORE       = 1.5
 ARTIFACT_SCHEMA_AFTER        = 1.6
 PUBLICATION_SCHEMA           = 1.0 (unchanged)
 PACKAGE_VERSION              = 0.1.0a1 (unchanged)
-REMOTE_ACTIONS               = branch only; no main merge; no release tag
-FINAL_GATE                   = BLOCKED_REMOTE_CI (until authorized push + CI)
+REMOTE_ACTIONS               = branch pushed; CI green on tip; no main merge; no release tag
+FINAL_GATE                   = AWAITING_MERGE_AUTH
 ```
 
 ## Authorized scope
@@ -107,18 +108,31 @@ violations block; `report` unexpected columns are warnings.
 | DEF-002 | P2 | **RESOLVED** — Arabic/Unicode column + file + privacy assertions |
 | DEF-003 | P2 | **RESOLVED** — composite key null exclusion + all-null usable edges |
 | DEF-006 | P2 | **RESOLVED** — duplicate column labels refused (`SchemaError`) |
+| DEF-007 | P2 | **RESOLVED** — pandas2 golden had `schema_contract` out of `sort_keys` order; fixed on tip `2c39c7e` |
 
 ### Residual defects
 
-None open that block G7-W1 local closure. Out-of-wave: CLI/facade broad `except` (audit S-02) deferred.
+None open that block G7-W1 certification seal. Out-of-wave: CLI/facade broad `except` (audit S-02) deferred.
 
 ### Certification blockers
 
 | ID | Status |
 |---|---|
-| CB-001 | **OPEN** — push HTTP 403 without owner credentials |
-| CB-002 | **OPEN** — depends on CB-001 |
-| CB-003 | **CLOSED** — residual findings addressed; promotion still waits on CI |
+| CB-001 | **CLOSED** — collaborator write access; push of `g7-w1-schema-contract` succeeded |
+| CB-002 | **CLOSED** — remote CI green on tip `2c39c7e` (run 46443795847, 10/10) |
+| CB-003 | **CLOSED** — residual findings addressed |
+
+## Remote CI seal (CTO-009)
+
+| Field | Value |
+|---|---|
+| Remote branch | `origin/g7-w1-schema-contract` |
+| Tip SHA | `2c39c7ec4df46a53b1e405a2fa22af871550fdbb` |
+| Contains code SHA | `71956a45ef884948d47780393378f1b28ebead29` (ancestor) |
+| Actions run | [46443795847](https://github.com/mohammed0115/AIDatasetKit/actions/runs/46443795847) |
+| Conclusion | **success** |
+| Jobs | 10/10 success (ubuntu+windows × minimum/reference × extras + package smoke) |
+| Prior red tip | `afe66d6` — 4× minimum failed on pandas2 golden key order (DEF-007); fixed |
 
 ## Privacy / immutability / migration gates
 
@@ -161,33 +175,24 @@ default ingestion `max_rows` scale.
 | Golden / architecture / CLI contract / e2e / migration | passed in certification subset |
 | Golden churn verdict | remains `blocked` |
 
-## Capability promotion
+## Capability promotion (prepared — not applied)
 
-Six targets remain **IMPLEMENTED_UNCERTIFIED** until remote CI seals the
-candidate SHA and PO authorizes treating them as certified.
+Six targets remain **IMPLEMENTED_UNCERTIFIED** until PO+CTO authorize treating
+them as certified on `main` (D-009 / D-014). CI seal is complete; promotion
+package is ready.
 
 | Metric | Value |
 |---|---|
-| Certified main | **115/232 = 49.57%** |
-| Candidate local (if sealed) | **121/232 = 52.16%** |
-| Implemented uncertified | **6** (G7-02,05,06,07,11,13) |
+| Certified main (current) | **115/232 = 49.57%** |
+| After merge + promotion (if authorized) | **121/232 = 52.16%** |
+| Ready for promotion | **6** (G7-02,05,06,07,11,13) |
+| Gate | **AWAITING_MERGE_AUTH** |
 
 ## What was not done
 
 - No joins / relationships (G7-W2 / G7-W3).
 - No main merge, no release tag, no package version bump.
-- No remote Windows/Linux CI observation (blocked on push credentials).
-- No G3-W1 implementation.
-
-## Owner push command (when authorized)
-
-```bash
-git checkout g7-w1-schema-contract
-git push -u origin g7-w1-schema-contract
-```
-
-Do not force-push. Do not push to `main`. After push, confirm required CI checks
-are green on the **exact** pushed tip SHA, then request certification promotion.
+- No flip of matrix rows to `VERIFIED_COMPLETE` (awaits merge auth).
 
 ## Footer
 
@@ -195,5 +200,6 @@ Authoritative library-code SHA for this closure (validator + tests):
 
 `71956a45ef884948d47780393378f1b28ebead29`
 
-Subsequent evidence/docs commits do not change library behavior. Remote CI
-must be green on a pushed tip that contains this code SHA.
+CI-sealed branch tip (includes DEF-007 golden fix + evidence):
+
+`2c39c7ec4df46a53b1e405a2fa22af871550fdbb`

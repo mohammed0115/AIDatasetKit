@@ -23,6 +23,7 @@ SOURCE   = CTO-001 audit + P0-D / G7-W1-CLOSE (CTO-003)
 | DEF-004 | P3 | Approximate defect counts in CTO-001 narrative | docs/cto/audit-001/ | **CORRECTED** |
 | DEF-005 | P3 | Collect-only conflated with full-run totals | audit reports | **CORRECTED** |
 | DEF-006 | P2 | Duplicate DataFrame column labels underspecified in SchemaContract | contracts/validator.py | **RESOLVED** — raises `SchemaError` |
+| DEF-007 | P2 | pandas2 golden `schema_contract` key out of canonical `sort_keys` order | examples/audit_churn/expected_audit_semantic.pandas2.json | **RESOLVED** — tip `2c39c7e`; minimum CI green |
 
 ## Open software defects (G7-W1)
 
@@ -32,9 +33,9 @@ None.
 
 | ID | Severity | Description | Status |
 |---|---|---|---|
-| CB-001 | Release-block | GitHub HTTP 403 on push for `almoheetdecrate-hash` | **OPEN** |
-| CB-002 | Release-block | No remote CI green on candidate tip | **OPEN** (depends on CB-001) |
-| CB-003 | Process | G7-W1 residual gaps | **CLOSED** — residuals addressed; promotion still waits on CI |
+| CB-001 | Release-block | GitHub HTTP 403 on push for `almoheetdecrate-hash` | **CLOSED** — collaborator write; branch pushed |
+| CB-002 | Release-block | No remote CI green on candidate tip | **CLOSED** — run 46443795847 success on `2c39c7e` (10/10) |
+| CB-003 | Process | G7-W1 residual gaps | **CLOSED** |
 
 ## Feature gaps
 
