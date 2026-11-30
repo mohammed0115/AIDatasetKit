@@ -27,6 +27,7 @@ from aidatasetkit.evidence import (
     render_report,
     verdict_at_least,
 )
+from aidatasetkit.evidence.policy import merge_verdicts
 from aidatasetkit.evidence.types import DecisionEvidence, FindingEvidence
 from aidatasetkit.models import ModelFactory
 from aidatasetkit.preprocessing import PreprocessingPlanner, PreprocessorBuilder
@@ -410,6 +411,46 @@ class TestVerdictPolicy:
     )
     def test_severity_ordering(self, verdict, threshold, expected):
         assert verdict_at_least(verdict, threshold) is expected
+
+    def test_merge_verdicts_keeps_more_serious(self):
+        verdict, reasons = merge_verdicts(
+            Verdict.READY_WITH_WARNINGS,
+            ("quality warning",),
+            Verdict.BLOCKED,
+            ("contract blocked",),
+        )
+        assert verdict is Verdict.BLOCKED
+        assert reasons == ("contract blocked",)
+
+    def test_merge_verdicts_keeps_primary_when_equal_or_stronger(self):
+        verdict, reasons = merge_verdicts(
+            Verdict.BLOCKED,
+            ("quality blocked",),
+            Verdict.READY_WITH_WARNINGS,
+            ("contract warning",),
+        )
+        assert verdict is Verdict.BLOCKED
+        assert reasons == ("quality blocked",)
+
+    def test_merge_verdicts_concatenates_same_non_ready_rung(self):
+        verdict, reasons = merge_verdicts(
+            Verdict.BLOCKED,
+            ("quality blocked",),
+            Verdict.BLOCKED,
+            ("contract blocked", "quality blocked"),
+        )
+        assert verdict is Verdict.BLOCKED
+        assert reasons == ("quality blocked", "contract blocked")
+
+    def test_merge_verdicts_ready_stays_ready(self):
+        verdict, reasons = merge_verdicts(
+            Verdict.READY,
+            ("no findings",),
+            Verdict.READY,
+            ("no contract violations",),
+        )
+        assert verdict is Verdict.READY
+        assert reasons == ("no findings",)
 
 
 class TestArtifactIdentityAndDiffing:

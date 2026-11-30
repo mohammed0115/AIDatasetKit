@@ -335,6 +335,143 @@ class TestEdgeCases:
         blob = json.dumps(report.to_dict())
         assert "secret-value" not in blob
 
+    def test_arabic_unicode_column_names_and_keys(self):
+        """Arabic labels work as required columns, keys, and allowed-value fields."""
+        frame = pd.DataFrame(
+            {
+                "المعرف": ["أ1", "أ1", "أ3"],
+                "الفئة": ["خشب", "قيمة-سرية", "خشب"],
+                "السعر": [1.5, 2.0, 3.0],
+            }
+        )
+        contract = schema_contract_from_mapping(
+            {
+                "required_columns": ["المعرف", "الفئة", "السعر"],
+                "types": {
+                    "المعرف": "text",
+                    "الفئة": "category",
+                    "السعر": "number",
+                },
+                "key": ["المعرف"],
+                "allowed_values": {"الفئة": ["خشب", "معدن"]},
+                "extra_columns": "refuse",
+                "max_example_rows": 2,
+            }
+        )
+        report = check_schema_contract(frame, contract)
+        hit = next(
+            item for item in report.violations if item.code is ViolationCode.DUPLICATE_KEY
+        )
+        assert hit.column == "المعرف"
+        assert hit.field_path == "key.المعرف"
+        assert hit.affected_row_count == 1
+        assert hit.example_rows == (1,)
+        assert any(
+            item.code is ViolationCode.VALUE_NOT_ALLOWED for item in report.violations
+        )
+        blob = json.dumps(report.to_dict(), ensure_ascii=False)
+        # Raw cell values must not appear; declared allowed_values may.
+        assert "أ1" not in blob
+        assert "أ3" not in blob
+        assert "قيمة-سرية" not in blob
+
+    def test_unicode_column_in_contract_file(self, tmp_path: Path):
+        path = tmp_path / "عقد.json"
+        path.write_text(
+            json.dumps(
+                {
+                    "required_columns": ["الاسم"],
+                    "optional_columns": [],
+                    "types": {"الاسم": "text"},
+                    "key": ["الاسم"],
+                },
+                ensure_ascii=False,
+            ),
+            encoding="utf-8",
+        )
+        contract = load_schema_contract(path)
+        frame = pd.DataFrame({"الاسم": ["نورة", "نورة"]})
+        report = check_schema_contract(frame, contract)
+        assert any(item.code is ViolationCode.DUPLICATE_KEY for item in report.violations)
+        assert "نورة" not in json.dumps(report.to_dict(), ensure_ascii=False)
+
+    def test_duplicate_column_labels_are_refused(self):
+        frame = pd.DataFrame([[1, 2], [3, 4]], columns=["id", "id"])
+        contract = schema_contract_from_mapping(
+            {
+                "required_columns": ["id"],
+                "types": {"id": "integer"},
+            }
+        )
+        with pytest.raises(SchemaError, match="Duplicate column labels"):
+            check_schema_contract(frame, contract)
+
+    def test_composite_key_nulls_excluded_from_duplicate_count(self):
+        """Null key rows report missing values; they are not also duplicate hits."""
+        frame = pd.DataFrame(
+            {
+                "a": [1, 1, np.nan, 1],
+                "b": ["x", "x", "x", "y"],
+                "c": [0.1, 0.2, 0.3, 0.4],
+            }
+        )
+        contract = schema_contract_from_mapping(
+            {
+                "required_columns": ["c"],
+                "optional_columns": ["a", "b"],
+                "types": {"a": "number", "b": "text", "c": "number"},
+                "key": ["a", "b"],
+                "extra_columns": "allow",
+                "max_example_rows": 5,
+            }
+        )
+        report = check_schema_contract(frame, contract)
+        missing = [
+            item
+            for item in report.violations
+            if item.code is ViolationCode.MISSING_REQUIRED_VALUE
+        ]
+        duplicates = [
+            item
+            for item in report.violations
+            if item.code is ViolationCode.DUPLICATE_KEY
+        ]
+        assert len(missing) == 1
+        assert missing[0].field_path == "key.a"
+        assert missing[0].affected_row_count == 1
+        assert missing[0].example_rows == (2,)
+        assert len(duplicates) == 1
+        assert duplicates[0].affected_row_count == 1
+        assert duplicates[0].example_rows == (1,)
+        assert duplicates[0].field_path == "key.a+b"
+
+    def test_composite_key_all_null_usable_yields_no_duplicate(self):
+        frame = pd.DataFrame(
+            {
+                "a": [np.nan, np.nan],
+                "b": [np.nan, np.nan],
+                "c": [1.0, 2.0],
+            }
+        )
+        contract = schema_contract_from_mapping(
+            {
+                "required_columns": ["c"],
+                "optional_columns": ["a", "b"],
+                "types": {"a": "number", "b": "number", "c": "number"},
+                "key": ["a", "b"],
+            }
+        )
+        report = check_schema_contract(frame, contract)
+        assert not any(
+            item.code is ViolationCode.DUPLICATE_KEY for item in report.violations
+        )
+        missing_counts = {
+            item.column: item.affected_row_count
+            for item in report.violations
+            if item.code is ViolationCode.MISSING_REQUIRED_VALUE
+        }
+        assert missing_counts == {"a": 2, "b": 2}
+
 
 class TestResourceBound:
     def test_million_rows_within_declared_ingestion_limit(self):

@@ -24,7 +24,7 @@ from aidatasetkit.contracts.types import (
     SchemaContractReport,
     ViolationCode,
 )
-from aidatasetkit.core.exceptions import ValidationError
+from aidatasetkit.core.exceptions import SchemaError, ValidationError
 
 __all__ = ["check_schema_contract"]
 
@@ -62,10 +62,20 @@ def check_schema_contract(
             f"A pandas DataFrame is required, got {type(frame).__name__}."
         )
 
+    # Duplicate labels make frame[name] return a DataFrame, not a Series.
+    # Align with core.schema: refuse before any per-column checks.
+    labels = [str(label) for label in frame.columns]
+    duplicates = sorted({label for label in labels if labels.count(label) > 1})
+    if duplicates:
+        raise SchemaError(
+            f"Duplicate column labels are not supported: {duplicates}. "
+            "Rename or drop them before checking a schema contract."
+        )
+
     limit = contract.max_example_rows
-    present = {str(label) for label in frame.columns}
+    present = set(labels)
     # Preserve first-seen order for deterministic unexpected-column reporting.
-    frame_columns = [str(label) for label in frame.columns]
+    frame_columns = labels
     violations: list[ContractViolation] = []
 
     for column in contract.columns:
