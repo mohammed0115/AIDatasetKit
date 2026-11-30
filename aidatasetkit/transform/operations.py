@@ -410,6 +410,7 @@ def _cast_date(
 
 def _build_handlers() -> dict:
     from aidatasetkit.transform.cleaning import CLEANING_HANDLERS
+    from aidatasetkit.transform.reshape import RESHAPE_HANDLERS
 
     handlers = {
         SELECT_COLUMNS: select_columns,
@@ -423,4 +424,5 @@ def _build_handlers() -> dict:
         DERIVE_COLUMN: derive_column,
     }
     handlers.update(CLEANING_HANDLERS)
+    handlers.update(RESHAPE_HANDLERS)
     return handlers

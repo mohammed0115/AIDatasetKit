@@ -30,6 +30,9 @@ __all__ = [
     "MAP_CATEGORIES",
     "CLEAN_NUMERIC",
     "PARSE_DATES",
+    "GROUP_AGGREGATE",
+    "PIVOT",
+    "UNPIVOT",
     "TransformLimits",
     "TransformOperation",
     "TransformResult",
@@ -67,6 +70,9 @@ NORMALIZE_TEXT = "normalize_text"
 MAP_CATEGORIES = "map_categories"
 CLEAN_NUMERIC = "clean_numeric"
 PARSE_DATES = "parse_dates"
+GROUP_AGGREGATE = "group_aggregate"
+PIVOT = "pivot"
+UNPIVOT = "unpivot"
 
 _FILTER_OPS = frozenset(
     {"eq", "ne", "gt", "ge", "lt", "le", "in", "not_in", "is_null", "is_not_null"}
@@ -85,8 +91,6 @@ _SENSITIVE_PARAM_KEYS = frozenset(
         "mapping",
     }
 )
-
-
 @dataclass(frozen=True, slots=True)
 class TransformLimits:
     """Finite resource policy applied before an in-memory transform runs."""
@@ -199,6 +203,20 @@ def operation_evidence(operation: TransformOperation) -> dict[str, Any]:
                 if params.get("right_is_column")
                 else {"redacted": True, "present": True}
             ),
+        }
+        return {"operation_id": operation.operation_id, "parameters": evidence}
+    if operation.operation_id == PIVOT:
+        params = dict(operation.parameters)
+        # Retain structural column *names* that the caller declared. Do not
+        # invent or list data-derived pivot labels here — those exist only on
+        # the result frame and are omitted from default evidence.
+        evidence = {
+            "index": list(params.get("index", ())),
+            "columns": params.get("columns"),
+            "values": params.get("values"),
+            "aggfunc": params.get("aggfunc"),
+            "missing_groups": params.get("missing_groups"),
+            "generated_labels": {"redacted": True, "present": True},
         }
         return {"operation_id": operation.operation_id, "parameters": evidence}
     params = {

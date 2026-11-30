@@ -22,14 +22,26 @@ from aidatasetkit.transform.operations import get_handler
 from aidatasetkit.transform.output import HandlerOutput
 from aidatasetkit.transform.types import (
     FILTER_ROWS,
+    GROUP_AGGREGATE,
     MAP_CATEGORIES,
+    PIVOT,
     REPLACE_VALUES,
     TransformLimits,
     TransformOperation,
     TransformResult,
+    UNPIVOT,
 )
 
-_LIMITED_OPS = frozenset({FILTER_ROWS, REPLACE_VALUES, MAP_CATEGORIES})
+_LIMITED_OPS = frozenset(
+    {
+        FILTER_ROWS,
+        REPLACE_VALUES,
+        MAP_CATEGORIES,
+        GROUP_AGGREGATE,
+        PIVOT,
+        UNPIVOT,
+    }
+)
 
 __all__ = ["apply_transform"]
 
