@@ -3,45 +3,42 @@
 ```text
 DOCUMENT                     = MASTER_EXECUTION_STATUS
 UPDATED                      = 2026-11-30
-PROGRAM                      = CTO-009
-CURRENT_WAVE                 = P0-D / G7-W1-CLOSE
-MODE                         = CI sealed; stop at merge authorization
-IMPLEMENTATION_CHANGED       = YES (SchemaContract + pandas2 golden key-order fix)
-MAIN_MERGED                  = NO
+PROGRAM                      = CTO-010
+CURRENT_WAVE                 = G7-W1 FINAL INTEGRATION (COMPLETE)
+MODE                         = certified on main
+IMPLEMENTATION_CHANGED       = YES (SchemaContract + DEF-007 golden)
+MAIN_MERGED                  = YES
 REMOTE_PUSHED                = YES
 ```
 
-## Verified baseline
+## Certified baseline
 
 | Field | Value |
 |---|---|
-| Branch | `g7-w1-schema-contract` |
-| Starting SHA (wave) | `ec6c55912952f39e84848a9711fe6a6932a4a5ee` |
-| Code SHA | `71956a45ef884948d47780393378f1b28ebead29` |
-| Tip SHA | `2c39c7ec4df46a53b1e405a2fa22af871550fdbb` |
-| Main | `cc748fa13639c4397029661ddcbd9ad7a1413e2b` |
-| Push | **PASS** — CB-001 CLOSED |
-| Remote CI | **PASS** — run 46443795847, 10/10 on tip |
-| Final gate | **AWAITING_MERGE_AUTH** |
+| Previous main | `cc748fa13639c4397029661ddcbd9ad7a1413e2b` |
+| Certified main | `4d24109d45dd2da443f4176a5bea7cd00b38fd80` |
+| CI-verified executable tip | `2c39c7ec4df46a53b1e405a2fa22af871550fdbb` |
+| Original code SHA | `71956a45ef884948d47780393378f1b28ebead29` |
+| Merge method | fast-forward |
+| Branch CI | run 46443795847 success on `2c39c7e` |
+| Main CI | run 46447651116 success on `4d24109` (10/10) |
+| Final gate | **PASS** |
 
 ## Capability progress
 
 | Metric | Value |
 |---|---|
-| Certified main | **115/232 = 49.57%** |
-| After merge + promotion (if authorized) | **121/232 = 52.16%** |
-| IMPLEMENTED_UNCERTIFIED (CI-sealed, promo ready) | **6** (G7-02,05,06,07,11,13) |
-| PARTIAL / MISSING | 41 / 70 |
+| Certified main | **121/232 = 52.16%** |
+| G7 certified | **6/13 = 46.15%** |
+| Remaining | **111/232** |
+| G7-W1 uncertified | **0** |
+| G3 | independent / uncertified (not promoted) |
 
-## P0-D / CTO-009 results
+## Promoted this wave
 
-- DEF-002, DEF-003, DEF-006, DEF-007 resolved; DEF-001 closed as N/A to contracts.
-- CB-001, CB-002, CB-003 **CLOSED**.
-- Local JUnit (pre-push): 5043 = 4991 passed + 52 skipped + 0 failed.
-- Evidence: `docs/evidence/G7_W1_SCHEMA_CONTRACT_REPORT.md`
+G7-02, G7-05, G7-06, G7-07, G7-11, G7-13 → `VERIFIED_COMPLETE`
 
-## Required next decisions
+## G3 track
 
-1. **PO + CTO:** authorize merge of `g7-w1-schema-contract` → `main` (D-009).
-2. **CTO:** after merge, authorize matrix promotion of 6 G7 IDs → `VERIFIED_COMPLETE` (121/232).
-3. **CTO/PO:** GO for next wave (G3) only after merge-auth decision is recorded.
+Worktrees/branches preserved (`g3-w1`, `g3-w2`, `g3-w3`). Not merged.
+Future rebase base: `4d24109`.
