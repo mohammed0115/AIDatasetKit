@@ -22,3 +22,5 @@ UPDATED  = 2026-11-30
 | R-013 | Privacy leakage in default reports | Medium | High | Bounded examples; no raw PII defaults | Sec |
 | R-014 | Weakening tests to pass gates | Low | Critical | Forbidden by directive; reject such PRs | CTO |
 | R-015 | Goldens / training behavior drift during G3 | Medium | High | Hard stop if preprocessing/training/Golden change without auth | Eng |
+| R-016 | Parallel G7/G3 LAYERS + exceptions merge conflicts | Medium | Medium | Document ownership; sequential merge of architecture test | Eng |
+| R-017 | Caller puts secrets in SchemaContract allowed_values | Medium | Medium | Documented: declared metadata is not redacted like cells | Sec |

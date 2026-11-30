@@ -28,6 +28,12 @@ SOURCE   = CTO-001 audit + P0-D / G7-W1-CLOSE (CTO-003)
 
 None.
 
+## Observations (G3-W1 gate)
+
+| ID | Severity | Description | Status |
+|---|---|---|---|
+| OBS-001 | P3 | `test_counting_performance` ratio assertions failed under full-suite host load (43m wall); **passed in isolation** (3/3 in 1.6s). Unrelated to transform package. | ACCEPTED residual for local gate; do not weaken asserts |
+
 ## Certification blockers
 
 | ID | Severity | Description | Status |

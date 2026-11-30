@@ -22,3 +22,7 @@ UPDATED  = 2026-11-30
 | D-013 | 2026-11-30 | Fix G7-W1 P2 residuals (Unicode, key edges, duplicate labels); close DEF-001 as N/A to contracts | Eng + CTO-003 policy | EXECUTED |
 | D-014 | 2026-11-30 | Do not promote 6 G7 IDs to VERIFIED_COMPLETE until remote CI seal | Directive §14 | RULE |
 | D-015 | 2026-11-30 | Stop at BLOCKED_REMOTE_CI when push 403 persists | Directive §11 | ACTIVE |
+| D-016 | 2026-11-30 | CTO-004: G7 merge NO-GO; G3-W1 CONDITIONAL GO on independent branch from main | CTO | ACCEPTED |
+| D-017 | 2026-11-30 | G3-W1 has no hard dependency on G7-W1 SchemaContract | Eng verification | ACCEPTED |
+| D-018 | 2026-11-30 | No G3 capability promotion in W1; no facade/artifact-schema edits on G3 branch | CTO-004 | RULE |
+| D-019 | 2026-11-30 | Declared allowed_values may appear in contract metadata; cells must not | Track A privacy | DOCUMENTED |
