@@ -2,13 +2,12 @@
 
 The executor is the only boundary that touches both validation and application.
 It never mutates the caller's frame, never evaluates expressions, and never
-embeds cell values in errors or evidence.
+embeds cell values in default evidence.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
-from typing import Any
+from types import MappingProxyType
 
 import pandas as pd
 
@@ -19,16 +18,15 @@ from aidatasetkit.core.exceptions import (
     ValidationError,
 )
 from aidatasetkit.evidence.fingerprint import dataset_fingerprint, schema_fingerprint
+from aidatasetkit.transform.operations import HandlerOutput, get_handler
 from aidatasetkit.transform.types import (
-    SELECT_COLUMNS,
+    FILTER_ROWS,
     TransformLimits,
     TransformOperation,
     TransformResult,
 )
 
 __all__ = ["apply_transform"]
-
-_Handler = Callable[[pd.DataFrame, Mapping[str, Any]], pd.DataFrame]
 
 
 def apply_transform(
@@ -37,19 +35,7 @@ def apply_transform(
     *,
     limits: TransformLimits | None = None,
 ) -> TransformResult:
-    """Validate and apply ``operation``, returning a new frame plus evidence.
-
-    Args:
-        frame: Source table. Read only; never modified.
-        operation: Declared operation with explicit parameters.
-        limits: Optional resource policy. Defaults match the ingestion envelope.
-
-    Raises:
-        ValidationError: ``frame`` is not a DataFrame or parameters are unusable.
-        SchemaError: Duplicate column labels.
-        ConfigurationError: Unknown ``operation_id``.
-        TransformResourceLimitError: Shape exceeds configured limits.
-    """
+    """Validate and apply ``operation``, returning a new frame plus evidence."""
     if not isinstance(frame, pd.DataFrame):
         raise ValidationError(
             f"A pandas DataFrame is required, got {type(frame).__name__}."
@@ -63,7 +49,7 @@ def apply_transform(
     _reject_duplicate_columns(frame)
     _enforce_limits(frame, policy)
 
-    handler = _HANDLERS.get(operation.operation_id)
+    handler = get_handler(operation.operation_id)
     if handler is None:
         raise ConfigurationError(
             f"Unknown transform operation {operation.operation_id!r}."
@@ -74,34 +60,42 @@ def apply_transform(
     input_rows = int(len(frame))
     input_cols = int(frame.shape[1])
 
-    try:
+    if operation.operation_id == FILTER_ROWS:
+        output = handler(frame, operation.parameters, limits=policy)
+    else:
         output = handler(frame, operation.parameters)
-    except Exception:
-        # Failure must not leave the caller's frame altered.
-        raise
 
-    if not isinstance(output, pd.DataFrame):
+    if not isinstance(output, HandlerOutput):
         raise ValidationError(
-            "Transform handler must return a pandas DataFrame, "
+            "Transform handler must return HandlerOutput, "
             f"got {type(output).__name__}."
         )
-    if output is frame:
+    if not isinstance(output.frame, pd.DataFrame):
+        raise ValidationError(
+            "Transform handler must return a pandas DataFrame payload, "
+            f"got {type(output.frame).__name__}."
+        )
+    if output.frame is frame:
         raise ValidationError(
             "Transform handler must return a new DataFrame, not the input object."
         )
 
+    metrics = {
+        str(key): int(value) for key, value in dict(output.metrics).items()
+    }
     return TransformResult(
-        frame=output,
+        frame=output.frame,
         operation=operation,
         input_row_count=input_rows,
         input_column_count=input_cols,
-        output_row_count=int(len(output)),
-        output_column_count=int(output.shape[1]),
+        output_row_count=int(len(output.frame)),
+        output_column_count=int(output.frame.shape[1]),
         input_fingerprint=input_fp,
-        output_fingerprint=dataset_fingerprint(output),
+        output_fingerprint=dataset_fingerprint(output.frame),
         input_schema_fingerprint=input_schema_fp,
-        output_schema_fingerprint=schema_fingerprint(output),
-        warnings=(),
+        output_schema_fingerprint=schema_fingerprint(output.frame),
+        warnings=tuple(output.warnings),
+        metrics=MappingProxyType(metrics),
     )
 
 
@@ -140,24 +134,3 @@ def _enforce_limits(frame: pd.DataFrame, limits: TransformLimits) -> None:
             configured_limit=limits.max_cells,
             observed_value=cells,
         )
-
-
-def _select_columns(frame: pd.DataFrame, parameters: Mapping[str, Any]) -> pd.DataFrame:
-    columns = parameters.get("columns")
-    if not isinstance(columns, tuple) or not columns:
-        raise ValidationError(
-            "select_columns requires a non-empty 'columns' parameter."
-        )
-    missing = [name for name in columns if name not in frame.columns]
-    if missing:
-        # Column names are identifiers from the caller's declaration; safe to cite.
-        raise ValidationError(
-            f"select_columns references missing column(s): {missing}."
-        )
-    # Copy so the result is independent of the source block manager.
-    return frame.loc[:, list(columns)].copy()
-
-
-_HANDLERS: dict[str, _Handler] = {
-    SELECT_COLUMNS: _select_columns,
-}

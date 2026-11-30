@@ -77,6 +77,12 @@ class TestSelectColumnsSlice:
         assert result.output_row_count == 0
         assert list(result.frame.columns) == ["a"]
 
+    def test_empty_column_selection_is_allowed(self):
+        frame = _frame()
+        result = apply_transform(frame, select_columns_operation([]))
+        assert result.output_column_count == 0
+        assert result.output_row_count == 3
+
     def test_single_row(self):
         frame = pd.DataFrame({"a": [1], "b": ["x"]})
         result = apply_transform(frame, select_columns_operation(["b"]))

@@ -1,23 +1,53 @@
-"""General-purpose tabular transformations (not model preprocessing).
-
-G3-W1 provides the execution foundation and one vertical-slice operation
-(``select_columns``). Further table operations land in later G3 waves.
-"""
+"""General-purpose tabular transformations (not model preprocessing)."""
 
 from aidatasetkit.transform.executor import apply_transform
 from aidatasetkit.transform.types import (
+    CAST_COLUMNS,
+    DERIVE_COLUMN,
+    DROP_COLUMNS,
+    DROP_DUPLICATES,
+    FILTER_ROWS,
+    RENAME_COLUMNS,
+    REORDER_COLUMNS,
     SELECT_COLUMNS,
+    SORT_ROWS,
     TransformLimits,
     TransformOperation,
     TransformResult,
+    cast_columns_operation,
+    derive_column_operation,
+    drop_columns_operation,
+    drop_duplicates_operation,
+    filter_rows_operation,
+    operation_evidence,
+    rename_columns_operation,
+    reorder_columns_operation,
     select_columns_operation,
+    sort_rows_operation,
 )
 
 __all__ = [
+    "CAST_COLUMNS",
+    "DERIVE_COLUMN",
+    "DROP_COLUMNS",
+    "DROP_DUPLICATES",
+    "FILTER_ROWS",
+    "RENAME_COLUMNS",
+    "REORDER_COLUMNS",
     "SELECT_COLUMNS",
+    "SORT_ROWS",
     "TransformLimits",
     "TransformOperation",
     "TransformResult",
     "apply_transform",
+    "cast_columns_operation",
+    "derive_column_operation",
+    "drop_columns_operation",
+    "drop_duplicates_operation",
+    "filter_rows_operation",
+    "operation_evidence",
+    "rename_columns_operation",
+    "reorder_columns_operation",
     "select_columns_operation",
+    "sort_rows_operation",
 ]
