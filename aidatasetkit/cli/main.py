@@ -205,6 +205,16 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     audit.add_argument(
+        "--contract",
+        default=None,
+        metavar="PATH",
+        help=(
+            "JSON schema contract to check the loaded table against. Violations "
+            "are recorded in audit.json under schema_contract and participate in "
+            "the verdict. The source table is never modified."
+        ),
+    )
+    audit.add_argument(
         "--include-values",
         action="store_true",
         help=(
@@ -365,9 +375,16 @@ def _audit(args: argparse.Namespace) -> int:
         max_field_length=args.max_field_length,
     )
     if args.chunked_profile:
+        if getattr(args, "contract", None):
+            print(
+                "error: --contract cannot be combined with --chunked-profile.",
+                file=sys.stderr,
+            )
+            return EXIT_CODES["usage"]
         return _audit_chunked(args, path, options, limits)
 
     from aidatasetkit.core import KitConfig
+    from aidatasetkit.contracts import check_schema_contract, load_schema_contract
     from aidatasetkit.ingestion import load_table
     from aidatasetkit.models import ModelFactory
     from aidatasetkit.preprocessing import PreprocessingPlanner, PreprocessorBuilder
@@ -381,6 +398,11 @@ def _audit(args: argparse.Namespace) -> int:
         limits=limits,
     )
     frame = loaded.frame
+
+    contract_report = None
+    if getattr(args, "contract", None):
+        contract = load_schema_contract(args.contract)
+        contract_report = check_schema_contract(frame, contract)
 
     if args.target is not None and args.target not in frame.columns:
         print(
@@ -539,6 +561,7 @@ def _audit(args: argparse.Namespace) -> int:
         settings={"task_hint": args.task},
         warnings=warnings,
         blocked_reason=blocked_reason,
+        schema_contract=contract_report,
     )
 
     written = _write(artifact, args.output)
