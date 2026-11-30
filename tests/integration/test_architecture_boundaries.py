@@ -55,6 +55,9 @@ LAYERS: dict[str, int] = {
     # Evidence reads every layer below it and is read by none of them. That is
     # what lets an audit record be reshaped without touching a measurement.
     "evidence": 4,
+    # General-purpose tabular transforms fingerprint via evidence helpers and
+    # must stay separate from model preprocessing.
+    "transform": 4,
     "training": 4,
     "evaluation": 4,
     "prediction": 4,
@@ -156,6 +159,26 @@ FORBIDDEN_PAIRS: frozenset[tuple[str, str]] = frozenset(
         ("evidence", "cli"),
         ("models", "visualization"),
         ("preprocessing", "visualization"),
+        # Transforms reshape tables; preprocessing builds model matrices.
+        ("transform", "preprocessing"),
+        ("preprocessing", "transform"),
+        ("transform", "models"),
+        ("models", "transform"),
+        ("transform", "training"),
+        ("transform", "evaluation"),
+        ("transform", "prediction"),
+        ("transform", "facade"),
+        ("transform", "cli"),
+        ("training", "transform"),
+        ("evaluation", "transform"),
+        ("prediction", "transform"),
+        # Evidence aggregates audits; transform may read fingerprint helpers
+        # (equal layer) but must not be imported by lower measurement layers.
+        ("core", "transform"),
+        ("statistics", "transform"),
+        ("profiling", "transform"),
+        ("ingestion", "transform"),
+        ("visualization", "transform"),
     }
 )
 
