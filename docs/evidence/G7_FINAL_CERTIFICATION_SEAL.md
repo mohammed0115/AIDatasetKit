@@ -22,6 +22,7 @@ AUDIT_SCHEMA_VERSION         = 1.6
 DUPLICATE_ENGINES_ADDED      = 0
 RELEASE_TAGGED               = NO
 PYPI_PUBLISHED               = NO
+DOCS_SEAL_SHA                = 9f26dc19445894b298b542e184cd4618cbb82acf
 FINAL_GATE                   = PASS
 ```
 
