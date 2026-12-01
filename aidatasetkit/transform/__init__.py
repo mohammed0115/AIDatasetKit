@@ -11,6 +11,7 @@ from aidatasetkit.transform.cleaning import (
 )
 from aidatasetkit.transform.executor import apply_transform
 from aidatasetkit.transform.join import JoinResult, apply_join, join_tables_operation
+from aidatasetkit.transform.validated_join import ValidatedJoinResult, apply_validated_join
 from aidatasetkit.transform.lineage import (
     TransformPipeline,
     TransformPipelineResult,
@@ -93,8 +94,10 @@ __all__ = [
     "TransformResult",
     "TransformStepRecord",
     "UNPIVOT",
+    "ValidatedJoinResult",
     "apply_join",
     "apply_transform",
+    "apply_validated_join",
     "cast_columns_operation",
     "clean_numeric_operation",
     "derive_column_operation",

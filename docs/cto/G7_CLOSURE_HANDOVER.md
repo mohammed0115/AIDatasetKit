@@ -2,9 +2,10 @@
 
 ```text
 DOCUMENT = G7_CLOSURE_HANDOVER
-STATUS   = READY FOR G7-W2 GO (not started)
+STATUS   = G7-W2 IMPLEMENTED (candidate; not merged/promoted)
 AFTER    = G5 FINAL CERTIFICATION PASS (CTO-019)
 G5_MAIN  = 1f3e0d7308e8a213588cbbe2e8d03a3359e82ad3
+G7_W2_BRANCH = g7-w2-relationship-join-validation
 ```
 
 ## Remaining G7 IDs (authoritative matrix)

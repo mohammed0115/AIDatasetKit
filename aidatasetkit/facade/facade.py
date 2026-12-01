@@ -414,6 +414,50 @@ class AIDataFacade:
         self._require_unique_columns(right, "join_right")
         return apply_join(left, right, operation, limits=limits)
 
+    def validate_relationship(
+        self, left: pd.DataFrame, right: pd.DataFrame, contract: Any
+    ) -> Any:
+        """Delegate to :func:`~aidatasetkit.contracts.validate_relationship` (G7-W2)."""
+        from aidatasetkit.contracts import validate_relationship
+
+        self._require_frame(left, "relationship_left")
+        self._require_frame(right, "relationship_right")
+        self._require_unique_columns(left, "relationship_left")
+        self._require_unique_columns(right, "relationship_right")
+        return validate_relationship(left, right, contract)
+
+    def check_dataset_schema_compatibility(
+        self,
+        left: pd.DataFrame,
+        right: pd.DataFrame,
+        **kwargs: Any,
+    ) -> Any:
+        """Delegate to :func:`~aidatasetkit.contracts.check_dataset_schema_compatibility`."""
+        from aidatasetkit.contracts import check_dataset_schema_compatibility
+
+        self._require_frame(left, "schema_compat_left")
+        self._require_frame(right, "schema_compat_right")
+        self._require_unique_columns(left, "schema_compat_left")
+        self._require_unique_columns(right, "schema_compat_right")
+        return check_dataset_schema_compatibility(left, right, **kwargs)
+
+    def apply_validated_join(
+        self,
+        left: pd.DataFrame,
+        right: pd.DataFrame,
+        contract: Any,
+        *,
+        limits: Any | None = None,
+    ) -> Any:
+        """Delegate to :func:`~aidatasetkit.transform.apply_validated_join` (G7-W2)."""
+        from aidatasetkit.transform import apply_validated_join
+
+        self._require_frame(left, "validated_join_left")
+        self._require_frame(right, "validated_join_right")
+        self._require_unique_columns(left, "validated_join_left")
+        self._require_unique_columns(right, "validated_join_right")
+        return apply_validated_join(left, right, contract, limits=limits)
+
     # ------------------------------------------------------------------ #
     # Temporal analytics (G5) — pure delegation
     # ------------------------------------------------------------------ #

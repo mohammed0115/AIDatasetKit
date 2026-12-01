@@ -6,6 +6,19 @@ preprocessing, or train anything.
 """
 
 from aidatasetkit.contracts.loader import load_schema_contract, schema_contract_from_mapping
+from aidatasetkit.contracts.relationship import (
+    Cardinality,
+    EmptyInputPolicy,
+    KeyCompatibilityPolicy,
+    RelationshipContract,
+    RelationshipStatus,
+    RelationshipValidationReport,
+    RelationshipViolation,
+    RelationshipViolationCode,
+    SchemaCompatibilityPolicy,
+    check_dataset_schema_compatibility,
+    validate_relationship,
+)
 from aidatasetkit.contracts.types import (
     DEFAULT_MAX_EXAMPLE_ROWS,
     ColumnRole,
@@ -24,18 +37,29 @@ from aidatasetkit.contracts.validator import check_schema_contract
 
 __all__ = [
     "DEFAULT_MAX_EXAMPLE_ROWS",
+    "Cardinality",
     "ColumnRole",
     "ConditionalRequirement",
     "ContractColumn",
     "ContractVerdict",
     "ContractViolation",
+    "EmptyInputPolicy",
     "ExpectedType",
     "ExtraColumnsPolicy",
+    "KeyCompatibilityPolicy",
+    "RelationshipContract",
+    "RelationshipStatus",
+    "RelationshipValidationReport",
+    "RelationshipViolation",
+    "RelationshipViolationCode",
+    "SchemaCompatibilityPolicy",
     "SchemaContract",
     "SchemaContractReport",
     "ViolationCode",
     "WhenClause",
+    "check_dataset_schema_compatibility",
     "check_schema_contract",
     "load_schema_contract",
     "schema_contract_from_mapping",
+    "validate_relationship",
 ]
