@@ -20,7 +20,7 @@ DENOMINATOR                  = 232 (unchanged)
 G7_UNAUTHORIZED_PROMOTIONS   = 0
 RELEASE_TAGGED               = NO
 PYPI_PUBLISHED               = NO
-DOCS_SEAL_SHA                = 1af79a3177dd68899baed0f0e8e9ce873ec10906
+DOCS_SEAL_SHA                = f2405bfb8217525388b6b8e0b56d85353ff3d906
 FINAL_GATE                   = PASS
 ```
 
