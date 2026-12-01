@@ -24,4 +24,6 @@ UPDATED  = 2026-12-01
 | R-015 | Goldens / training behavior drift during G3 | Medium | High | Hard stop if preprocessing/training/Golden change without auth | Eng |
 | R-016 | G3 rebase onto post-G7 main | Low | Medium | **CLOSED** — G3 merged+certified on `7140c59` | Eng |
 | R-017 | Second join engine in G5/G7 duplicating G3-11 | Medium | High | Mandate `apply_join` reuse; G7-W2/W3 builds on foundation | CTO |
-| R-018 | Silent reorder of PO sequence G5 vs G7-W2 | Medium | Medium | Require explicit PO auth; see NEXT_WAVE_DEPENDENCY_COMPARISON | PO |
+| R-018 | Silent reorder of PO sequence G5 vs G7-W2 | Medium | Medium | **MITIGATED** — G5 certified; G7-W2 awaits explicit GO | PO |
+| R-019 | Unbounded/default-permissive backtest walk-forward | Medium | High | **MITIGATED (CTO-019)** — early horizon gate; max_backtest_origins=2000; max_backtest_evaluations=50000 | Eng |
+| R-020 | Premature G7-W2 start without G5 seal | Low | Medium | G5 FINAL PASS; start only after D-025 GO | CTO |

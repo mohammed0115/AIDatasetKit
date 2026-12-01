@@ -63,5 +63,6 @@ P0 recover + G7-W1 seal
 
 - **G7-W1**: sealed / certified.
 - **G3-W1…W5**: sealed / certified (17/17). Join foundation `apply_join` available.
-- **Next (authorized separately)**: G5 per PO master sequence, or G7-W2/W3 if PO reorders — see `NEXT_WAVE_DEPENDENCY_COMPARISON.md`.
-- **Do not start** G5 or G7-W2/W3 under this seal.
+- **G5 certified** on main `1f3e0d7` (CTO-019).
+- **Next (authorized separately)**: G7-W2 — see `G7_CLOSURE_HANDOVER.md`.
+- **Do not start** G7-W2/W3 until explicit CTO GO.

@@ -3,7 +3,7 @@
 ```text
 DOCUMENT = DEFECT_REGISTER
 UPDATED  = 2026-12-01
-SOURCE   = CTO-001 … CTO-013 (G3 final certification)
+SOURCE   = CTO-001 … CTO-019 (G5 final certification)
 ```
 
 ## Severity legend
@@ -44,4 +44,12 @@ Tracked in `CAPABILITY_MATRIX.csv` as `PARTIAL` / `MISSING`. Not G7-W1 defects.
 ## G3 closure
 
 No open G3 certification blockers. PERF-G3-001 **MITIGATED**. Outlier handling owned by **G2**.
+
+## G5 closure
+
+| ID | Severity | Description | Status |
+|---|---|---|---|
+| PERF-G5-001 | P3 / residual | Large-history walk-forward backtest wall-clock when limits are explicitly raised | **OPEN → G11** — defaults reject ~4k-origin daily class; not a protection defect after CTO-019 gate |
+
+No open P0/P1/P2 G5 certification blockers. Backtest resource protection **PASS**.
 

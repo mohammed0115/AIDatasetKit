@@ -10,11 +10,14 @@ G5_W1_CI_VERIFIED_SHA    = 5c2024bb5f00a6f58111cb4806d92a0792ebada1
 G5_W2_VERIFIED_SHA       = 6770aba76fc2566881cd5c356768c0575e9c5d22
 G5_W3_VERIFIED_SHA       = 65ef5b9ef8b07f904cf98c7eba6479d8e9ea6560
 G5_W3F_VERIFIED_SHA      = 1d39b579c18d5b4350374fb64ecfccf0b63c0e37
-G5_W4_CANDIDATE_SHA      = c91ac2855a97ecaa8d36e0555318f8576cba457f
+G5_W4_FUNCTIONAL_SHA     = c91ac2855a97ecaa8d36e0555318f8576cba457f
 G5_W4_CI_RUN             = 46609599136 (10/10 success)
+G5_CERTIFIED_CODE_SHA    = 1f3e0d7308e8a213588cbbe2e8d03a3359e82ad3
+G5_MAIN_CI_RUN           = 46630332509 (10/10 success)
 DENOMINATOR              = 232 (unchanged)
 SEQUENCE                 = OPTION A — G3 → G5 → G7 Closure
-STATUS                   = G5-W4 CONDITIONAL PASS / AWAITING_MERGE_AUTH
+STATUS                   = G5 FINAL CERTIFICATION PASS (CTO-019)
+GLOBAL_CERTIFIED         = 151/232 = 65.09%
 ```
 
 ## Capability mapping (authoritative matrix)
@@ -96,5 +99,11 @@ Next authorized wave after W3F review: **G5-W4** (G5-10/11 + facade/CLI/integrat
 - Facade delegation for G5 surfaces; CLI remains Python-only for G5 analytics
 - Forecasting calendar-continuity gate; audit schema 1.6 unchanged
 - Evidence: `docs/evidence/G5_W4_INTEGRATION_CLOSURE_REPORT.md`
-- Local: G5 15/15 ready for promotion after authorized main merge (not done here)
-- Next: **G7-W2/W3** after merge auth / certification
+
+## G5 final certification (CTO-019)
+
+- Mandatory backtest resource gate sealed on `1f3e0d7`
+- Fast-forward merge to main; main CI 46630332509 **10/10**
+- Promoted G5-01…G5-15 → VERIFIED_COMPLETE (15)
+- Seal: `docs/evidence/G5_FINAL_CERTIFICATION_SEAL.md`
+- Next: **G7-W2** after explicit CTO GO

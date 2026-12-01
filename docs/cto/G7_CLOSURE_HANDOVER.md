@@ -1,9 +1,10 @@
-# G7 Closure Handover (post-G5)
+# G7 Closure Handover (post-G5 certification)
 
 ```text
 DOCUMENT = G7_CLOSURE_HANDOVER
-STATUS   = NOT STARTED — prepare only (CTO-018)
-AFTER    = G5-W4 candidate ready for merge auth
+STATUS   = READY FOR G7-W2 GO (not started)
+AFTER    = G5 FINAL CERTIFICATION PASS (CTO-019)
+G5_MAIN  = 1f3e0d7308e8a213588cbbe2e8d03a3359e82ad3
 ```
 
 ## Remaining G7 IDs (authoritative matrix)
@@ -20,16 +21,31 @@ AFTER    = G5-W4 candidate ready for merge auth
 
 Already certified (do not re-count): G7-02,05,06,07,11,13.
 
-## Reusable components
+## Proposed wave mappings
+
+### G7-W2
+
+Join / relationship / cardinality / empty-dataset contracts from the register:
+
+- G7-01 residual join validation beyond G3 `apply_join` foundation
+- G7-03 one-to-one / one-to-many cardinality validation
+- G7-04 generalize schema compatibility beyond train/predict
+- G7-12 empty multi-input / empty-dataset policy
+
+### G7-W3
+
+Remaining cross-dataset and discovery:
+
+- G7-08 relationship discovery
+- G7-09 cross-dataset aggregation
+- G7-10 cross-dataset comparison
+
+## Reuse (do not duplicate)
 
 - G7-W1 `SchemaContract` + audit schema 1.6
-- G3 `apply_join` / join evidence / TransformLimits
+- G3 `apply_join` / join evidence / `TransformLimits`
 - Multi-input `TransformPipeline` lineage
-- G5 alignment/compare patterns (`compare_datasets` is descriptive A vs B, not G7-10)
+- G5 `compare_datasets` / `compare_segments` patterns (descriptive; not G7-10)
+- Existing resource controls and evidence/`to_dict` contracts
 
-## Suggested wave boundaries
-
-1. **G7-W2** — relationship contracts on joins: cardinality 1:1/1:N (G7-03), join validation (G7-01 residual), empty multi-input policy (G7-12), schema compatibility generalisation (G7-04).
-2. **G7-W3** — cross-dataset aggregation/comparison (G7-09/10) and relationship discovery (G7-08) atop sealed join contracts.
-
-Do not start until CTO GO after G5 main certification.
+Do not implement until CTO GO for G7-W2.

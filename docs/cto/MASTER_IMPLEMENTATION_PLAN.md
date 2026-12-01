@@ -19,7 +19,7 @@ RELEASE_PUBLISHED        = NO
 
 ## CTO-013 SEAL NOTE (2026-12-01)
 
-G3 complete on main `7140c599ed7ef93a53c2500be5a9cf81f24e891c`. Certified progress **136/232 (58.62%)**. G3 17/17. Next wave not started — see `NEXT_WAVE_DEPENDENCY_COMPARISON.md`. Plan waves G5 / G7-W2+ still require explicit GO.
+G5 complete on main `1f3e0d7308e8a213588cbbe2e8d03a3359e82ad3`. Certified progress **151/232 (65.09%)**. G5 15/15. G3 17/17 retained. Next authorized wave: **G7-W2** after explicit CTO GO — see `G7_CLOSURE_HANDOVER.md`.
 
 ## 1. Executive summary
 
@@ -102,7 +102,7 @@ Hard stops: no Golden churn, no silent training/preprocess behavior change, no n
 | G2 | 16 | 0 | 2 | 4 | Text/empty/skew/domain/privacy reports |
 | G3 | 2 | 0 | 5 | 10 | **Transform engine (critical path)** |
 | G4 | 9 | 0 | 2 | 2 | Assoc tests / multivariate / edge cases |
-| G5 | 0 | 0 | 1 | 14 | Trends & comparisons (mostly missing) |
+| G5 | 15 | 0 | 0 | 0 | Trends & comparisons — certified CTO-019 |
 | G6 | 2 | 0 | 3 | 7 | Segmentation & scoring |
 | G7 | 0 | 6 | 2 | 5 | Seal W1; then relationships/joins |
 | G8 | 15 | 0 | 1 | 7 | Remaining charts/exports |

@@ -26,6 +26,9 @@ UPDATED  = 2026-12-01
 | D-017 | 2026-11-30 | Promote G7-02,05,06,07,11,13 → VERIFIED_COMPLETE after main merge + main CI | PO + CTO (CTO-010) | **EXECUTED** |
 | D-018 | 2026-11-30 | CTO-010 final: main CI 46447651116 success on `4d24109`; certify 121/232; CI-verified executable revision = `2c39c7e` | CTO-010 | SUPERSEDED by D-020 |
 | D-019 | 2026-12-01 | Merge `g3-integration-closure` → `main` | PO + CTO (CTO-013) | **EXECUTED** — FF to `7140c59` |
-| D-020 | 2026-12-01 | Promote G3-01…15; retain G3-16/17; certify **136/232**; G3 17/17 | PO + CTO (CTO-013) | **ACTIVE** — FINAL_GATE PASS |
-| D-021 | — | Start G5 or G7-W2/W3 | PO + CTO | **NOT AUTHORIZED** — see NEXT_WAVE_DEPENDENCY_COMPARISON |
+| D-020 | 2026-12-01 | Promote G3-01…15; retain G3-16/17; certify **136/232**; G3 17/17 | PO + CTO (CTO-013) | SUPERSEDED by D-024 |
+| D-021 | 2026-12-01 | Start G5 waves (W1…W4) | PO + CTO (CTO-014…018) | **EXECUTED** |
 | D-022 | — | Publish / tag / PyPI | PO + CTO | **NOT AUTHORIZED** |
+| D-023 | 2026-12-01 | Merge `g5-integration-closure` → `main` after backtest resource gate | PO + CTO (CTO-019) | **EXECUTED** — FF to `1f3e0d7` |
+| D-024 | 2026-12-01 | Promote G5-01…15; certify **151/232**; G5 15/15 | PO + CTO (CTO-019) | **ACTIVE** — FINAL_GATE PASS |
+| D-025 | — | Start G7-W2/W3 | PO + CTO | **NOT AUTHORIZED** — see G7_CLOSURE_HANDOVER |
