@@ -17,7 +17,7 @@ REMOTE_PUSHED                = YES
 |---|---|
 | Previous main | `145a1de759074ea5cffacfa66298250169657211` |
 | Certified main (code) | `9d3be3a88787d69a542b80f249b4b75966f1bf05` |
-| Documentation seal | *(this docs commit)* |
+| Documentation seal | `1ecbf9f505c796cc42ddf608b65b332d5161838b` |
 | Merge method | fast-forward |
 | Candidate CI | [46712947573](https://github.com/mohammed0115/AIDatasetKit/actions/runs/46712947573) **10/10** |
 | Main CI | [46716319299](https://github.com/mohammed0115/AIDatasetKit/actions/runs/46716319299) **10/10** |
