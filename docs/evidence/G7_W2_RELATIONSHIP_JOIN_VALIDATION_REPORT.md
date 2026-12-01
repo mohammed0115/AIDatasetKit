@@ -49,7 +49,14 @@ A–I covered in `tests/unit/test_g7_w2_relationship_join.py`.
 
 ## Performance (local — not SLA)
 
-Recorded in wave final response / bench script. Residuals → G11.
+Environment: Windows, project `.venv`.
+
+| n (left≈right) | validate_relationship | apply_validated_join | projected |
+|---:|---:|---:|---:|
+| 1,000 | 0.043s | 0.059s | 1,000 |
+| 100,000 | 0.130s | 0.346s | 100,000 |
+
+1M-row Cartesian adversarial cases deliberately not run uncontrolled; resource gates cover projected multiplication. Residuals → G11.
 
 ## Stop
 
