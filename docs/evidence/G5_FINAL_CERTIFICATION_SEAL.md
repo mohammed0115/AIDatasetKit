@@ -22,7 +22,6 @@ G7_UNAUTHORIZED_PROMOTIONS   = 0
 RELEASE_TAGGED               = NO
 PYPI_PUBLISHED               = NO
 DOCS_SEAL_SHA                = b9aa09ddebc8ff5edd7bc4a23afe99fff2cd63f8
-FINAL_ORIGIN_MAIN_SHA        = (tip after this record commit)
 FINAL_GATE                   = PASS
 ```
 
