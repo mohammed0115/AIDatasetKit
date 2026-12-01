@@ -3,10 +3,11 @@
 ```text
 DOCUMENT                 = G5_EXECUTION_PLAN
 UPDATED                  = 2026-12-01
-AUTHORITY                = CTO-014 / CTO-015
+AUTHORITY                = CTO-014 / CTO-015 / CTO-016
 CERTIFIED_STARTING_MAIN  = 4bc67364479e050cba141c57c9d0c39a1dbd4ff0
 RUNTIME_CODE_BASELINE    = 7140c599ed7ef93a53c2500be5a9cf81f24e891c
 G5_W1_CI_VERIFIED_SHA    = 5c2024bb5f00a6f58111cb4806d92a0792ebada1
+G5_W2_VERIFIED_SHA       = 6770aba76fc2566881cd5c356768c0575e9c5d22
 DENOMINATOR              = 232 (unchanged)
 SEQUENCE                 = OPTION A — G3 → G5 → G7 Closure
 ```
@@ -15,21 +16,21 @@ SEQUENCE                 = OPTION A — G3 → G5 → G7 Closure
 
 | ID | Requirement | Pre-status | Wave | Notes |
 |---|---|---|---|---|
-| G5-01 | Period-over-period comparison | MISSING → W2 local | **W2** | `period_over_period` / `compare_periods` |
-| G5-02 | Absolute change | MISSING → W2 local | **W2** | `absolute_change` |
-| G5-03 | Percentage change | MISSING → W2 local | **W2** | `percentage_change` |
-| G5-04 | Rolling metrics | MISSING | W3 | Rolling ≠ calendar periods |
-| G5-05 | Moving averages | MISSING | W3 | |
+| G5-01 | Period-over-period comparison | W2 LOCAL_COMPLETE | **W2** | `period_over_period` / `compare_periods` |
+| G5-02 | Absolute change | W2 LOCAL_COMPLETE | **W2** | `absolute_change` |
+| G5-03 | Percentage change | W2 LOCAL_COMPLETE | **W2** | `percentage_change` |
+| G5-04 | Rolling metrics | MISSING → W3 local | **W3** | `rolling_metrics` (observation windows) |
+| G5-05 | Moving averages | MISSING → W3 local | **W3** | `moving_average` |
 | G5-06 | Time aggregation (resample) | W1 LOCAL_COMPLETE + CI PASS | **W1** | `aggregate_by_period` |
-| G5-07 | Trend detection | MISSING | W3 | Descriptive candidates only |
-| G5-08 | Anomaly candidates in time | MISSING | W3 | Not causal claims |
-| G5-09 | Seasonality indicators | MISSING | W3 | Indicators only; not forecasting |
+| G5-07 | Trend detection | MISSING → W3 local | **W3** | `detect_trend` (OLS slope; not forecast) |
+| G5-08 | Anomaly candidates in time | MISSING → W3 local | **W3** | `temporal_anomaly_candidates` (no removal) |
+| G5-09 | Seasonality indicators | MISSING → W3 local | **W3** | `seasonality_indicators` (explicit lag) |
 | G5-10 | Dataset A vs B | MISSING | W4 | Numeric comparison report |
 | G5-11 | Segment A vs B | PARTIAL | W4 | Reuse viz prep; add numeric |
-| G5-12 | Before vs after | MISSING → W2 local | **W2** | `before_after` |
-| G5-13 | Actual vs target | MISSING → W2 local | **W2** | `actual_vs_target` |
+| G5-12 | Before vs after | W2 LOCAL_COMPLETE | **W2** | `before_after` |
+| G5-13 | Actual vs target | W2 LOCAL_COMPLETE | **W2** | `actual_vs_target` |
 | G5-14 | Division by zero and missing periods | W1+W2 LOCAL_COMPLETE | **W1/W2** | Missing periods + zero-denom |
-| G5-15 | Forecasting | MISSING | separate auth | Keep in 232; see W2 evidence |
+| G5-15 | Forecasting | MISSING | **G5-W3F** | Spec only: `docs/cto/G5_W3F_FORECASTING_SPEC.md` |
 
 ## Wave boundary decision
 
@@ -65,3 +66,12 @@ Semantics: calendar periods; explicit timezone policy; missing periods `omit`|`c
 - `ComparisonResult` / `ChangeComputation` with validity statuses
 
 G5-W1 remote CI sealed PASS before W2 start. Next authorized wave after W2 review: **G5-W3**.
+
+## G5-W3 deliverables
+
+- `rolling_metrics`, `moving_average` (observation windows; trailing = no future leakage)
+- `detect_trend` (OLS slope; descriptive)
+- `temporal_anomaly_candidates` (z-score flags; never removes rows)
+- `seasonality_indicators` (explicit lag correlation; min cycles)
+
+G5-15: specification only — `docs/cto/G5_W3F_FORECASTING_SPEC.md`. Next: **G5-W3F** or **G5-W4** per CTO.

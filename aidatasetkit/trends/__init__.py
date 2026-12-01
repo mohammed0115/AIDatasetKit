@@ -1,7 +1,7 @@
-"""Temporal analytics foundation (G5).
+"""Temporal analytics (G5).
 
-Calendar period aggregation reuses G3 ``group_aggregate``. Comparison, rolling
-windows, and forecasting live in later G5 waves — not here.
+Calendar aggregation (W1), comparisons (W2), and descriptive trend signals (W3).
+Forecasting is a separate authorized mini-wave (G5-W3F) — not exported here yet.
 """
 
 from aidatasetkit.trends.aggregate import TIME_AGGREGATE, aggregate_by_period
@@ -28,6 +28,28 @@ from aidatasetkit.trends.periods import (
     period_range_labels,
     validate_time_column,
 )
+from aidatasetkit.trends.rolling import (
+    MOVING_AVERAGE,
+    ROLLING_METRICS,
+    RollingResult,
+    moving_average,
+    rolling_metrics,
+)
+from aidatasetkit.trends.signals import (
+    DETECT_TREND,
+    SEASONALITY_INDICATORS,
+    TEMPORAL_ANOMALY_CANDIDATES,
+    TREND_DOWN,
+    TREND_FLAT,
+    TREND_INSUFFICIENT,
+    TREND_UP,
+    AnomalyResult,
+    SeasonalityResult,
+    TrendResult,
+    detect_trend,
+    seasonality_indicators,
+    temporal_anomaly_candidates,
+)
 from aidatasetkit.trends.types import (
     INVALID_TIME_DROP,
     INVALID_TIME_RAISE,
@@ -47,14 +69,17 @@ from aidatasetkit.trends.types import (
 
 __all__ = [
     "ACTUAL_VS_TARGET",
+    "AnomalyResult",
     "BEFORE_AFTER",
     "COMPARE_PERIODS",
     "ChangeComputation",
     "ComparisonResult",
+    "DETECT_TREND",
     "INVALID_TIME_DROP",
     "INVALID_TIME_RAISE",
     "MISSING_PERIOD_COMPLETE",
     "MISSING_PERIOD_OMIT",
+    "MOVING_AVERAGE",
     "PERIOD_DAY",
     "PERIOD_MONTH",
     "PERIOD_OVER_PERIOD",
@@ -62,23 +87,38 @@ __all__ = [
     "PERIOD_WEEK",
     "PERIOD_YEAR",
     "PeriodSpec",
+    "ROLLING_METRICS",
+    "RollingResult",
+    "SEASONALITY_INDICATORS",
     "STATUS_UNDEFINED_MISSING_BASELINE",
     "STATUS_UNDEFINED_MISSING_COMPARISON",
     "STATUS_UNDEFINED_ZERO_BASELINE",
     "STATUS_VALID",
+    "SeasonalityResult",
+    "TEMPORAL_ANOMALY_CANDIDATES",
     "TIME_AGGREGATE",
     "TIMEZONE_REQUIRE_NAIVE",
     "TIMEZONE_UTC",
+    "TREND_DOWN",
+    "TREND_FLAT",
+    "TREND_INSUFFICIENT",
+    "TREND_UP",
     "TemporalLimits",
     "TemporalResult",
+    "TrendResult",
     "absolute_change",
     "actual_vs_target",
     "aggregate_by_period",
     "assign_period_labels",
     "before_after",
     "compare_periods",
+    "detect_trend",
+    "moving_average",
     "percentage_change",
     "period_over_period",
     "period_range_labels",
+    "rolling_metrics",
+    "seasonality_indicators",
+    "temporal_anomaly_candidates",
     "validate_time_column",
 ]
