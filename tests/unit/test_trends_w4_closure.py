@@ -5,9 +5,10 @@ from __future__ import annotations
 import pandas as pd
 import pytest
 
-from aidatasetkit.core.exceptions import ValidationError
+from aidatasetkit.core.exceptions import TrendsResourceLimitError, ValidationError
 from aidatasetkit.facade import AIDataFacade
 from aidatasetkit.trends import (
+    TemporalLimits,
     aggregate_by_period,
     backtest_forecast,
     compare_datasets,
@@ -241,3 +242,101 @@ class TestEndToEndW4:
         ds = compare_datasets(a, b, value_columns=["revenue"])
         assert ds.left_row_count > 0 and ds.right_row_count > 0
         pd.testing.assert_frame_equal(raw, original)
+
+
+class TestBacktestResourceGate:
+    """CTO-019 mandatory backtesting resource protection."""
+
+    @staticmethod
+    def _series(n: int) -> pd.DataFrame:
+        return pd.DataFrame(
+            {
+                "t": list(range(n)),
+                "v": [float(i) for i in range(n)],
+                "pii": [f"secret-{i}@example.com" for i in range(n)],
+            }
+        )
+
+    def test_supported_backtest_within_limits(self):
+        frame = self._series(40)
+        result = backtest_forecast(
+            frame,
+            value_column="v",
+            order_by="t",
+            method="naive",
+            horizon=2,
+            min_train=10,
+            limits=TemporalLimits(max_backtest_origins=50, max_backtest_evaluations=200),
+        )
+        assert result.valid_evaluation_count > 0
+        assert result.mae is not None
+
+    def test_excessive_origins_rejected_before_loop(self):
+        frame = self._series(80)
+        original = frame.copy(deep=True)
+        with pytest.raises(TrendsResourceLimitError) as exc:
+            backtest_forecast(
+                frame,
+                value_column="v",
+                order_by="t",
+                method="naive",
+                horizon=1,
+                min_train=5,
+                limits=TemporalLimits(max_backtest_origins=10),
+            )
+        assert exc.value.limit_name == "max_backtest_origins"
+        assert "secret-" not in str(exc.value)
+        assert "@example.com" not in str(exc.value)
+        pd.testing.assert_frame_equal(frame, original)
+
+    def test_excessive_horizon_rejected_before_loop(self):
+        frame = self._series(20)
+        original = frame.copy(deep=True)
+        with pytest.raises(TrendsResourceLimitError) as exc:
+            backtest_forecast(
+                frame,
+                value_column="v",
+                order_by="t",
+                method="naive",
+                horizon=50,
+                min_train=5,
+                limits=TemporalLimits(max_horizon=5, max_backtest_origins=100),
+            )
+        assert exc.value.limit_name == "max_horizon"
+        pd.testing.assert_frame_equal(frame, original)
+
+    def test_excessive_projected_evaluations_rejected(self):
+        frame = self._series(60)
+        original = frame.copy(deep=True)
+        with pytest.raises(TrendsResourceLimitError) as exc:
+            backtest_forecast(
+                frame,
+                value_column="v",
+                order_by="t",
+                method="naive",
+                horizon=10,
+                min_train=5,
+                limits=TemporalLimits(
+                    max_backtest_origins=100,
+                    max_backtest_evaluations=100,
+                ),
+            )
+        assert exc.value.limit_name == "max_backtest_evaluations"
+        # origins = range(min_train-1 .. n-2) inclusive → 55 for n=60, min_train=5
+        assert exc.value.observed_value == 55 * 10
+        pd.testing.assert_frame_equal(frame, original)
+
+    def test_default_limits_reject_full_history_daily_scale(self):
+        # Mirrors CTO-019 hung bench class: ~4k periods under prior 10k origin default.
+        frame = self._series(4200)
+        with pytest.raises(TrendsResourceLimitError) as exc:
+            backtest_forecast(
+                frame,
+                value_column="v",
+                order_by="t",
+                method="naive",
+                horizon=7,
+                min_train=30,
+            )
+        assert exc.value.limit_name == "max_backtest_origins"
+        assert exc.value.configured_limit == 2000

@@ -417,9 +417,19 @@ def backtest_forecast(
     """
     if step < 1:
         raise ValueError("step must be a positive integer.")
+    if not isinstance(horizon, int) or isinstance(horizon, bool) or horizon < 1:
+        raise ValueError("horizon must be a positive integer.")
     _require_frame(frame)
     _require_columns(frame, [value_column, order_by])
     policy = limits if limits is not None else TemporalLimits()
+    # Horizon gate before series prep / walk-forward loop (CTO-019).
+    if policy.max_horizon is not None and horizon > policy.max_horizon:
+        raise TrendsResourceLimitError(
+            f"horizon exceeds max_horizon ({horizon} > {policy.max_horizon}).",
+            limit_name="max_horizon",
+            configured_limit=policy.max_horizon,
+            observed_value=horizon,
+        )
     _enforce_input_limits(frame, policy)
 
     ordered = _prepare_series(
@@ -450,6 +460,18 @@ def backtest_forecast(
             limit_name="max_backtest_origins",
             configured_limit=policy.max_backtest_origins,
             observed_value=len(origins),
+        )
+    projected = len(origins) * horizon
+    if (
+        policy.max_backtest_evaluations is not None
+        and projected > policy.max_backtest_evaluations
+    ):
+        raise TrendsResourceLimitError(
+            f"Projected backtest evaluations exceed max_backtest_evaluations "
+            f"({projected} > {policy.max_backtest_evaluations}).",
+            limit_name="max_backtest_evaluations",
+            configured_limit=policy.max_backtest_evaluations,
+            observed_value=projected,
         )
 
     for origin in origins:

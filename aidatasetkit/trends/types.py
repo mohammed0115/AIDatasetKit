@@ -63,7 +63,10 @@ _DEFAULT_MAX_PERIODS = 100_000
 _DEFAULT_MAX_GROUPS = 100_000
 _DEFAULT_MAX_WINDOW = 10_000
 _DEFAULT_MAX_HORIZON = 10_000
-_DEFAULT_MAX_BACKTEST_ORIGINS = 10_000
+# Daily multi-year walk-forward is intentionally opt-in: defaults reject before
+# the forecast loop (see CTO-019 hung full-history bench ≈4k origins).
+_DEFAULT_MAX_BACKTEST_ORIGINS = 2_000
+_DEFAULT_MAX_BACKTEST_EVALUATIONS = 50_000
 
 
 @dataclass(frozen=True, slots=True)
@@ -78,6 +81,7 @@ class TemporalLimits:
     max_window: int | None = _DEFAULT_MAX_WINDOW
     max_horizon: int | None = _DEFAULT_MAX_HORIZON
     max_backtest_origins: int | None = _DEFAULT_MAX_BACKTEST_ORIGINS
+    max_backtest_evaluations: int | None = _DEFAULT_MAX_BACKTEST_EVALUATIONS
 
     def __post_init__(self) -> None:
         for name in (
@@ -89,6 +93,7 @@ class TemporalLimits:
             "max_window",
             "max_horizon",
             "max_backtest_origins",
+            "max_backtest_evaluations",
         ):
             value = getattr(self, name)
             if value is None:
