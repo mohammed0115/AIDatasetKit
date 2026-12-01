@@ -23,6 +23,11 @@ from aidatasetkit.trends.compare import (
     percentage_change,
     period_over_period,
 )
+from aidatasetkit.trends.cross_dataset_compare import (
+    CROSS_DATASET_COMPARE,
+    CrossDatasetCompareResult,
+    cross_dataset_compare,
+)
 from aidatasetkit.trends.dataset_compare import (
     COMPARE_DATASETS,
     DatasetComparisonResult,
@@ -101,8 +106,10 @@ __all__ = [
     "COMPARE_DATASETS",
     "COMPARE_PERIODS",
     "COMPARE_SEGMENTS",
+    "CROSS_DATASET_COMPARE",
     "ChangeComputation",
     "ComparisonResult",
+    "CrossDatasetCompareResult",
     "DETECT_TREND",
     "DatasetComparisonResult",
     "FORECAST",
@@ -150,6 +157,7 @@ __all__ = [
     "compare_datasets",
     "compare_periods",
     "compare_segments",
+    "cross_dataset_compare",
     "detect_trend",
     "forecast",
     "mean_absolute_error",

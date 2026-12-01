@@ -973,9 +973,10 @@ class TestTheFacadeDoesNotDoScienceOfItsOwn:
             "evaluate_final", "final_evaluation",
             # G3-W5. General-purpose transforms — facade delegates only.
             "transform", "transform_pipeline", "join_tables",
-            # G7-W2. Relationship validation — facade delegates only.
+            # G7-W2/W3. Relationship + cross-dataset — facade delegates only.
             "validate_relationship", "check_dataset_schema_compatibility",
-            "apply_validated_join",
+            "apply_validated_join", "discover_relationships",
+            "cross_dataset_aggregate", "cross_dataset_compare",
             # G5-W4. Temporal analytics — facade delegates only.
             "aggregate_by_period", "compare_periods", "period_over_period",
             "rolling_metrics", "detect_trend", "temporal_anomaly_candidates",

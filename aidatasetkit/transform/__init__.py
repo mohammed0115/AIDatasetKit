@@ -10,6 +10,11 @@ from aidatasetkit.transform.cleaning import (
     replace_values_operation,
 )
 from aidatasetkit.transform.executor import apply_transform
+from aidatasetkit.transform.cross_dataset import (
+    CROSS_DATASET_AGGREGATE,
+    CrossDatasetAggregateResult,
+    cross_dataset_aggregate,
+)
 from aidatasetkit.transform.join import JoinResult, apply_join, join_tables_operation
 from aidatasetkit.transform.validated_join import ValidatedJoinResult, apply_validated_join
 from aidatasetkit.transform.lineage import (
@@ -67,6 +72,8 @@ from aidatasetkit.transform.types import (
 __all__ = [
     "CAST_COLUMNS",
     "CLEAN_NUMERIC",
+    "CROSS_DATASET_AGGREGATE",
+    "CrossDatasetAggregateResult",
     "DERIVE_COLUMN",
     "DROP_COLUMNS",
     "DROP_DUPLICATES",
@@ -98,6 +105,7 @@ __all__ = [
     "apply_join",
     "apply_transform",
     "apply_validated_join",
+    "cross_dataset_aggregate",
     "cast_columns_operation",
     "clean_numeric_operation",
     "derive_column_operation",

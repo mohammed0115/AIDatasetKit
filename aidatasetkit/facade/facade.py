@@ -458,6 +458,48 @@ class AIDataFacade:
         self._require_unique_columns(right, "validated_join_right")
         return apply_validated_join(left, right, contract, limits=limits)
 
+    def discover_relationships(self, datasets: dict[str, pd.DataFrame], **kwargs: Any) -> Any:
+        """Delegate to :func:`~aidatasetkit.contracts.discover_relationships` (G7-08)."""
+        from aidatasetkit.contracts import discover_relationships
+
+        if not isinstance(datasets, dict) or not datasets:
+            raise SchemaError("discover_relationships requires a non-empty dataset map.")
+        for role, frame in datasets.items():
+            self._require_frame(frame, f"discover:{role}")
+            self._require_unique_columns(frame, f"discover:{role}")
+        return discover_relationships(datasets, **kwargs)
+
+    def cross_dataset_aggregate(
+        self,
+        left: pd.DataFrame,
+        right: pd.DataFrame,
+        contract: Any,
+        **kwargs: Any,
+    ) -> Any:
+        """Delegate to :func:`~aidatasetkit.transform.cross_dataset_aggregate` (G7-09)."""
+        from aidatasetkit.transform import cross_dataset_aggregate
+
+        self._require_frame(left, "cross_agg_left")
+        self._require_frame(right, "cross_agg_right")
+        self._require_unique_columns(left, "cross_agg_left")
+        self._require_unique_columns(right, "cross_agg_right")
+        return cross_dataset_aggregate(left, right, contract, **kwargs)
+
+    def cross_dataset_compare(
+        self,
+        baseline: pd.DataFrame,
+        comparison: pd.DataFrame,
+        **kwargs: Any,
+    ) -> Any:
+        """Delegate to :func:`~aidatasetkit.trends.cross_dataset_compare` (G7-10)."""
+        from aidatasetkit.trends import cross_dataset_compare
+
+        self._require_frame(baseline, "cross_compare_baseline")
+        self._require_frame(comparison, "cross_compare_comparison")
+        self._require_unique_columns(baseline, "cross_compare_baseline")
+        self._require_unique_columns(comparison, "cross_compare_comparison")
+        return cross_dataset_compare(baseline, comparison, **kwargs)
+
     # ------------------------------------------------------------------ #
     # Temporal analytics (G5) — pure delegation
     # ------------------------------------------------------------------ #
