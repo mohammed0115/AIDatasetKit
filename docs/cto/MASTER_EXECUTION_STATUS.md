@@ -1,35 +1,38 @@
-﻿# Master Execution Status
+# Master Execution Status
 
-```text
+`	ext
 DOCUMENT                     = MASTER_EXECUTION_STATUS
 UPDATED                      = 2026-12-01
-PROGRAM                      = CTO-012
-CURRENT_WAVE                 = G3-W5 INTEGRATION CLOSURE
-MODE                         = remote CI sealed; AWAITING_MERGE_AUTH
-IMPLEMENTATION_CHANGED       = YES
-MAIN_MERGED                  = NO
+PROGRAM                      = CTO-013
+CURRENT_WAVE                 = G3 FINAL CERTIFICATION (COMPLETE)
+MODE                         = certified on main
+IMPLEMENTATION_CHANGED       = YES (G3 transform engine merged)
+MAIN_MERGED                  = YES
 REMOTE_PUSHED                = YES
-```
+`
 
-## Certified baseline (unchanged)
-
-| Field | Value |
-|---|---|
-| Certified main | `ad19cf8c95974d0f80f70b62fa006acf66488338` |
-| Progress | **121/232 = 52.16%** |
-| G7-W1 | FINAL PASS / CLOSED |
-
-## G3-W5 candidate
+## Certified baseline
 
 | Field | Value |
 |---|---|
-| Branch | `g3-integration-closure` |
-| Tip / CI-verified | `7c4db188008550ee19ed5db4b4f9a8e76eb76732` |
-| Feature code SHA | `da110cc236725cd3439806c70a9e1d642b2048af` |
-| CI run | [46465756888](https://github.com/mohammed0115/AIDatasetKit/actions/runs/46465756888) **10/10** |
-| Final gate | **CONDITIONAL PASS — AWAITING_MERGE_AUTH** |
-| Target if merge+promo | **136/232 = 58.62%** (conditional) |
+| Previous main | d19cf8c95974d0f80f70b62fa006acf66488338 |
+| Certified main (code) | 7140c599ed7ef93a53c2500be5a9cf81f24e891c |
+| CI-verified tip (pre-docs) | 7c4db188008550ee19ed5db4b4f9a8e76eb76732 |
+| Merge method | fast-forward |
+| Main CI | [46583835660](https://github.com/mohammed0115/AIDatasetKit/actions/runs/46583835660) **10/10** |
+| Final gate | **PASS** |
 
-## Stop
+## Capability progress
 
-Do not merge. Do not tag. Do not publish. Await PO+CTO merge authorization.
+| Metric | Value |
+|---|---|
+| Certified main | **136/232 = 58.62%** |
+| G3 | **17/17 = 100%** |
+| Newly promoted | **G3-01 … G3-15** (15) |
+| Retained | G3-16, G3-17 |
+| Remaining | **96/232** |
+| G7 unauthorized promotions | **0** |
+
+## Next
+
+See docs/cto/NEXT_WAVE_DEPENDENCY_COMPARISON.md. Do not start G5 or G7-W2 until authorized.

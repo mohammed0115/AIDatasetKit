@@ -7,14 +7,14 @@ CERTIFIED_STARTING_MAIN      = ad19cf8c95974d0f80f70b62fa006acf66488338
 INTEGRATED_G3_SOURCE_SHA     = a1a4a8040e3e516b19eeed21bcf6bcd3ce3b2e82 (G3-W4 code)
 G3_W4_TIP                    = 842b64a922bd0a7eecd3051dbfc95210c8741468
 MERGE_BASE_COMMIT            = 1c4b4139a1d62e33726c0fe2a08dd000572f62e6
-CAPABILITIES_PROMOTED        = 0 (awaiting merge auth + main CI)
-MAIN_MERGED                  = NO
+CAPABILITIES_PROMOTED        = 15 (G3-01…G3-15) — sealed CTO-013
+MAIN_MERGED                  = YES (FF → main @ 7140c59)
 REMOTE_PUSHED                = YES
 REMOTE_TIP_SHA               = 7c4db188008550ee19ed5db4b4f9a8e76eb76732
 CANDIDATE_CODE_SHA           = da110cc236725cd3439806c70a9e1d642b2048af
 CI_VERIFIED_SHA              = 7c4db188008550ee19ed5db4b4f9a8e76eb76732
 REMOTE_CI_RUN                = 46465756888 (success, 10/10)
-FINAL_GATE                   = CONDITIONAL PASS — AWAITING_MERGE_AUTH
+FINAL_GATE                   = SUPERSEDED — see G3_FINAL_CERTIFICATION_SEAL.md (PASS)
 ```
 
 ## Integration conflicts resolved
@@ -111,3 +111,7 @@ Candidate code SHA: `da110cc236725cd3439806c70a9e1d642b2048af`
 Candidate executable SHA (feature): `da110cc236725cd3439806c70a9e1d642b2048af`
 
 CI-verified tip (includes Py3.11 dataclass fix): `7c4db188008550ee19ed5db4b4f9a8e76eb76732`
+
+## CTO-013 supersession
+
+Merged FF into main. Main CI run **46583835660** success (10/10) on `7140c59`. Promotions and global progress sealed in `docs/evidence/G3_FINAL_CERTIFICATION_SEAL.md`.

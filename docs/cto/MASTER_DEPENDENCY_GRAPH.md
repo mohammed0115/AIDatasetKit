@@ -2,7 +2,7 @@
 
 ```text
 DOCUMENT = MASTER_DEPENDENCY_GRAPH
-UPDATED  = 2026-11-30
+UPDATED  = 2026-12-01
 ```
 
 ## Critical path (sequential)
@@ -58,3 +58,10 @@ P0 recover + G7-W1 seal
 - Golden fixtures (change only with explicit auth)
 
 **Rule:** freeze public contracts before parallel streams; one owner per shared file per wave.
+
+## Status after CTO-013
+
+- **G7-W1**: sealed / certified.
+- **G3-W1…W5**: sealed / certified (17/17). Join foundation `apply_join` available.
+- **Next (authorized separately)**: G5 per PO master sequence, or G7-W2/W3 if PO reorders — see `NEXT_WAVE_DEPENDENCY_COMPARISON.md`.
+- **Do not start** G5 or G7-W2/W3 under this seal.

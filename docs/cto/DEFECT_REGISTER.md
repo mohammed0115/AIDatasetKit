@@ -2,8 +2,8 @@
 
 ```text
 DOCUMENT = DEFECT_REGISTER
-UPDATED  = 2026-11-30
-SOURCE   = CTO-001 … CTO-010 (G7-W1 final certification)
+UPDATED  = 2026-12-01
+SOURCE   = CTO-001 … CTO-013 (G3 final certification)
 ```
 
 ## Severity legend
@@ -40,3 +40,8 @@ None.
 ## Feature gaps
 
 Tracked in `CAPABILITY_MATRIX.csv` as `PARTIAL` / `MISSING`. Not G7-W1 defects.
+
+## G3 closure
+
+No open G3 certification blockers. PERF-G3-001 **MITIGATED**. Outlier handling owned by **G2**.
+

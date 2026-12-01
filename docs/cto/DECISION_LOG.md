@@ -2,7 +2,7 @@
 
 ```text
 DOCUMENT = DECISION_LOG
-UPDATED  = 2026-11-30
+UPDATED  = 2026-12-01
 ```
 
 | ID | Date | Decision | Authority | Status |
@@ -24,5 +24,8 @@ UPDATED  = 2026-11-30
 | D-015 | 2026-11-30 | Stop at BLOCKED_REMOTE_CI when push 403 persists | Directive §11 | SUPERSEDED by D-016 |
 | D-016 | 2026-11-30 | CTO-009: push succeeded; CI sealed on tip `2c39c7e` (run 46443795847); CB-001/002 closed; stop at merge auth | CTO-009 | SUPERSEDED by D-018 |
 | D-017 | 2026-11-30 | Promote G7-02,05,06,07,11,13 → VERIFIED_COMPLETE after main merge + main CI | PO + CTO (CTO-010) | **EXECUTED** |
-| D-018 | 2026-11-30 | CTO-010 final: main CI 46447651116 success on `4d24109`; certify 121/232; CI-verified executable revision = `2c39c7e` | CTO-010 | **ACTIVE** — FINAL_GATE PASS |
-| D-019 | — | Start G7-W2 / merge G3 / release | PO + CTO | **NOT AUTHORIZED** |
+| D-018 | 2026-11-30 | CTO-010 final: main CI 46447651116 success on `4d24109`; certify 121/232; CI-verified executable revision = `2c39c7e` | CTO-010 | SUPERSEDED by D-020 |
+| D-019 | 2026-12-01 | Merge `g3-integration-closure` → `main` | PO + CTO (CTO-013) | **EXECUTED** — FF to `7140c59` |
+| D-020 | 2026-12-01 | Promote G3-01…15; retain G3-16/17; certify **136/232**; G3 17/17 | PO + CTO (CTO-013) | **ACTIVE** — FINAL_GATE PASS |
+| D-021 | — | Start G5 or G7-W2/W3 | PO + CTO | **NOT AUTHORIZED** — see NEXT_WAVE_DEPENDENCY_COMPARISON |
+| D-022 | — | Publish / tag / PyPI | PO + CTO | **NOT AUTHORIZED** |

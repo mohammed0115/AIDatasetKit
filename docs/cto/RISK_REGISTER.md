@@ -2,7 +2,7 @@
 
 ```text
 DOCUMENT = RISK_REGISTER
-UPDATED  = 2026-11-30
+UPDATED  = 2026-12-01
 ```
 
 | ID | Risk | Likelihood | Impact | Mitigation | Owner |
@@ -22,4 +22,6 @@ UPDATED  = 2026-11-30
 | R-013 | Privacy leakage in default reports | Medium | High | Bounded examples; no raw PII defaults | Sec |
 | R-014 | Weakening tests to pass gates | Low | Critical | Forbidden by directive; reject such PRs | CTO |
 | R-015 | Goldens / training behavior drift during G3 | Medium | High | Hard stop if preprocessing/training/Golden change without auth | Eng |
-| R-016 | G3 rebase onto post-G7 main (CTO docs, architecture tests; G3 edits core/exceptions) | High | Medium | Coordinated G3 closure; rebase onto `4d24109`; no auto-merge | Eng |
+| R-016 | G3 rebase onto post-G7 main | Low | Medium | **CLOSED** — G3 merged+certified on `7140c59` | Eng |
+| R-017 | Second join engine in G5/G7 duplicating G3-11 | Medium | High | Mandate `apply_join` reuse; G7-W2/W3 builds on foundation | CTO |
+| R-018 | Silent reorder of PO sequence G5 vs G7-W2 | Medium | Medium | Require explicit PO auth; see NEXT_WAVE_DEPENDENCY_COMPARISON | PO |
