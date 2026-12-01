@@ -20,7 +20,7 @@ DENOMINATOR                  = 232 (unchanged)
 G7_UNAUTHORIZED_PROMOTIONS   = 0
 RELEASE_TAGGED               = NO
 PYPI_PUBLISHED               = NO
-DOCS_SEAL_SHA                = (docs-only tip after this seal commit)
+DOCS_SEAL_SHA                = 83cce7ad5b97bc81c6ba89281b9061e7523d8fca
 FINAL_GATE                   = PASS
 ```
 
