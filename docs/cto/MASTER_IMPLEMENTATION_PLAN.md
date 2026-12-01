@@ -19,7 +19,7 @@ RELEASE_PUBLISHED        = NO
 
 ## CTO-013 SEAL NOTE (2026-12-01)
 
-G5 complete on main `1f3e0d7308e8a213588cbbe2e8d03a3359e82ad3`. Certified progress **151/232 (65.09%)**. G5 15/15. G3 17/17 retained. Next authorized wave: **G7-W2** after explicit CTO GO — see `G7_CLOSURE_HANDOVER.md`.
+G7 complete on main `b82526c9a7b5e4a1ff8fdff076f3195a981d0a92`. Certified progress **158/232 (68.10%)**. G7 13/13. G5 15/15 and G3 17/17 retained. Next: residual G1/G2/G4/G6/G8 tracks after explicit CTO GO.
 
 ## 1. Executive summary
 

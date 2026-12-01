@@ -3,7 +3,7 @@
 ```text
 DOCUMENT = DEFECT_REGISTER
 UPDATED  = 2026-12-01
-SOURCE   = CTO-001 … CTO-019 (G5 final certification)
+SOURCE   = CTO-001 … CTO-022 (G7 final certification)
 ```
 
 ## Severity legend
@@ -52,4 +52,12 @@ No open G3 certification blockers. PERF-G3-001 **MITIGATED**. Outlier handling o
 | PERF-G5-001 | P3 / residual | Large-history walk-forward backtest wall-clock when limits are explicitly raised | **OPEN → G11** — defaults reject ~4k-origin daily class; not a protection defect after CTO-019 gate |
 
 No open P0/P1/P2 G5 certification blockers. Backtest resource protection **PASS**.
+
+## G7 closure
+
+| ID | Severity | Description | Status |
+|---|---|---|---|
+| PERF-G7-001 | P3 / residual | Large multi-dataset discovery / join profiling under raised limits | **OPEN → G11** |
+
+No open P0/P1/P2 G7 certification blockers. Discovery safety, double-counting, privacy, resource gates **PASS**.
 

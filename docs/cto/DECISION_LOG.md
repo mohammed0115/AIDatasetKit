@@ -30,5 +30,8 @@ UPDATED  = 2026-12-01
 | D-021 | 2026-12-01 | Start G5 waves (W1…W4) | PO + CTO (CTO-014…018) | **EXECUTED** |
 | D-022 | — | Publish / tag / PyPI | PO + CTO | **NOT AUTHORIZED** |
 | D-023 | 2026-12-01 | Merge `g5-integration-closure` → `main` after backtest resource gate | PO + CTO (CTO-019) | **EXECUTED** — FF to `1f3e0d7` |
-| D-024 | 2026-12-01 | Promote G5-01…15; certify **151/232**; G5 15/15 | PO + CTO (CTO-019) | **ACTIVE** — FINAL_GATE PASS |
-| D-025 | — | Start G7-W2/W3 | PO + CTO | **NOT AUTHORIZED** — see G7_CLOSURE_HANDOVER |
+| D-024 | 2026-12-01 | Promote G5-01…15; certify **151/232**; G5 15/15 | PO + CTO (CTO-019) | SUPERSEDED by D-028 |
+| D-025 | 2026-12-01 | Start G7-W2/W3 | PO + CTO (CTO-020/021) | **EXECUTED** |
+| D-026 | 2026-12-01 | Merge `g7-w3-cross-dataset-closure` → `main` | PO + CTO (CTO-022) | **EXECUTED** — FF to `b82526c` |
+| D-027 | 2026-12-01 | Promote G7-01,03,04,08,09,10,12; certify **158/232**; G7 13/13 | PO + CTO (CTO-022) | **ACTIVE** — FINAL_GATE PASS |
+| D-028 | — | Start G1/G2/G4/G6/G8 residual tracks | PO + CTO | **NOT AUTHORIZED** — preparation only |

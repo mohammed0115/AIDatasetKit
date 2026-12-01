@@ -26,4 +26,6 @@ UPDATED  = 2026-12-01
 | R-017 | Second join engine in G5/G7 duplicating G3-11 | Medium | High | Mandate `apply_join` reuse; G7-W2/W3 builds on foundation | CTO |
 | R-018 | Silent reorder of PO sequence G5 vs G7-W2 | Medium | Medium | **MITIGATED** — G5 certified; G7-W2 awaits explicit GO | PO |
 | R-019 | Unbounded/default-permissive backtest walk-forward | Medium | High | **MITIGATED (CTO-019)** — early horizon gate; max_backtest_origins=2000; max_backtest_evaluations=50000 | Eng |
-| R-020 | Premature G7-W2 start without G5 seal | Low | Medium | G5 FINAL PASS; start only after D-025 GO | CTO |
+| R-020 | Premature G7-W2 start without G5 seal | Low | Medium | **CLOSED** — G7 certified CTO-022 | CTO |
+| R-021 | Parallel G1/G2/G4/G6/G8 edits collide on Facade/exports | Medium | High | Freeze shared files; single integration owner; isolated worktrees | CTO + Eng |
+| R-022 | Treating discovery candidates as verified joins | Medium | High | **MITIGATED** — candidate≠verified; no auto-join | Eng |

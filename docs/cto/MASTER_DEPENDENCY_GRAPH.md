@@ -64,5 +64,6 @@ P0 recover + G7-W1 seal
 - **G7-W1**: sealed / certified.
 - **G3-W1…W5**: sealed / certified (17/17). Join foundation `apply_join` available.
 - **G5 certified** on main `1f3e0d7` (CTO-019).
-- **Next (authorized separately)**: G7-W2 — see `G7_CLOSURE_HANDOVER.md`.
-- **Do not start** G7-W2/W3 until explicit CTO GO.
+- **G7 certified** on main `b82526c` (CTO-022) — 13/13.
+- **Next (authorized separately)**: residual G1/G2/G4/G6/G8 functional closure (~32 IDs).
+- **Do not start** those tracks until explicit CTO GO.
