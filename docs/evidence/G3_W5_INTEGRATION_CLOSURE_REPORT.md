@@ -9,8 +9,12 @@ G3_W4_TIP                    = 842b64a922bd0a7eecd3051dbfc95210c8741468
 MERGE_BASE_COMMIT            = 1c4b4139a1d62e33726c0fe2a08dd000572f62e6
 CAPABILITIES_PROMOTED        = 0 (awaiting merge auth + main CI)
 MAIN_MERGED                  = NO
-REMOTE_PUSHED                = YES (pending verify)
-FINAL_GATE                   = AWAITING_MERGE_AUTH
+REMOTE_PUSHED                = YES
+REMOTE_TIP_SHA               = 7c4db188008550ee19ed5db4b4f9a8e76eb76732
+CANDIDATE_CODE_SHA           = da110cc236725cd3439806c70a9e1d642b2048af
+CI_VERIFIED_SHA              = 7c4db188008550ee19ed5db4b4f9a8e76eb76732
+REMOTE_CI_RUN                = 46465756888 (success, 10/10)
+FINAL_GATE                   = CONDITIONAL PASS — AWAITING_MERGE_AUTH
 ```
 
 ## Integration conflicts resolved
@@ -86,3 +90,24 @@ Candidate code SHA: `da110cc236725cd3439806c70a9e1d642b2048af`
 ## Local tests
 
 **5074** passed + **52** skipped + **0** failed.
+
+
+## Remote CI
+
+| Field | Value |
+|---|---|
+| Branch | `g3-integration-closure` |
+| Tip | `7c4db188008550ee19ed5db4b4f9a8e76eb76732` |
+| Run | [46465756888](https://github.com/mohammed0115/AIDatasetKit/actions/runs/46465756888) |
+| Result | **10/10 success** (Win+Linux × min/ref × extras + package) |
+| Prior red tip | `0643af9` — MappingProxyType dataclass defaults on Python 3.11; fixed in `7c4db18` |
+
+## Local tests
+
+**5074** passed + **52** skipped + **0** failed (pre-push on reference venv).
+
+## Footer
+
+Candidate executable SHA (feature): `da110cc236725cd3439806c70a9e1d642b2048af`
+
+CI-verified tip (includes Py3.11 dataclass fix): `7c4db188008550ee19ed5db4b4f9a8e76eb76732`

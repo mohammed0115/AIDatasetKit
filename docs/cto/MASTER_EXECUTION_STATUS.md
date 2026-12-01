@@ -1,22 +1,22 @@
-# Master Execution Status
+﻿# Master Execution Status
 
 ```text
 DOCUMENT                     = MASTER_EXECUTION_STATUS
-UPDATED                      = 2026-11-30
+UPDATED                      = 2026-12-01
 PROGRAM                      = CTO-012
 CURRENT_WAVE                 = G3-W5 INTEGRATION CLOSURE
-MODE                         = candidate on g3-integration-closure; AWAITING_MERGE_AUTH
-IMPLEMENTATION_CHANGED       = YES (transform scaling/joins/lineage/facade/CLI)
+MODE                         = remote CI sealed; AWAITING_MERGE_AUTH
+IMPLEMENTATION_CHANGED       = YES
 MAIN_MERGED                  = NO
-REMOTE_PUSHED                = PENDING
+REMOTE_PUSHED                = YES
 ```
 
-## Certified baseline (unchanged until merge)
+## Certified baseline (unchanged)
 
 | Field | Value |
 |---|---|
 | Certified main | `ad19cf8c95974d0f80f70b62fa006acf66488338` |
-| Certified progress | **121/232 = 52.16%** |
+| Progress | **121/232 = 52.16%** |
 | G7-W1 | FINAL PASS / CLOSED |
 
 ## G3-W5 candidate
@@ -24,11 +24,12 @@ REMOTE_PUSHED                = PENDING
 | Field | Value |
 |---|---|
 | Branch | `g3-integration-closure` |
-| G3-W4 source | `a1a4a8040e3e516b19eeed21bcf6bcd3ce3b2e82` |
-| Outlier handling | OUT_OF_SCOPE (no G3 matrix ID) |
-| Audit schema | **1.6** (no bump; transform lineage via TransformPipeline) |
-| Target if certified | **136/232 = 58.62%** (conditional) |
+| Tip / CI-verified | `7c4db188008550ee19ed5db4b4f9a8e76eb76732` |
+| Feature code SHA | `da110cc236725cd3439806c70a9e1d642b2048af` |
+| CI run | [46465756888](https://github.com/mohammed0115/AIDatasetKit/actions/runs/46465756888) **10/10** |
+| Final gate | **CONDITIONAL PASS — AWAITING_MERGE_AUTH** |
+| Target if merge+promo | **136/232 = 58.62%** (conditional) |
 
-## Stop gate
+## Stop
 
-Do not merge. Do not tag. Do not publish. Await PO+CTO merge authorization after remote CI.
+Do not merge. Do not tag. Do not publish. Await PO+CTO merge authorization.
