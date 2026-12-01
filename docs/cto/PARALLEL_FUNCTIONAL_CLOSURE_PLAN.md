@@ -2,9 +2,13 @@
 
 ```text
 DOCUMENT = PARALLEL_FUNCTIONAL_CLOSURE_PLAN
-STATUS   = PREPARATION ONLY — implementation NOT AUTHORIZED
+STATUS   = D-028 AUTHORIZED / IN PROGRESS (CTO-023)
 AFTER    = G7 FINAL CERTIFICATION (CTO-022)
+AUTHORITY = D-028 Parallel Functional Closure GO
+BRANCH   = d028-functional-closure
+BASELINE = 145a1de759074ea5cffacfa66298250169657211
 TARGET   = +32 residual IDs → 190/232 ≈ 81.90%
+OWNERSHIP = docs/cto/D028_FILE_OWNERSHIP.md
 ```
 
 ## Exact remaining IDs (authoritative matrix)
