@@ -173,10 +173,6 @@ def _rollback_schema_1_6(semantic: dict) -> None:
 
 
 _NEW_NUMERIC_KEYS = (
-    "skewness",
-    "kurtosis",
-    "histogram_bins",
-    "histogram_counts",
     "zero_count",
     "negative_count",
 )
@@ -299,7 +295,7 @@ CHAIN: tuple[Step, ...] = (
     Step(
         "D-028 profile shape/quality residual fields (schema remains 1.6)",
         before="d0a34f2fb6e743d72309ec71ffae9fbdec25542903d34ea9d056b1bea4f30ba3",
-        after="35b9eb137b9b79955e1e84e2227cf72afb493bcd09949274dd2d1c8450aedb83",
+        after="1106373f250a6b2f8452d67dec70aac211e00057dd999408ec0247847a3656b3",
         rollback=_rollback_d028_residuals,
     ),
 )

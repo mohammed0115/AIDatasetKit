@@ -439,7 +439,29 @@ class AuditBuilder:
 
     def _column_evidence(self, column: Any) -> ColumnEvidence:
         """Record one column's measurements, with its most frequent value hidden."""
-        numeric = column.numeric.to_dict() if column.numeric is not None else None
+        numeric = None
+        if column.numeric is not None:
+            # Audit evidence keeps the stable descriptive contract. Shape fields
+            # that depend on SciPy/NumPy float paths (skew/kurtosis/histogram)
+            # remain available on the live profile API (G2-08) but are excluded
+            # here so golden artifacts stay environment-stable under schema 1.6.
+            payload = column.numeric.to_dict()
+            numeric = {
+                key: payload[key]
+                for key in (
+                    "minimum",
+                    "maximum",
+                    "mean",
+                    "median",
+                    "std",
+                    "q25",
+                    "q75",
+                    "iqr",
+                    "zero_count",
+                    "negative_count",
+                )
+                if key in payload
+            }
         datetime = column.datetime.to_dict() if column.datetime is not None else None
         return ColumnEvidence(
             name=LabelRef.of(column.name),
