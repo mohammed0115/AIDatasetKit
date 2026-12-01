@@ -10,8 +10,11 @@ G5_W1_CI_VERIFIED_SHA    = 5c2024bb5f00a6f58111cb4806d92a0792ebada1
 G5_W2_VERIFIED_SHA       = 6770aba76fc2566881cd5c356768c0575e9c5d22
 G5_W3_VERIFIED_SHA       = 65ef5b9ef8b07f904cf98c7eba6479d8e9ea6560
 G5_W3F_VERIFIED_SHA      = 1d39b579c18d5b4350374fb64ecfccf0b63c0e37
+G5_W4_CANDIDATE_SHA      = c91ac2855a97ecaa8d36e0555318f8576cba457f
+G5_W4_CI_RUN             = 46609599136 (10/10 success)
 DENOMINATOR              = 232 (unchanged)
 SEQUENCE                 = OPTION A — G3 → G5 → G7 Closure
+STATUS                   = G5-W4 CONDITIONAL PASS / AWAITING_MERGE_AUTH
 ```
 
 ## Capability mapping (authoritative matrix)
