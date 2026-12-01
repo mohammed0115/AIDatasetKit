@@ -32,6 +32,18 @@ G5_15_IMPLEMENTED            = NO
 
 Rolling / trend / anomaly / seasonality / group isolation / future-leakage (trailing) / numeric / privacy (structured to_dict) / resource / immutability / determinism — PASS in unit suite.
 
+## Tests
+
+Focused + regression: **320 passed / 0 failed / 0 skipped**
+(trends W1+W2+W3, transform W5, SchemaContract, statistics engine, architecture).
+
+## Performance (local — not SLA)
+
+```text
+n=1_000     roll~0.01s  trend~0.01s  anom~0.01s
+n=100_000   roll~0.04s  trend~0.03s  anom~0.16s
+```
+
 ## G5-15
 
 Spec: `docs/cto/G5_W3F_FORECASTING_SPEC.md`. Methods: naive + seasonal-naive. Mini-wave ready for CTO GO. Not implemented in W3.
