@@ -7,9 +7,12 @@ CERTIFIED_STARTING_MAIN      = 4bc67364479e050cba141c57c9d0c39a1dbd4ff0
 G5_W3_VERIFIED_SHA           = 65ef5b9ef8b07f904cf98c7eba6479d8e9ea6560
 STARTING_BRANCH_SHA          = 8cf636a0626c6027e257d9b21d9df3ce057afb4b
 POST_CI_DIFF_CLASSIFICATION  = 65ef5b9→8cf636a documentation-only
+CANDIDATE_CODE_SHA           = 1d39b579c18d5b4350374fb64ecfccf0b63c0e37
+REMOTE_CI_RUN                = 46604267442 (success, 10/10)
 MAIN_MERGED                  = NO
 CAPABILITIES_PROMOTED        = 0
 NEW_DEPENDENCIES             = 0
+FINAL_GATE                   = PASS
 ```
 
 ## G5-15 original requirement
