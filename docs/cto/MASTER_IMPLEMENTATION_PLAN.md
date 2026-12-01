@@ -98,15 +98,15 @@ Hard stops: no Golden churn, no silent training/preprocess behavior change, no n
 | Gate | VC | IU | PARTIAL | MISSING | Residual focus |
 |---|---:|---:|---:|---:|---|
 | G0 | 16 | 0 | 0 | 0 | Maintain CI/architecture gates |
-| G1 | 22 | 0 | 1 | 3 | PG/XML/YAML/encoding/chunk/security |
-| G2 | 16 | 0 | 2 | 4 | Text/empty/skew/domain/privacy reports |
-| G3 | 2 | 0 | 5 | 10 | **Transform engine (critical path)** |
-| G4 | 9 | 0 | 2 | 2 | Assoc tests / multivariate / edge cases |
-| G5 | 15 | 0 | 0 | 0 | Trends & comparisons — certified CTO-019 |
-| G6 | 2 | 0 | 3 | 7 | Segmentation & scoring |
-| G7 | 0 | 6 | 2 | 5 | Seal W1; then relationships/joins |
-| G8 | 15 | 0 | 1 | 7 | Remaining charts/exports |
-| G9 | 8 | 0 | 3 | 1 | Context completeness/privacy/limits |
+| G1 | 26 | 0 | 0 | 0 | **Certified CTO-024** (G1-16 OUT_OF_SCOPE) |
+| G2 | 22 | 0 | 0 | 0 | **Certified CTO-024** |
+| G3 | 17 | 0 | 0 | 0 | Certified CTO-013 |
+| G4 | 13 | 0 | 0 | 0 | **Certified CTO-024** |
+| G5 | 15 | 0 | 0 | 0 | Certified CTO-019 |
+| G6 | 12 | 0 | 0 | 0 | **Certified CTO-024** |
+| G7 | 13 | 0 | 0 | 0 | Certified CTO-022 |
+| G8 | 23 | 0 | 0 | 0 | **Certified CTO-024** |
+| G9 | 8 | 0 | 3 | 1 | Next: G9-01/02/11/12 — see G9_EXECUTION_PLAN |
 | G10 | 18 | 0 | 8 | 2 | Evidence unification / residual security |
 | G11 | 5 | 0 | 6 | 10 | Perf/compat/engineering quality |
 | G12 | 2 | 0 | 7 | 5 | Real-world scenarios A–H |

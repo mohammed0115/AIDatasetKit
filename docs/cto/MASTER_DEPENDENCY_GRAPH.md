@@ -3,23 +3,21 @@
 ```text
 DOCUMENT = MASTER_DEPENDENCY_GRAPH
 UPDATED  = 2026-12-01
+NOTE     = D-028 certified; G0–G8 complete; G9 residual next
 ```
 
 ## Critical path (sequential)
 
 ```text
 P0 recover + G7-W1 seal
-    → G3-W1 transform foundation
-        → G3-W2 table ops
-            → G3-W3 cleaning
-                → G3-W4 aggregate/reshape
-                    → G3-W5 certify
-                        → G5 trends (needs transforms + time ops)
-                        → G6 segmentation (needs transforms + scoring evidence)
-                        → G7-W2/W3 joins (needs SchemaContract sealed + transform evidence patterns)
-                            → G12 multi-dataset / analyst scenarios
-                                → P14 full re-audit
-                                    → P15 release certification
+    → G3-W1…W5 certify
+        → G5 trends certify
+            → G7-W2/W3 joins certify
+                → D-028 G1/G2/G4/G6/G8 residual closure (CERTIFIED CTO-024)
+                    → G9 residual AI context (PREP ONLY)
+                        → G10/G11/G12 residual closure (NOT AUTHORIZED)
+                            → P14 full re-audit
+                                → P15 release certification
 ```
 
 ## Parallel-safe after G7-W1 seal + CTO GO

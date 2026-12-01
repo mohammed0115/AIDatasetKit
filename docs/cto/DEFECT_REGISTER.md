@@ -3,7 +3,7 @@
 ```text
 DOCUMENT = DEFECT_REGISTER
 UPDATED  = 2026-12-01
-SOURCE   = CTO-001 … CTO-022 (G7 final certification)
+SOURCE   = CTO-001 … CTO-024 (D-028 final certification)
 ```
 
 ## Severity legend
@@ -60,4 +60,8 @@ No open P0/P1/P2 G5 certification blockers. Backtest resource protection **PASS*
 | PERF-G7-001 | P3 / residual | Large multi-dataset discovery / join profiling under raised limits | **OPEN → G11** |
 
 No open P0/P1/P2 G7 certification blockers. Discovery safety, double-counting, privacy, resource gates **PASS**.
+
+## D-028 closure
+
+No open P0/P1/P2 D-028 certification blockers after CTO-024. Performance residuals remain **PERF-G3-001 / PERF-G5-001 / PERF-G7-001 → G11**. G9 residual IDs are feature gaps, not defects.
 

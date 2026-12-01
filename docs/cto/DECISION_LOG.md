@@ -33,5 +33,9 @@ UPDATED  = 2026-12-01
 | D-024 | 2026-12-01 | Promote G5-01…15; certify **151/232**; G5 15/15 | PO + CTO (CTO-019) | SUPERSEDED by D-028 |
 | D-025 | 2026-12-01 | Start G7-W2/W3 | PO + CTO (CTO-020/021) | **EXECUTED** |
 | D-026 | 2026-12-01 | Merge `g7-w3-cross-dataset-closure` → `main` | PO + CTO (CTO-022) | **EXECUTED** — FF to `b82526c` |
-| D-027 | 2026-12-01 | Promote G7-01,03,04,08,09,10,12; certify **158/232**; G7 13/13 | PO + CTO (CTO-022) | **ACTIVE** — FINAL_GATE PASS |
-| D-028 | — | Start G1/G2/G4/G6/G8 residual tracks | PO + CTO | **NOT AUTHORIZED** — preparation only |
+| D-027 | 2026-12-01 | Promote G7-01,03,04,08,09,10,12; certify **158/232**; G7 13/13 | PO + CTO (CTO-022) | SUPERSEDED by D-030 |
+| D-028 | 2026-12-01 | Start G1/G2/G4/G6/G8 residual tracks (parallel leaf + integration) | PO + CTO (CTO-023) | **EXECUTED** |
+| D-029 | 2026-12-01 | Merge `d028-functional-closure` → `main` after gates A–D | PO + CTO (CTO-024) | **EXECUTED** — FF to `9d3be3a` |
+| D-030 | 2026-12-01 | Promote exactly 32 residual IDs; certify **190/232**; G0–G8 complete | PO + CTO (CTO-024) | **ACTIVE** — FINAL_GATE PASS |
+| D-031 | — | Start G9 residual implementation (G9-01/02/11/12) | PO + CTO | **NOT AUTHORIZED** — preparation only (`G9_EXECUTION_PLAN.md`) |
+| D-032 | — | Publish / tag / PyPI | PO + CTO | **NOT AUTHORIZED** |
