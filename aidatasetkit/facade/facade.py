@@ -415,6 +415,102 @@ class AIDataFacade:
         return apply_join(left, right, operation, limits=limits)
 
     # ------------------------------------------------------------------ #
+    # Temporal analytics (G5) — pure delegation
+    # ------------------------------------------------------------------ #
+
+    def aggregate_by_period(self, frame: pd.DataFrame, **kwargs: Any) -> Any:
+        """Delegate to :func:`~aidatasetkit.trends.aggregate_by_period`."""
+        from aidatasetkit.trends import aggregate_by_period
+
+        self._require_frame(frame, "aggregate_by_period")
+        self._require_unique_columns(frame, "aggregate_by_period")
+        return aggregate_by_period(frame, **kwargs)
+
+    def compare_periods(self, frame: pd.DataFrame, **kwargs: Any) -> Any:
+        """Delegate to :func:`~aidatasetkit.trends.compare_periods`."""
+        from aidatasetkit.trends import compare_periods
+
+        self._require_frame(frame, "compare_periods")
+        self._require_unique_columns(frame, "compare_periods")
+        return compare_periods(frame, **kwargs)
+
+    def period_over_period(self, frame: pd.DataFrame, **kwargs: Any) -> Any:
+        """Delegate to :func:`~aidatasetkit.trends.period_over_period`."""
+        from aidatasetkit.trends import period_over_period
+
+        self._require_frame(frame, "period_over_period")
+        self._require_unique_columns(frame, "period_over_period")
+        return period_over_period(frame, **kwargs)
+
+    def rolling_metrics(self, frame: pd.DataFrame, **kwargs: Any) -> Any:
+        """Delegate to :func:`~aidatasetkit.trends.rolling_metrics`."""
+        from aidatasetkit.trends import rolling_metrics
+
+        self._require_frame(frame, "rolling_metrics")
+        self._require_unique_columns(frame, "rolling_metrics")
+        return rolling_metrics(frame, **kwargs)
+
+    def detect_trend(self, frame: pd.DataFrame, **kwargs: Any) -> Any:
+        """Delegate to :func:`~aidatasetkit.trends.detect_trend`."""
+        from aidatasetkit.trends import detect_trend
+
+        self._require_frame(frame, "detect_trend")
+        self._require_unique_columns(frame, "detect_trend")
+        return detect_trend(frame, **kwargs)
+
+    def temporal_anomaly_candidates(self, frame: pd.DataFrame, **kwargs: Any) -> Any:
+        """Delegate to :func:`~aidatasetkit.trends.temporal_anomaly_candidates`."""
+        from aidatasetkit.trends import temporal_anomaly_candidates
+
+        self._require_frame(frame, "temporal_anomaly_candidates")
+        self._require_unique_columns(frame, "temporal_anomaly_candidates")
+        return temporal_anomaly_candidates(frame, **kwargs)
+
+    def seasonality_indicators(self, frame: pd.DataFrame, **kwargs: Any) -> Any:
+        """Delegate to :func:`~aidatasetkit.trends.seasonality_indicators`."""
+        from aidatasetkit.trends import seasonality_indicators
+
+        self._require_frame(frame, "seasonality_indicators")
+        self._require_unique_columns(frame, "seasonality_indicators")
+        return seasonality_indicators(frame, **kwargs)
+
+    def compare_datasets(
+        self, left: pd.DataFrame, right: pd.DataFrame, **kwargs: Any
+    ) -> Any:
+        """Delegate to :func:`~aidatasetkit.trends.compare_datasets` (G5-10)."""
+        from aidatasetkit.trends import compare_datasets
+
+        self._require_frame(left, "compare_datasets_left")
+        self._require_frame(right, "compare_datasets_right")
+        self._require_unique_columns(left, "compare_datasets_left")
+        self._require_unique_columns(right, "compare_datasets_right")
+        return compare_datasets(left, right, **kwargs)
+
+    def compare_segments(self, frame: pd.DataFrame, **kwargs: Any) -> Any:
+        """Delegate to :func:`~aidatasetkit.trends.compare_segments` (G5-11)."""
+        from aidatasetkit.trends import compare_segments
+
+        self._require_frame(frame, "compare_segments")
+        self._require_unique_columns(frame, "compare_segments")
+        return compare_segments(frame, **kwargs)
+
+    def forecast(self, frame: pd.DataFrame, **kwargs: Any) -> Any:
+        """Delegate to :func:`~aidatasetkit.trends.forecast`."""
+        from aidatasetkit.trends import forecast
+
+        self._require_frame(frame, "forecast")
+        self._require_unique_columns(frame, "forecast")
+        return forecast(frame, **kwargs)
+
+    def backtest_forecast(self, frame: pd.DataFrame, **kwargs: Any) -> Any:
+        """Delegate to :func:`~aidatasetkit.trends.backtest_forecast`."""
+        from aidatasetkit.trends import backtest_forecast
+
+        self._require_frame(frame, "backtest_forecast")
+        self._require_unique_columns(frame, "backtest_forecast")
+        return backtest_forecast(frame, **kwargs)
+
+    # ------------------------------------------------------------------ #
     # Load
     # ------------------------------------------------------------------ #
 

@@ -973,6 +973,11 @@ class TestTheFacadeDoesNotDoScienceOfItsOwn:
             "evaluate_final", "final_evaluation",
             # G3-W5. General-purpose transforms — facade delegates only.
             "transform", "transform_pipeline", "join_tables",
+            # G5-W4. Temporal analytics — facade delegates only.
+            "aggregate_by_period", "compare_periods", "period_over_period",
+            "rolling_metrics", "detect_trend", "temporal_anomaly_candidates",
+            "seasonality_indicators", "compare_datasets", "compare_segments",
+            "forecast", "backtest_forecast",
         }
 
 

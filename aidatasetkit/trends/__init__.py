@@ -23,6 +23,11 @@ from aidatasetkit.trends.compare import (
     percentage_change,
     period_over_period,
 )
+from aidatasetkit.trends.dataset_compare import (
+    COMPARE_DATASETS,
+    DatasetComparisonResult,
+    compare_datasets,
+)
 from aidatasetkit.trends.forecast import (
     BACKTEST_FORECAST,
     FORECAST,
@@ -37,6 +42,11 @@ from aidatasetkit.trends.forecast import (
     naive_forecast,
     root_mean_squared_error,
     seasonal_naive_forecast,
+)
+from aidatasetkit.trends.segment_compare import (
+    COMPARE_SEGMENTS,
+    SegmentComparisonResult,
+    compare_segments,
 )
 from aidatasetkit.trends.periods import (
     assign_period_labels,
@@ -88,12 +98,16 @@ __all__ = [
     "BEFORE_AFTER",
     "BACKTEST_FORECAST",
     "BacktestResult",
+    "COMPARE_DATASETS",
     "COMPARE_PERIODS",
+    "COMPARE_SEGMENTS",
     "ChangeComputation",
     "ComparisonResult",
     "DETECT_TREND",
+    "DatasetComparisonResult",
     "FORECAST",
     "ForecastResult",
+    "SegmentComparisonResult",
     "INVALID_TIME_DROP",
     "INVALID_TIME_RAISE",
     "METHOD_NAIVE",
@@ -133,7 +147,9 @@ __all__ = [
     "assign_period_labels",
     "backtest_forecast",
     "before_after",
+    "compare_datasets",
     "compare_periods",
+    "compare_segments",
     "detect_trend",
     "forecast",
     "mean_absolute_error",

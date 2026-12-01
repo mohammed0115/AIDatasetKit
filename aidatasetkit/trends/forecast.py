@@ -288,6 +288,8 @@ def forecast(
         "no_prediction_intervals",
         "accuracy_not_guaranteed",
     ]
+    if frequency is not None:
+        _assert_calendar_continuity(stamps, frequency=frequency, week_anchor=week_anchor)
 
     if method == METHOD_NAIVE:
         if n < 1:
@@ -322,14 +324,19 @@ def forecast(
                 configured_limit=policy.max_window,
                 observed_value=seasonal_period,
             )
-        preds = []
-        for h in range(1, horizon + 1):
-            idx = n - seasonal_period + ((h - 1) % seasonal_period)
-            preds.append(float(values[idx]))
+        preds = _seasonal_naive_values(
+            stamps=stamps,
+            values=values,
+            horizon=horizon,
+            seasonal_period=seasonal_period,
+            frequency=frequency,
+            week_anchor=week_anchor,
+        )
         assumptions = (
             "seasonal_naive_explicit_period",
             "seasonal_period_never_auto_inferred",
             "train_cutoff_inclusive_no_future_rows",
+            "calendar_continuity_required_when_frequency_set",
         )
         limitations.append("explicit_seasonal_assumption")
 
@@ -617,6 +624,47 @@ def _prepare_series(
         work = work.loc[~missing].reset_index(drop=True)
     work[value_column] = pd.to_numeric(work[value_column], errors="raise")
     return work
+
+
+def _seasonal_naive_values(
+    *,
+    stamps: Sequence[Any],
+    values: np.ndarray,
+    horizon: int,
+    seasonal_period: int,
+    frequency: str | None,
+    week_anchor: str,
+) -> list[float]:
+    """Seasonal-naive predictions with wrap-around within the last cycle.
+
+    When ``frequency`` is set, the caller must have asserted calendar continuity
+    so positional lag preserves seasonal phase (no silent gap compression).
+    """
+    del stamps, frequency, week_anchor  # continuity enforced by caller when calendar
+    n = len(values)
+    return [
+        float(values[n - seasonal_period + ((h - 1) % seasonal_period)])
+        for h in range(1, horizon + 1)
+    ]
+
+
+def _assert_calendar_continuity(
+    stamps: Sequence[Any],
+    *,
+    frequency: str,
+    week_anchor: str,
+) -> None:
+    """Refuse training histories with calendar gaps when frequency is declared."""
+    if len(stamps) < 2:
+        return
+    spec = PeriodSpec(frequency=frequency, week_anchor=week_anchor)
+    periods = [pd.Period(str(stamp), freq=spec.pandas_freq()) for stamp in stamps]
+    for previous, current in zip(periods, periods[1:], strict=False):
+        if current != previous + 1:
+            raise ValidationError(
+                "Training history has calendar gaps under the declared frequency. "
+                "Refusing to compress seasonal phase by dropping missing periods."
+            )
 
 
 def _future_stamps(
