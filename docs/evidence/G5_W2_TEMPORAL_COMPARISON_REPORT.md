@@ -8,8 +8,11 @@ G5_W1_CI_VERIFIED_SHA        = 5c2024bb5f00a6f58111cb4806d92a0792ebada1
 G5_W1_CI_RUN                 = 46586745997 (success, 10/10)
 G5_W1_FINAL_GATE             = PASS
 G5_W2_STARTING_SHA           = ae26724a3cc0c66304dd5a0e5687e4e87e70e9b9
+CANDIDATE_CODE_SHA           = 6770aba76fc2566881cd5c356768c0575e9c5d22
+REMOTE_CI_RUN                = 46588547531 (success, 10/10)
 MAIN_MERGED                  = NO
 CAPABILITIES_PROMOTED        = 0
+FINAL_GATE                   = PASS
 ```
 
 ## G5-W1 gate closure
