@@ -3,11 +3,12 @@
 ```text
 DOCUMENT                 = G5_EXECUTION_PLAN
 UPDATED                  = 2026-12-01
-AUTHORITY                = CTO-014 / CTO-015 / CTO-016
+AUTHORITY                = CTO-014 / CTO-015 / CTO-016 / CTO-017
 CERTIFIED_STARTING_MAIN  = 4bc67364479e050cba141c57c9d0c39a1dbd4ff0
 RUNTIME_CODE_BASELINE    = 7140c599ed7ef93a53c2500be5a9cf81f24e891c
 G5_W1_CI_VERIFIED_SHA    = 5c2024bb5f00a6f58111cb4806d92a0792ebada1
 G5_W2_VERIFIED_SHA       = 6770aba76fc2566881cd5c356768c0575e9c5d22
+G5_W3_VERIFIED_SHA       = 65ef5b9ef8b07f904cf98c7eba6479d8e9ea6560
 DENOMINATOR              = 232 (unchanged)
 SEQUENCE                 = OPTION A — G3 → G5 → G7 Closure
 ```
@@ -30,7 +31,7 @@ SEQUENCE                 = OPTION A — G3 → G5 → G7 Closure
 | G5-12 | Before vs after | W2 LOCAL_COMPLETE | **W2** | `before_after` |
 | G5-13 | Actual vs target | W2 LOCAL_COMPLETE | **W2** | `actual_vs_target` |
 | G5-14 | Division by zero and missing periods | W1+W2 LOCAL_COMPLETE | **W1/W2** | Missing periods + zero-denom |
-| G5-15 | Forecasting | MISSING | **G5-W3F** | Spec only: `docs/cto/G5_W3F_FORECASTING_SPEC.md` |
+| G5-15 | Forecasting | MISSING → W3F local | **G5-W3F** | `naive_forecast` / `seasonal_naive_forecast` + backtest |
 
 ## Wave boundary decision
 
@@ -75,3 +76,12 @@ G5-W1 remote CI sealed PASS before W2 start. Next authorized wave after W2 revie
 - `seasonality_indicators` (explicit lag correlation; min cycles)
 
 G5-15: specification only — `docs/cto/G5_W3F_FORECASTING_SPEC.md`. Next: **G5-W3F** or **G5-W4** per CTO.
+
+## G5-W3F deliverables
+
+- `forecast` / `naive_forecast` / `seasonal_naive_forecast`
+- `backtest_forecast` (reuses forecast; MAE/RMSE; MAPE undefined at zero actuals)
+- `ForecastResult` / `BacktestResult` with limitations metadata
+- Evidence: `docs/evidence/G5_W3F_FORECASTING_REPORT.md`
+
+Next authorized wave after W3F review: **G5-W4** (G5-10/11 + facade/CLI/integration).

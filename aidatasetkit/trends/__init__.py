@@ -1,7 +1,7 @@
 """Temporal analytics (G5).
 
-Calendar aggregation (W1), comparisons (W2), and descriptive trend signals (W3).
-Forecasting is a separate authorized mini-wave (G5-W3F) — not exported here yet.
+Calendar aggregation (W1), comparisons (W2), descriptive signals (W3), and
+deterministic baseline forecasting (W3F: naive / seasonal-naive).
 """
 
 from aidatasetkit.trends.aggregate import TIME_AGGREGATE, aggregate_by_period
@@ -22,6 +22,21 @@ from aidatasetkit.trends.compare import (
     compare_periods,
     percentage_change,
     period_over_period,
+)
+from aidatasetkit.trends.forecast import (
+    BACKTEST_FORECAST,
+    FORECAST,
+    METHOD_NAIVE,
+    METHOD_SEASONAL_NAIVE,
+    BacktestResult,
+    ForecastResult,
+    backtest_forecast,
+    forecast,
+    mean_absolute_error,
+    mean_absolute_percentage_error,
+    naive_forecast,
+    root_mean_squared_error,
+    seasonal_naive_forecast,
 )
 from aidatasetkit.trends.periods import (
     assign_period_labels,
@@ -71,12 +86,18 @@ __all__ = [
     "ACTUAL_VS_TARGET",
     "AnomalyResult",
     "BEFORE_AFTER",
+    "BACKTEST_FORECAST",
+    "BacktestResult",
     "COMPARE_PERIODS",
     "ChangeComputation",
     "ComparisonResult",
     "DETECT_TREND",
+    "FORECAST",
+    "ForecastResult",
     "INVALID_TIME_DROP",
     "INVALID_TIME_RAISE",
+    "METHOD_NAIVE",
+    "METHOD_SEASONAL_NAIVE",
     "MISSING_PERIOD_COMPLETE",
     "MISSING_PERIOD_OMIT",
     "MOVING_AVERAGE",
@@ -110,14 +131,21 @@ __all__ = [
     "actual_vs_target",
     "aggregate_by_period",
     "assign_period_labels",
+    "backtest_forecast",
     "before_after",
     "compare_periods",
     "detect_trend",
+    "forecast",
+    "mean_absolute_error",
+    "mean_absolute_percentage_error",
     "moving_average",
+    "naive_forecast",
     "percentage_change",
     "period_over_period",
     "period_range_labels",
     "rolling_metrics",
+    "root_mean_squared_error",
+    "seasonal_naive_forecast",
     "seasonality_indicators",
     "temporal_anomaly_candidates",
     "validate_time_column",

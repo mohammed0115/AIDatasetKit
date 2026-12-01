@@ -1,0 +1,713 @@
+"""Deterministic baseline forecasting (G5-15 / G5-W3F).
+
+Authorized methods: naive and seasonal-naive. No ARIMA/Prophet/DL. No new
+dependencies. Forecasts never consume observations after ``train_cutoff``.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
+from types import MappingProxyType
+from typing import Any, Literal
+
+import numpy as np
+import pandas as pd
+
+from aidatasetkit.core.exceptions import (
+    SchemaError,
+    TrendsResourceLimitError,
+    ValidationError,
+)
+from aidatasetkit.evidence.fingerprint import dataset_fingerprint
+from aidatasetkit.trends.types import PERIOD_FREQUENCIES, PeriodSpec, TemporalLimits
+
+__all__ = [
+    "METHOD_NAIVE",
+    "METHOD_SEASONAL_NAIVE",
+    "FORECAST",
+    "BACKTEST_FORECAST",
+    "STATUS_VALID",
+    "STATUS_INSUFFICIENT",
+    "STATUS_UNDEFINED",
+    "ForecastResult",
+    "BacktestResult",
+    "naive_forecast",
+    "seasonal_naive_forecast",
+    "forecast",
+    "backtest_forecast",
+    "mean_absolute_error",
+    "root_mean_squared_error",
+    "mean_absolute_percentage_error",
+]
+
+METHOD_NAIVE = "naive"
+METHOD_SEASONAL_NAIVE = "seasonal_naive"
+FORECAST = "forecast"
+BACKTEST_FORECAST = "backtest_forecast"
+STATUS_VALID = "valid"
+STATUS_INSUFFICIENT = "insufficient_data"
+STATUS_UNDEFINED = "undefined"
+
+MissingPolicy = Literal["raise", "drop"]
+
+
+def _empty_metrics() -> Mapping[str, int | float | None]:
+    return MappingProxyType({})
+
+
+@dataclass(frozen=True, slots=True)
+class ForecastResult:
+    """Typed forecast output with explicit historical vs predicted separation."""
+
+    frame: pd.DataFrame
+    operation_id: str
+    method: str
+    parameters: Mapping[str, Any]
+    input_fingerprint: str
+    output_fingerprint: str
+    train_cutoff: Any
+    training_row_count: int
+    forecast_row_count: int
+    status: str
+    warnings: tuple[str, ...] = ()
+    metrics: Mapping[str, int | float | None] = field(default_factory=_empty_metrics)
+    assumptions: tuple[str, ...] = ()
+    limitations: tuple[str, ...] = ()
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "operation_id": self.operation_id,
+            "method": self.method,
+            "parameters": dict(self.parameters),
+            "input_fingerprint": self.input_fingerprint,
+            "output_fingerprint": self.output_fingerprint,
+            "train_cutoff": _jsonable(self.train_cutoff),
+            "training_row_count": self.training_row_count,
+            "forecast_row_count": self.forecast_row_count,
+            "status": self.status,
+            "warnings": list(self.warnings),
+            "metrics": dict(self.metrics),
+            "assumptions": list(self.assumptions),
+            "limitations": list(self.limitations),
+            "kind": "forecast_estimate",
+        }
+
+
+@dataclass(frozen=True, slots=True)
+class BacktestResult:
+    frame: pd.DataFrame
+    operation_id: str
+    method: str
+    parameters: Mapping[str, Any]
+    input_fingerprint: str
+    output_fingerprint: str
+    valid_evaluation_count: int
+    mae: float | None
+    rmse: float | None
+    mape: float | None
+    mape_status: str
+    warnings: tuple[str, ...] = ()
+    metrics: Mapping[str, int | float | None] = field(default_factory=_empty_metrics)
+    assumptions: tuple[str, ...] = ()
+    limitations: tuple[str, ...] = ()
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "operation_id": self.operation_id,
+            "method": self.method,
+            "parameters": dict(self.parameters),
+            "input_fingerprint": self.input_fingerprint,
+            "output_fingerprint": self.output_fingerprint,
+            "valid_evaluation_count": self.valid_evaluation_count,
+            "mae": self.mae,
+            "rmse": self.rmse,
+            "mape": self.mape,
+            "mape_status": self.mape_status,
+            "warnings": list(self.warnings),
+            "metrics": dict(self.metrics),
+            "assumptions": list(self.assumptions),
+            "limitations": list(self.limitations),
+            "kind": "evaluation_metric",
+        }
+
+
+def mean_absolute_error(actual: Sequence[float], predicted: Sequence[float]) -> float:
+    a, p = _paired_finite(actual, predicted)
+    if len(a) == 0:
+        raise ValidationError("MAE requires at least one finite actual/prediction pair.")
+    return float(np.mean(np.abs(a - p)))
+
+
+def root_mean_squared_error(
+    actual: Sequence[float], predicted: Sequence[float]
+) -> float:
+    a, p = _paired_finite(actual, predicted)
+    if len(a) == 0:
+        raise ValidationError("RMSE requires at least one finite actual/prediction pair.")
+    return float(np.sqrt(np.mean((a - p) ** 2)))
+
+
+def mean_absolute_percentage_error(
+    actual: Sequence[float], predicted: Sequence[float]
+) -> tuple[float | None, str, int]:
+    """Return ``(mape_or_none, status, excluded_zero_actual_count)``.
+
+    MAPE is undefined when any included actual is zero under the approved policy
+    that refuses zero-actual percentage errors (never report fake 0%).
+    """
+    a_all = np.asarray(list(actual), dtype=float)
+    p_all = np.asarray(list(predicted), dtype=float)
+    if a_all.shape != p_all.shape:
+        raise ValidationError("actual and predicted must have the same length.")
+    mask = np.isfinite(a_all) & np.isfinite(p_all)
+    a = a_all[mask]
+    p = p_all[mask]
+    if len(a) == 0:
+        return None, STATUS_UNDEFINED, 0
+    zero_mask = a == 0.0
+    excluded = int(zero_mask.sum())
+    if excluded:
+        return None, STATUS_UNDEFINED, excluded
+    return float(np.mean(np.abs((a - p) / a)) * 100.0), STATUS_VALID, 0
+
+
+def naive_forecast(
+    frame: pd.DataFrame,
+    *,
+    value_column: str,
+    order_by: str,
+    horizon: int,
+    train_cutoff: Any,
+    frequency: str | None = None,
+    week_anchor: str = "MON",
+    missing_target: MissingPolicy = "raise",
+    limits: TemporalLimits | None = None,
+) -> ForecastResult:
+    """Last-observation-carried-forward forecast (naive)."""
+    return forecast(
+        frame,
+        value_column=value_column,
+        order_by=order_by,
+        method=METHOD_NAIVE,
+        horizon=horizon,
+        train_cutoff=train_cutoff,
+        frequency=frequency,
+        week_anchor=week_anchor,
+        missing_target=missing_target,
+        limits=limits,
+    )
+
+
+def seasonal_naive_forecast(
+    frame: pd.DataFrame,
+    *,
+    value_column: str,
+    order_by: str,
+    horizon: int,
+    train_cutoff: Any,
+    seasonal_period: int,
+    min_cycles: int = 2,
+    frequency: str | None = None,
+    week_anchor: str = "MON",
+    missing_target: MissingPolicy = "raise",
+    limits: TemporalLimits | None = None,
+) -> ForecastResult:
+    """Seasonal naive forecast with explicit ``seasonal_period``."""
+    return forecast(
+        frame,
+        value_column=value_column,
+        order_by=order_by,
+        method=METHOD_SEASONAL_NAIVE,
+        horizon=horizon,
+        train_cutoff=train_cutoff,
+        seasonal_period=seasonal_period,
+        min_cycles=min_cycles,
+        frequency=frequency,
+        week_anchor=week_anchor,
+        missing_target=missing_target,
+        limits=limits,
+    )
+
+
+def forecast(
+    frame: pd.DataFrame,
+    *,
+    value_column: str,
+    order_by: str,
+    method: str,
+    horizon: int,
+    train_cutoff: Any,
+    seasonal_period: int | None = None,
+    min_cycles: int = 2,
+    frequency: str | None = None,
+    week_anchor: str = "MON",
+    missing_target: MissingPolicy = "raise",
+    limits: TemporalLimits | None = None,
+) -> ForecastResult:
+    """Generate deterministic baseline forecasts without future leakage."""
+    if method not in {METHOD_NAIVE, METHOD_SEASONAL_NAIVE}:
+        raise ValueError(
+            f"method must be {METHOD_NAIVE!r} or {METHOD_SEASONAL_NAIVE!r}."
+        )
+    if not isinstance(horizon, int) or isinstance(horizon, bool) or horizon < 1:
+        raise ValueError("horizon must be a positive integer.")
+    if missing_target not in {"raise", "drop"}:
+        raise ValueError("missing_target must be 'raise' or 'drop'.")
+    if frequency is not None and frequency not in PERIOD_FREQUENCIES:
+        raise ValueError(
+            f"frequency must be one of {sorted(PERIOD_FREQUENCIES)} or None."
+        )
+
+    _require_frame(frame)
+    _require_columns(frame, [value_column, order_by])
+    policy = limits if limits is not None else TemporalLimits()
+    _enforce_input_limits(frame, policy)
+    if policy.max_horizon is not None and horizon > policy.max_horizon:
+        raise TrendsResourceLimitError(
+            f"horizon exceeds max_horizon ({horizon} > {policy.max_horizon}).",
+            limit_name="max_horizon",
+            configured_limit=policy.max_horizon,
+            observed_value=horizon,
+        )
+
+    input_fp = dataset_fingerprint(frame)
+    train = _training_slice(
+        frame,
+        order_by=order_by,
+        value_column=value_column,
+        train_cutoff=train_cutoff,
+        missing_target=missing_target,
+    )
+    values = train[value_column].to_numpy(dtype=float)
+    stamps = train[order_by].tolist()
+    n = len(values)
+    warnings: list[str] = []
+    limitations = [
+        "deterministic_baseline_not_causal_model",
+        "no_prediction_intervals",
+        "accuracy_not_guaranteed",
+    ]
+
+    if method == METHOD_NAIVE:
+        if n < 1:
+            raise ValidationError("Naive forecast requires at least one training observation.")
+        preds = [float(values[-1])] * horizon
+        assumptions = (
+            "naive_last_observation_carried_forward",
+            "train_cutoff_inclusive_no_future_rows",
+        )
+    else:
+        if seasonal_period is None:
+            raise ValueError("seasonal_naive requires seasonal_period.")
+        if (
+            not isinstance(seasonal_period, int)
+            or isinstance(seasonal_period, bool)
+            or seasonal_period < 2
+        ):
+            raise ValueError("seasonal_period must be an integer >= 2.")
+        if not isinstance(min_cycles, int) or min_cycles < 2:
+            raise ValueError("min_cycles must be an integer >= 2.")
+        needed = seasonal_period * min_cycles
+        if n < needed:
+            raise ValidationError(
+                f"Seasonal-naive requires at least {needed} finite training "
+                f"observations (seasonal_period*{min_cycles}); got {n}."
+            )
+        if policy.max_window is not None and seasonal_period > policy.max_window:
+            raise TrendsResourceLimitError(
+                f"seasonal_period exceeds max_window "
+                f"({seasonal_period} > {policy.max_window}).",
+                limit_name="max_window",
+                configured_limit=policy.max_window,
+                observed_value=seasonal_period,
+            )
+        preds = []
+        for h in range(1, horizon + 1):
+            idx = n - seasonal_period + ((h - 1) % seasonal_period)
+            preds.append(float(values[idx]))
+        assumptions = (
+            "seasonal_naive_explicit_period",
+            "seasonal_period_never_auto_inferred",
+            "train_cutoff_inclusive_no_future_rows",
+        )
+        limitations.append("explicit_seasonal_assumption")
+
+    future_stamps = _future_stamps(
+        last_stamp=stamps[-1],
+        horizon=horizon,
+        frequency=frequency,
+        week_anchor=week_anchor,
+    )
+    out = pd.DataFrame(
+        {
+            "forecast_timestamp": future_stamps,
+            "forecast_value": preds,
+            "method": method,
+            "train_cutoff": train_cutoff,
+            "kind": "forecast",
+            "status": STATUS_VALID,
+        }
+    )
+    params = {
+        "value_column": value_column,
+        "order_by": order_by,
+        "method": method,
+        "horizon": horizon,
+        "train_cutoff": _jsonable(train_cutoff),
+        "seasonal_period": seasonal_period,
+        "min_cycles": min_cycles,
+        "frequency": frequency,
+        "week_anchor": week_anchor,
+        "missing_target": missing_target,
+        "training_row_count": n,
+    }
+    return ForecastResult(
+        frame=out,
+        operation_id=FORECAST,
+        method=method,
+        parameters=MappingProxyType(params),
+        input_fingerprint=input_fp,
+        output_fingerprint=dataset_fingerprint(out),
+        train_cutoff=train_cutoff,
+        training_row_count=n,
+        forecast_row_count=horizon,
+        status=STATUS_VALID,
+        warnings=tuple(warnings),
+        metrics=MappingProxyType(
+            {
+                "training_row_count": n,
+                "forecast_row_count": horizon,
+                "input_rows": int(len(frame)),
+            }
+        ),
+        assumptions=assumptions,
+        limitations=tuple(limitations),
+    )
+
+
+def backtest_forecast(
+    frame: pd.DataFrame,
+    *,
+    value_column: str,
+    order_by: str,
+    method: str,
+    horizon: int = 1,
+    seasonal_period: int | None = None,
+    min_cycles: int = 2,
+    frequency: str | None = None,
+    week_anchor: str = "MON",
+    missing_target: MissingPolicy = "raise",
+    min_train: int | None = None,
+    step: int = 1,
+    limits: TemporalLimits | None = None,
+) -> BacktestResult:
+    """Walk-forward backtest using the same ``forecast`` function (no duplicated logic).
+
+    For each origin index ``i`` (0-based in the ordered series) with sufficient
+    history, train on observations ``[: i+1]`` (cutoff = stamp at ``i``) and
+    evaluate horizon-1..h against actual future stamps when present.
+    """
+    if step < 1:
+        raise ValueError("step must be a positive integer.")
+    _require_frame(frame)
+    _require_columns(frame, [value_column, order_by])
+    policy = limits if limits is not None else TemporalLimits()
+    _enforce_input_limits(frame, policy)
+
+    ordered = _prepare_series(
+        frame, order_by=order_by, value_column=value_column, missing_target=missing_target
+    )
+    n = len(ordered)
+    if method == METHOD_NAIVE:
+        default_min = 1
+    else:
+        if seasonal_period is None:
+            raise ValueError("seasonal_naive backtest requires seasonal_period.")
+        default_min = seasonal_period * min_cycles
+    required = default_min if min_train is None else min_train
+    if required < default_min:
+        raise ValueError(
+            f"min_train must be >= method minimum ({default_min})."
+        )
+
+    input_fp = dataset_fingerprint(frame)
+    rows: list[dict[str, Any]] = []
+    origins = list(range(required - 1, n - 1, step))
+    # Need at least one future actual for horizon evaluation start
+    origins = [i for i in origins if i + 1 < n]
+    if policy.max_backtest_origins is not None and len(origins) > policy.max_backtest_origins:
+        raise TrendsResourceLimitError(
+            f"Backtest origins exceed max_backtest_origins "
+            f"({len(origins)} > {policy.max_backtest_origins}).",
+            limit_name="max_backtest_origins",
+            configured_limit=policy.max_backtest_origins,
+            observed_value=len(origins),
+        )
+
+    for origin in origins:
+        cutoff = ordered.iloc[origin][order_by]
+        # Build a frame that includes future rows for actuals, but forecast()
+        # will only train on <= cutoff.
+        result = forecast(
+            ordered,
+            value_column=value_column,
+            order_by=order_by,
+            method=method,
+            horizon=horizon,
+            train_cutoff=cutoff,
+            seasonal_period=seasonal_period,
+            min_cycles=min_cycles,
+            frequency=frequency,
+            week_anchor=week_anchor,
+            missing_target=missing_target,
+            limits=policy,
+        )
+        for step_h, frow in result.frame.iterrows():
+            ts = frow["forecast_timestamp"]
+            pred = float(frow["forecast_value"])
+            actual_rows = ordered.loc[ordered[order_by] == ts, value_column]
+            if len(actual_rows) == 0:
+                actual = np.nan
+                skipped = "missing_actual"
+            else:
+                actual = float(actual_rows.iloc[0])
+                skipped = None
+            rows.append(
+                {
+                    "origin_timestamp": cutoff,
+                    "forecast_timestamp": ts,
+                    "horizon_step": int(step_h) + 1,
+                    "predicted": pred,
+                    "actual": actual,
+                    "method": method,
+                    "skip_reason": skipped,
+                    "kind": "backtest_prediction",
+                }
+            )
+
+    out = pd.DataFrame(rows)
+    actuals = out["actual"].tolist() if len(out) else []
+    preds = out["predicted"].tolist() if len(out) else []
+    valid_mask = [
+        np.isfinite(a) and np.isfinite(p) for a, p in zip(actuals, preds, strict=False)
+    ]
+    valid_count = int(sum(valid_mask))
+    warnings: list[str] = []
+    limitations = [
+        "oos_metrics_only",
+        "no_automatic_model_selection",
+        "no_prediction_intervals",
+    ]
+    mae = rmse = mape = None
+    mape_status = STATUS_UNDEFINED
+    if valid_count == 0:
+        warnings.append("insufficient_valid_evaluation_points")
+        limitations.append("metrics_undefined_insufficient_evaluation")
+    else:
+        va = [a for a, ok in zip(actuals, valid_mask, strict=False) if ok]
+        vp = [p for p, ok in zip(preds, valid_mask, strict=False) if ok]
+        mae = mean_absolute_error(va, vp)
+        rmse = root_mean_squared_error(va, vp)
+        mape, mape_status, excluded = mean_absolute_percentage_error(va, vp)
+        if mape_status != STATUS_VALID:
+            warnings.append(f"mape_undefined_zero_or_missing_actuals:{excluded}")
+
+    params = MappingProxyType(
+        {
+            "value_column": value_column,
+            "order_by": order_by,
+            "method": method,
+            "horizon": horizon,
+            "seasonal_period": seasonal_period,
+            "min_cycles": min_cycles,
+            "frequency": frequency,
+            "min_train": required,
+            "step": step,
+            "origin_count": len(origins),
+        }
+    )
+    return BacktestResult(
+        frame=out,
+        operation_id=BACKTEST_FORECAST,
+        method=method,
+        parameters=params,
+        input_fingerprint=input_fp,
+        output_fingerprint=dataset_fingerprint(out if len(out) else pd.DataFrame({"_": []})),
+        valid_evaluation_count=valid_count,
+        mae=mae,
+        rmse=rmse,
+        mape=mape,
+        mape_status=mape_status,
+        warnings=tuple(dict.fromkeys(warnings)),
+        metrics=MappingProxyType(
+            {
+                "origin_count": len(origins),
+                "prediction_rows": int(len(out)),
+                "valid_evaluation_count": valid_count,
+                "mae": mae,
+                "rmse": rmse,
+                "mape": mape,
+            }
+        ),
+        assumptions=(
+            "reuses_forecast_function",
+            "origin_cutoff_inclusive_history_only",
+            "identical_methods_comparable_on_shared_origins",
+        ),
+        limitations=tuple(limitations),
+    )
+
+
+def _training_slice(
+    frame: pd.DataFrame,
+    *,
+    order_by: str,
+    value_column: str,
+    train_cutoff: Any,
+    missing_target: MissingPolicy,
+) -> pd.DataFrame:
+    ordered = _prepare_series(
+        frame, order_by=order_by, value_column=value_column, missing_target=missing_target
+    )
+    # Inclusive cutoff — compare after normalizing period-like labels via string
+    # for object/period stamps; numeric/datetime use pandas ordering.
+    series = ordered[order_by]
+    try:
+        mask = series <= train_cutoff
+    except TypeError:
+        mask = series.astype(str) <= str(train_cutoff)
+    train = ordered.loc[mask].copy()
+    if train.empty:
+        raise ValidationError(
+            "No training rows remain at or before train_cutoff."
+        )
+    # Leakage guard: ensure no retained stamp sorts after cutoff
+    after = ordered.loc[~mask]
+    if len(train) and len(after):
+        # OK — after exists in full frame but must not be in train
+        pass
+    if (train[order_by] > train_cutoff).any() if _comparable(train[order_by], train_cutoff) else False:
+        raise ValidationError("Internal leakage: training slice contains post-cutoff rows.")
+    return train.reset_index(drop=True)
+
+
+def _prepare_series(
+    frame: pd.DataFrame,
+    *,
+    order_by: str,
+    value_column: str,
+    missing_target: MissingPolicy,
+) -> pd.DataFrame:
+    work = frame[[order_by, value_column]].copy()
+    if work[order_by].duplicated().any():
+        raise ValidationError(
+            f"Duplicate timestamps in {order_by!r} are not supported for forecasting."
+        )
+    work = work.sort_values(order_by, kind="mergesort").reset_index(drop=True)
+    missing = work[value_column].isna() | ~np.isfinite(
+        pd.to_numeric(work[value_column], errors="coerce")
+    )
+    if missing.any():
+        if missing_target == "raise":
+            raise ValidationError(
+                f"Target {value_column!r} contains {int(missing.sum())} missing/non-finite "
+                "value(s). Use missing_target='drop' to exclude them (never zero-filled)."
+            )
+        work = work.loc[~missing].reset_index(drop=True)
+    work[value_column] = pd.to_numeric(work[value_column], errors="raise")
+    return work
+
+
+def _future_stamps(
+    *,
+    last_stamp: Any,
+    horizon: int,
+    frequency: str | None,
+    week_anchor: str,
+) -> list[Any]:
+    if frequency is not None:
+        spec = PeriodSpec(frequency=frequency, week_anchor=week_anchor)
+        period = pd.Period(str(last_stamp), freq=spec.pandas_freq())
+        return [str(period + h) for h in range(1, horizon + 1)]
+    if isinstance(last_stamp, (pd.Timestamp, np.datetime64)):
+        # Observation-step without calendar frequency: refuse ambiguous datetime steps
+        raise ValidationError(
+            "Datetime order_by requires an explicit calendar frequency for forecast timestamps."
+        )
+    if isinstance(last_stamp, (int, np.integer)):
+        base = int(last_stamp)
+        return [base + h for h in range(1, horizon + 1)]
+    # Period-like / string labels without frequency — require frequency
+    raise ValidationError(
+        "Non-integer order_by requires frequency= (PeriodSpec) to generate forecast timestamps."
+    )
+
+
+def _paired_finite(
+    actual: Sequence[float], predicted: Sequence[float]
+) -> tuple[np.ndarray, np.ndarray]:
+    a = np.asarray(list(actual), dtype=float)
+    p = np.asarray(list(predicted), dtype=float)
+    if a.shape != p.shape:
+        raise ValidationError("actual and predicted must have the same length.")
+    mask = np.isfinite(a) & np.isfinite(p)
+    return a[mask], p[mask]
+
+
+def _comparable(series: pd.Series, cutoff: Any) -> bool:
+    try:
+        _ = series <= cutoff
+        return True
+    except TypeError:
+        return False
+
+
+def _jsonable(value: Any) -> Any:
+    if isinstance(value, (pd.Timestamp, np.datetime64)):
+        return str(pd.Timestamp(value))
+    if isinstance(value, (np.integer,)):
+        return int(value)
+    if isinstance(value, (np.floating,)):
+        return float(value)
+    return value
+
+
+def _require_frame(frame: pd.DataFrame) -> None:
+    if not isinstance(frame, pd.DataFrame):
+        raise ValidationError(
+            f"A pandas DataFrame is required, got {type(frame).__name__}."
+        )
+
+
+def _require_columns(frame: pd.DataFrame, columns: Sequence[str]) -> None:
+    missing = [name for name in columns if name not in frame.columns]
+    if missing:
+        raise SchemaError(f"Missing required columns: {missing}.")
+
+
+def _enforce_input_limits(frame: pd.DataFrame, limits: TemporalLimits) -> None:
+    rows = int(len(frame))
+    cols = int(frame.shape[1])
+    cells = rows * cols
+    if limits.max_rows is not None and rows > limits.max_rows:
+        raise TrendsResourceLimitError(
+            f"Frame exceeds max_rows ({rows} > {limits.max_rows}).",
+            limit_name="max_rows",
+            configured_limit=limits.max_rows,
+            observed_value=rows,
+        )
+    if limits.max_columns is not None and cols > limits.max_columns:
+        raise TrendsResourceLimitError(
+            f"Frame exceeds max_columns ({cols} > {limits.max_columns}).",
+            limit_name="max_columns",
+            configured_limit=limits.max_columns,
+            observed_value=cols,
+        )
+    if limits.max_cells is not None and cells > limits.max_cells:
+        raise TrendsResourceLimitError(
+            f"Frame exceeds max_cells ({cells} > {limits.max_cells}).",
+            limit_name="max_cells",
+            configured_limit=limits.max_cells,
+            observed_value=cells,
+        )

@@ -2,7 +2,7 @@
 
 ```text
 DOCUMENT              = G5_W3F_FORECASTING_SPEC
-STATUS                = SPEC ONLY — implementation NOT authorized in G5-W3
+STATUS                = IMPLEMENTED LOCALLY under CTO-017 (uncertified / not promoted)
 CAPABILITY            = G5-15 Forecasting
 DENOMINATOR            = remains in 232 (do not remove / do not silent OOS)
 ```

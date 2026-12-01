@@ -62,11 +62,13 @@ _DEFAULT_MAX_CELLS = 10_000_000
 _DEFAULT_MAX_PERIODS = 100_000
 _DEFAULT_MAX_GROUPS = 100_000
 _DEFAULT_MAX_WINDOW = 10_000
+_DEFAULT_MAX_HORIZON = 10_000
+_DEFAULT_MAX_BACKTEST_ORIGINS = 10_000
 
 
 @dataclass(frozen=True, slots=True)
 class TemporalLimits:
-    """Finite resource policy for temporal aggregation and rolling analytics."""
+    """Finite resource policy for temporal aggregation, rolling, and forecasts."""
 
     max_rows: int | None = _DEFAULT_MAX_ROWS
     max_columns: int | None = _DEFAULT_MAX_COLUMNS
@@ -74,6 +76,8 @@ class TemporalLimits:
     max_periods: int | None = _DEFAULT_MAX_PERIODS
     max_groups: int | None = _DEFAULT_MAX_GROUPS
     max_window: int | None = _DEFAULT_MAX_WINDOW
+    max_horizon: int | None = _DEFAULT_MAX_HORIZON
+    max_backtest_origins: int | None = _DEFAULT_MAX_BACKTEST_ORIGINS
 
     def __post_init__(self) -> None:
         for name in (
@@ -83,6 +87,8 @@ class TemporalLimits:
             "max_periods",
             "max_groups",
             "max_window",
+            "max_horizon",
+            "max_backtest_origins",
         ):
             value = getattr(self, name)
             if value is None:
