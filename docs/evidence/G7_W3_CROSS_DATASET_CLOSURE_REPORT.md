@@ -11,6 +11,10 @@ MAIN_MERGED                  = NO
 CAPABILITIES_PROMOTED        = 0
 AUDIT_SCHEMA_VERSION         = 1.6 (unchanged)
 DUPLICATE_ENGINES_ADDED      = 0
+CANDIDATE_CODE_SHA           = 49977cdc573c40d554ac2b755a7412c4584a4b89
+REMOTE_CI_RUN                = 46647391708 (success, 10/10)
+LOCAL_FOCUSED_TESTS          = 261 passed / 0 failed / 0 skipped
+FINAL_GATE                   = PASS
 ```
 
 ## Assigned capabilities
