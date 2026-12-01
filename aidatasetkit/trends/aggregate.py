@@ -1,0 +1,374 @@
+"""Time aggregation / resample using certified G3 group_aggregate (G5-06)."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from types import MappingProxyType
+from typing import Any
+
+import pandas as pd
+
+from aidatasetkit.core.exceptions import (
+    SchemaError,
+    TrendsResourceLimitError,
+    ValidationError,
+)
+from aidatasetkit.evidence.fingerprint import dataset_fingerprint
+from aidatasetkit.transform import (
+    TransformLimits,
+    apply_transform,
+    group_aggregate_operation,
+)
+from aidatasetkit.trends.periods import (
+    assign_period_labels,
+    period_range_labels,
+    validate_time_column,
+)
+from aidatasetkit.trends.types import (
+    MISSING_PERIOD_COMPLETE,
+    MISSING_PERIOD_OMIT,
+    MISSING_PERIOD_POLICIES,
+    PERIOD_FREQUENCIES,
+    PeriodSpec,
+    TemporalLimits,
+    TemporalResult,
+)
+
+__all__ = [
+    "TIME_AGGREGATE",
+    "aggregate_by_period",
+]
+
+TIME_AGGREGATE = "time_aggregate"
+_PERIOD_COLUMN_DEFAULT = "period"
+
+
+def aggregate_by_period(
+    frame: pd.DataFrame,
+    *,
+    time_column: str,
+    frequency: str,
+    aggregations: Sequence[Mapping[str, str]],
+    group_by: Sequence[str] | None = None,
+    missing_periods: str = MISSING_PERIOD_OMIT,
+    timezone_policy: str = "require_naive",
+    invalid_time: str = "raise",
+    week_anchor: str = "MON",
+    period_column: str = _PERIOD_COLUMN_DEFAULT,
+    closed_periods_only: bool = False,
+    as_of: pd.Timestamp | None = None,
+    limits: TemporalLimits | None = None,
+) -> TemporalResult:
+    """Aggregate values into calendar periods (G5-06).
+
+    Reuses G3 ``group_aggregate`` for numeric reduction. Does not invent a
+    second aggregation engine.
+
+    ``missing_periods='omit'`` keeps observed periods only.
+    ``missing_periods='complete'`` inserts calendar gaps with null metrics and a
+    warning — never zero-fills missing periods.
+
+    ``closed_periods_only=True`` drops the open/current period relative to
+    ``as_of`` (default: max observed timestamp) so incomplete periods are not
+    treated as complete.
+    """
+    if not isinstance(frame, pd.DataFrame):
+        raise ValidationError(
+            f"A pandas DataFrame is required, got {type(frame).__name__}."
+        )
+    if frequency not in PERIOD_FREQUENCIES:
+        raise ValueError(
+            f"frequency must be one of {sorted(PERIOD_FREQUENCIES)}, got {frequency!r}."
+        )
+    if missing_periods not in MISSING_PERIOD_POLICIES:
+        raise ValueError(
+            f"missing_periods must be one of {sorted(MISSING_PERIOD_POLICIES)}."
+        )
+    if not isinstance(time_column, str) or not time_column:
+        raise ValueError("time_column must be a non-empty string.")
+    if time_column not in frame.columns:
+        raise SchemaError(f"time_column {time_column!r} is not in the frame.")
+    if not isinstance(period_column, str) or not period_column:
+        raise ValueError("period_column must be a non-empty string.")
+
+    policy = limits if limits is not None else TemporalLimits()
+    _enforce_input_limits(frame, policy)
+
+    extra_groups = _unique_names(group_by or (), field="group_by", allow_empty=True)
+    for name in extra_groups:
+        if name not in frame.columns:
+            raise SchemaError(f"group_by column {name!r} is not in the frame.")
+        if name == time_column:
+            raise ValueError("group_by must not include time_column.")
+        if name == period_column:
+            raise ValueError("group_by must not include period_column.")
+    if period_column in frame.columns and period_column != time_column:
+        raise SchemaError(
+            f"period_column {period_column!r} already exists on the frame."
+        )
+
+    input_fp = dataset_fingerprint(frame)
+    input_rows = int(len(frame))
+    warnings: list[str] = []
+    assumptions = (
+        "calendar_periods_not_rolling_windows",
+        "missing_periods_never_zero_filled",
+        "aggregation_via_g3_group_aggregate",
+        "datetime64_required_no_format_guessing",
+    )
+
+    spec = PeriodSpec(frequency=frequency, week_anchor=week_anchor)
+    time_series = frame[time_column]
+    normalized, tz_warnings, dropped = validate_time_column(
+        time_series,
+        column=time_column,
+        timezone_policy=timezone_policy,
+        invalid_time=invalid_time,
+    )
+    warnings.extend(tz_warnings)
+
+    working = frame.loc[normalized.index].copy()
+    working[time_column] = normalized
+    working[period_column] = assign_period_labels(normalized, spec)
+
+    if closed_periods_only:
+        reference = as_of
+        if reference is None:
+            reference = pd.Timestamp(normalized.max())
+        else:
+            reference = pd.Timestamp(reference)
+        if reference.tzinfo is not None:
+            reference = reference.tz_convert("UTC").tz_localize(None)
+        open_period = str(pd.Timestamp(reference).to_period(spec.pandas_freq()))
+        before = int(len(working))
+        working = working.loc[working[period_column] != open_period].copy()
+        removed = before - int(len(working))
+        if removed:
+            warnings.append(f"closed_periods_only_dropped_open_period:{open_period}")
+        if working.empty:
+            raise ValidationError(
+                "No rows remain after closed_periods_only filtering."
+            )
+
+    keys = [period_column, *extra_groups]
+    transform_limits = TransformLimits(
+        max_rows=policy.max_rows,
+        max_columns=policy.max_columns,
+        max_cells=policy.max_cells,
+    )
+    operation = group_aggregate_operation(
+        keys,
+        aggregations,
+        missing_groups="drop",
+        empty_groups="omit",
+    )
+    agg_result = apply_transform(working, operation, limits=transform_limits)
+    warnings.extend(agg_result.warnings)
+
+    observed = agg_result.frame.copy()
+    # Chronological order by period label (pandas period strings sort correctly
+    # for D/M/Q/Y and W-* codes).
+    sort_cols = [period_column, *extra_groups]
+    observed = observed.sort_values(sort_cols, kind="mergesort").reset_index(drop=True)
+
+    observed_periods = sorted(observed[period_column].astype(str).unique().tolist())
+    observed_period_count = len(observed_periods)
+    missing_period_count = 0
+    out = observed
+
+    if missing_periods == MISSING_PERIOD_COMPLETE:
+        if not observed_periods:
+            raise ValidationError("No observed periods to complete.")
+        full_labels = period_range_labels(
+            observed_periods[0],
+            observed_periods[-1],
+            spec,
+            limits=policy,
+        )
+        missing = [label for label in full_labels if label not in set(observed_periods)]
+        missing_period_count = len(missing)
+        if missing:
+            warnings.append(
+                f"missing_periods_completed_with_nulls:{missing_period_count}"
+            )
+            out = _complete_periods(
+                observed,
+                period_column=period_column,
+                group_columns=extra_groups,
+                full_labels=full_labels,
+                metric_columns=[
+                    str(spec["name"])
+                    for spec in operation.parameters["aggregations"]
+                ],
+                limits=policy,
+            )
+            out = out.sort_values(sort_cols, kind="mergesort").reset_index(drop=True)
+
+    output_period_count = int(out[period_column].nunique())
+    if policy.max_periods is not None and output_period_count > policy.max_periods:
+        raise TrendsResourceLimitError(
+            f"Output period count exceeds max_periods "
+            f"({output_period_count} > {policy.max_periods}).",
+            limit_name="max_periods",
+            configured_limit=policy.max_periods,
+            observed_value=output_period_count,
+        )
+    group_cardinality = int(len(out))
+    if policy.max_groups is not None and group_cardinality > policy.max_groups:
+        raise TrendsResourceLimitError(
+            f"Output group rows exceed max_groups "
+            f"({group_cardinality} > {policy.max_groups}).",
+            limit_name="max_groups",
+            configured_limit=policy.max_groups,
+            observed_value=group_cardinality,
+        )
+
+    parameters = MappingProxyType(
+        {
+            "time_column": time_column,
+            "frequency": frequency,
+            "week_anchor": week_anchor,
+            "aggregations": list(operation.parameters["aggregations"]),
+            "group_by": list(extra_groups),
+            "missing_periods": missing_periods,
+            "timezone_policy": timezone_policy,
+            "invalid_time": invalid_time,
+            "period_column": period_column,
+            "closed_periods_only": closed_periods_only,
+            "as_of": None if as_of is None else str(pd.Timestamp(as_of)),
+        }
+    )
+    metrics = {
+        "input_rows": input_rows,
+        "rows_after_time_filter": int(len(working)),
+        "dropped_invalid_timestamps": int(dropped),
+        "observed_period_count": observed_period_count,
+        "missing_period_count": missing_period_count,
+        "output_rows": int(len(out)),
+    }
+
+    return TemporalResult(
+        frame=out,
+        operation_id=TIME_AGGREGATE,
+        parameters=parameters,
+        input_row_count=input_rows,
+        output_row_count=int(len(out)),
+        input_fingerprint=input_fp,
+        output_fingerprint=dataset_fingerprint(out),
+        period_column=period_column,
+        frequency=frequency,
+        missing_periods_policy=missing_periods,
+        observed_period_count=observed_period_count,
+        output_period_count=output_period_count,
+        missing_period_count=missing_period_count,
+        group_columns=extra_groups,
+        warnings=tuple(warnings),
+        metrics=MappingProxyType(metrics),
+        assumptions=assumptions,
+    )
+
+
+def _complete_periods(
+    observed: pd.DataFrame,
+    *,
+    period_column: str,
+    group_columns: tuple[str, ...],
+    full_labels: Sequence[str],
+    metric_columns: Sequence[str],
+    limits: TemporalLimits,
+) -> pd.DataFrame:
+    """Cartesian-complete period × group keys with null metrics (not zeros)."""
+    if group_columns:
+        groups = (
+            observed[list(group_columns)]
+            .drop_duplicates()
+            .sort_values(list(group_columns), kind="mergesort")
+            .reset_index(drop=True)
+        )
+    else:
+        groups = pd.DataFrame({"_singleton": [0]})
+
+    projected = len(full_labels) * int(len(groups))
+    if limits.max_groups is not None and projected > limits.max_groups:
+        raise TrendsResourceLimitError(
+            f"Completing missing periods would exceed max_groups "
+            f"({projected} > {limits.max_groups}).",
+            limit_name="max_groups",
+            configured_limit=limits.max_groups,
+            observed_value=projected,
+        )
+    if limits.max_rows is not None and projected > limits.max_rows:
+        raise TrendsResourceLimitError(
+            f"Completing missing periods would exceed max_rows "
+            f"({projected} > {limits.max_rows}).",
+            limit_name="max_rows",
+            configured_limit=limits.max_rows,
+            observed_value=projected,
+        )
+
+    periods_df = pd.DataFrame({period_column: list(full_labels)})
+    periods_df["_join_key"] = 1
+    groups = groups.copy()
+    groups["_join_key"] = 1
+    grid = periods_df.merge(groups, on="_join_key", how="inner").drop(
+        columns=["_join_key"]
+    )
+    if "_singleton" in grid.columns:
+        grid = grid.drop(columns=["_singleton"])
+
+    merge_keys = [period_column, *group_columns]
+    merged = grid.merge(observed, on=merge_keys, how="left")
+    # Ensure metric columns exist and remain null (not zero) where missing
+    for col in metric_columns:
+        if col not in merged.columns:
+            merged[col] = pd.NA
+    return merged
+
+
+def _enforce_input_limits(frame: pd.DataFrame, limits: TemporalLimits) -> None:
+    rows = int(len(frame))
+    cols = int(frame.shape[1])
+    cells = rows * cols
+    if limits.max_rows is not None and rows > limits.max_rows:
+        raise TrendsResourceLimitError(
+            f"Frame exceeds max_rows ({rows} > {limits.max_rows}).",
+            limit_name="max_rows",
+            configured_limit=limits.max_rows,
+            observed_value=rows,
+        )
+    if limits.max_columns is not None and cols > limits.max_columns:
+        raise TrendsResourceLimitError(
+            f"Frame exceeds max_columns ({cols} > {limits.max_columns}).",
+            limit_name="max_columns",
+            configured_limit=limits.max_columns,
+            observed_value=cols,
+        )
+    if limits.max_cells is not None and cells > limits.max_cells:
+        raise TrendsResourceLimitError(
+            f"Frame exceeds max_cells ({cells} > {limits.max_cells}).",
+            limit_name="max_cells",
+            configured_limit=limits.max_cells,
+            observed_value=cells,
+        )
+
+
+def _unique_names(
+    names: Sequence[str],
+    *,
+    field: str,
+    allow_empty: bool,
+) -> tuple[str, ...]:
+    if not isinstance(names, Sequence) or isinstance(names, (str, bytes)):
+        raise ValueError(f"{field} must be a sequence of strings.")
+    cleaned: list[str] = []
+    seen: set[str] = set()
+    for name in names:
+        if not isinstance(name, str) or not name:
+            raise ValueError(f"{field} entries must be non-empty strings.")
+        if name in seen:
+            raise ValueError(f"Duplicate {field} entry {name!r}.")
+        seen.add(name)
+        cleaned.append(name)
+    if not cleaned and not allow_empty:
+        raise ValueError(f"{field} must not be empty.")
+    return tuple(cleaned)

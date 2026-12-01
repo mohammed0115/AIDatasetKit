@@ -58,6 +58,8 @@ LAYERS: dict[str, int] = {
     # General-purpose tabular transforms fingerprint via evidence helpers and
     # must stay separate from model preprocessing.
     "transform": 4,
+    # Temporal analytics reuses transform aggregation and evidence fingerprints.
+    "trends": 4,
     "training": 4,
     "evaluation": 4,
     "prediction": 4,
@@ -179,6 +181,26 @@ FORBIDDEN_PAIRS: frozenset[tuple[str, str]] = frozenset(
         ("profiling", "transform"),
         ("ingestion", "transform"),
         ("visualization", "transform"),
+        # Trends (G5) sits with transform; lower layers and orchestration must
+        # not import it. It may reuse transform + evidence helpers.
+        ("transform", "trends"),
+        ("trends", "preprocessing"),
+        ("preprocessing", "trends"),
+        ("trends", "models"),
+        ("models", "trends"),
+        ("trends", "training"),
+        ("trends", "evaluation"),
+        ("trends", "prediction"),
+        ("trends", "facade"),
+        ("trends", "cli"),
+        ("training", "trends"),
+        ("evaluation", "trends"),
+        ("prediction", "trends"),
+        ("core", "trends"),
+        ("statistics", "trends"),
+        ("profiling", "trends"),
+        ("ingestion", "trends"),
+        ("visualization", "trends"),
     }
 )
 

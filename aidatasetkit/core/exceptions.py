@@ -33,6 +33,8 @@ __all__ = [
     "PreprocessingError",
     "TransformError",
     "TransformResourceLimitError",
+    "TrendsError",
+    "TrendsResourceLimitError",
     "AmbiguousFeatureRoleError",
     "MissingOrdinalOrderError",
     "NoUsableFeaturesError",
@@ -220,6 +222,28 @@ class TransformResourceLimitError(TransformError):
         observed_value: int,
     ) -> None:
         self.code = "TRANSFORM_RESOURCE_LIMIT"
+        self.limit_name = limit_name
+        self.configured_limit = configured_limit
+        self.observed_value = observed_value
+        super().__init__(message)
+
+
+class TrendsError(AIDatasetKitError):
+    """Base class for temporal analytics (G5) failures."""
+
+
+class TrendsResourceLimitError(TrendsError):
+    """A temporal analytics operation exceeded a configured resource limit."""
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        limit_name: str,
+        configured_limit: int,
+        observed_value: int,
+    ) -> None:
+        self.code = "TRENDS_RESOURCE_LIMIT"
         self.limit_name = limit_name
         self.configured_limit = configured_limit
         self.observed_value = observed_value
