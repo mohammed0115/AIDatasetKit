@@ -7,3 +7,5 @@ dist/
 .pytest_cache/
 .coverage
 htmlcov/
+
+docs/evidence/_d028_pytest_full.txt
