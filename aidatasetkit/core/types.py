@@ -37,6 +37,7 @@ __all__ = [
     "ProbabilisticEstimator",
     "PreprocessingProfile",
     "NumericSummary",
+    "TextSummary",
     "DatetimeSummary",
     "ColumnProfile",
     "DatasetProfile",
@@ -344,8 +345,14 @@ class NumericSummary:
     q25: float | None = None
     q75: float | None = None
     iqr: float | None = None
+    skewness: float | None = None
+    kurtosis: float | None = None
+    histogram_bins: tuple[float, ...] | None = None
+    histogram_counts: tuple[int, ...] | None = None
+    zero_count: int = 0
+    negative_count: int = 0
 
-    def to_dict(self) -> dict[str, float | None]:
+    def to_dict(self) -> dict[str, Any]:
         """Return a JSON-serialisable mapping of the summary."""
         return {
             "minimum": self.minimum,
@@ -356,6 +363,34 @@ class NumericSummary:
             "q25": self.q25,
             "q75": self.q75,
             "iqr": self.iqr,
+            "skewness": self.skewness,
+            "kurtosis": self.kurtosis,
+            "histogram_bins": (
+                None if self.histogram_bins is None else list(self.histogram_bins)
+            ),
+            "histogram_counts": (
+                None if self.histogram_counts is None else list(self.histogram_counts)
+            ),
+            "zero_count": self.zero_count,
+            "negative_count": self.negative_count,
+        }
+
+
+@dataclass(frozen=True, slots=True)
+class TextSummary:
+    """Length and blank-text measurements for one text-like column."""
+
+    min_length: int | None = None
+    max_length: int | None = None
+    mean_length: float | None = None
+    empty_string_count: int = 0
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "min_length": self.min_length,
+            "max_length": self.max_length,
+            "mean_length": self.mean_length,
+            "empty_string_count": self.empty_string_count,
         }
 
 
@@ -440,6 +475,7 @@ class ColumnProfile:
     memory_usage_bytes: int = 0
     numeric: NumericSummary | None = None
     datetime: DatetimeSummary | None = None
+    text: TextSummary | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """Return a JSON-serialisable mapping of the column profile."""
@@ -462,6 +498,7 @@ class ColumnProfile:
             "memory_usage_bytes": self.memory_usage_bytes,
             "numeric": None if self.numeric is None else self.numeric.to_dict(),
             "datetime": None if self.datetime is None else self.datetime.to_dict(),
+            "text": None if self.text is None else self.text.to_dict(),
         }
 
 
@@ -536,6 +573,8 @@ class QualityIssue:
     details: Mapping[str, Any] = field(default_factory=dict)
     recommendation: str | None = None
     requires_review: bool = False
+    affected_row_count: int | None = None
+    affected_row_ratio: float | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """Return a JSON-serialisable mapping of the issue."""
@@ -547,6 +586,8 @@ class QualityIssue:
             "details": {str(key): jsonable(value) for key, value in self.details.items()},
             "recommendation": self.recommendation,
             "requires_review": self.requires_review,
+            "affected_row_count": self.affected_row_count,
+            "affected_row_ratio": self.affected_row_ratio,
         }
 
 

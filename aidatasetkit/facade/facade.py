@@ -596,6 +596,109 @@ class AIDataFacade:
         self._require_unique_columns(frame, "backtest_forecast")
         return backtest_forecast(frame, **kwargs)
 
+    def categorical_association(self, frame: pd.DataFrame, **kwargs: Any) -> Any:
+        """Delegate to :func:`~aidatasetkit.statistics.categorical_association` (G4-07)."""
+        from aidatasetkit.statistics import categorical_association
+
+        self._require_frame(frame, "categorical_association")
+        return categorical_association(frame, **kwargs)
+
+    def multivariate_summary(self, frame: pd.DataFrame, **kwargs: Any) -> Any:
+        """Delegate to :func:`~aidatasetkit.statistics.multivariate_summary` (G4-08)."""
+        from aidatasetkit.statistics import multivariate_summary
+
+        self._require_frame(frame, "multivariate_summary")
+        return multivariate_summary(frame, **kwargs)
+
+    def ttest_independent(self, a: Any, b: Any, **kwargs: Any) -> Any:
+        """Delegate to :func:`~aidatasetkit.statistics.ttest_independent` (G4-09)."""
+        from aidatasetkit.statistics import ttest_independent
+
+        return ttest_independent(a, b, **kwargs)
+
+    def mann_whitney_u(self, a: Any, b: Any, **kwargs: Any) -> Any:
+        """Delegate to :func:`~aidatasetkit.statistics.mann_whitney_u` (G4-09)."""
+        from aidatasetkit.statistics import mann_whitney_u
+
+        return mann_whitney_u(a, b, **kwargs)
+
+    def build_eda_report(self, **kwargs: Any) -> Any:
+        """Delegate to :func:`~aidatasetkit.statistics.build_eda_report` (G4-13)."""
+        from aidatasetkit.statistics import build_eda_report
+
+        return build_eda_report(self.profile(), **kwargs)
+
+    def assign_categorical_segments(self, frame: pd.DataFrame, **kwargs: Any) -> Any:
+        """Delegate to segmentation.assign_categorical_segments (G6-01)."""
+        from aidatasetkit.segmentation import assign_categorical_segments
+
+        self._require_frame(frame, "assign_categorical_segments")
+        return assign_categorical_segments(frame, **kwargs)
+
+    def assign_numeric_bins(self, frame: pd.DataFrame, **kwargs: Any) -> Any:
+        """Delegate to segmentation.assign_numeric_bins (G6-02)."""
+        from aidatasetkit.segmentation import assign_numeric_bins
+
+        self._require_frame(frame, "assign_numeric_bins")
+        return assign_numeric_bins(frame, **kwargs)
+
+    def assign_rule_segments(self, frame: pd.DataFrame, **kwargs: Any) -> Any:
+        """Delegate to segmentation.assign_rule_segments (G6-03)."""
+        from aidatasetkit.segmentation import assign_rule_segments
+
+        self._require_frame(frame, "assign_rule_segments")
+        return assign_rule_segments(frame, **kwargs)
+
+    def profile_segments(self, assignment: Any, **kwargs: Any) -> Any:
+        """Delegate to segmentation.profile_segments (G6-05)."""
+        from aidatasetkit.segmentation import profile_segments
+
+        return profile_segments(assignment, **kwargs)
+
+    def compare_assigned_segments(self, assignment: Any, **kwargs: Any) -> Any:
+        """Delegate to segmentation.compare_assigned_segments (G6-06)."""
+        from aidatasetkit.segmentation import compare_assigned_segments
+
+        return compare_assigned_segments(assignment, **kwargs)
+
+    def scale_frame(self, frame: pd.DataFrame, **kwargs: Any) -> Any:
+        """Delegate to segmentation.scale_frame (G6-08)."""
+        from aidatasetkit.segmentation import scale_frame
+
+        self._require_frame(frame, "scale_frame")
+        return scale_frame(frame, **kwargs)
+
+    def percentile_ranks(self, values: Any, **kwargs: Any) -> Any:
+        """Delegate to segmentation.percentile_ranks (G6-09)."""
+        from aidatasetkit.segmentation import percentile_ranks
+
+        return percentile_ranks(values, **kwargs)
+
+    def weighted_metric(self, values: Any, weights: Any, **kwargs: Any) -> Any:
+        """Delegate to segmentation.weighted_metric (G6-10)."""
+        from aidatasetkit.segmentation import weighted_metric
+
+        return weighted_metric(values, weights, **kwargs)
+
+    def composite_metric(self, components: Any, weights: Any, **kwargs: Any) -> Any:
+        """Delegate to segmentation.composite_metric (G6-11)."""
+        from aidatasetkit.segmentation import composite_metric
+
+        return composite_metric(components, weights, **kwargs)
+
+    def deterministic_score(self, frame: pd.DataFrame, **kwargs: Any) -> Any:
+        """Delegate to segmentation.deterministic_score (G6-12)."""
+        from aidatasetkit.segmentation import deterministic_score
+
+        self._require_frame(frame, "deterministic_score")
+        return deterministic_score(frame, **kwargs)
+
+    def refuse_postgresql(self, *args: Any, **kwargs: Any) -> Any:
+        """Delegate to ingestion.refuse_postgresql (G1-15)."""
+        from aidatasetkit.ingestion import refuse_postgresql
+
+        return refuse_postgresql(*args, **kwargs)
+
     # ------------------------------------------------------------------ #
     # Load
     # ------------------------------------------------------------------ #

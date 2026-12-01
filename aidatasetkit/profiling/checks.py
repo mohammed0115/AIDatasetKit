@@ -44,6 +44,9 @@ __all__ = [
     "check_multicollinearity",
     "check_class_imbalance",
     "check_target_leakage",
+    "check_zero_negative_values",
+    "check_empty_strings",
+    "check_domain_rules",
 ]
 
 #: The contract every quality check follows.
@@ -911,6 +914,178 @@ def _possible_leakage_issue(
     )
 
 
+def check_zero_negative_values(
+    frame: pd.DataFrame, context: QualityContext
+) -> list[QualityIssue]:
+    """Report zero and negative numeric counts. Source data is unchanged (G2-09)."""
+    issues: list[QualityIssue] = []
+    row_count = context.profile.row_count
+    for profile in context.profile.column_profiles:
+        numeric = profile.numeric
+        if numeric is None:
+            continue
+        if numeric.zero_count:
+            issues.append(
+                QualityIssue(
+                    code="zero_values",
+                    severity=Severity.INFO,
+                    column=profile.name,
+                    message=(
+                        f"Column {profile.name!r} contains {numeric.zero_count} "
+                        "zero value(s)."
+                    ),
+                    details={
+                        "zero_count": numeric.zero_count,
+                        "affected_row_count": numeric.zero_count,
+                        "affected_row_ratio": (
+                            float(numeric.zero_count) / float(row_count)
+                            if row_count
+                            else 0.0
+                        ),
+                    },
+                    recommendation=(
+                        "Confirm whether zeros are meaningful measurements or "
+                        "placeholders before modelling."
+                    ),
+                    affected_row_count=numeric.zero_count,
+                    affected_row_ratio=(
+                        float(numeric.zero_count) / float(row_count) if row_count else 0.0
+                    ),
+                )
+            )
+        if numeric.negative_count:
+            issues.append(
+                QualityIssue(
+                    code="negative_values",
+                    severity=Severity.INFO,
+                    column=profile.name,
+                    message=(
+                        f"Column {profile.name!r} contains {numeric.negative_count} "
+                        "negative value(s)."
+                    ),
+                    details={
+                        "negative_count": numeric.negative_count,
+                        "affected_row_count": numeric.negative_count,
+                        "affected_row_ratio": (
+                            float(numeric.negative_count) / float(row_count)
+                            if row_count
+                            else 0.0
+                        ),
+                    },
+                    recommendation=(
+                        "Confirm negatives are valid for this measure; nothing has "
+                        "been altered."
+                    ),
+                    affected_row_count=numeric.negative_count,
+                    affected_row_ratio=(
+                        float(numeric.negative_count) / float(row_count)
+                        if row_count
+                        else 0.0
+                    ),
+                )
+            )
+    return issues
+
+
+def check_empty_strings(
+    frame: pd.DataFrame, context: QualityContext
+) -> list[QualityIssue]:
+    """Report empty-string cells that are otherwise treated as present (G2-15)."""
+    issues: list[QualityIssue] = []
+    row_count = context.profile.row_count
+    for profile in context.profile.column_profiles:
+        text = profile.text
+        if text is None or not text.empty_string_count:
+            continue
+        issues.append(
+            QualityIssue(
+                code="empty_strings",
+                severity=Severity.WARNING,
+                column=profile.name,
+                message=(
+                    f"Column {profile.name!r} contains {text.empty_string_count} "
+                    "empty string(s) that are not counted as missing."
+                ),
+                details={
+                    "empty_string_count": text.empty_string_count,
+                    "affected_row_count": text.empty_string_count,
+                    "affected_row_ratio": (
+                        float(text.empty_string_count) / float(row_count)
+                        if row_count
+                        else 0.0
+                    ),
+                },
+                recommendation=(
+                    "Decide whether blank text should be normalized to missing "
+                    "before modelling. Source values are unchanged."
+                ),
+                affected_row_count=text.empty_string_count,
+                affected_row_ratio=(
+                    float(text.empty_string_count) / float(row_count) if row_count else 0.0
+                ),
+            )
+        )
+    return issues
+
+
+def check_domain_rules(
+    frame: pd.DataFrame, context: QualityContext
+) -> list[QualityIssue]:
+    """Evaluate explicit domain rules without repairing values (G2-10)."""
+    issues: list[QualityIssue] = []
+    row_count = context.profile.row_count
+    for rule in context.domain_rules:
+        series = frame[rule.column]
+        mask = pd.Series(False, index=series.index)
+        if rule.allowed_values is not None:
+            mask = mask | ~series.isin(rule.allowed_values)
+        if rule.minimum is not None:
+            numeric = pd.to_numeric(series, errors="coerce")
+            mask = mask | (numeric < rule.minimum)
+        if rule.maximum is not None:
+            numeric = pd.to_numeric(series, errors="coerce")
+            mask = mask | (numeric > rule.maximum)
+        # Missing cells are not domain violations unless allowed_values forbids NA.
+        mask = mask & series.notna()
+        invalid_count = int(mask.sum())
+        if not invalid_count:
+            continue
+        issues.append(
+            QualityIssue(
+                code="domain_rule_violation",
+                severity=Severity.WARNING,
+                column=rule.column,
+                message=(
+                    f"Column {rule.column!r} has {invalid_count} value(s) outside "
+                    "the declared domain rule."
+                ),
+                details={
+                    "invalid_count": invalid_count,
+                    "allowed_values": (
+                        None
+                        if rule.allowed_values is None
+                        else list(rule.allowed_values)
+                    ),
+                    "minimum": rule.minimum,
+                    "maximum": rule.maximum,
+                    "affected_row_count": invalid_count,
+                    "affected_row_ratio": (
+                        float(invalid_count) / float(row_count) if row_count else 0.0
+                    ),
+                },
+                recommendation=(
+                    "Review the offending rows. Values were not rewritten."
+                ),
+                requires_review=True,
+                affected_row_count=invalid_count,
+                affected_row_ratio=(
+                    float(invalid_count) / float(row_count) if row_count else 0.0
+                ),
+            )
+        )
+    return issues
+
+
 #: The checks the inspector runs by default, in reporting order.
 DEFAULT_CHECKS: tuple[Check, ...] = (
     check_missing_values,
@@ -922,6 +1097,9 @@ DEFAULT_CHECKS: tuple[Check, ...] = (
     check_numeric_stored_as_text,
     check_infinite_values,
     check_outliers,
+    check_zero_negative_values,
+    check_empty_strings,
+    check_domain_rules,
     check_multicollinearity,
     check_class_imbalance,
     check_target_leakage,

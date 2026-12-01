@@ -982,6 +982,14 @@ class TestTheFacadeDoesNotDoScienceOfItsOwn:
             "rolling_metrics", "detect_trend", "temporal_anomaly_candidates",
             "seasonality_indicators", "compare_datasets", "compare_segments",
             "forecast", "backtest_forecast",
+            # D-028 residuals — facade delegates only.
+            "categorical_association", "multivariate_summary",
+            "ttest_independent", "mann_whitney_u", "build_eda_report",
+            "assign_categorical_segments", "assign_numeric_bins",
+            "assign_rule_segments", "profile_segments",
+            "compare_assigned_segments", "scale_frame", "percentile_ranks",
+            "weighted_metric", "composite_metric", "deterministic_score",
+            "refuse_postgresql",
         }
 
 

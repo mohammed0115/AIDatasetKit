@@ -97,6 +97,8 @@ __all__ = [
     "TableFormat",
     "UnsupportedFormatError",
     "load_table",
+    "refuse_postgresql",
+    "refuse_sqlalchemy",
     "resolve_format",
 ]
 
@@ -106,4 +108,12 @@ def __getattr__(name: str) -> Any:
         from aidatasetkit.ingestion.loader import load_table
 
         return load_table
+    if name == "refuse_postgresql":
+        from aidatasetkit.ingestion.remote_db import refuse_postgresql
+
+        return refuse_postgresql
+    if name == "refuse_sqlalchemy":
+        from aidatasetkit.ingestion.remote_db import refuse_sqlalchemy
+
+        return refuse_sqlalchemy
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

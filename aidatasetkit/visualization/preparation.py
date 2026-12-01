@@ -662,11 +662,103 @@ def _safe_correlation(left: pd.Series, right: pd.Series) -> float | None:
         return None
 
 
+def _prepare_line(self, context: VisualizationContext, spec: ChartSpec) -> PreparedChart:
+    """Ordered x/y line from two numeric columns (G8-02)."""
+    if len(spec.columns) < 2:
+        raise InvalidVisualizationRequest("A line chart needs x and y columns.")
+    x_column, y_column = spec.columns[0], spec.columns[1]
+    try:
+        x_values, y_values = to_float_arrays(
+            context.frame[x_column],
+            context.frame[y_column],
+            nan_policy="omit",
+            allow_inf=False,
+            names=(str(x_column), str(y_column)),
+        )
+    except AIDatasetKitError as error:
+        raise InvalidVisualizationRequest(
+            f"A line chart of {x_column!r} against {y_column!r} cannot be drawn: {error}"
+        ) from error
+    if x_values.size == 0:
+        raise InvalidVisualizationRequest("Line chart has no finite observations.")
+    order = np.argsort(x_values, kind="mergesort")
+    return PreparedChart(
+        spec=spec,
+        data={
+            "x": x_values[order].tolist(),
+            "y": y_values[order].tolist(),
+            "x_label": str(x_column),
+            "y_label": str(y_column),
+            "units": dict(spec.reason.evidence).get("units"),
+        },
+        sampling=SamplingInfo(
+            sampled=False,
+            source_rows=int(len(context.frame)),
+            rendered_rows=int(x_values.size),
+            random_state=self._config.random_state,
+        ),
+        warnings=(),
+    )
+
+
+def _prepare_time_series(
+    self, context: VisualizationContext, spec: ChartSpec
+) -> PreparedChart:
+    """Time series from a datetime-like x and numeric y (G8-08).
+
+    Consumes frame columns only; does not reimplement G5 forecasting.
+    """
+    if len(spec.columns) < 2:
+        raise InvalidVisualizationRequest("A time-series chart needs time and value columns.")
+    time_column, value_column = spec.columns[0], spec.columns[1]
+    times = pd.to_datetime(context.frame[time_column], errors="coerce", utc=False)
+    values = pd.to_numeric(context.frame[value_column], errors="coerce")
+    mask = times.notna() & values.notna()
+    if not bool(mask.any()):
+        raise InvalidVisualizationRequest(
+            "Time-series chart has no aligned datetime/numeric observations."
+        )
+    ordered = (
+        pd.DataFrame({"t": times[mask], "v": values[mask]})
+        .sort_values("t", kind="mergesort")
+    )
+    max_points = self._config.max_points
+    sampled = False
+    if len(ordered) > max_points:
+        idx = np.linspace(0, len(ordered) - 1, max_points).astype(int)
+        ordered = ordered.iloc[idx]
+        sampled = True
+    return PreparedChart(
+        spec=spec,
+        data={
+            "x": [ts.isoformat() for ts in ordered["t"]],
+            "y": ordered["v"].astype(float).tolist(),
+            "x_label": str(time_column),
+            "y_label": str(value_column),
+            "kind": "presentation_config",
+            "analytical_source": "observed_frame_values",
+        },
+        sampling=SamplingInfo(
+            sampled=sampled,
+            source_rows=int(mask.sum()),
+            rendered_rows=int(len(ordered)),
+            random_state=self._config.random_state,
+        ),
+        warnings=(),
+    )
+
+
+ChartPreparer._prepare_line = _prepare_line  # type: ignore[method-assign]
+ChartPreparer._prepare_time_series = _prepare_time_series  # type: ignore[method-assign]
+
+
 #: Which preparation rule serves each chart type.
 _HANDLERS = {
     ChartType.HISTOGRAM: ChartPreparer._prepare_histogram,
     ChartType.BOX_PLOT: ChartPreparer._prepare_box,
     ChartType.BAR: ChartPreparer._prepare_bar,
+    ChartType.LINE: ChartPreparer._prepare_line,
+    ChartType.TIME_SERIES: ChartPreparer._prepare_time_series,
     ChartType.MISSING_VALUES: ChartPreparer._prepare_missing,
     ChartType.CORRELATION_HEATMAP: ChartPreparer._prepare_heatmap,
     ChartType.TARGET_DISTRIBUTION: ChartPreparer._prepare_target,

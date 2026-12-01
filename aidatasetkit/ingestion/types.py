@@ -47,6 +47,8 @@ class TableFormat(StrEnum):
     XLSX = "xlsx"
     XLS = "xls"
     SQLITE = "sqlite"
+    XML = "xml"
+    YAML = "yaml"
 
 
 @dataclass(frozen=True, slots=True)
@@ -149,11 +151,16 @@ class LoadOptions:
             validation.
         header: Whether the first record names the columns. With ``False`` the
             columns are numbered from 0 and every record is data.
+        detect_encoding: When ``True``, attempt a conservative encoding probe
+            (BOM, then utf-8, then cp1256). ``latin-1`` is never auto-selected
+            because it decodes every byte sequence. Default remains explicit
+            ``utf-8`` with no guessing (G1-17).
     """
 
     encoding: str = DEFAULT_ENCODING
     delimiter: str | None = None
     header: bool = True
+    detect_encoding: bool = False
 
     def __post_init__(self) -> None:
         if not isinstance(self.encoding, str):
@@ -179,6 +186,10 @@ class LoadOptions:
         if not isinstance(self.header, bool):
             raise InvalidIngestionOptionsError(
                 f"header must be True or False, got {self.header!r}."
+            )
+        if not isinstance(self.detect_encoding, bool):
+            raise InvalidIngestionOptionsError(
+                f"detect_encoding must be True or False, got {self.detect_encoding!r}."
             )
 
     @property

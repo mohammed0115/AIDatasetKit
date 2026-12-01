@@ -25,6 +25,9 @@ SUPPORTED_SUFFIXES: dict[str, TableFormat] = {
     ".xls": TableFormat.XLS,
     ".sqlite": TableFormat.SQLITE,
     ".sqlite3": TableFormat.SQLITE,
+    ".xml": TableFormat.XML,
+    ".yaml": TableFormat.YAML,
+    ".yml": TableFormat.YAML,
 }
 
 
@@ -41,6 +44,6 @@ def resolve_format(path: Path) -> TableFormat:
         raise UnsupportedFormatError(
             f"{suffix or 'a file without a suffix'} is not a supported format. "
             "Supported now: .csv, .tsv, .json, .jsonl, .ndjson, .parquet, "
-            ".feather, .arrow, .xlsx, .xls, .sqlite and .sqlite3 files, or a pandas "
-            "DataFrame or a list of records from Python."
+            ".feather, .arrow, .xlsx, .xls, .sqlite, .sqlite3, .xml, .yaml and "
+            ".yml files, or a pandas DataFrame or a list of records from Python."
         ) from None

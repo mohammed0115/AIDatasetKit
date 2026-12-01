@@ -24,7 +24,7 @@ from typing import Any
 import pandas as pd
 
 from aidatasetkit.core.config import KitConfig
-from aidatasetkit.core.exceptions import InvalidVisualizationRequest, SchemaError
+from aidatasetkit.core.exceptions import InvalidVisualizationRequest, SchemaError  # noqa: F401
 from aidatasetkit.core.types import DatasetProfile, QualityReport, TargetProfile
 from aidatasetkit.profiling.profiler import DataProfiler
 from aidatasetkit.profiling.quality import DataQualityInspector
@@ -257,6 +257,64 @@ class VisualizationService:
         """
         prepared = self.prepare(frame, spec, context=context)
         return self.renderer.render(prepared)
+
+    def save_chart(
+        self,
+        frame: pd.DataFrame,
+        spec: ChartSpec,
+        path: str,
+        *,
+        dpi: int = 120,
+        context: VisualizationContext | None = None,
+    ) -> str:
+        """Render one chart and save it to an image file (G8-11)."""
+        if dpi < 1:
+            raise InvalidVisualizationRequest("dpi must be a positive integer.")
+        figure = self.render(frame, spec, context=context)
+        figure.savefig(path, dpi=dpi, bbox_inches="tight")
+        return str(path)
+
+    def line(
+        self, frame: pd.DataFrame, x: Hashable, y: Hashable
+    ) -> PreparedChart:
+        """Prepare a line chart of two numeric columns (G8-02)."""
+        if x == y:
+            raise InvalidVisualizationRequest(
+                f"A line chart needs two different columns; {x!r} was given for both."
+            )
+        return self._manual(frame, ChartType.LINE, (x, y), numeric=(x, y))
+
+    def time_series(
+        self, frame: pd.DataFrame, time_column: Hashable, value_column: Hashable
+    ) -> PreparedChart:
+        """Prepare a time-series chart (G8-08)."""
+        if time_column == value_column:
+            raise InvalidVisualizationRequest(
+                "A time-series chart needs distinct time and value columns."
+            )
+        require_frame(frame)
+        context = self.context(frame)
+        require_column(frame, context.profile, time_column)
+        value_profile = require_column(frame, context.profile, value_column)
+        require_numeric(value_profile, ChartType.TIME_SERIES)
+        warnings = manual_warnings(value_profile, self._config.max_categories)
+        spec = ChartSpec(
+            chart_type=ChartType.TIME_SERIES,
+            columns=(time_column, value_column),
+            title=f"{value_column!s} over {time_column!s}",
+            reason=VisualizationReason(
+                code="manual_request",
+                message="Caller requested a time-series chart.",
+            ),
+            warnings=warnings,
+        )
+        prepared = self._preparer.prepare(context, spec)
+        return PreparedChart(
+            spec=spec,
+            data=prepared.data,
+            sampling=prepared.sampling,
+            warnings=_merge_warnings(warnings, prepared.warnings),
+        )
 
     def render_plan(
         self, frame: pd.DataFrame, plan: VisualizationPlan

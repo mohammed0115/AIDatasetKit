@@ -35,19 +35,42 @@ from aidatasetkit.statistics.moments import (
     moment_about,
     raw_moment,
 )
+from aidatasetkit.statistics.association import (
+    CategoricalAssociationResult,
+    categorical_association,
+)
+from aidatasetkit.statistics.comparison import (
+    ComparisonTestResult,
+    mann_whitney_u,
+    ttest_independent,
+)
+from aidatasetkit.statistics.multivariate import (
+    MultivariateSummary,
+    multivariate_summary,
+)
+from aidatasetkit.statistics.eda_report import EdaReport, build_eda_report
 
 __all__ = [
     "Center",
+    "CategoricalAssociationResult",
+    "ComparisonTestResult",
     "CorrelationMethod",
     "DescriptiveSummary",
+    "EdaReport",
     "FrequencyNanPolicy",
     "FrequencySort",
     "FrequencyTable",
+    "MultivariateSummary",
     "Quartiles",
     "StatisticsEngine",
+    "build_eda_report",
+    "categorical_association",
     "central_moment",
     "correlation",
     "covariance",
+    "mann_whitney_u",
     "moment_about",
+    "multivariate_summary",
     "raw_moment",
+    "ttest_independent",
 ]

@@ -50,6 +50,8 @@ class ChartType(StrEnum):
     HISTOGRAM = "histogram"
     BOX_PLOT = "box_plot"
     BAR = "bar"
+    LINE = "line"
+    TIME_SERIES = "time_series"
     SCATTER = "scatter"
     CORRELATION_HEATMAP = "correlation_heatmap"
     MISSING_VALUES = "missing_values"

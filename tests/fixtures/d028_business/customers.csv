@@ -1,0 +1,11 @@
+customer_id,branch,segment_hint,age,spend,tenure_months,email
+C001,North,gold,34,1200.50,24,alice@example.com
+C002,North,silver,29,450.00,8,bob@example.com
+C003,South,gold,41,2100.75,36,carol@example.com
+C004,South,bronze,22,80.00,2,dave@example.com
+C005,East,silver,55,900.00,48,eve@example.com
+C006,East,gold,38,1500.25,18,frank@example.com
+C007,West,bronze,19,40.00,1,grace@example.com
+C008,West,silver,47,700.00,30,heidi@example.com
+C009,North,bronze,61,120.00,60,ivan@example.com
+C010,South,gold,33,1800.00,12,judy@example.com

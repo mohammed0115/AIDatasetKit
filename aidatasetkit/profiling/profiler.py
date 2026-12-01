@@ -33,6 +33,7 @@ from aidatasetkit.core.types import (
     ColumnProfile,
     DatasetProfile,
     NumericSummary,
+    TextSummary,
 )
 from aidatasetkit.profiling.datetime import summarize_datetime
 from aidatasetkit.statistics.engine import StatisticsEngine
@@ -180,6 +181,7 @@ class DataProfiler:
             memory_usage_bytes=memory_bytes,
             numeric=self._numeric_summary(present, kind),
             datetime=datetime,
+            text=self._text_summary(present, kind),
         )
 
     @staticmethod
@@ -230,6 +232,10 @@ class DataProfiler:
 
         engine = StatisticsEngine(finite)
         quartiles = engine.quartiles()
+        values = finite.to_numpy(dtype="float64", na_value=np.nan)
+        zero_count = int(np.sum(values == 0.0))
+        negative_count = int(np.sum(values < 0.0))
+        bins, counts = _histogram(values)
         return NumericSummary(
             minimum=engine.min(),
             maximum=engine.max(),
@@ -241,6 +247,31 @@ class DataProfiler:
             # Through the engine rather than subtracted here, so a range too wide
             # for float64 is recorded as undefined instead of as infinity.
             iqr=_optional(engine.iqr),
+            skewness=_optional(engine.skewness),
+            kurtosis=_optional(engine.kurtosis),
+            histogram_bins=bins,
+            histogram_counts=counts,
+            zero_count=zero_count,
+            negative_count=negative_count,
+        )
+
+    @staticmethod
+    def _text_summary(present: pd.Series, kind: ColumnKind) -> TextSummary | None:
+        """Measure text lengths and empty-string counts for categorical columns."""
+        if kind is not ColumnKind.CATEGORICAL or present.empty:
+            return None
+        as_text = present.astype(str)
+        empty_mask = as_text.str.len().eq(0) | as_text.eq("")
+        # pandas StringDtype / object empty strings after dropna remain '' .
+        empty_count = int(empty_mask.sum())
+        lengths = as_text.str.len().to_numpy(dtype="int64")
+        if lengths.size == 0:
+            return TextSummary(empty_string_count=empty_count)
+        return TextSummary(
+            min_length=int(lengths.min()),
+            max_length=int(lengths.max()),
+            mean_length=float(lengths.mean()),
+            empty_string_count=empty_count,
         )
 
     # ------------------------------------------------------------------ #
@@ -356,3 +387,14 @@ def _optional(measure) -> float | None:
         return measure()
     except DomainError:
         return None
+
+
+def _histogram(values: np.ndarray) -> tuple[tuple[float, ...] | None, tuple[int, ...] | None]:
+    """Deterministic equal-width histogram edges and counts for profile shape."""
+    if values.size == 0:
+        return None, None
+    if np.nanmax(values) == np.nanmin(values):
+        return (float(values[0]), float(values[0])), (int(values.size),)
+    bin_count = int(max(1, min(20, round(np.sqrt(values.size)))))
+    counts, edges = np.histogram(values, bins=bin_count)
+    return tuple(float(edge) for edge in edges), tuple(int(count) for count in counts)

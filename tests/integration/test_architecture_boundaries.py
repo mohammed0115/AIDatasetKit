@@ -60,6 +60,8 @@ LAYERS: dict[str, int] = {
     "transform": 4,
     # Temporal analytics reuses transform aggregation and evidence fingerprints.
     "trends": 4,
+    # Segmentation reuses statistics, profiling, transform scaling, and G5 compare.
+    "segmentation": 4,
     "training": 4,
     "evaluation": 4,
     "prediction": 4,

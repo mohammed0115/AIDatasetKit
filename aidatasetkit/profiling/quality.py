@@ -10,6 +10,7 @@ Nothing here modifies the data. The inspector reports; the analyst decides.
 
 from __future__ import annotations
 
+import dataclasses
 import logging
 from collections.abc import Hashable, Sequence
 
@@ -17,13 +18,13 @@ import pandas as pd
 
 from aidatasetkit.core.config import KitConfig
 from aidatasetkit.core.exceptions import SchemaError, ValidationError
-from aidatasetkit.core.types import DatasetProfile, QualityReport, TargetProfile
+from aidatasetkit.core.types import DatasetProfile, QualityIssue, QualityReport, TargetProfile
 from aidatasetkit.profiling.checks import DEFAULT_CHECKS, Check
-from aidatasetkit.profiling.context import QualityContext
+from aidatasetkit.profiling.context import DomainRule, QualityContext
 from aidatasetkit.profiling.profiler import DataProfiler
 from aidatasetkit.profiling.task_detector import TaskDetector
 
-__all__ = ["DataQualityInspector"]
+__all__ = ["DataQualityInspector", "DomainRule"]
 
 _logger = logging.getLogger(__name__)
 
@@ -82,6 +83,7 @@ class DataQualityInspector:
         id_column: Hashable | None = None,
         profile: DatasetProfile | None = None,
         target_profile: TargetProfile | None = None,
+        domain_rules: Sequence[DomainRule] | None = None,
     ) -> QualityReport:
         """Run every check and collect the findings.
 
@@ -95,6 +97,8 @@ class DataQualityInspector:
                 measuring twice.
             target_profile: What is already known about the target. Detected from
                 the frame when a target is named and this is omitted.
+            domain_rules: Optional explicit domain constraints (G2-10). Source
+                data is never repaired.
 
         Returns:
             A :class:`~aidatasetkit.core.types.QualityReport`.
@@ -112,20 +116,32 @@ class DataQualityInspector:
                 raise SchemaError(
                     f"The {label} {column!r} is not a column of this frame."
                 )
+        rules = tuple(domain_rules or ())
+        for rule in rules:
+            if rule.column not in frame.columns:
+                raise SchemaError(
+                    f"Domain rule column {rule.column!r} is not a column of this frame."
+                )
 
+        resolved_profile = (
+            profile if profile is not None else self._profiler.profile(frame)
+        )
         context = QualityContext(
-            profile=profile if profile is not None else self._profiler.profile(frame),
+            profile=resolved_profile,
             config=self._config,
             target=target,
             target_profile=self._resolve_target_profile(frame, target, target_profile),
             id_column=id_column,
+            domain_rules=rules,
         )
 
         issues = []
         for check in self._checks:
             issues.extend(check(frame, context))
 
-        return QualityReport(issues=tuple(issues))
+        row_count = resolved_profile.row_count
+        normalized = tuple(_ensure_affected_rows(issue, row_count) for issue in issues)
+        return QualityReport(issues=normalized)
 
     def _resolve_target_profile(
         self,
@@ -151,3 +167,40 @@ class DataQualityInspector:
                 error,
             )
             return None
+
+
+def _ensure_affected_rows(issue: QualityIssue, row_count: int) -> QualityIssue:
+    """Attach uniform affected_row_count / affected_row_ratio (G2-19)."""
+    count = issue.affected_row_count
+    details = dict(issue.details)
+    if count is None:
+        for key in (
+            "affected_row_count",
+            "missing_count",
+            "duplicate_row_count",
+            "outlier_count",
+            "infinite_count",
+            "empty_string_count",
+            "zero_count",
+            "negative_count",
+            "invalid_count",
+            "count",
+        ):
+            if key in details and details[key] is not None:
+                count = int(details[key])
+                break
+    if count is None:
+        count = 0
+    ratio = issue.affected_row_ratio
+    if ratio is None and "affected_row_ratio" in details and details["affected_row_ratio"] is not None:
+        ratio = float(details["affected_row_ratio"])
+    if ratio is None:
+        ratio = (float(count) / float(row_count)) if row_count else 0.0
+    details.setdefault("affected_row_count", int(count))
+    details.setdefault("affected_row_ratio", float(ratio))
+    return dataclasses.replace(
+        issue,
+        details=details,
+        affected_row_count=int(count),
+        affected_row_ratio=float(ratio),
+    )

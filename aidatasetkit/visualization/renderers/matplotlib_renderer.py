@@ -100,6 +100,32 @@ class MatplotlibRenderer:
         axes.set_xlabel(prepared.data.get("column", ""))
         axes.set_ylabel("Count")
 
+    def _draw_line(self, axes, prepared: PreparedChart) -> None:
+        axes.plot(
+            np.asarray(prepared.data["x"]),
+            np.asarray(prepared.data["y"]),
+            color=_PRIMARY,
+            linewidth=1.5,
+        )
+        axes.set_xlabel(prepared.data["x_label"])
+        axes.set_ylabel(prepared.data["y_label"])
+
+    def _draw_time_series(self, axes, prepared: PreparedChart) -> None:
+        axes.plot(
+            list(range(len(prepared.data["x"]))),
+            np.asarray(prepared.data["y"], dtype="float64"),
+            color=_PRIMARY,
+            linewidth=1.5,
+        )
+        axes.set_xlabel(prepared.data["x_label"])
+        axes.set_ylabel(prepared.data["y_label"])
+        labels = list(prepared.data["x"])
+        if labels:
+            tick_count = min(6, len(labels))
+            positions = np.linspace(0, len(labels) - 1, tick_count).astype(int)
+            axes.set_xticks(positions)
+            axes.set_xticklabels([labels[i] for i in positions], rotation=45, ha="right")
+
     def _draw_scatter(self, axes, prepared: PreparedChart) -> None:
         axes.scatter(
             np.asarray(prepared.data["x"]),
@@ -206,6 +232,8 @@ _DISPATCH: dict[ChartType, Any] = {
     ChartType.HISTOGRAM: MatplotlibRenderer._draw_histogram,
     ChartType.BOX_PLOT: MatplotlibRenderer._draw_box,
     ChartType.BAR: MatplotlibRenderer._draw_bar,
+    ChartType.LINE: MatplotlibRenderer._draw_line,
+    ChartType.TIME_SERIES: MatplotlibRenderer._draw_time_series,
     ChartType.SCATTER: MatplotlibRenderer._draw_scatter,
     ChartType.CORRELATION_HEATMAP: MatplotlibRenderer._draw_heatmap,
     ChartType.MISSING_VALUES: MatplotlibRenderer._draw_missing,

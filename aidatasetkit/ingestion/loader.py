@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import os
 from collections.abc import AsyncIterable, AsyncIterator, Iterable, Iterator, Mapping, Sequence
 from pathlib import Path
@@ -27,6 +28,7 @@ from aidatasetkit.core.exceptions import (
 )
 from aidatasetkit.ingestion.columnar import read_columnar
 from aidatasetkit.ingestion.delimited import plan_delimited
+from aidatasetkit.ingestion.encoding_detect import detect_text_encoding
 from aidatasetkit.ingestion.excel import read_excel
 from aidatasetkit.ingestion.xls import read_xls
 from aidatasetkit.ingestion.formats import resolve_format
@@ -41,6 +43,8 @@ from aidatasetkit.ingestion.types import (
     _cells_exceed,
 )
 from aidatasetkit.ingestion.sqlite import read_sqlite
+from aidatasetkit.ingestion.xml_table import read_xml_table
+from aidatasetkit.ingestion.yaml_table import read_yaml_table
 
 __all__ = ["load_table"]
 
@@ -175,6 +179,21 @@ def _from_file(
         raise InvalidIngestionOptionsError(
             f"table= applies to SQLite files only; {path.name} is {fmt.value}."
         )
+
+    detect_notes: tuple[str, ...] = ()
+    if options.detect_encoding and fmt in (
+        TableFormat.CSV,
+        TableFormat.TSV,
+        TableFormat.JSON,
+        TableFormat.JSONL,
+        TableFormat.YAML,
+        TableFormat.XML,
+    ):
+        detected, detect_notes = detect_text_encoding(path)
+        options = dataclasses.replace(
+            options, encoding=detected, detect_encoding=False
+        )
+
     if fmt in (TableFormat.JSON, TableFormat.JSONL):
         records, names, encoding, notes = read_json_text(path, fmt, options, limits)
         frame, frame_notes = _records_frame(records, names, limits, SourceKind.FILE.value)
@@ -190,7 +209,43 @@ def _from_file(
                 row_count=int(len(frame)),
                 column_count=int(frame.shape[1]),
                 memory_bytes=_memory(frame),
-                warnings=notes + frame_notes,
+                warnings=detect_notes + notes + frame_notes,
+            ),
+        )
+    if fmt is TableFormat.XML:
+        records, names, notes = read_xml_table(path, options, limits)
+        frame, frame_notes = _records_frame(records, names, limits, SourceKind.FILE.value)
+        return LoadedTable(
+            frame=frame,
+            metadata=LoadMetadata(
+                source_kind=SourceKind.FILE,
+                format=fmt,
+                encoding=options.encoding,
+                delimiter=None,
+                delimiter_source=None,
+                header=None,
+                row_count=int(len(frame)),
+                column_count=int(frame.shape[1]),
+                memory_bytes=_memory(frame),
+                warnings=detect_notes + notes + frame_notes,
+            ),
+        )
+    if fmt is TableFormat.YAML:
+        records, names, encoding, notes = read_yaml_table(path, options, limits)
+        frame, frame_notes = _records_frame(records, names, limits, SourceKind.FILE.value)
+        return LoadedTable(
+            frame=frame,
+            metadata=LoadMetadata(
+                source_kind=SourceKind.FILE,
+                format=fmt,
+                encoding=encoding,
+                delimiter=None,
+                delimiter_source=None,
+                header=None,
+                row_count=int(len(frame)),
+                column_count=int(frame.shape[1]),
+                memory_bytes=_memory(frame),
+                warnings=detect_notes + notes + frame_notes,
             ),
         )
 
@@ -301,7 +356,7 @@ def _from_file(
         row_count=int(len(frame)),
         column_count=int(frame.shape[1]),
         memory_bytes=_memory(frame),
-        warnings=plan.warnings,
+        warnings=detect_notes + plan.warnings,
     )
     return LoadedTable(frame=frame, metadata=metadata)
 

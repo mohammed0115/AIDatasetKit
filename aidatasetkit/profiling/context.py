@@ -12,13 +12,38 @@ frame rather than growing this object into a god context.
 
 from __future__ import annotations
 
-from collections.abc import Hashable
+from collections.abc import Hashable, Mapping, Sequence
 from dataclasses import dataclass
+from typing import Any
 
 from aidatasetkit.core.config import KitConfig
 from aidatasetkit.core.types import ColumnProfile, DatasetProfile, TargetProfile
 
-__all__ = ["QualityContext"]
+__all__ = ["DomainRule", "QualityContext"]
+
+
+@dataclass(frozen=True, slots=True)
+class DomainRule:
+    """An explicit domain constraint for one column (G2-10).
+
+    Exactly one of ``allowed_values``, ``minimum``, or ``maximum`` may be used
+    alone or together for numeric ranges. Rules never mutate source data.
+    """
+
+    column: Hashable
+    allowed_values: tuple[Any, ...] | None = None
+    minimum: float | None = None
+    maximum: float | None = None
+
+    def __post_init__(self) -> None:
+        if (
+            self.allowed_values is None
+            and self.minimum is None
+            and self.maximum is None
+        ):
+            raise ValueError(
+                "DomainRule requires allowed_values and/or minimum/maximum."
+            )
 
 
 @dataclass(frozen=True, slots=True)
@@ -34,6 +59,8 @@ class QualityContext:
             target was supplied.
         id_column: Name of an identifier column the caller has already declared,
             so that checks do not report it as a surprise.
+        domain_rules: Optional explicit domain constraints evaluated by
+            :func:`~aidatasetkit.profiling.checks.check_domain_rules`.
     """
 
     profile: DatasetProfile
@@ -41,6 +68,7 @@ class QualityContext:
     target: Hashable | None = None
     target_profile: TargetProfile | None = None
     id_column: Hashable | None = None
+    domain_rules: tuple[DomainRule, ...] = ()
 
     @property
     def feature_profiles(self) -> tuple[ColumnProfile, ...]:

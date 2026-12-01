@@ -1,0 +1,9 @@
+customer_id,branch,age,spend,notes
+C101,North,34,1200.50,ok
+C102,North,,450.00,missing age
+C103,South,41,-50.00,negative spend
+C104,South,22,0,zero spend
+C105,East,999,900.00,domain age invalid
+C106,East,38,1500.25,
+C107,West,19,40.00,
+C108,West,47,700.00,ok
