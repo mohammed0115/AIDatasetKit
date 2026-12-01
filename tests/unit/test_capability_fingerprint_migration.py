@@ -165,8 +165,44 @@ def _rollback_schema_1_5(semantic: dict) -> None:
 
 
 def _rollback_schema_1_6(semantic: dict) -> None:
+    # D-028 residual fields sit on schema 1.6; strip them before walking older
+    # schema rollbacks so each historical identity remains exact.
+    _rollback_d028_residuals(semantic)
     semantic["schema_version"] = "1.5"
     del semantic["schema_contract"]
+
+
+_NEW_NUMERIC_KEYS = (
+    "skewness",
+    "kurtosis",
+    "histogram_bins",
+    "histogram_counts",
+    "zero_count",
+    "negative_count",
+)
+_NEW_FINDING_CODES = frozenset(
+    {"zero_values", "negative_values", "empty_strings", "domain_rule_violation"}
+)
+
+
+def _rollback_d028_residuals(semantic: dict) -> None:
+    """Undo D-028 profile/quality residual fields without changing schema 1.6."""
+    for column in semantic["columns"]:
+        numeric = column.get("numeric")
+        if isinstance(numeric, dict):
+            for key in _NEW_NUMERIC_KEYS:
+                numeric.pop(key, None)
+        column.pop("text", None)
+    semantic["findings"] = [
+        finding
+        for finding in semantic["findings"]
+        if finding["code"] not in _NEW_FINDING_CODES
+    ]
+    for finding in semantic["findings"]:
+        details = finding.get("details")
+        if isinstance(details, dict):
+            details.pop("affected_row_count", None)
+            details.pop("affected_row_ratio", None)
 
 
 def _rollback_threshold(name: str) -> Callable[[dict], None]:
@@ -260,6 +296,12 @@ CHAIN: tuple[Step, ...] = (
         after="d0a34f2fb6e743d72309ec71ffae9fbdec25542903d34ea9d056b1bea4f30ba3",
         rollback=_rollback_schema_1_6,
     ),
+    Step(
+        "D-028 profile shape/quality residual fields (schema remains 1.6)",
+        before="d0a34f2fb6e743d72309ec71ffae9fbdec25542903d34ea9d056b1bea4f30ba3",
+        after="35b9eb137b9b79955e1e84e2227cf72afb493bcd09949274dd2d1c8450aedb83",
+        rollback=_rollback_d028_residuals,
+    ),
 )
 
 #: The identity the committed reference fixture must carry today.
@@ -284,7 +326,11 @@ def semantic() -> dict:
 
 class TestTheChain:
     def test_datetime_schema_step_is_exact_and_reversible(self):
-        step = CHAIN[-2]
+        step = next(
+            item
+            for item in CHAIN
+            if item.name.startswith("G2-W1 artifact schema 1.4 -> 1.5")
+        )
         assert (
             step.name, step.before, step.after
         ) == (
@@ -293,8 +339,9 @@ class TestTheChain:
             "d889bc29c93faa0133d4bee392d9cff9e07c781bf54c2b720bc31fb57f6c7daf",
         ), "datetime migration chain incomplete"
         semantic = _stored()
-        # Roll the fixture back through the current tip first.
-        CHAIN[-1].rollback(semantic)
+        # Roll the fixture back through newer tips first.
+        for newer in reversed(CHAIN[CHAIN.index(step) + 1 :]):
+            newer.rollback(semantic)
         assert config_fingerprint(semantic) == step.after
         step.rollback(semantic)
         assert semantic["schema_version"] == "1.4"
@@ -306,12 +353,14 @@ class TestTheChain:
         from aidatasetkit.evidence import ARTIFACT_SCHEMA_VERSION
 
         assert ARTIFACT_SCHEMA_VERSION == "1.6", "schema-contract migration chain incomplete"
-        step = CHAIN[-1]
+        step = next(item for item in CHAIN if item.name.startswith("G7-W1"))
         assert step.name.startswith("G7-W1"), "schema-contract migration chain incomplete"
         assert step.before == (
             "d889bc29c93faa0133d4bee392d9cff9e07c781bf54c2b720bc31fb57f6c7daf"
         )
         semantic = _stored()
+        for newer in reversed(CHAIN[CHAIN.index(step) + 1 :]):
+            newer.rollback(semantic)
         assert config_fingerprint(semantic) == step.after
         assert "schema_contract" in semantic
         step.rollback(semantic)
@@ -596,6 +645,7 @@ class TestTheDatetimeSchemaStep:
 
     def test_only_the_schema_contract_record_moved(self):
         current, previous = _stored(), _stored()
+        _rollback_d028_residuals(current)
         _rollback_schema_1_6(previous)
         changed = set(current) ^ set(previous)
         changed.update(

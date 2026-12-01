@@ -393,8 +393,19 @@ def _histogram(values: np.ndarray) -> tuple[tuple[float, ...] | None, tuple[int,
     """Deterministic equal-width histogram edges and counts for profile shape."""
     if values.size == 0:
         return None, None
-    if np.nanmax(values) == np.nanmin(values):
-        return (float(values[0]), float(values[0])), (int(values.size),)
+    lo = float(np.nanmin(values))
+    hi = float(np.nanmax(values))
+    if not np.isfinite(lo) or not np.isfinite(hi):
+        return None, None
+    if hi == lo:
+        return (lo, hi), (int(values.size),)
+    # Extreme float ranges can overflow float64 linspace; leave bins undefined.
+    if not np.isfinite(hi - lo):
+        return None, None
     bin_count = int(max(1, min(20, round(np.sqrt(values.size)))))
-    counts, edges = np.histogram(values, bins=bin_count)
+    try:
+        with np.errstate(over="raise", invalid="raise"):
+            counts, edges = np.histogram(values, bins=bin_count)
+    except FloatingPointError:
+        return None, None
     return tuple(float(edge) for edge in edges), tuple(int(count) for count in counts)
