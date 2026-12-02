@@ -116,11 +116,5 @@ src = ["aidatasetkit", "tests", "scripts"]
 select = ["E9", "F63", "F7", "F82", "I001"]
 ignore = []
 
-[tool.mypy]
-python_version = "3.11"
-files = ["aidatasetkit/core/timeout.py", "aidatasetkit/transform/chunked.py"]
-ignore_missing_imports = true
-warn_unused_ignores = false
-check_untyped_defs = false
-no_implicit_optional = true
+# Scoped G11 typecheck config lives in mypy-g11.ini (CI quality job).
 

@@ -114,7 +114,7 @@ jobs:
       - name: Mypy (scoped)
         run: |
           python -m mypy --version
-          python -m mypy aidatasetkit/core/timeout.py --ignore-missing-imports --pretty
+          python -m mypy --config-file mypy-g11.ini
       - name: Warning gate (first-party G11 paths)
         run: python -m pytest tests/unit/test_g11_benchmark_harness.py tests/unit/test_g11_chunking_timeout.py -W error -q
       - name: Benchmark smoke
