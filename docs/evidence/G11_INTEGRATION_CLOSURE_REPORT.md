@@ -6,6 +6,9 @@ STATUS                   = AWAITING_MERGE_AUTH
 BRANCH                   = g11-performance-compatibility-closure
 CERTIFIED_STARTING_MAIN  = 922cb648067e7f16411f3de346523b73654d57c2
 CERTIFIED_CODE_ANCESTOR  = cc291d3245f5488b841f9130d197e730727baaff
+CI_VERIFIED_SHA          = a35c5c34ba291b3b9a5742eb831afc4d95c6d1dd
+CI_RUN                   = https://github.com/mohammed0115/AIDatasetKit/actions/runs/46882922119
+CI_RESULT                = success 16/16 (Win/Linux matrices + macOS + py3.13/3.14 + quality)
 GLOBAL_CERTIFIED         = 204/232 = 87.93% (unchanged — no promotion)
 CANDIDATE_TARGET         = 220/232 = 94.83%
 MAIN_MERGED              = NO
@@ -13,6 +16,7 @@ UNAUTHORIZED_PROMOTIONS  = 0
 AUDIT_SCHEMA             = 1.6
 CONTEXT_SCHEMA           = 1.0
 RUN_RECORD_SCHEMA        = 1.0
+FINAL_GATE               = PASS (awaiting merge auth)
 ```
 
 ## Implemented residual IDs (local complete — not promoted)
@@ -34,7 +38,7 @@ Previously certified (untouched): G11-08,10,12,13,14
 | G Relationship/join | PASS (bounded) |
 | H Timeout | PASS (cooperative semantics documented) |
 | I Resource rejection | PASS |
-| J Cross-platform package | CI extended (claim after green) |
+| J Cross-platform package | PASS (macOS + Win/Linux package smoke green on candidate) |
 | K Warnings/lint/typecheck | PASS (scoped) |
 | L Regression detector | PASS |
 | M Business journey | Covered via suite domains |
