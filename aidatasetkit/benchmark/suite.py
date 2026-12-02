@@ -71,8 +71,6 @@ def run_suite(
     from aidatasetkit.ingestion.types import IngestionLimits
     from aidatasetkit.profiling import DataProfiler
     from aidatasetkit.profiling.quality import DataQualityInspector
-    from aidatasetkit.trends import backtest_forecast
-    from aidatasetkit.trends.types import TemporalLimits
     from aidatasetkit.transform import (
         apply_join,
         apply_transform,
@@ -81,6 +79,8 @@ def run_suite(
         select_columns_operation,
     )
     from aidatasetkit.transform.types import TransformLimits
+    from aidatasetkit.trends import backtest_forecast
+    from aidatasetkit.trends.types import TemporalLimits
 
     selected = (1_000, 10_000) if smoke else sizes
     if include_1m and 1_000_000 not in selected:

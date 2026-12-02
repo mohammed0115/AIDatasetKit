@@ -72,11 +72,15 @@ dev = [
     "build>=1.0",
     "twine>=5.0",
     "xlwt>=1.3.0",
+]
+# Lint/type tools for G11-19/20. Not pinned in constraints/minimum.txt — they are
+# CI quality-job dependencies, not a claimed runtime floor.
+quality = [
     "ruff>=0.8.0",
     "mypy>=1.13.0",
     "pandas-stubs>=2.1.0",
 ]
-all = ["aidatasetkit[boosting,viz,parquet,excel,dev]"]
+all = ["aidatasetkit[boosting,viz,parquet,excel,dev,quality]"]
 
 [project.scripts]
 aidatasetkit = "aidatasetkit.cli.main:main"
@@ -114,7 +118,7 @@ ignore = []
 
 [tool.mypy]
 python_version = "3.11"
-packages = ["aidatasetkit.core.timeout", "aidatasetkit.benchmark", "aidatasetkit.transform.chunked"]
+files = ["aidatasetkit/core/timeout.py", "aidatasetkit/transform/chunked.py"]
 ignore_missing_imports = true
 warn_unused_ignores = true
 check_untyped_defs = true

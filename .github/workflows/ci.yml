@@ -108,9 +108,9 @@ jobs:
       - name: Install
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -e ".[dev]"
+          python -m pip install -e ".[dev,quality]"
       - name: Ruff
-        run: python -m ruff check aidatasetkit/benchmark aidatasetkit/core/timeout.py aidatasetkit/transform/chunked.py tests/unit/test_g11_*.py scripts/benchmark_suite.py
+        run: python -m ruff check aidatasetkit/benchmark aidatasetkit/core/timeout.py aidatasetkit/transform/chunked.py tests/unit/test_g11_benchmark_harness.py tests/unit/test_g11_chunking_timeout.py tests/unit/test_g11_performance_guards.py scripts/benchmark_suite.py
       - name: Mypy (scoped)
         run: python -m mypy
       - name: Warning gate (first-party G11 paths)

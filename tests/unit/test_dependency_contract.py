@@ -67,7 +67,9 @@ class TestTheFloorsAreTheTestedMinimum:
 
     def test_every_library_dependency_is_pinned_in_the_minimum(self):
         """build and twine are release tools, exercised by the smoke test."""
-        tools = {"build", "twine"}
+        # Release/quality tools are exercised in dedicated CI jobs, not as
+        # claimed minimum runtime floors.
+        tools = {"build", "twine", "ruff", "mypy", "pandas-stubs"}
         assert set(_declared()) - tools == set(_pins("minimum.txt"))
 
     def test_there_are_no_upper_bounds(self):
