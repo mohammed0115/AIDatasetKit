@@ -69,3 +69,7 @@ No open P0/P1/P2 D-028 certification blockers after CTO-024. Performance residua
 
 No open P0/P1/P2 G9 certification blockers after CTO-026. Context size/trust-boundary residuals are library documentation limits, not defects. G10 residuals are feature/security-closure gaps, not open G9 defects.
 
+## G10 closure
+
+No open P0/P1/P2 G10 certification blockers after CTO-028. Runtime security gates A–E **PASS**. Performance residuals remain **PERF-G3-001 / PERF-G5-001 / PERF-G7-001 → G11**.
+

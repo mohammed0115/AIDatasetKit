@@ -3,10 +3,10 @@
 ```text
 DOCUMENT                     = MASTER_EXECUTION_STATUS
 UPDATED                      = 2026-12-02
-PROGRAM                      = CTO-026
-CURRENT_WAVE                 = G9 FINAL CERTIFICATION (COMPLETE)
+PROGRAM                      = CTO-028
+CURRENT_WAVE                 = G10 FINAL CERTIFICATION (COMPLETE)
 MODE                         = certified on main
-IMPLEMENTATION_CHANGED       = YES (G9-R merged)
+IMPLEMENTATION_CHANGED       = YES (G10 security closure merged)
 MAIN_MERGED                  = YES
 REMOTE_PUSHED                = YES
 ```
@@ -15,24 +15,24 @@ REMOTE_PUSHED                = YES
 
 | Field | Value |
 |---|---|
-| Previous main | `dca62e975b907f2b19f328f5726c84cb2b6507ff` |
-| Certified main (code) | `f9cbae9016ce028b8003a54d2fd11e65eff05906` |
-| Documentation seal | `2040e8952988e5641bcd6935ab26d861587324b3` |
+| Previous main | `4dfc428ba8069f42c0c93294db59ec1642fb5c64` |
+| Certified main (code) | `cc291d3245f5488b841f9130d197e730727baaff` |
 | Merge method | fast-forward |
-| Candidate CI | [46824761074](https://github.com/mohammed0115/AIDatasetKit/actions/runs/46824761074) **10/10** |
-| Main CI | [46826466927](https://github.com/mohammed0115/AIDatasetKit/actions/runs/46826466927) **10/10** |
+| Candidate CI | [46842206051](https://github.com/mohammed0115/AIDatasetKit/actions/runs/46842206051) **10/10** |
+| Main CI | [46843473699](https://github.com/mohammed0115/AIDatasetKit/actions/runs/46843473699) **10/10** |
 | Final gate | **PASS** |
+| Seal | `docs/evidence/G10_FINAL_CERTIFICATION_SEAL.md` |
 
 ## Capability progress
 
 | Metric | Value |
 |---|---|
-| Certified main | **194/232 = 83.62%** |
-| G9 | **12/12 = 100%** |
-| Newly promoted | **G9-01, G9-02, G9-11, G9-12** (4) |
-| Remaining | **38/232** |
+| Certified main | **204/232 = 87.93%** |
+| G10 | **28/28 = 100%** |
+| Newly promoted | **G10-04,05,10,14,16,18,23,25,28,29** (10) |
+| Remaining | **28/232** |
 | Unauthorized promotions | **0** |
 
 ## Next phase (authorized to prepare only)
 
-G10 security closure (10 residual IDs). Target: **204/232 = 87.93%**. Implementation **NOT STARTED**. See `docs/cto/G10_EXECUTION_PLAN.md`.
+G11 performance and compatibility (16 residual IDs). Target: **220/232 = 94.83%**. Implementation **NOT AUTHORIZED**. See `docs/cto/G11_EXECUTION_PLAN.md`.

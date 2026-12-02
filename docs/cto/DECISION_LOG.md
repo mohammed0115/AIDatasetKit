@@ -40,5 +40,9 @@ UPDATED  = 2026-12-01
 | D-031 | 2026-12-02 | Start G9 residual implementation (G9-01/02/11/12) | PO + CTO (CTO-025) | **EXECUTED** |
 | D-032 | — | Publish / tag / PyPI | PO + CTO | **NOT AUTHORIZED** |
 | D-033 | 2026-12-02 | Merge `g9-r-ai-context-closure` → `main` after resource/schema/privacy gates | PO + CTO (CTO-026) | **EXECUTED** — FF to `f9cbae9` |
-| D-034 | 2026-12-02 | Promote G9-01/02/11/12; certify **194/232**; G9 12/12 | PO + CTO (CTO-026) | **ACTIVE** — FINAL_GATE PASS |
-| D-035 | — | Start G10 security closure implementation | PO + CTO | **NOT AUTHORIZED** — preparation only (`G10_EXECUTION_PLAN.md`) |
+| D-034 | 2026-12-02 | Promote G9-01/02/11/12; certify **194/232**; G9 12/12 | PO + CTO (CTO-026) | SUPERSEDED by D-038 |
+| D-035 | 2026-12-02 | Start G10 security closure implementation (W1–W4) | PO + CTO | **EXECUTED** |
+| D-036 | 2026-12-02 | Merge `g10-security-closure` → `main` after CTO-028 Gates A–E | PO + CTO (CTO-028) | **EXECUTED** — FF to `cc291d3` |
+| D-037 | — | Publish / tag / PyPI | PO + CTO | **NOT AUTHORIZED** |
+| D-038 | 2026-12-02 | Promote G10-04/05/10/14/16/18/23/25/28/29; certify **204/232**; G10 28/28 | PO + CTO (CTO-028) | **ACTIVE** — FINAL_GATE PASS |
+| D-039 | — | Start G11 performance implementation | PO + CTO | **NOT AUTHORIZED** — preparation only (`G11_EXECUTION_PLAN.md`) |
