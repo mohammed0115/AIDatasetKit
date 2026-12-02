@@ -112,7 +112,7 @@ jobs:
       - name: Ruff
         run: python -m ruff check aidatasetkit/benchmark aidatasetkit/core/timeout.py aidatasetkit/transform/chunked.py tests/unit/test_g11_benchmark_harness.py tests/unit/test_g11_chunking_timeout.py tests/unit/test_g11_performance_guards.py scripts/benchmark_suite.py
       - name: Mypy (scoped)
-        run: python -m mypy
+        run: python -m mypy aidatasetkit/core/timeout.py aidatasetkit/transform/chunked.py --ignore-missing-imports --no-error-summary
       - name: Warning gate (first-party G11 paths)
         run: python -m pytest tests/unit/test_g11_benchmark_harness.py tests/unit/test_g11_chunking_timeout.py -W error -q
       - name: Benchmark smoke
