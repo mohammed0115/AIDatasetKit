@@ -8,6 +8,10 @@ BRANCH                  = g10-security-closure
 STARTING_MAIN_SHA       = 4dfc428ba8069f42c0c93294db59ec1642fb5c64
 CERTIFIED_RUNTIME_BASE  = f9cbae9016ce028b8003a54d2fd11e65eff05906
 PREFLIGHT_GATE          = PASS (post-G9 tip docs-only)
+EXACT_CANDIDATE_SHA     = 244810050a365bc903bcd67b65db69c976c286c4
+CI_VERIFIED_SHA         = 244810050a365bc903bcd67b65db69c976c286c4
+CI_RUN                  = https://github.com/mohammed0115/AIDatasetKit/actions/runs/46834854890
+LOCAL_REGRESSION        = 5277 passed, 48 skipped, 0 failed
 MAIN_MERGED             = NO
 UNAUTHORIZED_PROMOTIONS = 0
 ```
