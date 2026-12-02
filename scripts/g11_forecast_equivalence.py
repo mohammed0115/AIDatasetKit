@@ -1,7 +1,7 @@
 """PERF-G5-001 equivalence: certified forecast.py vs the candidate, old vs new.
 
 Loads the certified module from a file and the candidate from the installed
-package, then runs both over the same grid (16 frame shapes x 3 sizes:
+package, then runs both over the same grid (15 frame shapes x 3 lengths, 5/30/120 rows:
 day/week/month/quarter/year calendars, integer and float order columns,
 shuffled rows, gaps, missing targets, time zones, non-midnight stamps,
 string periods, NaT; naive / seasonal_naive / an invalid method; horizons

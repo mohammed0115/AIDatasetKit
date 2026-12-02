@@ -1,0 +1,8 @@
+﻿PRESERVED_PRE_E4F776A_EQUIVALENCE
+source=scratchpad/g11/backtest_equivalence.txt
+note=Claude handoff run before final type-related edit in e4f776a; not final-executable certification.
+checked=4680 mismatched=0 outcome_mix={'ok': 33, 'ValidationError': 9, 'DateParseError': 3}
+exit=0
+baseline_forecast_blob=c8426157d9d6c20ea0ae9f5cafbc4cab1723a482 (922cb648)
+checked=4680 mismatched=0 outcome_mix={'ok': 33, 'ValidationError': 9, 'DateParseError': 3}
+exit=0

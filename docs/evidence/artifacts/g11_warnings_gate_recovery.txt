@@ -1,0 +1,7 @@
+﻿G11_WARNINGS_GATE_RECOVERY (CTO-031-A)
+1) junit_start_bb87718.xml (earlier tip bb87718): tests=5353 failures=0 errors=0 skipped=48
+2) full_warngate_1.txt: INCOMPLETE — hung on CLI audit subprocess without timeout; killed by Cursor CTO-031; exit=127 appended. Not certifiable as suite-wide warnings gate.
+3) unit_run.txt (later tip during compare.py edit window): 1 failed (test_g10_offline_contract_assertion_helper — unterminated string in benchmark/compare.py mid-edit), 5018 passed, 45 skipped. Not a clean warnings-gate seal.
+4) integration_run.txt: 1 failed (test_two_audits_at_once...), 1151 passed, 3 skipped.
+5) f33f6bd subsequently drains subprocess pipes — addresses hang class from (2).
+ACTION: rerun suite-wide warnings gate on unified candidate SHA after forecast tests; do not claim WARNINGS_GATE PASS from incomplete warngate.

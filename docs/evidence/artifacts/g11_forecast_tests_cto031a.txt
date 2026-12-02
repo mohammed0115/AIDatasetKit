@@ -1,0 +1,10 @@
+﻿G11_FORECAST_TESTS (CTO-031-A)
+selection=-k 'forecast or backtest'
+collected=423
+result=423 passed, 1 skipped (unrelated parquet), 5798 deselected
+duration_s=207.23
+forecast_path=C:\Users\Lenovo\Desktop\Projects\AIDatasetKit-g11-claude\aidatasetkit\trends\forecast.py
+git_sha_at_run=f8dec462cb967787762d2551bd801b1d3855fc9d
+forecast_blob=0a0947d0163868a7a5002fc8229801f959c590ca
+forecast_blob_matches_e4f776a=YES
+junit=C:\Users\Lenovo\AppData\Local\Temp\claude\59f50460aba3ffef\0ca3629d-1d63-412a-8d30-ab8f515e8012\scratchpad\g11/junit_forecast_cto031a.xml

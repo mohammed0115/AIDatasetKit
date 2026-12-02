@@ -1,0 +1,45 @@
+{
+  "artifacts": {
+    "g11_cto030_chunking_memory.json": {
+      "cases": 1,
+      "path": "docs/evidence/artifacts/g11_cto030_chunking_memory.json"
+    },
+    "g11_cto030_large_1m.json": {
+      "cases": 5,
+      "path": "docs/evidence/artifacts/g11_cto030_large_1m.json"
+    },
+    "g11_cto030_multirep_100k.json": {
+      "cases": 6,
+      "path": "docs/evidence/artifacts/g11_cto030_multirep_100k.json"
+    },
+    "g11_cto030_scenario_m.json": {
+      "cases": 1,
+      "path": "docs/evidence/artifacts/g11_cto030_scenario_m.json"
+    }
+  },
+  "environment": {
+    "cpu_count": 16,
+    "cpu_model": "13th Gen Intel(R) Core(TM) i7-13620H",
+    "declared_source_sha": null,
+    "dependency_versions": {
+      "matplotlib": "3.11.2",
+      "numpy": "2.5.2",
+      "openpyxl": "3.1.5",
+      "pandas": "3.0.5",
+      "pyarrow": "not installed",
+      "scikit-learn": "1.9.0",
+      "scipy": "1.18.0"
+    },
+    "git_dirty": true,
+    "git_sha": "4fd2fb8f44df2eb9d8c934569dc75a6f2cf7d0d4",
+    "library_version": "0.1.0a1",
+    "machine": "AMD64",
+    "os_name": "Windows",
+    "os_release": "11",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "python_implementation": "CPython",
+    "python_version": "3.12.16",
+    "ram_available_bytes": 679907328,
+    "ram_total_bytes": 16857817088
+  }
+}

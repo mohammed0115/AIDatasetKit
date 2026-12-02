@@ -1,0 +1,5 @@
+script=scripts/g11_forecast_equivalence.py candidate=f8dec462cb967787762d2551bd801b1d3855fc9d dirty=0 candidate_forecast_blob=0a0947d0163868a7a5002fc8229801f959c590ca
+old=922cb648:aidatasetkit/trends/forecast.py blob=c8426157d9d6c20ea0ae9f5cafbc4cab1723a482
+env=3.12.16 pandas 3.0.5 numpy 2.5.2
+checked=4680 mismatched=0 outcome_mix={'ok': 33, 'ValidationError': 9, 'DateParseError': 3}
+exit=0 elapsed=968s

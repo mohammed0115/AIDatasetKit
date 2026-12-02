@@ -321,8 +321,13 @@ def run_scenario_m() -> dict:
     quality = facade.check_quality()
     facade.transform(frame, select_columns_operation(["id", "city", "amount", "y"]))
     stats = facade.statistics()
-    # trends
-    hist = frame[["day", "amount"]].rename(columns={"day": "t", "amount": "v"}).iloc[:800]
+    # trends — daily calendar (the journey frame uses hourly stamps for volume only)
+    hist = pd.DataFrame(
+        {
+            "t": pd.date_range("2021-01-01", periods=800, freq="D"),
+            "v": frame["amount"].iloc[:800].to_numpy(),
+        }
+    )
     bt = backtest_forecast(
         hist,
         value_column="v",

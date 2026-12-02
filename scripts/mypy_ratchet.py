@@ -22,12 +22,21 @@ import argparse
 import re
 import subprocess
 import sys
+import unicodedata
 from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 BASELINE = ROOT / "scripts" / "mypy_baseline.txt"
 ERROR = re.compile(r"^(?P<path>[^:]+):\d+(?::\d+)?: error: (?P<message>.*?)\s+\[(?P<code>[a-z-]+)\]$")
+
+
+def _normalize_message(message: str) -> str:
+    """Keep baseline matching stable across Unicode micro-sign / mojibake variants."""
+    text = unicodedata.normalize("NFKC", message)
+    text = text.replace("µ", "u").replace("μ", "u")
+    # Drop non-ASCII residue from stub encodings (e.g. mojibake before ``us``).
+    return "".join(ch for ch in text if ord(ch) < 128)
 
 
 def run_mypy() -> tuple[Counter[str], str]:
@@ -44,7 +53,7 @@ def run_mypy() -> tuple[Counter[str], str]:
         match = ERROR.match(line.strip())
         if match:
             path = match["path"].replace("\\", "/")
-            errors[f"{path}: [{match['code']}] {match['message']}"] += 1
+            errors[f"{path}: [{match['code']}] {_normalize_message(match['message'])}"] += 1
     if completed.returncode not in (0, 1) or (completed.returncode == 1 and not errors):
         raise SystemExit(f"mypy did not run cleanly (exit {completed.returncode}):\n{output}")
     return errors, output
@@ -54,7 +63,11 @@ def read_baseline() -> Counter[str]:
     if not BASELINE.exists():
         return Counter()
     lines = BASELINE.read_text(encoding="utf-8").splitlines()
-    return Counter(line for line in lines if line and not line.startswith("#"))
+    return Counter(
+        _normalize_message(line) if ": [" in line else line
+        for line in lines
+        if line and not line.startswith("#")
+    )
 
 
 def write_baseline(errors: Counter[str]) -> None:

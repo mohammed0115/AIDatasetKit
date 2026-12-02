@@ -1,0 +1,10 @@
+﻿G11_BACKTEST_BEFORE_AFTER (CTO-031)
+artifact=C:\Users\Lenovo\Desktop\Projects\AIDatasetKit-g11-claude\docs\evidence\artifacts/g11_backtest_before_after.json
+old=922cb648 forecast_922.py
+new_forecast_blob=0a0947d0163868a7a5002fc8229801f959c590ca
+repeats=3
+limits=max_backtest_origins=50
+naive_daily_400: before_median=0.5599s after_median=0.4392s speedup=1.275
+seasonal_weekly_260: before_median=0.1290s after_median=0.1155s speedup=1.117
+naive_daily_2000: before_median=0.0565s after_median=0.0517s speedup=1.092
+note=Wall-clock speedups are modest on these bounded origin-capped workloads; algorithmic guard is test_per_origin_python_work_does_not_grow_with_history. No invented durations; no censored cases in final run.

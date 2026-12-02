@@ -1,0 +1,41 @@
+{
+  "backtest_origins": null,
+  "context_schema": "1.0",
+  "digest": "578d1c9ca8456c8c",
+  "environment": {
+    "cpu_count": 16,
+    "cpu_model": "13th Gen Intel(R) Core(TM) i7-13620H",
+    "declared_source_sha": null,
+    "dependency_versions": {
+      "matplotlib": "3.11.2",
+      "numpy": "2.5.2",
+      "openpyxl": "3.1.5",
+      "pandas": "3.0.5",
+      "pyarrow": "not installed",
+      "scikit-learn": "1.9.0",
+      "scipy": "1.18.0"
+    },
+    "git_dirty": true,
+    "git_sha": "4fd2fb8f44df2eb9d8c934569dc75a6f2cf7d0d4",
+    "library_version": "0.1.0a1",
+    "machine": "AMD64",
+    "os_name": "Windows",
+    "os_release": "11",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "python_implementation": "CPython",
+    "python_version": "3.12.16",
+    "ram_available_bytes": 766726144,
+    "ram_total_bytes": 16857817088
+  },
+  "operation_record_count": 4,
+  "privacy_redacted": true,
+  "profile_rows": 5000,
+  "quality_issues": 7,
+  "rss_delta_bytes": 2830336,
+  "rss_end_bytes": 197914624,
+  "rss_start_bytes": 195084288,
+  "run_record_schema": "1.0",
+  "schema": "g11.cto030.scenario_m.v1",
+  "stats_columns": 3,
+  "wall_clock_seconds": 0.1634092999738641
+}

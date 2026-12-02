@@ -1,0 +1,15 @@
+﻿G11_FORECAST_EQUIVALENCE_FINAL (CTO-031-A)
+imported_forecast=C:\Users\Lenovo\Desktop\Projects\AIDatasetKit-g11-claude\aidatasetkit\trends\forecast.py
+executable_sha_at_run_start=e4f776a782797fb4b1db35f2c0ccb2395d065ea9
+forecast_blob=0a0947d0163868a7a5002fc8229801f959c590ca
+forecast_blob_matches_e4f776a=YES
+forecast_blob_unchanged_on_later_tips=YES
+old_baseline_sha=922cb648067e7f16411f3de346523b73654d57c2
+old_forecast_blob=c8426157d9d6c20ea0ae9f5cafbc4cab1723a482
+old_source=scratchpad/g11/forecast_922.py
+comparison=check_backtest_equivalence.py (results+error type+message)
+result:
+checked=4680 mismatched=0 outcome_mix={'ok': 33, 'ValidationError': 9, 'DateParseError': 3}
+exit=0
+elapsed_ms=4569688
+preserved_pre_e4f776a=docs/evidence/artifacts/g11_forecast_equivalence_pre_e4f776a.txt

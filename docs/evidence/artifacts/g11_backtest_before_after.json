@@ -1,0 +1,213 @@
+{
+  "schema_version": "g11.backtest_before_after.2",
+  "environment": {
+    "git_sha": "4fd2fb8f44df2eb9d8c934569dc75a6f2cf7d0d4",
+    "git_dirty": true,
+    "library_version": "0.1.0a1",
+    "python_version": "3.12.16",
+    "python_implementation": "CPython",
+    "os_name": "Windows",
+    "os_release": "11",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "machine": "AMD64",
+    "cpu_model": "13th Gen Intel(R) Core(TM) i7-13620H",
+    "cpu_count": 16,
+    "ram_total_bytes": 16857817088,
+    "ram_available_bytes": 1413332992,
+    "dependency_versions": {
+      "numpy": "2.5.2",
+      "pandas": "3.0.5",
+      "scipy": "1.18.0",
+      "scikit-learn": "1.9.0",
+      "pyarrow": "not installed",
+      "matplotlib": "3.11.2",
+      "openpyxl": "3.1.5"
+    },
+    "declared_source_sha": null
+  },
+  "old_forecast_path": "C:\\Users\\Lenovo\\AppData\\Local\\Temp\\claude\\59f50460aba3ffef\\0ca3629d-1d63-412a-8d30-ab8f515e8012\\scratchpad\\g11\\forecast_922.py",
+  "repeats": 3,
+  "cases": [
+    {
+      "workload": {
+        "name": "naive_daily_400",
+        "n": 400,
+        "method": "naive",
+        "horizon": 3,
+        "step": 5,
+        "min_train": 200,
+        "pandas_freq": "D",
+        "frequency": "day"
+      },
+      "limits": {
+        "max_backtest_origins": 50,
+        "max_backtest_evaluations": 400
+      },
+      "before": {
+        "label": "before",
+        "status": "ok",
+        "budget_seconds": 60.0,
+        "warm_seconds": [
+          0.5598916999879293,
+          0.6179664999945089,
+          0.22817989997565746
+        ],
+        "median_seconds": 0.5598916999879293,
+        "min_seconds": 0.22817989997565746,
+        "max_seconds": 0.6179664999945089,
+        "rss_incremental_peaks_bytes": [
+          0,
+          0,
+          0
+        ],
+        "rss_peak_bytes_process": 132104192,
+        "digest_stable": true,
+        "digest_count": 1
+      },
+      "after": {
+        "label": "after",
+        "status": "ok",
+        "budget_seconds": 60.0,
+        "warm_seconds": [
+          0.4392235000268556,
+          0.7785453000105917,
+          0.095288900018204
+        ],
+        "median_seconds": 0.4392235000268556,
+        "min_seconds": 0.095288900018204,
+        "max_seconds": 0.7785453000105917,
+        "rss_incremental_peaks_bytes": [
+          0,
+          0,
+          0
+        ],
+        "rss_peak_bytes_process": 132141056,
+        "digest_stable": true,
+        "digest_count": 1
+      },
+      "speedup_median": 1.2747307463141102,
+      "new_module": "C:\\Users\\Lenovo\\Desktop\\Projects\\AIDatasetKit-g11-claude\\aidatasetkit\\trends\\forecast.py"
+    },
+    {
+      "workload": {
+        "name": "seasonal_weekly_260",
+        "n": 260,
+        "method": "seasonal_naive",
+        "horizon": 4,
+        "step": 4,
+        "min_train": 120,
+        "pandas_freq": "W-MON",
+        "frequency": "week",
+        "seasonal_period": 12
+      },
+      "limits": {
+        "max_backtest_origins": 50,
+        "max_backtest_evaluations": 400
+      },
+      "before": {
+        "label": "before",
+        "status": "ok",
+        "budget_seconds": 60.0,
+        "warm_seconds": [
+          0.12901069998042658,
+          0.11595760000636801,
+          0.1439552999800071
+        ],
+        "median_seconds": 0.12901069998042658,
+        "min_seconds": 0.11595760000636801,
+        "max_seconds": 0.1439552999800071,
+        "rss_incremental_peaks_bytes": [
+          0,
+          0,
+          0
+        ],
+        "rss_peak_bytes_process": 132186112,
+        "digest_stable": true,
+        "digest_count": 1
+      },
+      "after": {
+        "label": "after",
+        "status": "ok",
+        "budget_seconds": 60.0,
+        "warm_seconds": [
+          0.0990495000150986,
+          0.11551350000081584,
+          0.14425549999577925
+        ],
+        "median_seconds": 0.11551350000081584,
+        "min_seconds": 0.0990495000150986,
+        "max_seconds": 0.14425549999577925,
+        "rss_incremental_peaks_bytes": [
+          0,
+          0,
+          0
+        ],
+        "rss_peak_bytes_process": 132194304,
+        "digest_stable": true,
+        "digest_count": 1
+      },
+      "speedup_median": 1.1168452170483572,
+      "new_module": "C:\\Users\\Lenovo\\Desktop\\Projects\\AIDatasetKit-g11-claude\\aidatasetkit\\trends\\forecast.py"
+    },
+    {
+      "workload": {
+        "name": "naive_daily_2000",
+        "n": 2000,
+        "method": "naive",
+        "horizon": 3,
+        "step": 10,
+        "min_train": 1600,
+        "pandas_freq": "D",
+        "frequency": "day"
+      },
+      "limits": {
+        "max_backtest_origins": 50,
+        "max_backtest_evaluations": 400
+      },
+      "before": {
+        "label": "before",
+        "status": "ok",
+        "budget_seconds": 60.0,
+        "warm_seconds": [
+          0.06071429996518418,
+          0.05647910002153367,
+          0.05526349996216595
+        ],
+        "median_seconds": 0.05647910002153367,
+        "min_seconds": 0.05526349996216595,
+        "max_seconds": 0.06071429996518418,
+        "rss_incremental_peaks_bytes": [
+          0,
+          0,
+          0
+        ],
+        "rss_peak_bytes_process": 132653056,
+        "digest_stable": true,
+        "digest_count": 1
+      },
+      "after": {
+        "label": "after",
+        "status": "ok",
+        "budget_seconds": 60.0,
+        "warm_seconds": [
+          0.05131840001558885,
+          0.05174220004118979,
+          0.06393519998528063
+        ],
+        "median_seconds": 0.05174220004118979,
+        "min_seconds": 0.05131840001558885,
+        "max_seconds": 0.06393519998528063,
+        "rss_incremental_peaks_bytes": [
+          0,
+          0,
+          0
+        ],
+        "rss_peak_bytes_process": 132681728,
+        "digest_stable": true,
+        "digest_count": 1
+      },
+      "speedup_median": 1.0915480976180572,
+      "new_module": "C:\\Users\\Lenovo\\Desktop\\Projects\\AIDatasetKit-g11-claude\\aidatasetkit\\trends\\forecast.py"
+    }
+  ]
+}
