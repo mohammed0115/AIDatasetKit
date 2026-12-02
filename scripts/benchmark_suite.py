@@ -24,6 +24,7 @@ from aidatasetkit.benchmark import CASES, run_suite
 from aidatasetkit.benchmark.compare import (
     comparable_environments,
     compare_reports,
+    report_to_markdown,
     to_markdown,
 )
 
@@ -50,6 +51,10 @@ def _domains(args: argparse.Namespace) -> list[str] | None:
 
 
 def main(argv: list[str] | None = None) -> int:
+    # A console code page that lacks a character (cp1252, cp1256, ...) must not
+    # crash the run; files are always written as UTF-8.
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(errors="replace")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--smoke", action="store_true", help="every case at 1k/10k, in-process")
     parser.add_argument("--sizes", type=_sizes, default=None)
@@ -70,11 +75,20 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--list", action="store_true")
     parser.add_argument("--compare", nargs=2, type=Path, metavar=("BEFORE", "AFTER"))
     parser.add_argument("--markdown", type=Path, default=None)
+    parser.add_argument("--table", type=Path, metavar="REPORT", help="render one report as markdown")
     args = parser.parse_args(argv)
 
     if args.list:
         for spec in CASES:
             print(f"{spec.name:34s} {spec.domain:14s} {','.join(map(str, spec.all_sizes()))}")
+        return 0
+
+    if args.table:
+        text = report_to_markdown(json.loads(args.table.read_text(encoding="utf-8"))) + "\n"
+        if args.markdown:
+            with open(args.markdown, "w", encoding="utf-8", newline="\n") as handle:
+                handle.write(text)
+        print(text)
         return 0
 
     if args.compare:

@@ -13,7 +13,13 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
-__all__ = ["CaseComparison", "compare_reports", "comparable_environments", "to_markdown"]
+__all__ = [
+    "CaseComparison",
+    "compare_reports",
+    "comparable_environments",
+    "report_to_markdown",
+    "to_markdown",
+]
 
 _ENVIRONMENT_KEYS = (
     "python_version",
@@ -58,6 +64,10 @@ def _verdict(before: Mapping[str, Any], after: Mapping[str, Any], threshold: flo
     b = before.get("warm_seconds") or []
     a = after.get("warm_seconds") or []
     if not a or not b:
+        # A single call has no spread to compare against; report the ratio of
+        # the cold calls under a label that makes no improvement claim.
+        if before.get("cold_seconds") and after.get("cold_seconds"):
+            return "single_call_only"
         return "not_measured"
     ratio = after["median_seconds"] / before["median_seconds"]
     if max(a) < min(b) and ratio < 1 - threshold:
@@ -81,6 +91,8 @@ def compare_reports(
         ratio = None
         if prior.get("median_seconds") and case.get("median_seconds"):
             ratio = case["median_seconds"] / prior["median_seconds"]
+        elif prior.get("cold_seconds") and case.get("cold_seconds"):
+            ratio = case["cold_seconds"] / prior["cold_seconds"]
         same = None
         if prior.get("digest") and case.get("digest"):
             same = prior["digest"] == case["digest"]
@@ -90,8 +102,8 @@ def compare_reports(
                 rows=case.get("rows"),
                 before_status=prior.get("status", "?"),
                 after_status=case.get("status", "?"),
-                before_median=prior.get("median_seconds"),
-                after_median=case.get("median_seconds"),
+                before_median=prior.get("median_seconds") or prior.get("cold_seconds"),
+                after_median=case.get("median_seconds") or case.get("cold_seconds"),
                 ratio=ratio,
                 verdict=_verdict(prior, case, threshold),
                 before_rss_incremental=prior.get("rss_incremental_peak_bytes"),
@@ -128,5 +140,36 @@ def to_markdown(rows: Sequence[CaseComparison]) -> str:
             f"| {_mib(row.before_rss_incremental)} → {_mib(row.after_rss_incremental)} "
             f"| {_mib(row.before_tracemalloc)} → {_mib(row.after_tracemalloc)} "
             f"| {'—' if row.same_output is None else ('yes' if row.same_output else 'NO')} |"
+        )
+    return "\n".join(lines)
+
+
+def report_to_markdown(report: Mapping[str, Any]) -> str:
+    """One row per (case, size) of a single report, every measured field shown."""
+    lines = [
+        "| Case | Rows | Status | Cold | Warm median (min–max, n) | Peak RSS MiB "
+        "| ΔRSS MiB | tracemalloc MiB | Deterministic | RAM free at start GiB |",
+        "|---|---:|---|---:|---|---:|---:|---:|---|---:|",
+    ]
+    for case in report.get("cases", []):
+        warm = case.get("warm_seconds") or []
+        spread = (
+            f"{_seconds(case.get('median_seconds'))} "
+            f"({_seconds(case.get('min_seconds'))}–{_seconds(case.get('max_seconds'))}, {len(warm)})"
+            if warm
+            else "single call" if case.get("cold_seconds") else "—"
+        )
+        free = case.get("ram_available_at_start_bytes")
+        status = case.get("status", "?")
+        if status != "success" and case.get("limit_name"):
+            status = f"{status} ({case['limit_name']})"
+        deterministic = case.get("deterministic")
+        lines.append(
+            f"| {case['name']} | {case.get('rows') or 0:,} | {status} "
+            f"| {_seconds(case.get('cold_seconds'))} | {spread} "
+            f"| {_mib(case.get('rss_peak_bytes'))} | {_mib(case.get('rss_incremental_peak_bytes'))} "
+            f"| {_mib(case.get('tracemalloc_peak_bytes'))} "
+            f"| {'—' if deterministic is None else ('yes' if deterministic else 'NO')} "
+            f"| {'—' if free is None else f'{free / 2**30:.1f}'} |"
         )
     return "\n".join(lines)

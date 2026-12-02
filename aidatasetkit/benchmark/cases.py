@@ -54,7 +54,15 @@ SEED = 20261202
 ROW_SIZES = (1_000, 10_000, 100_000, 1_000_000)
 SMOKE_SIZES = (1_000, 10_000)
 REFUSALS: tuple[type[BaseException], ...] = (LibraryResourceLimitError,)
-_VOLATILE_KEYS = frozenset({"created_at", "generated_at", "timestamp", "elapsed_seconds"})
+# Keys that describe the moment or the process rather than the data, so they
+# are left out of result digests. ``memory_usage_bytes`` is
+# ``DataFrame.memory_usage(deep=True)``: pandas caches derived data on a string
+# column the first time it is used, so the second profile of the same frame
+# reports a larger footprint (62,395 -> 66,017 bytes on the 1k standard text
+# column) with identical content. Every other profile field is content.
+_VOLATILE_KEYS = frozenset(
+    {"created_at", "generated_at", "timestamp", "elapsed_seconds", "memory_usage_bytes"}
+)
 _TEXT_VALUES = np.array(
     ["  Alpha ", "beta", "GAMMA", "Straße", "ÄPFEL", "مرحبا", "ﬁle", "", "delta  ", "Ωmega"],
     dtype=object,
