@@ -1,42 +1,40 @@
-# G9 Execution Plan — AI Context Engine residuals
+# G9 Execution Plan — AI Context Engine
 
 ```text
 DOCUMENT              = G9_EXECUTION_PLAN
-STATUS                = G9-R IMPLEMENTATION COMPLETE / AWAITING_MERGE_AUTH (CTO-025)
-AUTHORITY             = CTO-025
-BRANCH                = g9-r-ai-context-closure
-BASELINE_AFTER_D028   = 190/232 = 81.90%
-CANDIDATE_TARGET      = 194/232 = 83.62%
-AUDIT_SCHEMA          = 1.6 (unchanged)
-CONTEXT_SCHEMA        = 1.0 (distinct)
-DENOMINATOR           = 232 (unchanged)
-MAIN_MERGED           = NO
-PROMOTIONS            = NOT AUTHORIZED
+STATUS                = G9 CERTIFIED COMPLETE (CTO-026)
+AUTHORITY             = CTO-025 / CTO-026
+CERTIFIED_CODE_SHA    = f9cbae9016ce028b8003a54d2fd11e65eff05906
+CONTEXT_SCHEMA        = 1.0
+AUDIT_SCHEMA          = 1.6
+RESULT                = 12/12 → global 194/232 = 83.62%
+MAIN_MERGED           = YES
 ```
 
 ## Strategic boundary (mandatory)
 
-AIDatasetKit remains the **deterministic analytical engine**.
-The future AI Agent is a **separate application layer**.
+AIDatasetKit remains the deterministic analytical engine.
+The future AI Agent is a separate application layer.
+G9 prepares trustworthy analytical context; it does not embed providers or agents.
 
-G9 prepares trustworthy analytical context for downstream AI consumers.
-G9 must **not** embed an autonomous agent or provider stack inside the library.
+## Residual IDs — promoted
 
-## Residual IDs — implemented on candidate
+G9-01, G9-02, G9-11, G9-12 → VERIFIED_COMPLETE.
 
-| ID | Status on candidate | Location |
-|---|---|---|
-| G9-01 | LOCAL_COMPLETE | `evidence/context_builder.py` / `AnalyticalContext` |
-| G9-02 | LOCAL_COMPLETE | `ContextLimits` + omission/refuse |
-| G9-11 | LOCAL_COMPLETE | `schemas/analytical_context_v1.json` + validator |
-| G9-12 | LOCAL_COMPLETE | `visualization_plan` section |
+Previously certified G9-03…G9-10 retained.
 
-Previously certified: G9-03…G9-10 (unchanged).
+## Contracts
+
+- Distinct analytical context schema 1.0 (not an audit 1.6 bump).
+- Default `max_serialized_bytes=262144` UTF-8 compact canonical JSON.
+- Early omission of oversized optional payloads; viz integrity limitations when analytics omitted.
+- VisualizationPlan attached as specification only.
+- No external AI providers / network.
 
 ## Evidence
 
-See `docs/evidence/G9_R_AI_CONTEXT_CLOSURE_REPORT.md`.
+`docs/evidence/G9_FINAL_CERTIFICATION_SEAL.md`
 
-## Stop condition
+## Next
 
-Await merge authorization. Do not promote. Do not begin G10 implementation.
+G10 preparation only: `docs/cto/G10_EXECUTION_PLAN.md`.
