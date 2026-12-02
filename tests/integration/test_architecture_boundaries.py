@@ -42,6 +42,8 @@ LAYERS: dict[str, int] = {
     "core": 0,
     # Packaged JSON Schema assets for G9 analytical context (no upward imports).
     "schemas": 0,
+    # Library-level offline/deserialization contract helpers (no upward imports).
+    "security": 0,
     "statistics": 1,
     "datasets": 1,
     # Turns a source into a table and nothing more. It reads files and knows

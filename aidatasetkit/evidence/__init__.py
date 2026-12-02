@@ -38,6 +38,12 @@ from aidatasetkit.evidence.context_builder import (
     DEFAULT_TRUTH_NOTES,
     build_analytical_context,
 )
+from aidatasetkit.evidence.run_record import (
+    OperationRecord,
+    RunRecord,
+    operation_from_mapping,
+    operation_from_transform_result,
+)
 from aidatasetkit.evidence.context_schema import (
     context_schema_document,
     context_schema_path_name,
@@ -120,7 +126,9 @@ __all__ = [
     "PUBLICATION_SCHEMA_VERSION",
     "LabelRef",
     "ModelEvidence",
+    "OperationRecord",
     "PublishedRun",
+    "RunRecord",
     "SECTION_KEYS",
     "SectionStatus",
     "TargetEvidence",
@@ -135,6 +143,8 @@ __all__ = [
     "dataset_fingerprint",
     "decide_verdict",
     "label_token",
+    "operation_from_mapping",
+    "operation_from_transform_result",
     "publish_run",
     "read_current",
     "render_report",

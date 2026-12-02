@@ -200,6 +200,7 @@ class AIDataFacade:
         self._train: pd.DataFrame | None = None
         self._test: pd.DataFrame | None = None
         self._target_profile: TargetProfile | None = None
+        self._operation_records: list[Any] = []
         self._reset_from_load()
 
     def _reset_from_load(self) -> None:
@@ -365,7 +366,21 @@ class AIDataFacade:
             )
         self._require_frame(frame, "transform")
         self._require_unique_columns(frame, "transform")
-        return apply_transform(frame, operation, limits=limits)
+        try:
+            result = apply_transform(frame, operation, limits=limits)
+        except Exception as error:
+            self._record_failure(
+                "transform",
+                error,
+                parameters={
+                    "operation_id": getattr(
+                        operation, "operation_id", type(operation).__name__
+                    )
+                },
+            )
+            raise
+        self._record_transform_success(result)
+        return result
 
     def transform_pipeline(
         self,
@@ -388,7 +403,21 @@ class AIDataFacade:
                 self._require_frame(extra, f"transform_pipeline:{role}")
                 self._require_unique_columns(extra, f"transform_pipeline:{role}")
         pipeline = TransformPipeline(limits=limits if limits is not None else TransformLimits())
-        return pipeline.run(frame, operations, frames=frames)
+        try:
+            result = pipeline.run(frame, operations, frames=frames)
+        except Exception as error:
+            self._record_failure(
+                "transform_pipeline",
+                error,
+                parameters={"step_count": len(list(operations)) if operations is not None else 0},
+            )
+            raise
+        self._record_mapping_success(
+            "transform_pipeline",
+            parameters={"step_count": len(getattr(result, "steps", ()) or ())},
+            result=result.to_dict() if hasattr(result, "to_dict") else {"type": type(result).__name__},
+        )
+        return result
 
     def join_tables(
         self,
@@ -708,7 +737,75 @@ class AIDataFacade:
         """
         from aidatasetkit.evidence import build_analytical_context
 
-        return build_analytical_context(**kwargs)
+        try:
+            context = build_analytical_context(**kwargs)
+        except Exception as error:
+            self._record_failure("build_analytical_context", error, parameters={})
+            raise
+        self._record_mapping_success(
+            "build_analytical_context",
+            parameters={"redact_values": kwargs.get("redact_values", True)},
+            result={
+                "schema_version": getattr(context, "schema_version", None),
+                "serialized_bytes": context.serialized_size_bytes()
+                if hasattr(context, "serialized_size_bytes")
+                else None,
+            },
+        )
+        return context
+
+    def operation_records(self) -> tuple[Any, ...]:
+        """Return privacy-safe operation records accumulated in this session (G10-05)."""
+        return tuple(self._operation_records)
+
+    def run_record(self) -> Any:
+        """Return a :class:`~aidatasetkit.evidence.run_record.RunRecord` for this session."""
+        from aidatasetkit.evidence.run_record import RunRecord
+
+        return RunRecord(operations=tuple(self._operation_records))
+
+    def _record_transform_success(self, result: Any) -> None:
+        from aidatasetkit.evidence.run_record import operation_from_transform_result
+
+        self._operation_records.append(operation_from_transform_result(result))
+
+    def _record_mapping_success(
+        self,
+        operation: str,
+        *,
+        parameters: dict[str, Any],
+        result: dict[str, Any],
+    ) -> None:
+        from aidatasetkit.evidence.run_record import operation_from_mapping
+
+        self._operation_records.append(
+            operation_from_mapping(
+                operation,
+                status="success",
+                parameters=parameters,
+                result=result,
+            )
+        )
+
+    def _record_failure(
+        self,
+        operation: str,
+        error: BaseException,
+        *,
+        parameters: dict[str, Any],
+    ) -> None:
+        from aidatasetkit.evidence.run_record import operation_from_mapping
+        from aidatasetkit.core.exceptions import LibraryResourceLimitError
+
+        status = "refused" if isinstance(error, LibraryResourceLimitError) else "failed"
+        self._operation_records.append(
+            operation_from_mapping(
+                operation,
+                status=status,
+                parameters=parameters,
+                error=error,
+            )
+        )
 
     # ------------------------------------------------------------------ #
     # Load

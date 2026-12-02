@@ -359,7 +359,15 @@ def main(argv: list[str] | None = None) -> int:
     except KeyboardInterrupt:  # pragma: no cover - interactive only
         return _fail("Interrupted.", args)
     except Exception as error:  # noqa: BLE001 - the CLI is the last line of defence
-        return _fail(f"{type(error).__name__}: {error}", args)
+        # G10-16: unexpected failures surface as InternalError without claiming
+        # success. Full detail remains available via --debug (re-raise path).
+        from aidatasetkit.core.exceptions import InternalError
+
+        _logger.exception("Unhandled internal error in CLI")
+        wrapped = InternalError()
+        if getattr(args, "debug", False):
+            raise wrapped from error
+        return _fail(f"{type(wrapped).__name__}: {wrapped}", args)
 
 
 def _fail(message: str, args: argparse.Namespace) -> int:

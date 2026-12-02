@@ -992,6 +992,9 @@ class TestTheFacadeDoesNotDoScienceOfItsOwn:
             "refuse_postgresql",
             # G9-R analytical context — facade delegates only.
             "build_analytical_context",
+            # G10 run-record surface.
+            "operation_records",
+            "run_record",
         }
 
 

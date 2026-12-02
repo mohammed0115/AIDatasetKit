@@ -20,7 +20,7 @@ from aidatasetkit.contracts.relationship import (
     RelationshipStatus,
     validate_relationship,
 )
-from aidatasetkit.core.exceptions import ValidationError
+from aidatasetkit.core.exceptions import LibraryResourceLimitError, ValidationError
 
 __all__ = [
     "DISCOVER_RELATIONSHIPS",
@@ -153,7 +153,7 @@ class DiscoveryReport:
         }
 
 
-class DiscoveryResourceLimitError(ValidationError):
+class DiscoveryResourceLimitError(LibraryResourceLimitError, ValidationError):
     """Discovery projected work exceeded configured limits."""
 
     def __init__(

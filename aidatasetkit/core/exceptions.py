@@ -57,6 +57,7 @@ __all__ = [
     "AmbiguousDelimiterError",
     "EmptyInputError",
     "DuplicateHeadersError",
+    "LibraryResourceLimitError",
     "ResourceLimitError",
     "FileSizeLimitError",
     "RowLimitError",
@@ -65,6 +66,7 @@ __all__ = [
     "FieldLengthLimitError",
     "RecordLimitError",
     "KeyLimitError",
+    "InternalError",
     "TrainingError",
     "WorkflowStateError",
     "PredictionValidationError",
@@ -73,6 +75,28 @@ __all__ = [
 
 class AIDatasetKitError(Exception):
     """Base class for every error raised by this library."""
+
+
+class LibraryResourceLimitError(AIDatasetKitError):
+    """Common base for every resource-budget refusal in the library (G10-14).
+
+    Domain subclasses keep their existing inheritance (ingestion, transform,
+    trends, evidence, discovery) while remaining catchable through this type.
+    Raising configured limits expands the caller trust boundary; this is not a
+    multi-tenant SaaS isolation guarantee.
+    """
+
+
+class InternalError(AIDatasetKitError):
+    """Unexpected failure that is not a validated domain refusal (G10-16).
+
+    Carries a safe public message. Detailed traces belong in logs under operator
+    control, not in the default CLI message.
+    """
+
+    def __init__(self, message: str = "An unexpected internal error occurred.") -> None:
+        self.code = "INTERNAL_ERROR"
+        super().__init__(message)
 
 
 # --------------------------------------------------------------------------- #
@@ -212,7 +236,7 @@ class TransformError(AIDatasetKitError):
     """
 
 
-class TransformResourceLimitError(TransformError):
+class TransformResourceLimitError(LibraryResourceLimitError, TransformError):
     """An in-memory transform exceeded a configured resource limit."""
 
     def __init__(
@@ -234,7 +258,7 @@ class TrendsError(AIDatasetKitError):
     """Base class for temporal analytics (G5) failures."""
 
 
-class TrendsResourceLimitError(TrendsError):
+class TrendsResourceLimitError(LibraryResourceLimitError, TrendsError):
     """A temporal analytics operation exceeded a configured resource limit."""
 
     def __init__(
@@ -293,7 +317,7 @@ class EvidenceError(AIDatasetKitError):
     """Raised when an audit artifact cannot be built or recorded truthfully."""
 
 
-class ContextResourceLimitError(EvidenceError):
+class ContextResourceLimitError(LibraryResourceLimitError, EvidenceError):
     """Raised when a G9 analytical context cannot fit its declared size budget.
 
     Mandatory schema fields are never dropped to satisfy the budget. Optional
@@ -411,7 +435,7 @@ class DuplicateHeadersError(IngestionError, SchemaError):
     """
 
 
-class ResourceLimitError(IngestionError):
+class ResourceLimitError(LibraryResourceLimitError, IngestionError):
     """A configured ingestion resource limit was exceeded."""
 
     def __init__(
