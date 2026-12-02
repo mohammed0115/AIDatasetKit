@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import os
+import signal
 import subprocess
 import sys
 from collections.abc import Iterable, Sequence
@@ -157,15 +158,7 @@ def _run_isolated(
         command.append("--single-call")
     env = dict(os.environ, PYTHONHASHSEED="0")
     try:
-        done = subprocess.run(
-            command,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            timeout=timeout,
-            env=env,
-            check=False,
-        )
+        returncode, stdout, stderr = run_worker(command, timeout=timeout, env=env)
     except subprocess.TimeoutExpired:
         return BenchmarkCaseResult(
             name=spec.name,
@@ -178,7 +171,7 @@ def _run_isolated(
             parameters={"single_call": single_call},
             isolated_process=True,
         )
-    for line in reversed(done.stdout.splitlines()):
+    for line in reversed(stdout.splitlines()):
         if line.startswith(RESULT_PREFIX):
             result = BenchmarkCaseResult.from_dict(json.loads(line[len(RESULT_PREFIX) :]))
             result.isolated_process = True
@@ -190,9 +183,56 @@ def _run_isolated(
         seed=seed,
         rows=rows,
         error_type="WorkerExit",
-        error_message=f"worker exited {done.returncode}: {done.stderr[-400:]}",
+        error_message=f"worker exited {returncode}: {stderr[-400:]}",
         isolated_process=True,
     )
+
+
+def run_worker(
+    command: Sequence[str], *, timeout: float, env: dict[str, str] | None = None
+) -> tuple[int, str, str]:
+    """Run a worker; on timeout stop it *and every process it started*, then re-raise.
+
+    ``subprocess.run(timeout=...)`` kills only the direct child. On Windows a
+    virtual-environment ``python.exe`` is a launcher that starts the real
+    interpreter as a second process, which keeps running and keeps the output
+    pipes open, so the timeout neither stops the work nor returns. A timed-out
+    measurement that keeps running in the background would also slow every
+    case measured after it. The whole process tree is therefore stopped:
+    ``taskkill /T`` on Windows, the worker's own process group elsewhere.
+    """
+    if sys.platform == "win32":
+        process = subprocess.Popen(
+            list(command), stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            text=True, encoding="utf-8", env=env,
+        )
+    else:
+        process = subprocess.Popen(
+            list(command), stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            text=True, encoding="utf-8", env=env, start_new_session=True,
+        )
+    with process:
+        try:
+            stdout, stderr = process.communicate(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            _stop_tree(process)
+            process.communicate()
+            raise
+    return process.returncode, stdout, stderr
+
+
+def _stop_tree(process: subprocess.Popen[str]) -> None:
+    if sys.platform == "win32":
+        subprocess.run(
+            ["taskkill", "/T", "/F", "/PID", str(process.pid)],
+            capture_output=True, check=False,
+        )
+    else:
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+    process.kill()
 
 
 def select_cases(

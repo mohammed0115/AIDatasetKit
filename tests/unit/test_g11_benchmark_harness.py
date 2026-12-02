@@ -2,10 +2,15 @@
 
 from __future__ import annotations
 
+import subprocess
+import sys
+import time
 from pathlib import Path
 
+import pytest
 from aidatasetkit.benchmark import BenchmarkEnvironment, measure_callable, run_suite
 from aidatasetkit.benchmark.harness import stable_digest
+from aidatasetkit.benchmark.suite import run_worker
 from aidatasetkit.core.exceptions import LibraryResourceLimitError
 
 
@@ -68,3 +73,26 @@ def test_smoke_suite_writes_machine_readable_report(tmp_path: Path) -> None:
     text = out.read_text(encoding="utf-8")
     assert "environment" in text
     assert "cases" in text
+
+
+def test_a_timed_out_worker_is_stopped_with_everything_it_started() -> None:
+    """The worker timeout must stop the work, not only the direct child.
+
+    The "worker" starts a grandchild that inherits the output pipes, as a
+    virtual-environment launcher does on Windows, and both would sleep for
+    two minutes. The call must raise soon after the timeout.
+    """
+    grandchild = "import time; time.sleep(120)"
+    worker = (
+        "import subprocess, sys, time; "
+        f"subprocess.Popen([sys.executable, '-c', {grandchild!r}]); time.sleep(120)"
+    )
+    started = time.monotonic()
+    with pytest.raises(subprocess.TimeoutExpired):
+        run_worker([sys.executable, "-c", worker], timeout=2.0)
+    assert time.monotonic() - started < 60
+
+
+def test_a_worker_that_finishes_returns_its_output() -> None:
+    code, out, err = run_worker([sys.executable, "-c", "print('ok')"], timeout=60.0)
+    assert (code, out.strip(), err) == (0, "ok", "")
