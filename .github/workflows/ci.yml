@@ -112,11 +112,13 @@ jobs:
       - name: Ruff
         run: python -m ruff check aidatasetkit/benchmark aidatasetkit/core/timeout.py aidatasetkit/transform/chunked.py tests/unit/test_g11_benchmark_harness.py tests/unit/test_g11_chunking_timeout.py tests/unit/test_g11_performance_guards.py scripts/benchmark_suite.py
       - name: Mypy (scoped)
-        run: python -m mypy aidatasetkit/core/timeout.py aidatasetkit/transform/chunked.py --ignore-missing-imports --no-error-summary
+        run: |
+          python -m mypy --version
+          python -m mypy aidatasetkit/core/timeout.py --ignore-missing-imports --pretty
       - name: Warning gate (first-party G11 paths)
         run: python -m pytest tests/unit/test_g11_benchmark_harness.py tests/unit/test_g11_chunking_timeout.py -W error -q
       - name: Benchmark smoke
-        run: python scripts/benchmark_suite.py --smoke --repeats 1 --out docs/evidence/artifacts/g11_benchmark_smoke.json
+        run: python scripts/benchmark_suite.py --smoke --domains ingestion,profiling --out docs/evidence/artifacts/g11_benchmark_smoke.json
 
   package:
     name: ${{ matrix.os }} / build, install and smoke

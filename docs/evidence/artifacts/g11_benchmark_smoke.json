@@ -1,600 +1,652 @@
 {
   "cases": [
     {
-      "cold_seconds": 0.5570567999966443,
-      "columns": 14,
-      "digest": "a4d3b28fc2d4cbd0",
+      "cold_seconds": 0.04079769999952987,
+      "columns": 9,
+      "deterministic": true,
+      "digest": "9509df6583893dd9",
+      "domain": "ingestion",
+      "error_code": null,
       "error_message": null,
       "error_type": null,
-      "median_seconds": 0.35995099996216595,
-      "name": "profile_1000",
-      "notes": [
-        "peak_rss is absolute process RSS when available; not incremental.",
-        "tracemalloc measures Python-allocated bytes only; not total RSS.",
-        "Child-process memory is not accounted."
-      ],
-      "parameters": {
-        "operation": "DataProfiler.profile"
+      "expectation_met": true,
+      "expected": "success",
+      "input_schema": {
+        "frame": {
+          "columns": {
+            "c0": {
+              "distinct": 8,
+              "dtype": "str",
+              "nulls": 0
+            },
+            "c1": {
+              "distinct": 100,
+              "dtype": "str",
+              "nulls": 0
+            },
+            "d0": {
+              "distinct": 857,
+              "dtype": "datetime64[us]",
+              "nulls": 14
+            },
+            "id": {
+              "distinct": 1000,
+              "dtype": "int64",
+              "nulls": 0
+            },
+            "n0": {
+              "distinct": 1000,
+              "dtype": "float64",
+              "nulls": 0
+            },
+            "n1": {
+              "distinct": 1000,
+              "dtype": "float64",
+              "nulls": 0
+            },
+            "n2": {
+              "distinct": 964,
+              "dtype": "float64",
+              "nulls": 36
+            },
+            "t0": {
+              "distinct": 10,
+              "dtype": "str",
+              "nulls": 19
+            },
+            "y": {
+              "distinct": 2,
+              "dtype": "int64",
+              "nulls": 0
+            }
+          },
+          "rows": 1000
+        }
       },
-      "peak_rss_bytes": null,
-      "peak_tracemalloc_bytes": 218323,
-      "rows": 1000,
-      "seed": 20261202,
-      "status": "success",
-      "stdev_seconds": 0.0,
-      "warm_seconds": [
-        0.35995099996216595
-      ],
-      "warm_up": "one discarded invocation"
-    },
-    {
-      "cold_seconds": 0.7339792999555357,
-      "columns": 14,
-      "digest": "f3d2e717ba3dacfe",
-      "error_message": null,
-      "error_type": null,
-      "median_seconds": 0.7957236000220291,
-      "name": "quality_1000",
-      "notes": [
-        "peak_rss is absolute process RSS when available; not incremental.",
-        "tracemalloc measures Python-allocated bytes only; not total RSS.",
-        "Child-process memory is not accounted."
-      ],
-      "parameters": {
-        "operation": "DataQualityInspector.inspect"
+      "isolated_process": false,
+      "limit_name": null,
+      "max_seconds": 0.02048790000844747,
+      "median_seconds": 0.02048790000844747,
+      "min_seconds": 0.02048790000844747,
+      "name": "ingest_csv",
+      "notes": [],
+      "output_summary": {
+        "output_columns": 9,
+        "output_rows": 1000
       },
-      "peak_rss_bytes": null,
-      "peak_tracemalloc_bytes": 419341,
-      "rows": 1000,
-      "seed": 20261202,
-      "status": "success",
-      "stdev_seconds": 0.0,
-      "warm_seconds": [
-        0.7957236000220291
-      ],
-      "warm_up": "one discarded invocation"
-    },
-    {
-      "cold_seconds": 0.2418754999525845,
-      "columns": 14,
-      "digest": "9138713a6a66cd61",
-      "error_message": null,
-      "error_type": null,
-      "median_seconds": 0.20800080004846677,
-      "name": "normalize_text_1000",
-      "notes": [
-        "peak_rss is absolute process RSS when available; not incremental.",
-        "tracemalloc measures Python-allocated bytes only; not total RSS.",
-        "Child-process memory is not accounted."
-      ],
       "parameters": {
-        "operation": "normalize_text"
-      },
-      "peak_rss_bytes": null,
-      "peak_tracemalloc_bytes": 241331,
-      "rows": 1000,
-      "seed": 20261202,
-      "status": "success",
-      "stdev_seconds": 0.0,
-      "warm_seconds": [
-        0.20800080004846677
-      ],
-      "warm_up": "one discarded invocation"
-    },
-    {
-      "cold_seconds": 0.0845897999824956,
-      "columns": 14,
-      "digest": "f681060f1c7cf5f6",
-      "error_message": null,
-      "error_type": null,
-      "median_seconds": 0.08043739997083321,
-      "name": "select_columns_1000",
-      "notes": [
-        "peak_rss is absolute process RSS when available; not incremental.",
-        "tracemalloc measures Python-allocated bytes only; not total RSS.",
-        "Child-process memory is not accounted."
-      ],
-      "parameters": {
-        "operation": "select_columns"
-      },
-      "peak_rss_bytes": null,
-      "peak_tracemalloc_bytes": 68822,
-      "rows": 1000,
-      "seed": 20261202,
-      "status": "success",
-      "stdev_seconds": 0.0,
-      "warm_seconds": [
-        0.08043739997083321
-      ],
-      "warm_up": "one discarded invocation"
-    },
-    {
-      "cold_seconds": 0.2337157999863848,
-      "columns": 14,
-      "digest": "826c9030622cdc4f",
-      "error_message": null,
-      "error_type": null,
-      "median_seconds": 0.17524810001486912,
-      "name": "ingest_csv_1000",
-      "notes": [
-        "peak_rss is absolute process RSS when available; not incremental.",
-        "tracemalloc measures Python-allocated bytes only; not total RSS.",
-        "Child-process memory is not accounted."
-      ],
-      "parameters": {
+        "capability_ids": [
+          "G11-03"
+        ],
         "format": "csv",
-        "operation": "load_table"
+        "limits": "default",
+        "operation": "load_table",
+        "source_bytes": 95309
       },
-      "peak_rss_bytes": null,
-      "peak_tracemalloc_bytes": 425933,
+      "process_high_water_rss_bytes": 77312000,
+      "repeats": 1,
       "rows": 1000,
+      "rss_baseline_bytes": 75251712,
+      "rss_incremental_peak_bytes": 585728,
+      "rss_peak_bytes": 75837440,
+      "rss_sample_interval_seconds": 0.002,
+      "rss_samples": 4,
       "seed": 20261202,
       "status": "success",
       "stdev_seconds": 0.0,
+      "tracemalloc_peak_bytes": null,
       "warm_seconds": [
-        0.17524810001486912
+        0.02048790000844747
       ],
-      "warm_up": "one discarded invocation"
+      "warm_up": "one discarded call after the cold call"
     },
     {
-      "cold_seconds": null,
-      "columns": null,
-      "digest": null,
-      "error_message": "bench_1000.csv exceeds the source byte limit (159229 > 64).",
-      "error_type": "FileSizeLimitError",
-      "median_seconds": null,
-      "name": "ingest_refuse_1000",
-      "notes": [
-        "peak_rss is absolute process RSS when available; not incremental.",
-        "tracemalloc measures Python-allocated bytes only; not total RSS.",
-        "Child-process memory is not accounted."
-      ],
-      "parameters": {
-        "expect": "refused",
-        "operation": "load_table"
-      },
-      "peak_rss_bytes": null,
-      "peak_tracemalloc_bytes": null,
-      "rows": 1000,
-      "seed": 20261202,
-      "status": "refused",
-      "stdev_seconds": null,
-      "warm_seconds": [],
-      "warm_up": "one discarded invocation"
-    },
-    {
-      "cold_seconds": 0.21772760001476854,
-      "columns": 14,
-      "digest": "ed309ef5e06d3580",
+      "cold_seconds": 0.14916709996759892,
+      "columns": 9,
+      "deterministic": true,
+      "digest": "c1ddcb0380c2f228",
+      "domain": "ingestion",
+      "error_code": null,
       "error_message": null,
       "error_type": null,
-      "median_seconds": 0.14003850001608953,
-      "name": "audit_build_1000",
-      "notes": [
-        "peak_rss is absolute process RSS when available; not incremental.",
-        "tracemalloc measures Python-allocated bytes only; not total RSS.",
-        "Child-process memory is not accounted."
-      ],
-      "parameters": {
-        "operation": "AuditBuilder.build"
+      "expectation_met": true,
+      "expected": "success",
+      "input_schema": {
+        "frame": {
+          "columns": {
+            "c0": {
+              "distinct": 8,
+              "dtype": "str",
+              "nulls": 0
+            },
+            "c1": {
+              "distinct": 1000,
+              "dtype": "str",
+              "nulls": 0
+            },
+            "d0": {
+              "distinct": 3406,
+              "dtype": "datetime64[us]",
+              "nulls": 102
+            },
+            "id": {
+              "distinct": 10000,
+              "dtype": "int64",
+              "nulls": 0
+            },
+            "n0": {
+              "distinct": 10000,
+              "dtype": "float64",
+              "nulls": 0
+            },
+            "n1": {
+              "distinct": 10000,
+              "dtype": "float64",
+              "nulls": 0
+            },
+            "n2": {
+              "distinct": 9711,
+              "dtype": "float64",
+              "nulls": 289
+            },
+            "t0": {
+              "distinct": 10,
+              "dtype": "str",
+              "nulls": 220
+            },
+            "y": {
+              "distinct": 2,
+              "dtype": "int64",
+              "nulls": 0
+            }
+          },
+          "rows": 10000
+        }
       },
-      "peak_rss_bytes": null,
-      "peak_tracemalloc_bytes": 87285,
-      "rows": 1000,
-      "seed": 20261202,
-      "status": "success",
-      "stdev_seconds": 0.0,
-      "warm_seconds": [
-        0.14003850001608953
-      ],
-      "warm_up": "one discarded invocation"
-    },
-    {
-      "cold_seconds": 0.06151430000318214,
-      "columns": null,
-      "digest": "4c9f77fac91d53d1",
-      "error_message": null,
-      "error_type": null,
-      "median_seconds": 0.04838160000508651,
-      "name": "context_build_1000",
-      "notes": [
-        "peak_rss is absolute process RSS when available; not incremental.",
-        "tracemalloc measures Python-allocated bytes only; not total RSS.",
-        "Child-process memory is not accounted."
-      ],
-      "parameters": {
-        "operation": "build_analytical_context"
+      "isolated_process": false,
+      "limit_name": null,
+      "max_seconds": 0.06715950003126636,
+      "median_seconds": 0.06715950003126636,
+      "min_seconds": 0.06715950003126636,
+      "name": "ingest_csv",
+      "notes": [],
+      "output_summary": {
+        "output_columns": 9,
+        "output_rows": 10000
       },
-      "peak_rss_bytes": null,
-      "peak_tracemalloc_bytes": 77606,
-      "rows": 1000,
-      "seed": 20261202,
-      "status": "success",
-      "stdev_seconds": 0.0,
-      "warm_seconds": [
-        0.04838160000508651
-      ],
-      "warm_up": "one discarded invocation"
-    },
-    {
-      "cold_seconds": 22.480008799990173,
-      "columns": null,
-      "digest": "ffd99864ab23b53c",
-      "error_message": null,
-      "error_type": null,
-      "median_seconds": 51.94652880000649,
-      "name": "backtest_naive_1000",
-      "notes": [
-        "peak_rss is absolute process RSS when available; not incremental.",
-        "tracemalloc measures Python-allocated bytes only; not total RSS.",
-        "Child-process memory is not accounted."
-      ],
       "parameters": {
-        "bounded": true,
-        "method": "naive",
-        "operation": "backtest_forecast"
-      },
-      "peak_rss_bytes": null,
-      "peak_tracemalloc_bytes": 624776,
-      "rows": 1000,
-      "seed": 20261202,
-      "status": "success",
-      "stdev_seconds": 0.0,
-      "warm_seconds": [
-        51.94652880000649
-      ],
-      "warm_up": "one discarded invocation"
-    },
-    {
-      "cold_seconds": 0.08862559997942299,
-      "columns": null,
-      "digest": "ff5cea08d84b60e6",
-      "error_message": null,
-      "error_type": null,
-      "median_seconds": 0.11342140001943335,
-      "name": "discover_1000",
-      "notes": [
-        "peak_rss is absolute process RSS when available; not incremental.",
-        "tracemalloc measures Python-allocated bytes only; not total RSS.",
-        "Child-process memory is not accounted."
-      ],
-      "parameters": {
-        "bounded": true,
-        "operation": "discover_relationships"
-      },
-      "peak_rss_bytes": null,
-      "peak_tracemalloc_bytes": 75150,
-      "rows": 1000,
-      "seed": 20261202,
-      "status": "success",
-      "stdev_seconds": 0.0,
-      "warm_seconds": [
-        0.11342140001943335
-      ],
-      "warm_up": "one discarded invocation"
-    },
-    {
-      "cold_seconds": 0.30771009996533394,
-      "columns": null,
-      "digest": "978962dfe967e911",
-      "error_message": null,
-      "error_type": null,
-      "median_seconds": 0.24224819999653846,
-      "name": "join_inner_1000",
-      "notes": [
-        "peak_rss is absolute process RSS when available; not incremental.",
-        "tracemalloc measures Python-allocated bytes only; not total RSS.",
-        "Child-process memory is not accounted."
-      ],
-      "parameters": {
-        "how": "inner",
-        "operation": "apply_join"
-      },
-      "peak_rss_bytes": null,
-      "peak_tracemalloc_bytes": 163259,
-      "rows": 1000,
-      "seed": 20261202,
-      "status": "success",
-      "stdev_seconds": 0.0,
-      "warm_seconds": [
-        0.24224819999653846
-      ],
-      "warm_up": "one discarded invocation"
-    },
-    {
-      "cold_seconds": 2.6046831000130624,
-      "columns": 14,
-      "digest": "f5bb9c9fd7677d88",
-      "error_message": null,
-      "error_type": null,
-      "median_seconds": 1.9005002999911085,
-      "name": "profile_10000",
-      "notes": [
-        "peak_rss is absolute process RSS when available; not incremental.",
-        "tracemalloc measures Python-allocated bytes only; not total RSS.",
-        "Child-process memory is not accounted."
-      ],
-      "parameters": {
-        "operation": "DataProfiler.profile"
-      },
-      "peak_rss_bytes": null,
-      "peak_tracemalloc_bytes": 1777649,
-      "rows": 10000,
-      "seed": 20261202,
-      "status": "success",
-      "stdev_seconds": 0.0,
-      "warm_seconds": [
-        1.9005002999911085
-      ],
-      "warm_up": "one discarded invocation"
-    },
-    {
-      "cold_seconds": 2.3961500999866985,
-      "columns": 14,
-      "digest": "172954ad0b8894bf",
-      "error_message": null,
-      "error_type": null,
-      "median_seconds": 1.5723446999909356,
-      "name": "quality_10000",
-      "notes": [
-        "peak_rss is absolute process RSS when available; not incremental.",
-        "tracemalloc measures Python-allocated bytes only; not total RSS.",
-        "Child-process memory is not accounted."
-      ],
-      "parameters": {
-        "operation": "DataQualityInspector.inspect"
-      },
-      "peak_rss_bytes": null,
-      "peak_tracemalloc_bytes": 3589069,
-      "rows": 10000,
-      "seed": 20261202,
-      "status": "success",
-      "stdev_seconds": 0.0,
-      "warm_seconds": [
-        1.5723446999909356
-      ],
-      "warm_up": "one discarded invocation"
-    },
-    {
-      "cold_seconds": 0.5848839999525808,
-      "columns": 14,
-      "digest": "ba7ab287aa9ba4ec",
-      "error_message": null,
-      "error_type": null,
-      "median_seconds": 0.47924010001588613,
-      "name": "normalize_text_10000",
-      "notes": [
-        "peak_rss is absolute process RSS when available; not incremental.",
-        "tracemalloc measures Python-allocated bytes only; not total RSS.",
-        "Child-process memory is not accounted."
-      ],
-      "parameters": {
-        "operation": "normalize_text"
-      },
-      "peak_rss_bytes": null,
-      "peak_tracemalloc_bytes": 2107556,
-      "rows": 10000,
-      "seed": 20261202,
-      "status": "success",
-      "stdev_seconds": 0.0,
-      "warm_seconds": [
-        0.47924010001588613
-      ],
-      "warm_up": "one discarded invocation"
-    },
-    {
-      "cold_seconds": 0.3028395000146702,
-      "columns": 14,
-      "digest": "4ed8e832f1515cb7",
-      "error_message": null,
-      "error_type": null,
-      "median_seconds": 0.11655099998461083,
-      "name": "select_columns_10000",
-      "notes": [
-        "peak_rss is absolute process RSS when available; not incremental.",
-        "tracemalloc measures Python-allocated bytes only; not total RSS.",
-        "Child-process memory is not accounted."
-      ],
-      "parameters": {
-        "operation": "select_columns"
-      },
-      "peak_rss_bytes": null,
-      "peak_tracemalloc_bytes": 516138,
-      "rows": 10000,
-      "seed": 20261202,
-      "status": "success",
-      "stdev_seconds": 0.0,
-      "warm_seconds": [
-        0.11655099998461083
-      ],
-      "warm_up": "one discarded invocation"
-    },
-    {
-      "cold_seconds": 0.5878160999855027,
-      "columns": 14,
-      "digest": "ff79fe3fb9462e34",
-      "error_message": null,
-      "error_type": null,
-      "median_seconds": 0.770367500022985,
-      "name": "ingest_csv_10000",
-      "notes": [
-        "peak_rss is absolute process RSS when available; not incremental.",
-        "tracemalloc measures Python-allocated bytes only; not total RSS.",
-        "Child-process memory is not accounted."
-      ],
-      "parameters": {
+        "capability_ids": [
+          "G11-03"
+        ],
         "format": "csv",
-        "operation": "load_table"
+        "limits": "default",
+        "operation": "load_table",
+        "source_bytes": 964118
       },
-      "peak_rss_bytes": null,
-      "peak_tracemalloc_bytes": 1573763,
+      "process_high_water_rss_bytes": 87166976,
+      "repeats": 1,
       "rows": 10000,
+      "rss_baseline_bytes": 79327232,
+      "rss_incremental_peak_bytes": 6815744,
+      "rss_peak_bytes": 86142976,
+      "rss_sample_interval_seconds": 0.002,
+      "rss_samples": 5,
       "seed": 20261202,
       "status": "success",
       "stdev_seconds": 0.0,
+      "tracemalloc_peak_bytes": null,
       "warm_seconds": [
-        0.770367500022985
+        0.06715950003126636
       ],
-      "warm_up": "one discarded invocation"
+      "warm_up": "one discarded call after the cold call"
     },
     {
-      "cold_seconds": null,
-      "columns": null,
-      "digest": null,
-      "error_message": "bench_10000.csv exceeds the source byte limit (1601886 > 64).",
-      "error_type": "FileSizeLimitError",
-      "median_seconds": null,
-      "name": "ingest_refuse_10000",
-      "notes": [
-        "peak_rss is absolute process RSS when available; not incremental.",
-        "tracemalloc measures Python-allocated bytes only; not total RSS.",
-        "Child-process memory is not accounted."
-      ],
-      "parameters": {
-        "expect": "refused",
-        "operation": "load_table"
-      },
-      "peak_rss_bytes": null,
-      "peak_tracemalloc_bytes": null,
-      "rows": 10000,
-      "seed": 20261202,
-      "status": "refused",
-      "stdev_seconds": null,
-      "warm_seconds": [],
-      "warm_up": "one discarded invocation"
-    },
-    {
-      "cold_seconds": 1.1121456999680959,
-      "columns": 14,
-      "digest": "e87a8a0cdac5a4d4",
+      "cold_seconds": 0.02989140001591295,
+      "columns": 9,
+      "deterministic": true,
+      "digest": "80b7c29aca54a2bc",
+      "domain": "ingestion",
+      "error_code": null,
       "error_message": null,
       "error_type": null,
-      "median_seconds": 0.6672059000120498,
-      "name": "audit_build_10000",
-      "notes": [
-        "peak_rss is absolute process RSS when available; not incremental.",
-        "tracemalloc measures Python-allocated bytes only; not total RSS.",
-        "Child-process memory is not accounted."
-      ],
-      "parameters": {
-        "operation": "AuditBuilder.build"
+      "expectation_met": true,
+      "expected": "success",
+      "input_schema": {
+        "frame": {
+          "columns": {
+            "c0": {
+              "distinct": 8,
+              "dtype": "str",
+              "nulls": 0
+            },
+            "c1": {
+              "distinct": 100,
+              "dtype": "str",
+              "nulls": 0
+            },
+            "d0": {
+              "distinct": 857,
+              "dtype": "datetime64[us]",
+              "nulls": 14
+            },
+            "id": {
+              "distinct": 1000,
+              "dtype": "int64",
+              "nulls": 0
+            },
+            "n0": {
+              "distinct": 1000,
+              "dtype": "float64",
+              "nulls": 0
+            },
+            "n1": {
+              "distinct": 1000,
+              "dtype": "float64",
+              "nulls": 0
+            },
+            "n2": {
+              "distinct": 964,
+              "dtype": "float64",
+              "nulls": 36
+            },
+            "t0": {
+              "distinct": 10,
+              "dtype": "str",
+              "nulls": 19
+            },
+            "y": {
+              "distinct": 2,
+              "dtype": "int64",
+              "nulls": 0
+            }
+          },
+          "rows": 1000
+        }
       },
-      "peak_rss_bytes": null,
-      "peak_tracemalloc_bytes": 524880,
-      "rows": 10000,
+      "isolated_process": false,
+      "limit_name": null,
+      "max_seconds": 0.005559100012760609,
+      "median_seconds": 0.005559100012760609,
+      "min_seconds": 0.005559100012760609,
+      "name": "read_csv_reference",
+      "notes": [],
+      "output_summary": {
+        "output_columns": 9,
+        "output_rows": 1000
+      },
+      "parameters": {
+        "capability_ids": [
+          "G11-03"
+        ],
+        "operation": "pandas.read_csv",
+        "source_bytes": 95309
+      },
+      "process_high_water_rss_bytes": 87166976,
+      "repeats": 1,
+      "rows": 1000,
+      "rss_baseline_bytes": 78516224,
+      "rss_incremental_peak_bytes": 20480,
+      "rss_peak_bytes": 78536704,
+      "rss_sample_interval_seconds": 0.002,
+      "rss_samples": 3,
       "seed": 20261202,
       "status": "success",
       "stdev_seconds": 0.0,
+      "tracemalloc_peak_bytes": null,
       "warm_seconds": [
-        0.6672059000120498
+        0.005559100012760609
       ],
-      "warm_up": "one discarded invocation"
+      "warm_up": "one discarded call after the cold call"
     },
     {
-      "cold_seconds": 0.055498800007626414,
-      "columns": null,
-      "digest": "48c15f9a37f46952",
+      "cold_seconds": 0.05545909999636933,
+      "columns": 9,
+      "deterministic": true,
+      "digest": "eec6fe0147ddc28e",
+      "domain": "ingestion",
+      "error_code": null,
       "error_message": null,
       "error_type": null,
-      "median_seconds": 0.04857759998412803,
-      "name": "context_build_10000",
-      "notes": [
-        "peak_rss is absolute process RSS when available; not incremental.",
-        "tracemalloc measures Python-allocated bytes only; not total RSS.",
-        "Child-process memory is not accounted."
-      ],
-      "parameters": {
-        "operation": "build_analytical_context"
+      "expectation_met": true,
+      "expected": "success",
+      "input_schema": {
+        "frame": {
+          "columns": {
+            "c0": {
+              "distinct": 8,
+              "dtype": "str",
+              "nulls": 0
+            },
+            "c1": {
+              "distinct": 1000,
+              "dtype": "str",
+              "nulls": 0
+            },
+            "d0": {
+              "distinct": 3406,
+              "dtype": "datetime64[us]",
+              "nulls": 102
+            },
+            "id": {
+              "distinct": 10000,
+              "dtype": "int64",
+              "nulls": 0
+            },
+            "n0": {
+              "distinct": 10000,
+              "dtype": "float64",
+              "nulls": 0
+            },
+            "n1": {
+              "distinct": 10000,
+              "dtype": "float64",
+              "nulls": 0
+            },
+            "n2": {
+              "distinct": 9711,
+              "dtype": "float64",
+              "nulls": 289
+            },
+            "t0": {
+              "distinct": 10,
+              "dtype": "str",
+              "nulls": 220
+            },
+            "y": {
+              "distinct": 2,
+              "dtype": "int64",
+              "nulls": 0
+            }
+          },
+          "rows": 10000
+        }
       },
-      "peak_rss_bytes": null,
-      "peak_tracemalloc_bytes": 78869,
+      "isolated_process": false,
+      "limit_name": null,
+      "max_seconds": 0.027948500006459653,
+      "median_seconds": 0.027948500006459653,
+      "min_seconds": 0.027948500006459653,
+      "name": "read_csv_reference",
+      "notes": [],
+      "output_summary": {
+        "output_columns": 9,
+        "output_rows": 10000
+      },
+      "parameters": {
+        "capability_ids": [
+          "G11-03"
+        ],
+        "operation": "pandas.read_csv",
+        "source_bytes": 964118
+      },
+      "process_high_water_rss_bytes": 89395200,
+      "repeats": 1,
       "rows": 10000,
+      "rss_baseline_bytes": 82530304,
+      "rss_incremental_peak_bytes": 5693440,
+      "rss_peak_bytes": 88223744,
+      "rss_sample_interval_seconds": 0.002,
+      "rss_samples": 5,
       "seed": 20261202,
       "status": "success",
       "stdev_seconds": 0.0,
+      "tracemalloc_peak_bytes": null,
       "warm_seconds": [
-        0.04857759998412803
+        0.027948500006459653
       ],
-      "warm_up": "one discarded invocation"
+      "warm_up": "one discarded call after the cold call"
     },
     {
-      "cold_seconds": 0.024554200004786253,
-      "columns": null,
-      "digest": "ff5cea08d84b60e6",
+      "cold_seconds": 0.0357806000392884,
+      "columns": 9,
+      "deterministic": false,
+      "digest": "8f2d60945dfafc3b",
+      "domain": "profiling",
+      "error_code": null,
       "error_message": null,
       "error_type": null,
-      "median_seconds": 0.03291790001094341,
-      "name": "discover_10000",
-      "notes": [
-        "peak_rss is absolute process RSS when available; not incremental.",
-        "tracemalloc measures Python-allocated bytes only; not total RSS.",
-        "Child-process memory is not accounted."
-      ],
-      "parameters": {
-        "bounded": true,
-        "operation": "discover_relationships"
+      "expectation_met": true,
+      "expected": "success",
+      "input_schema": {
+        "frame": {
+          "columns": {
+            "c0": {
+              "distinct": 8,
+              "dtype": "str",
+              "nulls": 0
+            },
+            "c1": {
+              "distinct": 100,
+              "dtype": "str",
+              "nulls": 0
+            },
+            "d0": {
+              "distinct": 857,
+              "dtype": "datetime64[us]",
+              "nulls": 14
+            },
+            "id": {
+              "distinct": 1000,
+              "dtype": "int64",
+              "nulls": 0
+            },
+            "n0": {
+              "distinct": 1000,
+              "dtype": "float64",
+              "nulls": 0
+            },
+            "n1": {
+              "distinct": 1000,
+              "dtype": "float64",
+              "nulls": 0
+            },
+            "n2": {
+              "distinct": 964,
+              "dtype": "float64",
+              "nulls": 36
+            },
+            "t0": {
+              "distinct": 10,
+              "dtype": "str",
+              "nulls": 19
+            },
+            "y": {
+              "distinct": 2,
+              "dtype": "int64",
+              "nulls": 0
+            }
+          },
+          "rows": 1000
+        }
       },
-      "peak_rss_bytes": null,
-      "peak_tracemalloc_bytes": 696078,
-      "rows": 10000,
+      "isolated_process": false,
+      "limit_name": null,
+      "max_seconds": 0.03074640000704676,
+      "median_seconds": 0.03074640000704676,
+      "min_seconds": 0.03074640000704676,
+      "name": "profile",
+      "notes": [],
+      "output_summary": {
+        "output_type": "DatasetProfile"
+      },
+      "parameters": {
+        "capability_ids": [
+          "G11-04"
+        ],
+        "operation": "profile"
+      },
+      "process_high_water_rss_bytes": 129789952,
+      "repeats": 1,
+      "rows": 1000,
+      "rss_baseline_bytes": 129728512,
+      "rss_incremental_peak_bytes": 57344,
+      "rss_peak_bytes": 129785856,
+      "rss_sample_interval_seconds": 0.002,
+      "rss_samples": 5,
       "seed": 20261202,
       "status": "success",
       "stdev_seconds": 0.0,
+      "tracemalloc_peak_bytes": null,
       "warm_seconds": [
-        0.03291790001094341
+        0.03074640000704676
       ],
-      "warm_up": "one discarded invocation"
+      "warm_up": "one discarded call after the cold call"
     },
     {
-      "cold_seconds": 0.11153420002665371,
-      "columns": null,
-      "digest": "acbe2dda1f443dd4",
+      "cold_seconds": 0.07531839999137446,
+      "columns": 9,
+      "deterministic": true,
+      "digest": "b11fb4b31a9d2fe2",
+      "domain": "profiling",
+      "error_code": null,
       "error_message": null,
       "error_type": null,
-      "median_seconds": 0.12818389997119084,
-      "name": "join_inner_10000",
-      "notes": [
-        "peak_rss is absolute process RSS when available; not incremental.",
-        "tracemalloc measures Python-allocated bytes only; not total RSS.",
-        "Child-process memory is not accounted."
-      ],
-      "parameters": {
-        "how": "inner",
-        "operation": "apply_join"
+      "expectation_met": true,
+      "expected": "success",
+      "input_schema": {
+        "frame": {
+          "columns": {
+            "c0": {
+              "distinct": 8,
+              "dtype": "str",
+              "nulls": 0
+            },
+            "c1": {
+              "distinct": 1000,
+              "dtype": "str",
+              "nulls": 0
+            },
+            "d0": {
+              "distinct": 3406,
+              "dtype": "datetime64[us]",
+              "nulls": 102
+            },
+            "id": {
+              "distinct": 10000,
+              "dtype": "int64",
+              "nulls": 0
+            },
+            "n0": {
+              "distinct": 10000,
+              "dtype": "float64",
+              "nulls": 0
+            },
+            "n1": {
+              "distinct": 10000,
+              "dtype": "float64",
+              "nulls": 0
+            },
+            "n2": {
+              "distinct": 9711,
+              "dtype": "float64",
+              "nulls": 289
+            },
+            "t0": {
+              "distinct": 10,
+              "dtype": "str",
+              "nulls": 220
+            },
+            "y": {
+              "distinct": 2,
+              "dtype": "int64",
+              "nulls": 0
+            }
+          },
+          "rows": 10000
+        }
       },
-      "peak_rss_bytes": null,
-      "peak_tracemalloc_bytes": 1306363,
+      "isolated_process": false,
+      "limit_name": null,
+      "max_seconds": 0.0718753999681212,
+      "median_seconds": 0.0718753999681212,
+      "min_seconds": 0.0718753999681212,
+      "name": "profile",
+      "notes": [],
+      "output_summary": {
+        "output_type": "DatasetProfile"
+      },
+      "parameters": {
+        "capability_ids": [
+          "G11-04"
+        ],
+        "operation": "profile"
+      },
+      "process_high_water_rss_bytes": 133283840,
+      "repeats": 1,
       "rows": 10000,
+      "rss_baseline_bytes": 133259264,
+      "rss_incremental_peak_bytes": 24576,
+      "rss_peak_bytes": 133283840,
+      "rss_sample_interval_seconds": 0.002,
+      "rss_samples": 7,
       "seed": 20261202,
       "status": "success",
       "stdev_seconds": 0.0,
+      "tracemalloc_peak_bytes": null,
       "warm_seconds": [
-        0.12818389997119084
+        0.0718753999681212
       ],
-      "warm_up": "one discarded invocation"
+      "warm_up": "one discarded call after the cold call"
     }
   ],
+  "counts": {
+    "failed": 0,
+    "refused": 0,
+    "success": 6,
+    "unexpected": 0,
+    "unsupported": 0
+  },
   "environment": {
     "cpu_count": 16,
+    "cpu_model": "13th Gen Intel(R) Core(TM) i7-13620H",
+    "declared_source_sha": null,
     "dependency_versions": {
+      "matplotlib": "3.11.2",
       "numpy": "2.5.2",
+      "openpyxl": "3.1.5",
       "pandas": "3.0.5",
-      "scipy": "1.18.0",
-      "sklearn": "1.9.0"
+      "pyarrow": "not installed",
+      "scikit-learn": "1.9.0",
+      "scipy": "1.18.0"
     },
-    "git_sha": "922cb648067e7f16411f3de346523b73654d57c2",
+    "git_dirty": true,
+    "git_sha": "1f76172212e863eece575973d1128228412b2f14",
+    "library_version": "0.1.0a1",
     "machine": "AMD64",
+    "os_name": "Windows",
+    "os_release": "11",
     "platform": "Windows-11-10.0.26200-SP0",
-    "processor": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",
+    "python_implementation": "CPython",
     "python_version": "3.12.16",
-    "ram_bytes": null
+    "ram_available_bytes": 4562923520,
+    "ram_total_bytes": 16857817088
   },
   "limitations": [
-    "No SLA invented; figures are local measurements only.",
-    "1M cases are opt-in via include_1m and remain bounded in columns/work.",
-    "Forecast/discovery/join cases use workload-specific raised-or-capped limits.",
-    "RSS excludes child processes; tracemalloc \u2260 total memory.",
-    "Existing scripts/benchmark_profiling.py and benchmark_ingestion.py remain valid probes."
+    "Figures are measurements on the recorded machine; they are not service levels.",
+    "RSS is resident memory of the measuring process only; child processes are not counted.",
+    "Incremental RSS is sampled; a peak shorter than the sampling interval can be missed.",
+    "The process high-water mark includes input generation and is an upper bound only.",
+    "tracemalloc counts Python-tracked allocations only; it is not process memory.",
+    "Cold is the first call in the measuring process, not a cold operating-system cache."
   ],
-  "schema_version": "aidatasetkit.benchmark.report.v1"
+  "run_parameters": {
+    "cases": [
+      "ingest_csv",
+      "ingest_csv_default_limits_refusal",
+      "ingest_csv_raised_limits",
+      "profile",
+      "profile_adversarial",
+      "read_csv_reference"
+    ],
+    "isolated_processes": false,
+    "python_hash_seed": null,
+    "repeats": 1,
+    "seed": 20261202,
+    "sizes": [
+      1000,
+      10000
+    ],
+    "trace_python_allocations": false
+  },
+  "schema_version": "aidatasetkit.benchmark.report.v2"
 }
