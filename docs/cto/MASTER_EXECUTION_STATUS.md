@@ -2,11 +2,11 @@
 
 ```text
 DOCUMENT                     = MASTER_EXECUTION_STATUS
-UPDATED                      = 2026-12-01
-PROGRAM                      = CTO-024
-CURRENT_WAVE                 = D-028 FINAL CERTIFICATION (COMPLETE)
+UPDATED                      = 2026-12-02
+PROGRAM                      = CTO-026
+CURRENT_WAVE                 = G9 FINAL CERTIFICATION (COMPLETE)
 MODE                         = certified on main
-IMPLEMENTATION_CHANGED       = YES (D-028 functional closure merged)
+IMPLEMENTATION_CHANGED       = YES (G9-R merged)
 MAIN_MERGED                  = YES
 REMOTE_PUSHED                = YES
 ```
@@ -15,24 +15,24 @@ REMOTE_PUSHED                = YES
 
 | Field | Value |
 |---|---|
-| Previous main | `145a1de759074ea5cffacfa66298250169657211` |
-| Certified main (code) | `9d3be3a88787d69a542b80f249b4b75966f1bf05` |
-| Documentation seal | `1ecbf9f505c796cc42ddf608b65b332d5161838b` |
+| Previous main | `dca62e975b907f2b19f328f5726c84cb2b6507ff` |
+| Certified main (code) | `f9cbae9016ce028b8003a54d2fd11e65eff05906` |
+| Documentation seal | *(docs seal commit)* |
 | Merge method | fast-forward |
-| Candidate CI | [46712947573](https://github.com/mohammed0115/AIDatasetKit/actions/runs/46712947573) **10/10** |
-| Main CI | [46716319299](https://github.com/mohammed0115/AIDatasetKit/actions/runs/46716319299) **10/10** |
+| Candidate CI | [46824761074](https://github.com/mohammed0115/AIDatasetKit/actions/runs/46824761074) **10/10** |
+| Main CI | [46826466927](https://github.com/mohammed0115/AIDatasetKit/actions/runs/46826466927) **10/10** |
 | Final gate | **PASS** |
 
 ## Capability progress
 
 | Metric | Value |
 |---|---|
-| Certified main | **190/232 = 81.90%** |
-| Newly promoted | **32** residual G1/G2/G4/G6/G8 IDs |
-| Engine seals | G0–G8 complete; G9 8/12; G10 18/28; G11 5/21; G12 2/14 |
-| Remaining | **42/232** |
+| Certified main | **194/232 = 83.62%** |
+| G9 | **12/12 = 100%** |
+| Newly promoted | **G9-01, G9-02, G9-11, G9-12** (4) |
+| Remaining | **38/232** |
 | Unauthorized promotions | **0** |
 
 ## Next phase (authorized to prepare only)
 
-G9 residual context wave (G9-01, G9-02, G9-11, G9-12). Target: **194/232 = 83.62%**. Implementation **NOT STARTED**. See `docs/cto/G9_EXECUTION_PLAN.md`.
+G10 security closure (10 residual IDs). Target: **204/232 = 87.93%**. Implementation **NOT STARTED**. See `docs/cto/G10_EXECUTION_PLAN.md`.

@@ -106,7 +106,7 @@ Hard stops: no Golden churn, no silent training/preprocess behavior change, no n
 | G6 | 12 | 0 | 0 | 0 | **Certified CTO-024** |
 | G7 | 13 | 0 | 0 | 0 | Certified CTO-022 |
 | G8 | 23 | 0 | 0 | 0 | **Certified CTO-024** |
-| G9 | 8 | 0 | 3 | 1 | Next: G9-01/02/11/12 — see G9_EXECUTION_PLAN |
+| G9 | 12 | 0 | 0 | 0 | **Certified CTO-026** |
 | G10 | 18 | 0 | 8 | 2 | Evidence unification / residual security |
 | G11 | 5 | 0 | 6 | 10 | Perf/compat/engineering quality |
 | G12 | 2 | 0 | 7 | 5 | Real-world scenarios A–H |

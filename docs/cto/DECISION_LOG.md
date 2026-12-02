@@ -36,6 +36,9 @@ UPDATED  = 2026-12-01
 | D-027 | 2026-12-01 | Promote G7-01,03,04,08,09,10,12; certify **158/232**; G7 13/13 | PO + CTO (CTO-022) | SUPERSEDED by D-030 |
 | D-028 | 2026-12-01 | Start G1/G2/G4/G6/G8 residual tracks (parallel leaf + integration) | PO + CTO (CTO-023) | **EXECUTED** |
 | D-029 | 2026-12-01 | Merge `d028-functional-closure` → `main` after gates A–D | PO + CTO (CTO-024) | **EXECUTED** — FF to `9d3be3a` |
-| D-030 | 2026-12-01 | Promote exactly 32 residual IDs; certify **190/232**; G0–G8 complete | PO + CTO (CTO-024) | **ACTIVE** — FINAL_GATE PASS |
-| D-031 | — | Start G9 residual implementation (G9-01/02/11/12) | PO + CTO | **NOT AUTHORIZED** — preparation only (`G9_EXECUTION_PLAN.md`) |
+| D-030 | 2026-12-01 | Promote exactly 32 residual IDs; certify **190/232**; G0–G8 complete | PO + CTO (CTO-024) | SUPERSEDED by D-034 |
+| D-031 | 2026-12-02 | Start G9 residual implementation (G9-01/02/11/12) | PO + CTO (CTO-025) | **EXECUTED** |
 | D-032 | — | Publish / tag / PyPI | PO + CTO | **NOT AUTHORIZED** |
+| D-033 | 2026-12-02 | Merge `g9-r-ai-context-closure` → `main` after resource/schema/privacy gates | PO + CTO (CTO-026) | **EXECUTED** — FF to `f9cbae9` |
+| D-034 | 2026-12-02 | Promote G9-01/02/11/12; certify **194/232**; G9 12/12 | PO + CTO (CTO-026) | **ACTIVE** — FINAL_GATE PASS |
+| D-035 | — | Start G10 security closure implementation | PO + CTO | **NOT AUTHORIZED** — preparation only (`G10_EXECUTION_PLAN.md`) |

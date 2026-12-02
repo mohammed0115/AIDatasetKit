@@ -3,7 +3,7 @@
 ```text
 DOCUMENT = DEFECT_REGISTER
 UPDATED  = 2026-12-01
-SOURCE   = CTO-001 … CTO-024 (D-028 final certification)
+SOURCE   = CTO-001 … CTO-026 (G9 final certification)
 ```
 
 ## Severity legend
@@ -63,5 +63,9 @@ No open P0/P1/P2 G7 certification blockers. Discovery safety, double-counting, p
 
 ## D-028 closure
 
-No open P0/P1/P2 D-028 certification blockers after CTO-024. Performance residuals remain **PERF-G3-001 / PERF-G5-001 / PERF-G7-001 → G11**. G9 residual IDs are feature gaps, not defects.
+No open P0/P1/P2 D-028 certification blockers after CTO-024. Performance residuals remain **PERF-G3-001 / PERF-G5-001 / PERF-G7-001 → G11**.
+
+## G9 closure
+
+No open P0/P1/P2 G9 certification blockers after CTO-026. Context size/trust-boundary residuals are library documentation limits, not defects. G10 residuals are feature/security-closure gaps, not open G9 defects.
 

@@ -14,8 +14,9 @@ P0 recover + G7-W1 seal
         → G5 trends certify
             → G7-W2/W3 joins certify
                 → D-028 G1/G2/G4/G6/G8 residual closure (CERTIFIED CTO-024)
-                    → G9 residual AI context (PREP ONLY)
-                        → G10/G11/G12 residual closure (NOT AUTHORIZED)
+                    → G9 residual AI context (CERTIFIED CTO-026)
+                        → G10 security closure (PREP ONLY)
+                            → G11/G12 residual closure (NOT AUTHORIZED)
                             → P14 full re-audit
                                 → P15 release certification
 ```

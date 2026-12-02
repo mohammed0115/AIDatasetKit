@@ -29,5 +29,7 @@ UPDATED  = 2026-12-01
 | R-020 | Premature G7-W2 start without G5 seal | Low | Medium | **CLOSED** — G7 certified CTO-022 | CTO |
 | R-021 | Parallel G1/G4/G6/G8 edits collide on Facade/exports | Low | High | **MITIGATED** — D-028 sealed via ownership freeze + isolated `d028-impl` worktree | CTO + Eng |
 | R-022 | Treating discovery candidates as verified joins | Medium | High | **MITIGATED** — candidate≠verified; no auto-join | Eng |
-| R-023 | G9 embeds autonomous agent / LLM providers in library | Medium | Critical | **CONTROL** — G9 plan forbids provider/agent/SaaS; separate Agent app layer | CTO + Arch |
-| R-024 | G9 artifact growth unbounded / PII leakage in new sections | Medium | High | Require G9-02 size bound + G9-08 redaction on attached analytics/viz | Eng + Sec |
+| R-023 | G9 embeds autonomous agent / LLM providers in library | Low | Critical | **MITIGATED** — G9 certified offline; provenance `external_ai_calls=false` | CTO + Arch |
+| R-024 | G9 artifact growth unbounded / PII leakage in new sections | Low | High | **MITIGATED** — ContextLimits + early omit + redaction + viz integrity notes | Eng + Sec |
+| R-025 | G10 weakens gates to close residuals quickly | Medium | Critical | Controlled waves + freeze shared contracts; no gate weakening | CTO |
+| R-026 | Treating library ContextLimits as multi-tenant SaaS guarantee | Medium | High | Document trust boundary; app-level isolation remains outside library | Arch + Sec |
