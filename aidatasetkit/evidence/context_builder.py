@@ -24,8 +24,18 @@ from aidatasetkit.evidence.context_types import (
     SectionStatus,
     as_mapping,
 )
-from aidatasetkit.evidence.serialization import canonical
+from aidatasetkit.evidence.serialization import canonical, canonical_json
 from aidatasetkit.evidence.types import AuditArtifact
+
+#: Analytical sections a retained visualization plan may refer to.
+_VIZ_RELATED_SECTIONS: tuple[str, ...] = (
+    "statistics",
+    "temporal",
+    "forecasts",
+    "segments",
+    "comparisons",
+    "relationships",
+)
 
 __all__ = [
     "DEFAULT_TRUTH_NOTES",
@@ -122,6 +132,25 @@ def build_analytical_context(
             for key, payload in raw_payloads.items()
         }
 
+    # Drop optional payloads that alone exceed the declared budget before the
+    # full document is assembled, so construction does not retain them only to
+    # omit them after a large intermediate serialization.
+    early_omitted: list[str] = []
+    early_notes: dict[str, str] = {}
+    for key in OMITTABLE_SECTION_KEYS:
+        payload = raw_payloads[key]
+        if payload is None or key in status_overrides:
+            continue
+        section_bytes = _payload_utf8_bytes(payload)
+        if section_bytes > budget.max_serialized_bytes:
+            raw_payloads[key] = None
+            early_omitted.append(key)
+            early_notes[key] = (
+                f"Section {key!r} omitted before assembly: payload "
+                f"{section_bytes} utf8_bytes exceeds max_serialized_bytes="
+                f"{budget.max_serialized_bytes}."
+            )
+
     sections = {
         key: _initial_section(
             key,
@@ -129,12 +158,15 @@ def build_analytical_context(
             status_overrides=status_overrides,
             kind_overrides=kind_overrides,
             errors=errors,
+            forced_omit_note=early_notes.get(key),
         )
         for key in SECTION_KEYS
     }
 
     notes = list(DEFAULT_TRUTH_NOTES)
     base_limitations = list(limitations)
+    if early_omitted:
+        base_limitations.append(f"omitted_sections:{','.join(early_omitted)}")
     base_warnings = list(warnings)
     prov: dict[str, Any] = {
         "context_schema_id": CONTEXT_SCHEMA_ID,
@@ -143,12 +175,18 @@ def build_analytical_context(
         "redact_values": redact_values,
         "recomputed_analytics": False,
         "external_ai_calls": False,
+        "limit_trust_boundary": (
+            "ContextLimits bounds this library serialization only; raising the "
+            "limit expands caller responsibility and is not a multi-tenant SaaS "
+            "guarantee."
+        ),
     }
     if provenance:
         prov.update(canonical(dict(provenance), path="provenance"))
     if created_at is not None:
         prov["created_at"] = created_at
 
+    omitted = list(early_omitted)
     context = _assemble(
         sections=sections,
         limitations=base_limitations,
@@ -156,13 +194,13 @@ def build_analytical_context(
         provenance=prov,
         truth_notes=notes,
         budget=budget,
-        omitted=(),
+        omitted=tuple(omitted),
     )
+    context = _with_visualization_integrity(context)
     if _within_budget(context, budget):
         return context
 
-    omitted: list[str] = []
-    working = dict(sections)
+    working = dict(context.sections)
     for key in OMITTABLE_SECTION_KEYS:
         if working[key].status is not SectionStatus.PRESENT:
             continue
@@ -187,6 +225,7 @@ def build_analytical_context(
             budget=budget,
             omitted=tuple(omitted),
         )
+        context = _with_visualization_integrity(context)
         if _within_budget(context, budget):
             return context
 
@@ -258,8 +297,17 @@ def _initial_section(
     status_overrides: Mapping[str, SectionStatus],
     kind_overrides: Mapping[str, AnalyticalKind],
     errors: Mapping[str, str],
+    forced_omit_note: str | None = None,
 ) -> ContextSection:
     kind = kind_overrides.get(key, _DEFAULT_KIND[key])
+    if forced_omit_note is not None:
+        return ContextSection(
+            status=SectionStatus.OMITTED,
+            kind=kind,
+            payload=None,
+            limitations=(forced_omit_note,),
+            error=None,
+        )
     if key in status_overrides:
         status = status_overrides[key]
         if status is SectionStatus.PRESENT and payload is None:
@@ -293,6 +341,67 @@ def _initial_section(
         payload=payload,
         limitations=(),
         error=None,
+    )
+
+
+def _payload_utf8_bytes(payload: Mapping[str, Any]) -> int:
+    return len(canonical_json(dict(payload), indent=None).encode("utf-8"))
+
+
+def _with_visualization_integrity(context: AnalyticalContext) -> AnalyticalContext:
+    """Record an explicit limitation when a retained plan may reference omitted analytics."""
+    viz = context.sections.get("visualization_plan")
+    if viz is None or viz.status is not SectionStatus.PRESENT:
+        return context
+    missing = [
+        key
+        for key in _VIZ_RELATED_SECTIONS
+        if context.sections[key].status is SectionStatus.OMITTED
+    ]
+    if not missing:
+        return context
+    note = (
+        "visualization_plan retained while analytical sections were omitted: "
+        + ",".join(missing)
+        + ". Chart specifications may refer to analytics that are not present in "
+        "this context."
+    )
+    if note in context.limitations:
+        return context
+    updated_viz = ContextSection(
+        status=viz.status,
+        kind=viz.kind,
+        payload=viz.payload,
+        limitations=tuple([*viz.limitations, note]),
+        error=viz.error,
+    )
+    sections = dict(context.sections)
+    sections["visualization_plan"] = updated_viz
+    updated = AnalyticalContext(
+        schema_id=context.schema_id,
+        schema_version=context.schema_version,
+        sections=sections,
+        limitations=tuple([*context.limitations, note]),
+        warnings=context.warnings,
+        resource=dict(context.resource),
+        provenance=dict(context.provenance),
+        truth_notes=context.truth_notes,
+    )
+    actual = updated.serialized_size_bytes()
+    return AnalyticalContext(
+        schema_id=updated.schema_id,
+        schema_version=updated.schema_version,
+        sections=updated.sections,
+        limitations=updated.limitations,
+        warnings=updated.warnings,
+        resource={
+            **dict(updated.resource),
+            "serialized_bytes": actual,
+            "within_budget": actual
+            <= int(updated.resource.get("max_serialized_bytes", actual)),
+        },
+        provenance=updated.provenance,
+        truth_notes=updated.truth_notes,
     )
 
 

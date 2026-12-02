@@ -288,3 +288,44 @@ def test_failed_section_requires_error_message() -> None:
     assert context.section("statistics").status is SectionStatus.FAILED
     assert context.section("statistics").error
     validate_analytical_context(context.to_dict())
+
+
+def test_context_limits_reject_invalid_budgets() -> None:
+    with pytest.raises(ValueError):
+        ContextLimits(max_serialized_bytes=-1)
+    with pytest.raises(ValueError):
+        ContextLimits(max_serialized_bytes=0)
+    with pytest.raises(ValueError):
+        ContextLimits(max_serialized_bytes=512)
+    with pytest.raises(ValueError):
+        ContextLimits(max_serialized_bytes=True)  # type: ignore[arg-type]
+
+
+def test_visualization_integrity_when_analytics_omitted() -> None:
+    huge = {"blob": "نص عربي " * 8000}
+    context = build_analytical_context(
+        statistics=huge,
+        visualization_plan={
+            "charts": [
+                {
+                    "chart_type": "bar",
+                    "columns": ["spend"],
+                    "title": "Spend",
+                    "reason": {"code": "x", "message": "y", "evidence": {}, "requires_review": False},
+                    "score": None,
+                    "target": None,
+                    "warnings": [],
+                }
+            ],
+            "suppressed": [],
+            "metadata": None,
+        },
+        limits=ContextLimits(max_serialized_bytes=4_096),
+    )
+    assert context.section("statistics").status is SectionStatus.OMITTED
+    assert context.section("visualization_plan").status is SectionStatus.PRESENT
+    assert any("visualization_plan retained" in item for item in context.limitations)
+    assert context.truth_notes
+    assert context.provenance.get("context_schema_version") == CONTEXT_SCHEMA_VERSION
+    validate_analytical_context(context.to_dict())
+    assert context.serialized_size_bytes() <= 4_096

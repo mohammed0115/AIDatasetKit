@@ -98,8 +98,16 @@ class ContextLimits:
     max_serialized_bytes: int = DEFAULT_MAX_CONTEXT_BYTES
 
     def __post_init__(self) -> None:
-        if self.max_serialized_bytes < 1_024:
-            raise ValueError("max_serialized_bytes must be at least 1024")
+        value = self.max_serialized_bytes
+        if not isinstance(value, int) or isinstance(value, bool):
+            raise ValueError("max_serialized_bytes must be an int")
+        if value < 1_024:
+            raise ValueError(
+                "max_serialized_bytes must be at least 1024; negative and "
+                "sub-kilobyte budgets are refused. Raising the limit expands the "
+                "caller trust boundary and does not alone guarantee multi-tenant "
+                "SaaS safety."
+            )
 
 
 @dataclass(frozen=True, slots=True)
