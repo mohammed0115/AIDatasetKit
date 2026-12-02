@@ -9,6 +9,11 @@ from aidatasetkit.transform.cleaning import (
     parse_dates_operation,
     replace_values_operation,
 )
+from aidatasetkit.transform.chunked import (
+    CHUNKABLE_OPERATIONS,
+    apply_transform_chunked,
+    is_chunkable_operation,
+)
 from aidatasetkit.transform.executor import apply_transform
 from aidatasetkit.transform.cross_dataset import (
     CROSS_DATASET_AGGREGATE,
@@ -71,6 +76,7 @@ from aidatasetkit.transform.types import (
 
 __all__ = [
     "CAST_COLUMNS",
+    "CHUNKABLE_OPERATIONS",
     "CLEAN_NUMERIC",
     "CROSS_DATASET_AGGREGATE",
     "CrossDatasetAggregateResult",
@@ -104,6 +110,7 @@ __all__ = [
     "ValidatedJoinResult",
     "apply_join",
     "apply_transform",
+    "apply_transform_chunked",
     "apply_validated_join",
     "cross_dataset_aggregate",
     "cast_columns_operation",
@@ -116,6 +123,7 @@ __all__ = [
     "filter_rows_operation",
     "fit_table_scaler",
     "group_aggregate_operation",
+    "is_chunkable_operation",
     "join_tables_operation",
     "map_categories_operation",
     "normalize_text_operation",

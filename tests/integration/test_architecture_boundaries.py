@@ -71,6 +71,8 @@ LAYERS: dict[str, int] = {
     "prediction": 4,
     "cli": 6,
     "facade": 5,
+    # Measurement harness may call any analytical layer; nothing imports it.
+    "benchmark": 6,
 }
 
 #: Pairs that the layer numbers alone would permit but the agreed architecture

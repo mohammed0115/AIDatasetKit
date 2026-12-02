@@ -86,7 +86,8 @@ both behaviours of the dependency rather than assuming one.
 |---|---|
 | Windows | Run: minimum, reference, and both with extras -- locally on Windows 11 and on GitHub's `windows-latest` (CI run 36328760194, commit `79e7cc8`), plus build/install/smoke. |
 | Linux | Run: minimum, reference, and both with extras on GitHub's `ubuntu-latest` (Ubuntu 24.04; CI run 36328760194, commit `79e7cc8`), plus build/install/smoke. |
-| macOS | Not run, not claimed. |
+| macOS | CI matrix extended (`macos-latest` compatibility + package smoke under G11). Claim only after a green run on the candidate; a workflow entry alone is not evidence. |
+| Python 3.13 / 3.14 | CI compatibility jobs added under G11. Claim only after green candidate runs. |
 
 A workflow file is not evidence; these rows name the run that is. The first Linux
 run found a real defect -- tied counts ordered by a CPU-dispatched unstable sort

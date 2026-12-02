@@ -1,0 +1,762 @@
+{
+  "cases": [
+    {
+      "cold_seconds": 0.8004846000112593,
+      "columns": 14,
+      "digest": "a4d3b28fc2d4cbd0",
+      "error_message": null,
+      "error_type": null,
+      "median_seconds": 0.6446902999887243,
+      "name": "profile_1000",
+      "notes": [
+        "peak_rss is absolute process RSS when available; not incremental.",
+        "tracemalloc measures Python-allocated bytes only; not total RSS.",
+        "Child-process memory is not accounted."
+      ],
+      "parameters": {
+        "operation": "DataProfiler.profile"
+      },
+      "peak_rss_bytes": null,
+      "peak_tracemalloc_bytes": 218039,
+      "rows": 1000,
+      "seed": 20261202,
+      "status": "success",
+      "stdev_seconds": 0.0,
+      "warm_seconds": [
+        0.6446902999887243
+      ],
+      "warm_up": "one discarded invocation"
+    },
+    {
+      "cold_seconds": 1.2298624999821186,
+      "columns": 14,
+      "digest": "f3d2e717ba3dacfe",
+      "error_message": null,
+      "error_type": null,
+      "median_seconds": 1.2300337000051513,
+      "name": "quality_1000",
+      "notes": [
+        "peak_rss is absolute process RSS when available; not incremental.",
+        "tracemalloc measures Python-allocated bytes only; not total RSS.",
+        "Child-process memory is not accounted."
+      ],
+      "parameters": {
+        "operation": "DataQualityInspector.inspect"
+      },
+      "peak_rss_bytes": null,
+      "peak_tracemalloc_bytes": 418164,
+      "rows": 1000,
+      "seed": 20261202,
+      "status": "success",
+      "stdev_seconds": 0.0,
+      "warm_seconds": [
+        1.2300337000051513
+      ],
+      "warm_up": "one discarded invocation"
+    },
+    {
+      "cold_seconds": 0.2334711000439711,
+      "columns": 14,
+      "digest": "9138713a6a66cd61",
+      "error_message": null,
+      "error_type": null,
+      "median_seconds": 0.13400669995462522,
+      "name": "normalize_text_1000",
+      "notes": [
+        "peak_rss is absolute process RSS when available; not incremental.",
+        "tracemalloc measures Python-allocated bytes only; not total RSS.",
+        "Child-process memory is not accounted."
+      ],
+      "parameters": {
+        "operation": "normalize_text"
+      },
+      "peak_rss_bytes": null,
+      "peak_tracemalloc_bytes": 241765,
+      "rows": 1000,
+      "seed": 20261202,
+      "status": "success",
+      "stdev_seconds": 0.0,
+      "warm_seconds": [
+        0.13400669995462522
+      ],
+      "warm_up": "one discarded invocation"
+    },
+    {
+      "cold_seconds": 0.06626990000950173,
+      "columns": 14,
+      "digest": "f681060f1c7cf5f6",
+      "error_message": null,
+      "error_type": null,
+      "median_seconds": 0.06585969997104257,
+      "name": "select_columns_1000",
+      "notes": [
+        "peak_rss is absolute process RSS when available; not incremental.",
+        "tracemalloc measures Python-allocated bytes only; not total RSS.",
+        "Child-process memory is not accounted."
+      ],
+      "parameters": {
+        "operation": "select_columns"
+      },
+      "peak_rss_bytes": null,
+      "peak_tracemalloc_bytes": 68773,
+      "rows": 1000,
+      "seed": 20261202,
+      "status": "success",
+      "stdev_seconds": 0.0,
+      "warm_seconds": [
+        0.06585969997104257
+      ],
+      "warm_up": "one discarded invocation"
+    },
+    {
+      "cold_seconds": 0.20725810003932565,
+      "columns": 14,
+      "digest": "826c9030622cdc4f",
+      "error_message": null,
+      "error_type": null,
+      "median_seconds": 0.08674529998097569,
+      "name": "ingest_csv_1000",
+      "notes": [
+        "peak_rss is absolute process RSS when available; not incremental.",
+        "tracemalloc measures Python-allocated bytes only; not total RSS.",
+        "Child-process memory is not accounted."
+      ],
+      "parameters": {
+        "format": "csv",
+        "operation": "load_table"
+      },
+      "peak_rss_bytes": null,
+      "peak_tracemalloc_bytes": 425933,
+      "rows": 1000,
+      "seed": 20261202,
+      "status": "success",
+      "stdev_seconds": 0.0,
+      "warm_seconds": [
+        0.08674529998097569
+      ],
+      "warm_up": "one discarded invocation"
+    },
+    {
+      "cold_seconds": null,
+      "columns": null,
+      "digest": null,
+      "error_message": "bench_1000.csv exceeds the source byte limit (159229 > 64).",
+      "error_type": "FileSizeLimitError",
+      "median_seconds": null,
+      "name": "ingest_refuse_1000",
+      "notes": [
+        "peak_rss is absolute process RSS when available; not incremental.",
+        "tracemalloc measures Python-allocated bytes only; not total RSS.",
+        "Child-process memory is not accounted."
+      ],
+      "parameters": {
+        "expect": "refused",
+        "operation": "load_table"
+      },
+      "peak_rss_bytes": null,
+      "peak_tracemalloc_bytes": null,
+      "rows": 1000,
+      "seed": 20261202,
+      "status": "refused",
+      "stdev_seconds": null,
+      "warm_seconds": [],
+      "warm_up": "one discarded invocation"
+    },
+    {
+      "cold_seconds": 0.2084183999686502,
+      "columns": 14,
+      "digest": "affbbc4368e8cf56",
+      "error_message": null,
+      "error_type": null,
+      "median_seconds": 0.3824536000029184,
+      "name": "audit_build_1000",
+      "notes": [
+        "peak_rss is absolute process RSS when available; not incremental.",
+        "tracemalloc measures Python-allocated bytes only; not total RSS.",
+        "Child-process memory is not accounted."
+      ],
+      "parameters": {
+        "operation": "AuditBuilder.build"
+      },
+      "peak_rss_bytes": null,
+      "peak_tracemalloc_bytes": 87575,
+      "rows": 1000,
+      "seed": 20261202,
+      "status": "success",
+      "stdev_seconds": 0.0,
+      "warm_seconds": [
+        0.3824536000029184
+      ],
+      "warm_up": "one discarded invocation"
+    },
+    {
+      "cold_seconds": 0.11289240000769496,
+      "columns": null,
+      "digest": "3de589a6cbd9b331",
+      "error_message": null,
+      "error_type": null,
+      "median_seconds": 0.08671419997699559,
+      "name": "context_build_1000",
+      "notes": [
+        "peak_rss is absolute process RSS when available; not incremental.",
+        "tracemalloc measures Python-allocated bytes only; not total RSS.",
+        "Child-process memory is not accounted."
+      ],
+      "parameters": {
+        "operation": "build_analytical_context"
+      },
+      "peak_rss_bytes": null,
+      "peak_tracemalloc_bytes": 77606,
+      "rows": 1000,
+      "seed": 20261202,
+      "status": "success",
+      "stdev_seconds": 0.0,
+      "warm_seconds": [
+        0.08671419997699559
+      ],
+      "warm_up": "one discarded invocation"
+    },
+    {
+      "cold_seconds": 34.35674650000874,
+      "columns": null,
+      "digest": "ffd99864ab23b53c",
+      "error_message": null,
+      "error_type": null,
+      "median_seconds": 34.42859899997711,
+      "name": "backtest_naive_1000",
+      "notes": [
+        "peak_rss is absolute process RSS when available; not incremental.",
+        "tracemalloc measures Python-allocated bytes only; not total RSS.",
+        "Child-process memory is not accounted."
+      ],
+      "parameters": {
+        "bounded": true,
+        "method": "naive",
+        "operation": "backtest_forecast"
+      },
+      "peak_rss_bytes": null,
+      "peak_tracemalloc_bytes": 626855,
+      "rows": 1000,
+      "seed": 20261202,
+      "status": "success",
+      "stdev_seconds": 0.0,
+      "warm_seconds": [
+        34.42859899997711
+      ],
+      "warm_up": "one discarded invocation"
+    },
+    {
+      "cold_seconds": 0.06085209996672347,
+      "columns": null,
+      "digest": "ff5cea08d84b60e6",
+      "error_message": null,
+      "error_type": null,
+      "median_seconds": 0.0238404999836348,
+      "name": "discover_1000",
+      "notes": [
+        "peak_rss is absolute process RSS when available; not incremental.",
+        "tracemalloc measures Python-allocated bytes only; not total RSS.",
+        "Child-process memory is not accounted."
+      ],
+      "parameters": {
+        "bounded": true,
+        "operation": "discover_relationships"
+      },
+      "peak_rss_bytes": null,
+      "peak_tracemalloc_bytes": 75150,
+      "rows": 1000,
+      "seed": 20261202,
+      "status": "success",
+      "stdev_seconds": 0.0,
+      "warm_seconds": [
+        0.0238404999836348
+      ],
+      "warm_up": "one discarded invocation"
+    },
+    {
+      "cold_seconds": 0.3292115000076592,
+      "columns": null,
+      "digest": "978962dfe967e911",
+      "error_message": null,
+      "error_type": null,
+      "median_seconds": 0.10673389997100458,
+      "name": "join_inner_1000",
+      "notes": [
+        "peak_rss is absolute process RSS when available; not incremental.",
+        "tracemalloc measures Python-allocated bytes only; not total RSS.",
+        "Child-process memory is not accounted."
+      ],
+      "parameters": {
+        "how": "inner",
+        "operation": "apply_join"
+      },
+      "peak_rss_bytes": null,
+      "peak_tracemalloc_bytes": 163260,
+      "rows": 1000,
+      "seed": 20261202,
+      "status": "success",
+      "stdev_seconds": 0.0,
+      "warm_seconds": [
+        0.10673389997100458
+      ],
+      "warm_up": "one discarded invocation"
+    },
+    {
+      "cold_seconds": 1.5961363999522291,
+      "columns": 14,
+      "digest": "f5bb9c9fd7677d88",
+      "error_message": null,
+      "error_type": null,
+      "median_seconds": 0.6183526999666356,
+      "name": "profile_10000",
+      "notes": [
+        "peak_rss is absolute process RSS when available; not incremental.",
+        "tracemalloc measures Python-allocated bytes only; not total RSS.",
+        "Child-process memory is not accounted."
+      ],
+      "parameters": {
+        "operation": "DataProfiler.profile"
+      },
+      "peak_rss_bytes": null,
+      "peak_tracemalloc_bytes": 1776312,
+      "rows": 10000,
+      "seed": 20261202,
+      "status": "success",
+      "stdev_seconds": 0.0,
+      "warm_seconds": [
+        0.6183526999666356
+      ],
+      "warm_up": "one discarded invocation"
+    },
+    {
+      "cold_seconds": 0.7890379999880679,
+      "columns": 14,
+      "digest": "172954ad0b8894bf",
+      "error_message": null,
+      "error_type": null,
+      "median_seconds": 1.389361999987159,
+      "name": "quality_10000",
+      "notes": [
+        "peak_rss is absolute process RSS when available; not incremental.",
+        "tracemalloc measures Python-allocated bytes only; not total RSS.",
+        "Child-process memory is not accounted."
+      ],
+      "parameters": {
+        "operation": "DataQualityInspector.inspect"
+      },
+      "peak_rss_bytes": null,
+      "peak_tracemalloc_bytes": 3589191,
+      "rows": 10000,
+      "seed": 20261202,
+      "status": "success",
+      "stdev_seconds": 0.0,
+      "warm_seconds": [
+        1.389361999987159
+      ],
+      "warm_up": "one discarded invocation"
+    },
+    {
+      "cold_seconds": 0.10919440002180636,
+      "columns": 14,
+      "digest": "ba7ab287aa9ba4ec",
+      "error_message": null,
+      "error_type": null,
+      "median_seconds": 0.09282879997044802,
+      "name": "normalize_text_10000",
+      "notes": [
+        "peak_rss is absolute process RSS when available; not incremental.",
+        "tracemalloc measures Python-allocated bytes only; not total RSS.",
+        "Child-process memory is not accounted."
+      ],
+      "parameters": {
+        "operation": "normalize_text"
+      },
+      "peak_rss_bytes": null,
+      "peak_tracemalloc_bytes": 2107599,
+      "rows": 10000,
+      "seed": 20261202,
+      "status": "success",
+      "stdev_seconds": 0.0,
+      "warm_seconds": [
+        0.09282879997044802
+      ],
+      "warm_up": "one discarded invocation"
+    },
+    {
+      "cold_seconds": 0.13799429999198765,
+      "columns": 14,
+      "digest": "4ed8e832f1515cb7",
+      "error_message": null,
+      "error_type": null,
+      "median_seconds": 0.05602499999804422,
+      "name": "select_columns_10000",
+      "notes": [
+        "peak_rss is absolute process RSS when available; not incremental.",
+        "tracemalloc measures Python-allocated bytes only; not total RSS.",
+        "Child-process memory is not accounted."
+      ],
+      "parameters": {
+        "operation": "select_columns"
+      },
+      "peak_rss_bytes": null,
+      "peak_tracemalloc_bytes": 516184,
+      "rows": 10000,
+      "seed": 20261202,
+      "status": "success",
+      "stdev_seconds": 0.0,
+      "warm_seconds": [
+        0.05602499999804422
+      ],
+      "warm_up": "one discarded invocation"
+    },
+    {
+      "cold_seconds": 1.4180223000003025,
+      "columns": 14,
+      "digest": "ff79fe3fb9462e34",
+      "error_message": null,
+      "error_type": null,
+      "median_seconds": 1.0099809999810532,
+      "name": "ingest_csv_10000",
+      "notes": [
+        "peak_rss is absolute process RSS when available; not incremental.",
+        "tracemalloc measures Python-allocated bytes only; not total RSS.",
+        "Child-process memory is not accounted."
+      ],
+      "parameters": {
+        "format": "csv",
+        "operation": "load_table"
+      },
+      "peak_rss_bytes": null,
+      "peak_tracemalloc_bytes": 1573763,
+      "rows": 10000,
+      "seed": 20261202,
+      "status": "success",
+      "stdev_seconds": 0.0,
+      "warm_seconds": [
+        1.0099809999810532
+      ],
+      "warm_up": "one discarded invocation"
+    },
+    {
+      "cold_seconds": null,
+      "columns": null,
+      "digest": null,
+      "error_message": "bench_10000.csv exceeds the source byte limit (1601886 > 64).",
+      "error_type": "FileSizeLimitError",
+      "median_seconds": null,
+      "name": "ingest_refuse_10000",
+      "notes": [
+        "peak_rss is absolute process RSS when available; not incremental.",
+        "tracemalloc measures Python-allocated bytes only; not total RSS.",
+        "Child-process memory is not accounted."
+      ],
+      "parameters": {
+        "expect": "refused",
+        "operation": "load_table"
+      },
+      "peak_rss_bytes": null,
+      "peak_tracemalloc_bytes": null,
+      "rows": 10000,
+      "seed": 20261202,
+      "status": "refused",
+      "stdev_seconds": null,
+      "warm_seconds": [],
+      "warm_up": "one discarded invocation"
+    },
+    {
+      "cold_seconds": 1.0757457000436261,
+      "columns": 14,
+      "digest": "24333b74c52ce79d",
+      "error_message": null,
+      "error_type": null,
+      "median_seconds": 1.5665442000026815,
+      "name": "audit_build_10000",
+      "notes": [
+        "peak_rss is absolute process RSS when available; not incremental.",
+        "tracemalloc measures Python-allocated bytes only; not total RSS.",
+        "Child-process memory is not accounted."
+      ],
+      "parameters": {
+        "operation": "AuditBuilder.build"
+      },
+      "peak_rss_bytes": null,
+      "peak_tracemalloc_bytes": 524882,
+      "rows": 10000,
+      "seed": 20261202,
+      "status": "success",
+      "stdev_seconds": 0.0,
+      "warm_seconds": [
+        1.5665442000026815
+      ],
+      "warm_up": "one discarded invocation"
+    },
+    {
+      "cold_seconds": 0.11870470002759248,
+      "columns": null,
+      "digest": "7004f93dbdcaa1e0",
+      "error_message": null,
+      "error_type": null,
+      "median_seconds": 0.11877250001998618,
+      "name": "context_build_10000",
+      "notes": [
+        "peak_rss is absolute process RSS when available; not incremental.",
+        "tracemalloc measures Python-allocated bytes only; not total RSS.",
+        "Child-process memory is not accounted."
+      ],
+      "parameters": {
+        "operation": "build_analytical_context"
+      },
+      "peak_rss_bytes": null,
+      "peak_tracemalloc_bytes": 78869,
+      "rows": 10000,
+      "seed": 20261202,
+      "status": "success",
+      "stdev_seconds": 0.0,
+      "warm_seconds": [
+        0.11877250001998618
+      ],
+      "warm_up": "one discarded invocation"
+    },
+    {
+      "cold_seconds": 0.004976900003384799,
+      "columns": null,
+      "digest": "ff5cea08d84b60e6",
+      "error_message": null,
+      "error_type": null,
+      "median_seconds": 0.003529100038576871,
+      "name": "discover_10000",
+      "notes": [
+        "peak_rss is absolute process RSS when available; not incremental.",
+        "tracemalloc measures Python-allocated bytes only; not total RSS.",
+        "Child-process memory is not accounted."
+      ],
+      "parameters": {
+        "bounded": true,
+        "operation": "discover_relationships"
+      },
+      "peak_rss_bytes": null,
+      "peak_tracemalloc_bytes": 696078,
+      "rows": 10000,
+      "seed": 20261202,
+      "status": "success",
+      "stdev_seconds": 0.0,
+      "warm_seconds": [
+        0.003529100038576871
+      ],
+      "warm_up": "one discarded invocation"
+    },
+    {
+      "cold_seconds": 0.01725350000197068,
+      "columns": null,
+      "digest": "acbe2dda1f443dd4",
+      "error_message": null,
+      "error_type": null,
+      "median_seconds": 0.015777299995534122,
+      "name": "join_inner_10000",
+      "notes": [
+        "peak_rss is absolute process RSS when available; not incremental.",
+        "tracemalloc measures Python-allocated bytes only; not total RSS.",
+        "Child-process memory is not accounted."
+      ],
+      "parameters": {
+        "how": "inner",
+        "operation": "apply_join"
+      },
+      "peak_rss_bytes": null,
+      "peak_tracemalloc_bytes": 1306610,
+      "rows": 10000,
+      "seed": 20261202,
+      "status": "success",
+      "stdev_seconds": 0.0,
+      "warm_seconds": [
+        0.015777299995534122
+      ],
+      "warm_up": "one discarded invocation"
+    },
+    {
+      "cold_seconds": 10.171196800016332,
+      "columns": 14,
+      "digest": "fd874953eb4da21c",
+      "error_message": null,
+      "error_type": null,
+      "median_seconds": 22.322562200017273,
+      "name": "profile_100000",
+      "notes": [
+        "peak_rss is absolute process RSS when available; not incremental.",
+        "tracemalloc measures Python-allocated bytes only; not total RSS.",
+        "Child-process memory is not accounted."
+      ],
+      "parameters": {
+        "operation": "DataProfiler.profile"
+      },
+      "peak_rss_bytes": null,
+      "peak_tracemalloc_bytes": 15352010,
+      "rows": 100000,
+      "seed": 20261202,
+      "status": "success",
+      "stdev_seconds": 0.0,
+      "warm_seconds": [
+        22.322562200017273
+      ],
+      "warm_up": "one discarded invocation"
+    },
+    {
+      "cold_seconds": 13.269736999995075,
+      "columns": 14,
+      "digest": "b8129152c63ca899",
+      "error_message": null,
+      "error_type": null,
+      "median_seconds": 27.376926800003275,
+      "name": "quality_100000",
+      "notes": [
+        "peak_rss is absolute process RSS when available; not incremental.",
+        "tracemalloc measures Python-allocated bytes only; not total RSS.",
+        "Child-process memory is not accounted."
+      ],
+      "parameters": {
+        "operation": "DataQualityInspector.inspect"
+      },
+      "peak_rss_bytes": null,
+      "peak_tracemalloc_bytes": 15349883,
+      "rows": 100000,
+      "seed": 20261202,
+      "status": "success",
+      "stdev_seconds": 0.0,
+      "warm_seconds": [
+        27.376926800003275
+      ],
+      "warm_up": "one discarded invocation"
+    },
+    {
+      "cold_seconds": 2.300147600006312,
+      "columns": 14,
+      "digest": "514a141dcc64b620",
+      "error_message": null,
+      "error_type": null,
+      "median_seconds": 1.8524299000273459,
+      "name": "normalize_text_100000",
+      "notes": [
+        "peak_rss is absolute process RSS when available; not incremental.",
+        "tracemalloc measures Python-allocated bytes only; not total RSS.",
+        "Child-process memory is not accounted."
+      ],
+      "parameters": {
+        "operation": "normalize_text"
+      },
+      "peak_rss_bytes": null,
+      "peak_tracemalloc_bytes": 20314748,
+      "rows": 100000,
+      "seed": 20261202,
+      "status": "success",
+      "stdev_seconds": 0.0,
+      "warm_seconds": [
+        1.8524299000273459
+      ],
+      "warm_up": "one discarded invocation"
+    },
+    {
+      "cold_seconds": 0.9413650000351481,
+      "columns": 14,
+      "digest": "e0f5e78c221fe6b4",
+      "error_message": null,
+      "error_type": null,
+      "median_seconds": 0.8546767000225373,
+      "name": "select_columns_100000",
+      "notes": [
+        "peak_rss is absolute process RSS when available; not incremental.",
+        "tracemalloc measures Python-allocated bytes only; not total RSS.",
+        "Child-process memory is not accounted."
+      ],
+      "parameters": {
+        "operation": "select_columns"
+      },
+      "peak_rss_bytes": null,
+      "peak_tracemalloc_bytes": 4817512,
+      "rows": 100000,
+      "seed": 20261202,
+      "status": "success",
+      "stdev_seconds": 0.0,
+      "warm_seconds": [
+        0.8546767000225373
+      ],
+      "warm_up": "one discarded invocation"
+    },
+    {
+      "cold_seconds": 7.642198099987581,
+      "columns": 14,
+      "digest": "83b72d2745fe8278",
+      "error_message": null,
+      "error_type": null,
+      "median_seconds": 8.383357300015632,
+      "name": "ingest_csv_100000",
+      "notes": [
+        "peak_rss is absolute process RSS when available; not incremental.",
+        "tracemalloc measures Python-allocated bytes only; not total RSS.",
+        "Child-process memory is not accounted."
+      ],
+      "parameters": {
+        "format": "csv",
+        "operation": "load_table"
+      },
+      "peak_rss_bytes": null,
+      "peak_tracemalloc_bytes": 15436802,
+      "rows": 100000,
+      "seed": 20261202,
+      "status": "success",
+      "stdev_seconds": 0.0,
+      "warm_seconds": [
+        8.383357300015632
+      ],
+      "warm_up": "one discarded invocation"
+    },
+    {
+      "cold_seconds": null,
+      "columns": null,
+      "digest": null,
+      "error_message": "bench_100000.csv exceeds the source byte limit (16117198 > 64).",
+      "error_type": "FileSizeLimitError",
+      "median_seconds": null,
+      "name": "ingest_refuse_100000",
+      "notes": [
+        "peak_rss is absolute process RSS when available; not incremental.",
+        "tracemalloc measures Python-allocated bytes only; not total RSS.",
+        "Child-process memory is not accounted."
+      ],
+      "parameters": {
+        "expect": "refused",
+        "operation": "load_table"
+      },
+      "peak_rss_bytes": null,
+      "peak_tracemalloc_bytes": null,
+      "rows": 100000,
+      "seed": 20261202,
+      "status": "refused",
+      "stdev_seconds": null,
+      "warm_seconds": [],
+      "warm_up": "one discarded invocation"
+    }
+  ],
+  "environment": {
+    "cpu_count": 16,
+    "dependency_versions": {
+      "numpy": "2.5.2",
+      "pandas": "3.0.5",
+      "scipy": "1.18.0",
+      "sklearn": "1.9.0"
+    },
+    "git_sha": "922cb648067e7f16411f3de346523b73654d57c2",
+    "machine": "AMD64",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "processor": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",
+    "python_version": "3.12.16",
+    "ram_bytes": null
+  },
+  "limitations": [
+    "No SLA invented; figures are local measurements only.",
+    "1M cases are opt-in via include_1m and remain bounded in columns/work.",
+    "Forecast/discovery/join cases use workload-specific raised-or-capped limits.",
+    "RSS excludes child processes; tracemalloc \u2260 total memory.",
+    "Existing scripts/benchmark_profiling.py and benchmark_ingestion.py remain valid probes."
+  ],
+  "schema_version": "aidatasetkit.benchmark.report.v1"
+}

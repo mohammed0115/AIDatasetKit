@@ -51,8 +51,17 @@ def apply_transform(
     operation: TransformOperation,
     *,
     limits: TransformLimits | None = None,
+    timeout_seconds: float | None = None,
 ) -> TransformResult:
-    """Validate and apply ``operation``, returning a new frame plus evidence."""
+    """Validate and apply ``operation``, returning a new frame plus evidence.
+
+    ``timeout_seconds`` installs a cooperative deadline (G11-09). Expiry raises
+    :class:`~aidatasetkit.core.timeout.OperationTimeoutError` and does not return
+    a successful partial frame. Cooperative checks run around handler execution;
+    they do not hard-kill native code inside pandas.
+    """
+    from aidatasetkit.core.timeout import operation_deadline
+
     if not isinstance(frame, pd.DataFrame):
         raise ValidationError(
             f"A pandas DataFrame is required, got {type(frame).__name__}."
@@ -62,9 +71,22 @@ def apply_transform(
             f"A TransformOperation is required, got {type(operation).__name__}."
         )
 
+    with operation_deadline(timeout_seconds):
+        return _apply_transform_body(frame, operation, limits=limits)
+
+
+def _apply_transform_body(
+    frame: pd.DataFrame,
+    operation: TransformOperation,
+    *,
+    limits: TransformLimits | None,
+) -> TransformResult:
+    from aidatasetkit.core.timeout import check_deadline
+
     policy = limits if limits is not None else TransformLimits()
     _reject_duplicate_columns(frame)
     _enforce_limits(frame, policy)
+    check_deadline()
 
     handler = get_handler(operation.operation_id)
     if handler is None:
@@ -81,6 +103,7 @@ def apply_transform(
         output = handler(frame, operation.parameters, limits=policy)
     else:
         output = handler(frame, operation.parameters)
+    check_deadline()
 
     if not isinstance(output, HandlerOutput):
         raise ValidationError(

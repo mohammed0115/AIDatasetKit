@@ -46,6 +46,13 @@ from aidatasetkit.core.exceptions import (
     WorkflowStateError,
 )
 from aidatasetkit.core.provenance import EnvironmentVersions, capture_environment
+from aidatasetkit.core.timeout import (
+    OperationTimeoutError,
+    TimeoutDeadline,
+    check_deadline,
+    operation_deadline,
+    remaining_seconds,
+)
 from aidatasetkit.core.schema import detect_column_kinds, detect_kind
 from aidatasetkit.core.types import (
     INTERPRETABILITY_RANK,
@@ -105,6 +112,8 @@ __all__ = [
     "TrendsResourceLimitError",
     "LibraryResourceLimitError",
     "InternalError",
+    "OperationTimeoutError",
+    "TimeoutDeadline",
     "UnsupportedFormatError",
     "ResourceLimitError",
     "ProbabilisticEstimator",
@@ -123,8 +132,11 @@ __all__ = [
     "VisualizationError",
     "WorkflowStateError",
     "capture_environment",
+    "check_deadline",
     "detect_column_kinds",
     "detect_kind",
     "jsonable",
+    "operation_deadline",
+    "remaining_seconds",
     "to_float_array",
 ]

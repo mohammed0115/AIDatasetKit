@@ -362,7 +362,7 @@ def normalize_text(frame: pd.DataFrame, parameters: Mapping[str, Any]) -> Handle
     _require_columns(frame, columns, "normalize_text")
     out = frame.copy()
     cells = 0
-    rows_touched: set[Any] = set()
+    touched = None
     for column in columns:
         series = out[column]
         if pd.api.types.is_numeric_dtype(series) or pd.api.types.is_bool_dtype(series):
@@ -371,13 +371,22 @@ def normalize_text(frame: pd.DataFrame, parameters: Mapping[str, Any]) -> Handle
             )
         non_null = series.notna()
         if non_null.any():
-            sample = series.loc[non_null]
-            # Refuse non-strings without scanning via a slow Python loop when possible.
-            if not all(isinstance(value, str) for value in sample.tolist()):
+            # Prefer dtype inference (C-backed) over a default per-element Python scan.
+            inferred = pd.api.types.infer_dtype(series, skipna=True)
+            if inferred in {"string", "unicode", "empty"}:
+                pass
+            elif inferred.startswith("mixed"):
+                sample = series.loc[non_null].to_numpy()
+                if not all(isinstance(value, str) for value in sample):
+                    raise ValidationError(
+                        f"normalize_text requires string values in column {column!r}."
+                    )
+            else:
                 raise ValidationError(
                     f"normalize_text requires string values in column {column!r}."
                 )
-        text = series.astype("string")
+        original = series.astype("string")
+        text = original
         form = parameters["unicode_form"]
         if form != "none":
             text = text.map(
@@ -396,19 +405,19 @@ def normalize_text(frame: pd.DataFrame, parameters: Mapping[str, Any]) -> Handle
             text = text.str.upper()
         if parameters["empty_to_null"]:
             text = text.mask(text == "", pd.NA)
-        changed = (series.astype("string") != text) & (series.notna() | text.notna())
-        # Original null stays null / unchanged flag false when both null
+        changed = (original != text) & (series.notna() | text.notna())
         both_null = series.isna() & text.isna()
         changed = changed & ~both_null
+        flag = changed.fillna(False)
         out[column] = text
-        cells += int(changed.sum())
-        rows_touched.update(out.index[changed.fillna(False)].tolist())
+        cells += int(flag.sum())
+        touched = flag if touched is None else (touched | flag)
     return HandlerOutput(
         frame=out,
         metrics=MappingProxyType(
             {
                 "affected_cell_count": int(cells),
-                "affected_row_count": int(len(rows_touched)),
+                "affected_row_count": 0 if touched is None else int(touched.sum()),
             }
         ),
     )

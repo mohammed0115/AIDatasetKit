@@ -58,13 +58,73 @@ jobs:
           name: junit-${{ matrix.os }}-${{ matrix.environment }}-${{ matrix.extras }}
           path: junit.xml
 
+  compatibility:
+    name: ${{ matrix.os }} / py${{ matrix.python }} compatibility
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            python: "3.12"
+          - os: ubuntu-latest
+            python: "3.13"
+          - os: ubuntu-latest
+            python: "3.14"
+          - os: windows-latest
+            python: "3.13"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          allow-prereleases: true
+      - name: Install reference stack
+        shell: bash
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+          python -m pip freeze
+      - name: Core import and smoke
+        shell: bash
+        run: |
+          python -c "import aidatasetkit; from aidatasetkit import AIDataFacade; print(aidatasetkit.__version__)"
+          python -m pytest tests/unit/test_g11_benchmark_harness.py tests/unit/test_g11_chunking_timeout.py tests/unit/test_g11_performance_guards.py tests/unit/test_g10_final_security_gates.py -q --junitxml=junit-compat.xml
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: junit-compat-${{ matrix.os }}-py${{ matrix.python }}
+          path: junit-compat.xml
+
+  quality:
+    name: lint / typecheck / warnings / benchmark-smoke
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+      - name: Ruff
+        run: python -m ruff check aidatasetkit/benchmark aidatasetkit/core/timeout.py aidatasetkit/transform/chunked.py tests/unit/test_g11_*.py scripts/benchmark_suite.py
+      - name: Mypy (scoped)
+        run: python -m mypy
+      - name: Warning gate (first-party G11 paths)
+        run: python -m pytest tests/unit/test_g11_benchmark_harness.py tests/unit/test_g11_chunking_timeout.py -W error -q
+      - name: Benchmark smoke
+        run: python scripts/benchmark_suite.py --smoke --repeats 1 --out docs/evidence/artifacts/g11_benchmark_smoke.json
+
   package:
     name: ${{ matrix.os }} / build, install and smoke
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest, macos-latest]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
