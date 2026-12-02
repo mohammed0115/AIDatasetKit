@@ -75,7 +75,7 @@ include = ["aidatasetkit*"]
 # installed package, and the "Typing :: Typed" classifier would be a claim the
 # distribution does not honour.
 [tool.setuptools.package-data]
-aidatasetkit = ["py.typed"]
+aidatasetkit = ["py.typed", "schemas/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

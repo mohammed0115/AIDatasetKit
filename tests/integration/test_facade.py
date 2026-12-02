@@ -990,6 +990,8 @@ class TestTheFacadeDoesNotDoScienceOfItsOwn:
             "compare_assigned_segments", "scale_frame", "percentile_ranks",
             "weighted_metric", "composite_metric", "deterministic_score",
             "refuse_postgresql",
+            # G9-R analytical context — facade delegates only.
+            "build_analytical_context",
         }
 
 

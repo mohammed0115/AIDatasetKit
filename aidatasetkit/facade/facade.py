@@ -699,6 +699,17 @@ class AIDataFacade:
 
         return refuse_postgresql(*args, **kwargs)
 
+    def build_analytical_context(self, **kwargs: Any) -> Any:
+        """Delegate to :func:`~aidatasetkit.evidence.build_analytical_context` (G9).
+
+        Assembles a trustworthy analytical context from existing producer
+        results. Does not recompute analytics, render charts, or call external
+        AI providers.
+        """
+        from aidatasetkit.evidence import build_analytical_context
+
+        return build_analytical_context(**kwargs)
+
     # ------------------------------------------------------------------ #
     # Load
     # ------------------------------------------------------------------ #

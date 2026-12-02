@@ -42,6 +42,8 @@ __all__ = [
     "InvalidVisualizationRequest",
     "UnsupportedChartError",
     "EvidenceError",
+    "ContextResourceLimitError",
+    "ContextSchemaError",
     "SerializationError",
     "PublicationError",
     "NoPublishedRunError",
@@ -289,6 +291,33 @@ class UnsupportedChartError(VisualizationError):
 
 class EvidenceError(AIDatasetKitError):
     """Raised when an audit artifact cannot be built or recorded truthfully."""
+
+
+class ContextResourceLimitError(EvidenceError):
+    """Raised when a G9 analytical context cannot fit its declared size budget.
+
+    Mandatory schema fields are never dropped to satisfy the budget. Optional
+    analytical sections may be omitted with an explicit ``omitted`` status when
+    the approved contract allows; if the remaining mandatory content still
+    exceeds the limit, assembly fails with this error.
+    """
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        limit_name: str = "max_serialized_bytes",
+        limit_value: int | None = None,
+        actual_value: int | None = None,
+    ) -> None:
+        super().__init__(message)
+        self.limit_name = limit_name
+        self.limit_value = limit_value
+        self.actual_value = actual_value
+
+
+class ContextSchemaError(EvidenceError):
+    """Raised when a G9 analytical context fails its published JSON Schema."""
 
 
 class SerializationError(EvidenceError):

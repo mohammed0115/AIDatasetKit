@@ -1,0 +1,138 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aidatasetkit.org/schemas/analytical-context/v1",
+  "title": "AIDatasetKit Analytical Context",
+  "description": "G9 AI-ready analytical context. Distinct from audit artifact schema 1.6. Does not embed an autonomous agent.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_id",
+    "schema_version",
+    "sections",
+    "limitations",
+    "warnings",
+    "resource",
+    "provenance",
+    "truth_notes"
+  ],
+  "properties": {
+    "schema_id": {
+      "type": "string",
+      "const": "https://aidatasetkit.org/schemas/analytical-context/v1"
+    },
+    "schema_version": {
+      "type": "string",
+      "const": "1.0"
+    },
+    "sections": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "audit",
+        "statistics",
+        "temporal",
+        "forecasts",
+        "segments",
+        "comparisons",
+        "relationships",
+        "visualization_plan"
+      ],
+      "properties": {
+        "audit": { "$ref": "#/$defs/section" },
+        "statistics": { "$ref": "#/$defs/section" },
+        "temporal": { "$ref": "#/$defs/section" },
+        "forecasts": { "$ref": "#/$defs/section" },
+        "segments": { "$ref": "#/$defs/section" },
+        "comparisons": { "$ref": "#/$defs/section" },
+        "relationships": { "$ref": "#/$defs/section" },
+        "visualization_plan": { "$ref": "#/$defs/section" }
+      }
+    },
+    "limitations": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "warnings": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "resource": {
+      "type": "object",
+      "required": [
+        "max_serialized_bytes",
+        "size_unit",
+        "serialization",
+        "omitted_sections"
+      ],
+      "properties": {
+        "max_serialized_bytes": { "type": "integer", "minimum": 1024 },
+        "size_unit": { "type": "string", "const": "utf8_bytes" },
+        "serialization": { "type": "string", "const": "canonical_json_compact" },
+        "omitted_sections": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "serialized_bytes": { "type": "integer", "minimum": 0 },
+        "within_budget": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "truth_notes": {
+      "type": "array",
+      "items": { "type": "string" }
+    }
+  },
+  "$defs": {
+    "section": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "kind", "payload", "limitations", "error"],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "present",
+            "absent",
+            "unavailable",
+            "undefined",
+            "omitted",
+            "failed"
+          ]
+        },
+        "kind": {
+          "type": ["string", "null"],
+          "enum": [
+            "observed_fact",
+            "calculated_statistic",
+            "quality_finding",
+            "historical_trend",
+            "forecast_estimate",
+            "analytical_assumption",
+            "candidate_relationship",
+            "verified_relationship",
+            "undefined_metric",
+            "insufficient_evidence",
+            "unsupported_interpretation",
+            "visualization_specification",
+            "mixed",
+            null
+          ]
+        },
+        "payload": {
+          "type": ["object", "null"]
+        },
+        "limitations": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "error": {
+          "type": ["string", "null"]
+        }
+      }
+    }
+  }
+}

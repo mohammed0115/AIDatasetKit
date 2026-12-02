@@ -34,6 +34,26 @@ is what lets it be added, changed, or removed without touching a measurement.
 """
 
 from aidatasetkit.evidence.builder import KNOWN_LIMITATIONS, AuditBuilder
+from aidatasetkit.evidence.context_builder import (
+    DEFAULT_TRUTH_NOTES,
+    build_analytical_context,
+)
+from aidatasetkit.evidence.context_schema import (
+    context_schema_document,
+    context_schema_path_name,
+    validate_analytical_context,
+)
+from aidatasetkit.evidence.context_types import (
+    CONTEXT_SCHEMA_ID,
+    CONTEXT_SCHEMA_VERSION,
+    DEFAULT_MAX_CONTEXT_BYTES,
+    SECTION_KEYS,
+    AnalyticalContext,
+    AnalyticalKind,
+    ContextLimits,
+    ContextSection,
+    SectionStatus,
+)
 from aidatasetkit.evidence.fingerprint import (
     ALGORITHM,
     config_fingerprint,
@@ -74,11 +94,19 @@ from aidatasetkit.evidence.publication import (
 __all__ = [
     "ALGORITHM",
     "ARTIFACT_SCHEMA_VERSION",
+    "AnalyticalContext",
+    "AnalyticalKind",
     "AuditArtifact",
     "AuditBuilder",
     "AuditStage",
+    "CONTEXT_SCHEMA_ID",
+    "CONTEXT_SCHEMA_VERSION",
     "ColumnEvidence",
     "ConfigIdentity",
+    "ContextLimits",
+    "ContextSection",
+    "DEFAULT_MAX_CONTEXT_BYTES",
+    "DEFAULT_TRUTH_NOTES",
     "DatasetIdentity",
     "DecisionEvidence",
     "EvidenceSource",
@@ -93,12 +121,17 @@ __all__ = [
     "LabelRef",
     "ModelEvidence",
     "PublishedRun",
+    "SECTION_KEYS",
+    "SectionStatus",
     "TargetEvidence",
     "VERDICT_ORDER",
     "Verdict",
+    "build_analytical_context",
     "canonical",
     "canonical_json",
     "config_fingerprint",
+    "context_schema_document",
+    "context_schema_path_name",
     "dataset_fingerprint",
     "decide_verdict",
     "label_token",
@@ -106,5 +139,6 @@ __all__ = [
     "read_current",
     "render_report",
     "schema_fingerprint",
+    "validate_analytical_context",
     "verdict_at_least",
 ]

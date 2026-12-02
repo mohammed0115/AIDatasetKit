@@ -40,6 +40,8 @@ PACKAGE_NAME = aidatasetkit.__name__
 #: than allowing them and relying on the cycle check.
 LAYERS: dict[str, int] = {
     "core": 0,
+    # Packaged JSON Schema assets for G9 analytical context (no upward imports).
+    "schemas": 0,
     "statistics": 1,
     "datasets": 1,
     # Turns a source into a table and nothing more. It reads files and knows

@@ -1,0 +1,191 @@
+"""G9 analytical-context vocabulary (distinct from audit schema 1.6).
+
+The audit artifact remains the certified evidence record at schema 1.6. This
+module defines the separate AI-ready analytical context document that may embed
+an audit snapshot plus optional producer results without recomputing them.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
+from enum import StrEnum
+from typing import Any
+
+from aidatasetkit.evidence.serialization import canonical, canonical_json
+
+__all__ = [
+    "CONTEXT_SCHEMA_ID",
+    "CONTEXT_SCHEMA_VERSION",
+    "DEFAULT_MAX_CONTEXT_BYTES",
+    "SECTION_KEYS",
+    "OMITTABLE_SECTION_KEYS",
+    "AnalyticalKind",
+    "SectionStatus",
+    "ContextLimits",
+    "ContextSection",
+    "AnalyticalContext",
+    "as_mapping",
+]
+
+
+#: Published schema identifier for the G9 analytical context document.
+CONTEXT_SCHEMA_ID = "https://aidatasetkit.org/schemas/analytical-context/v1"
+
+#: G9 context schema version. Distinct from :data:`ARTIFACT_SCHEMA_VERSION`.
+CONTEXT_SCHEMA_VERSION = "1.0"
+
+#: Default UTF-8 byte budget for the compact canonical JSON serialization.
+DEFAULT_MAX_CONTEXT_BYTES = 262_144
+
+#: Ordered section keys in the unified context document.
+SECTION_KEYS: tuple[str, ...] = (
+    "audit",
+    "statistics",
+    "temporal",
+    "forecasts",
+    "segments",
+    "comparisons",
+    "relationships",
+    "visualization_plan",
+)
+
+#: Optional analytical sections that may be omitted under a size budget.
+OMITTABLE_SECTION_KEYS: tuple[str, ...] = (
+    "statistics",
+    "temporal",
+    "forecasts",
+    "segments",
+    "comparisons",
+    "relationships",
+    "visualization_plan",
+)
+
+
+class SectionStatus(StrEnum):
+    """Whether a context section carries a payload."""
+
+    PRESENT = "present"
+    ABSENT = "absent"
+    UNAVAILABLE = "unavailable"
+    UNDEFINED = "undefined"
+    OMITTED = "omitted"
+    FAILED = "failed"
+
+
+class AnalyticalKind(StrEnum):
+    """Machine-readable truth class for a section payload."""
+
+    OBSERVED_FACT = "observed_fact"
+    CALCULATED_STATISTIC = "calculated_statistic"
+    QUALITY_FINDING = "quality_finding"
+    HISTORICAL_TREND = "historical_trend"
+    FORECAST_ESTIMATE = "forecast_estimate"
+    ANALYTICAL_ASSUMPTION = "analytical_assumption"
+    CANDIDATE_RELATIONSHIP = "candidate_relationship"
+    VERIFIED_RELATIONSHIP = "verified_relationship"
+    UNDEFINED_METRIC = "undefined_metric"
+    INSUFFICIENT_EVIDENCE = "insufficient_evidence"
+    UNSUPPORTED_INTERPRETATION = "unsupported_interpretation"
+    VISUALIZATION_SPECIFICATION = "visualization_specification"
+    MIXED = "mixed"
+
+
+@dataclass(frozen=True, slots=True)
+class ContextLimits:
+    """Declared resource budget for one analytical context document."""
+
+    max_serialized_bytes: int = DEFAULT_MAX_CONTEXT_BYTES
+
+    def __post_init__(self) -> None:
+        if self.max_serialized_bytes < 1_024:
+            raise ValueError("max_serialized_bytes must be at least 1024")
+
+
+@dataclass(frozen=True, slots=True)
+class ContextSection:
+    """One named analytical section with explicit status semantics."""
+
+    status: SectionStatus
+    kind: AnalyticalKind | None = None
+    payload: Mapping[str, Any] | None = None
+    limitations: tuple[str, ...] = ()
+    error: str | None = None
+
+    def to_dict(self) -> dict[str, Any]:
+        """Return the canonical mapping for this section."""
+        return {
+            "status": self.status.value,
+            "kind": None if self.kind is None else self.kind.value,
+            "payload": (
+                None
+                if self.payload is None
+                else canonical(dict(self.payload), path="section.payload")
+            ),
+            "limitations": list(self.limitations),
+            "error": self.error,
+        }
+
+
+@dataclass(frozen=True, slots=True)
+class AnalyticalContext:
+    """Unified G9 analytical context for external AI consumers.
+
+    Does not embed an autonomous agent. Does not call external model providers.
+    Assembly never recomputes analytics; it only records producer results.
+    """
+
+    schema_id: str
+    schema_version: str
+    sections: Mapping[str, ContextSection]
+    limitations: tuple[str, ...] = ()
+    warnings: tuple[str, ...] = ()
+    resource: Mapping[str, Any] = field(default_factory=dict)
+    provenance: Mapping[str, Any] = field(default_factory=dict)
+    truth_notes: tuple[str, ...] = ()
+
+    def to_dict(self) -> dict[str, Any]:
+        """Return the canonical context mapping (JSON-safe)."""
+        return {
+            "schema_id": self.schema_id,
+            "schema_version": self.schema_version,
+            "sections": {
+                key: self.sections[key].to_dict()
+                for key in SECTION_KEYS
+                if key in self.sections
+            },
+            "limitations": list(self.limitations),
+            "warnings": list(self.warnings),
+            "resource": canonical(dict(self.resource), path="resource"),
+            "provenance": canonical(dict(self.provenance), path="provenance"),
+            "truth_notes": list(self.truth_notes),
+        }
+
+    def to_json(self, *, indent: int | None = None) -> str:
+        """Return canonical JSON text for the context."""
+        return canonical_json(self.to_dict(), indent=indent)
+
+    def serialized_size_bytes(self) -> int:
+        """Return UTF-8 byte length of the compact canonical JSON form."""
+        return len(self.to_json(indent=None).encode("utf-8"))
+
+    def section(self, key: str) -> ContextSection:
+        """Return one named section."""
+        return self.sections[key]
+
+
+def as_mapping(value: Any, *, path: str) -> Mapping[str, Any] | None:
+    """Convert a producer result to a mapping without recomputing it."""
+    if value is None:
+        return None
+    if isinstance(value, Mapping):
+        return dict(value)
+    to_dict = getattr(value, "to_dict", None)
+    if callable(to_dict):
+        payload = to_dict()
+        if not isinstance(payload, Mapping):
+            raise TypeError(f"{path}.to_dict() must return a mapping")
+        return dict(payload)
+    raise TypeError(
+        f"{path} must be a mapping or expose to_dict(); got {type(value).__name__}"
+    )
