@@ -14,7 +14,6 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-
 from aidatasetkit.benchmark.harness import (
     BenchmarkEnvironment,
     current_rss_bytes,
@@ -31,8 +30,6 @@ from aidatasetkit.ingestion import load_table
 from aidatasetkit.ingestion.types import IngestionLimits
 from aidatasetkit.profiling import DataProfiler
 from aidatasetkit.profiling.quality import DataQualityInspector
-from aidatasetkit.trends import backtest_forecast
-from aidatasetkit.trends.types import TemporalLimits
 from aidatasetkit.transform import (
     apply_transform,
     apply_transform_chunked,
@@ -41,6 +38,8 @@ from aidatasetkit.transform import (
 )
 from aidatasetkit.transform.join import apply_join, join_tables_operation
 from aidatasetkit.transform.types import TransformLimits
+from aidatasetkit.trends import backtest_forecast
+from aidatasetkit.trends.types import TemporalLimits
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs" / "evidence" / "artifacts"
