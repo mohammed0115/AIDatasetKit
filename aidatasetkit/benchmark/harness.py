@@ -20,6 +20,10 @@ One coherent methodology, used by every case in :mod:`aidatasetkit.benchmark.cas
 * **Correctness** -- a digest of the cold result and of the last warm result.
   They must match; a mismatch is reported as non-determinism.
 
+``single_call=True`` is for workloads too slow to repeat (used only to record
+how slow a pre-optimisation version was): one cold call is timed while the
+RSS sampler runs, and nothing is repeated. It is labelled in the result.
+
 Statuses: ``success``, ``refused`` (a resource limit refused the workload),
 ``unsupported`` (the environment or the library version cannot run it), and
 ``failed`` (anything else). A case also states what it *expects*; a refusal
@@ -539,8 +543,25 @@ def measure_callable(
     domain: str = "",
     sample_interval_seconds: float = 0.002,
     trace_python_allocations: bool = True,
+    single_call: bool = False,
 ) -> BenchmarkCaseResult:
     """Measure ``function`` with the methodology in the module docstring."""
+    if single_call:
+        return _single_call(
+            name,
+            function,
+            digest_fn=digest_fn,
+            summary_fn=summary_fn,
+            seed=seed,
+            rows=rows,
+            columns=columns,
+            parameters=parameters,
+            input_schema=input_schema,
+            refuse_types=refuse_types,
+            expected=expected,
+            domain=domain,
+            interval=sample_interval_seconds,
+        )
     base = BenchmarkCaseResult(
         name=name,
         status="failed",
@@ -652,6 +673,69 @@ def _refused(
     base.rss_samples = rss_count
     base.process_high_water_rss_bytes = peak_rss_bytes()
     return base
+
+
+def _single_call(
+    name: str,
+    function: Callable[[], Any],
+    *,
+    digest_fn: Callable[[Any], str] | None,
+    summary_fn: Callable[[Any], Mapping[str, Any]] | None,
+    seed: int | None,
+    rows: int | None,
+    columns: int | None,
+    parameters: Mapping[str, Any] | None,
+    input_schema: Mapping[str, Any] | None,
+    refuse_types: tuple[type[BaseException], ...],
+    expected: str,
+    domain: str,
+    interval: float,
+) -> BenchmarkCaseResult:
+    result = BenchmarkCaseResult(
+        name=name,
+        status="failed",
+        domain=domain,
+        expected=expected,
+        seed=seed,
+        rows=rows,
+        columns=columns,
+        parameters=dict(parameters or {}),
+        input_schema=dict(input_schema or {}),
+        warm_up="none: single cold call with the RSS sampler running",
+        repeats=0,
+        rss_sample_interval_seconds=interval,
+        notes=("single_call protocol: no warm repeats, no tracemalloc run",),
+    )
+    gc.collect()
+    baseline = current_rss_bytes()
+    value: Any = None
+    error: BaseException | None = None
+    with RssSampler(interval) as sampler:
+        start = time.perf_counter()
+        try:
+            value = function()
+        except Exception as caught:  # noqa: BLE001
+            error = caught
+        result.cold_seconds = time.perf_counter() - start
+    result.rss_baseline_bytes = baseline
+    result.rss_peak_bytes = sampler.peak
+    result.rss_samples = sampler.samples
+    if baseline is not None and sampler.peak is not None:
+        result.rss_incremental_peak_bytes = max(0, sampler.peak - baseline)
+    result.process_high_water_rss_bytes = peak_rss_bytes()
+    if error is not None:
+        if isinstance(error, refuse_types):
+            result.status = "refused"
+        elif isinstance(error, UnsupportedWorkload):
+            result.status = "unsupported"
+        for key, item in _error_fields(error).items():
+            setattr(result, key, item)
+        return result
+    result.status = "success"
+    result.digest = digest_fn(value) if digest_fn is not None else None
+    if summary_fn is not None:
+        result.output_summary = dict(summary_fn(value))
+    return result
 
 
 def finite_or_none(value: float | None) -> float | None:

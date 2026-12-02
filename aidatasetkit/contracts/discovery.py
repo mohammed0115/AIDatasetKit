@@ -21,6 +21,7 @@ from aidatasetkit.contracts.relationship import (
     validate_relationship,
 )
 from aidatasetkit.core.exceptions import LibraryResourceLimitError, ValidationError
+from aidatasetkit.core.timeout import deadline_steps
 
 __all__ = [
     "DISCOVER_RELATIONSHIPS",
@@ -270,7 +271,7 @@ def discover_relationships(
             right_cols = column_sets[right_name]
             # Single-column candidates: same name preferred; dtype-compatible only.
             shared_names = sorted(set(left_cols) & set(right_cols))
-            for col in shared_names:
+            for col in deadline_steps(shared_names):
                 cand = _score_pair(
                     left_name,
                     right_name,
@@ -287,7 +288,7 @@ def discover_relationships(
             if include_composites and composites_used < composite_budget:
                 # Two-column composites from shared names only (bounded).
                 for a_idx, a in enumerate(shared_names):
-                    for b in shared_names[a_idx + 1 :]:
+                    for b in deadline_steps(shared_names[a_idx + 1 :]):
                         if composites_used >= composite_budget:
                             break
                         cand = _score_pair(

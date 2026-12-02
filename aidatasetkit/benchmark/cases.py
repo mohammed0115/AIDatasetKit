@@ -824,6 +824,48 @@ def _discover(rows: int, seed: int) -> Workload:
 
 
 @_case(
+    "discover_relationships_wide",
+    "relationships",
+    ("G11-05",),
+    "PERF-G7-001 shape: six tables of eight columns sharing four key names (so single and "
+    "two-column candidates), ``rows`` rows in total. Candidate-column, composite and "
+    "relationship budgets are raised explicitly for this case; row and cell limits stay default.",
+)
+def _discover_wide(rows: int, seed: int) -> Workload:
+    discover = _require("aidatasetkit.contracts", "discover_relationships")
+    limits_type = _require("aidatasetkit.contracts", "DiscoveryLimits")
+    rng = np.random.default_rng(seed)
+    per_table = max(rows // 6, 1)
+    span = max(per_table // 5, 2)
+    tables: dict[str, pd.DataFrame] = {}
+    for t in range(6):
+        columns: dict[str, Any] = {
+            key: rng.integers(0, span, per_table) for key in ("k_a", "k_b", "k_c", "k_d")
+        }
+        for j in range(4):
+            columns[f"v{t}_{j}"] = rng.normal(0.0, 1.0, per_table)
+        tables[f"table{t}"] = pd.DataFrame(columns)
+    limits = limits_type(
+        max_candidate_columns=None,
+        max_composite_combinations=200,
+        max_candidate_relationships=500,
+    )
+    return Workload(
+        run=lambda: discover(tables, limits=limits),
+        rows=rows,
+        columns=48,
+        parameters={
+            "operation": "discover_relationships",
+            "tables": 6,
+            "rows_per_table": per_table,
+            "limits": "raised: max_candidate_columns=None, max_composite_combinations=200, "
+            "max_candidate_relationships=500",
+        },
+        inputs=tables,
+    )
+
+
+@_case(
     "validate_relationship",
     "relationships",
     ("G11-05",),
@@ -899,9 +941,13 @@ def _cross_aggregate(rows: int, seed: int) -> Workload:
             group_by=["region"],
             aggregations=[{"column": "amount", "fn": "sum", "name": "amount_sum"}],
         ),
-        rows=int(len(known)),
+        rows=rows,
         columns=int(customers.shape[1] + known.shape[1]),
-        parameters={"operation": "cross_dataset_aggregate", "fact_side": "right"},
+        parameters={
+            "operation": "cross_dataset_aggregate",
+            "fact_side": "right",
+            "fact_rows_without_orphans": int(len(known)),
+        },
         inputs={"customers": customers, "orders": known},
     )
 

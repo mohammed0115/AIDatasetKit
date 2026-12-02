@@ -28,6 +28,7 @@ from aidatasetkit.core.config import KitConfig
 from aidatasetkit.core.counting import value_counts
 from aidatasetkit.core.exceptions import DomainError, SchemaError, ValidationError
 from aidatasetkit.core.schema import detect_column_kinds
+from aidatasetkit.core.timeout import deadline_steps
 from aidatasetkit.core.types import (
     ColumnKind,
     ColumnProfile,
@@ -109,7 +110,7 @@ class DataProfiler:
             self._profile_column(
                 frame[name], name, kinds.of(name), row_count, int(memory.get(name, 0))
             )
-            for name in frame.columns
+            for name in deadline_steps(frame.columns)
         )
 
         duplicates = self._count_duplicate_rows(frame)

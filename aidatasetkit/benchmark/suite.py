@@ -62,6 +62,7 @@ def run_case(
     seed: int = SEED,
     repeats: int | None = None,
     trace_python_allocations: bool = True,
+    single_call: bool = False,
 ) -> BenchmarkCaseResult:
     """Build and measure one case at one size in this process."""
     count = _repeats_for(rows, repeats)
@@ -116,6 +117,7 @@ def run_case(
             expected=workload.expected,
             domain=spec.domain,
             trace_python_allocations=trace_python_allocations,
+            single_call=single_call,
         )
     finally:
         if workload.cleanup is not None:
@@ -123,7 +125,14 @@ def run_case(
 
 
 def _run_isolated(
-    spec: CaseSpec, rows: int, *, seed: int, repeats: int | None, trace: bool
+    spec: CaseSpec,
+    rows: int,
+    *,
+    seed: int,
+    repeats: int | None,
+    trace: bool,
+    single_call: bool,
+    timeout: float,
 ) -> BenchmarkCaseResult:
     command = [
         sys.executable,
@@ -140,6 +149,8 @@ def _run_isolated(
     ]
     if not trace:
         command.append("--no-trace")
+    if single_call:
+        command.append("--single-call")
     env = dict(os.environ, PYTHONHASHSEED="0")
     try:
         done = subprocess.run(
@@ -147,7 +158,7 @@ def _run_isolated(
             capture_output=True,
             text=True,
             encoding="utf-8",
-            timeout=WORKER_TIMEOUT_SECONDS,
+            timeout=timeout,
             env=env,
             check=False,
         )
@@ -159,7 +170,8 @@ def _run_isolated(
             seed=seed,
             rows=rows,
             error_type="WorkerTimeout",
-            error_message=f"the worker did not finish within {WORKER_TIMEOUT_SECONDS} s",
+            error_message=f"the worker did not finish within {timeout:g} s",
+            parameters={"single_call": single_call},
             isolated_process=True,
         )
     for line in reversed(done.stdout.splitlines()):
@@ -207,6 +219,8 @@ def run_suite(
     trace_python_allocations: bool = True,
     declared_source_sha: str | None = None,
     progress: Any = None,
+    single_call: Iterable[str] = (),
+    worker_timeout: float = WORKER_TIMEOUT_SECONDS,
 ) -> BenchmarkReport:
     """Run the selected cases at the selected sizes.
 
@@ -223,13 +237,20 @@ def run_suite(
     if include_1m and 1_000_000 not in chosen:
         chosen = (*chosen, 1_000_000)
     results: list[BenchmarkCaseResult] = []
+    single = set(single_call)
     for spec in select_cases(cases, domains):
         for rows in spec.all_sizes():
             if rows not in chosen:
                 continue
             if isolate:
                 result = _run_isolated(
-                    spec, rows, seed=seed, repeats=repeats, trace=trace_python_allocations
+                    spec,
+                    rows,
+                    seed=seed,
+                    repeats=repeats,
+                    trace=trace_python_allocations,
+                    single_call=spec.name in single,
+                    timeout=worker_timeout,
                 )
             else:
                 result = run_case(
@@ -238,6 +259,7 @@ def run_suite(
                     seed=seed,
                     repeats=repeats,
                     trace_python_allocations=trace_python_allocations,
+                    single_call=spec.name in single,
                 )
             results.append(result)
             if progress is not None:
@@ -254,5 +276,7 @@ def run_suite(
             "python_hash_seed": "0" if isolate else os.environ.get("PYTHONHASHSEED"),
             "trace_python_allocations": trace_python_allocations,
             "cases": sorted({spec.name for spec in select_cases(cases, domains)}),
+            "single_call_cases": sorted(single),
+            "worker_timeout_seconds": worker_timeout if isolate else None,
         },
     )

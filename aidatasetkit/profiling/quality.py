@@ -18,6 +18,7 @@ import pandas as pd
 
 from aidatasetkit.core.config import KitConfig
 from aidatasetkit.core.exceptions import SchemaError, ValidationError
+from aidatasetkit.core.timeout import deadline_steps
 from aidatasetkit.core.types import DatasetProfile, QualityIssue, QualityReport, TargetProfile
 from aidatasetkit.profiling.checks import DEFAULT_CHECKS, Check
 from aidatasetkit.profiling.context import DomainRule, QualityContext
@@ -136,7 +137,7 @@ class DataQualityInspector:
         )
 
         issues = []
-        for check in self._checks:
+        for check in deadline_steps(self._checks):
             issues.extend(check(frame, context))
 
         row_count = resolved_profile.row_count

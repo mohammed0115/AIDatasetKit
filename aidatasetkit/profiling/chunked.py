@@ -38,6 +38,7 @@ from aidatasetkit.core.exceptions import (
     InvalidIngestionOptionsError,
     MalformedInputError,
 )
+from aidatasetkit.core.timeout import deadline_steps
 from aidatasetkit.ingestion.delimited import plan_delimited
 from aidatasetkit.ingestion.formats import resolve_format
 from aidatasetkit.ingestion.types import (
@@ -735,7 +736,7 @@ def _scan(
     }
     seen_rows = 0
     try:
-        for chunk in _iter_chunks(path, plan, options, chunk_rows):
+        for chunk in deadline_steps(_iter_chunks(path, plan, options, chunk_rows)):
             cast = chunk.astype(dtypes)
             if list(cast.columns) != list(columns):
                 raise MalformedInputError(

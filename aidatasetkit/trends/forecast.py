@@ -19,6 +19,7 @@ from aidatasetkit.core.exceptions import (
     TrendsResourceLimitError,
     ValidationError,
 )
+from aidatasetkit.core.timeout import check_deadline
 from aidatasetkit.evidence.fingerprint import dataset_fingerprint
 from aidatasetkit.trends.types import PERIOD_FREQUENCIES, PeriodSpec, TemporalLimits
 
@@ -246,30 +247,16 @@ def forecast(
     limits: TemporalLimits | None = None,
 ) -> ForecastResult:
     """Generate deterministic baseline forecasts without future leakage."""
-    if method not in {METHOD_NAIVE, METHOD_SEASONAL_NAIVE}:
-        raise ValueError(
-            f"method must be {METHOD_NAIVE!r} or {METHOD_SEASONAL_NAIVE!r}."
-        )
-    if not isinstance(horizon, int) or isinstance(horizon, bool) or horizon < 1:
-        raise ValueError("horizon must be a positive integer.")
-    if missing_target not in {"raise", "drop"}:
-        raise ValueError("missing_target must be 'raise' or 'drop'.")
-    if frequency is not None and frequency not in PERIOD_FREQUENCIES:
-        raise ValueError(
-            f"frequency must be one of {sorted(PERIOD_FREQUENCIES)} or None."
-        )
-
-    _require_frame(frame)
-    _require_columns(frame, [value_column, order_by])
-    policy = limits if limits is not None else TemporalLimits()
-    _enforce_input_limits(frame, policy)
-    if policy.max_horizon is not None and horizon > policy.max_horizon:
-        raise TrendsResourceLimitError(
-            f"horizon exceeds max_horizon ({horizon} > {policy.max_horizon}).",
-            limit_name="max_horizon",
-            configured_limit=policy.max_horizon,
-            observed_value=horizon,
-        )
+    policy = _check_forecast_request(
+        frame,
+        value_column=value_column,
+        order_by=order_by,
+        method=method,
+        horizon=horizon,
+        missing_target=missing_target,
+        frequency=frequency,
+        limits=limits,
+    )
 
     input_fp = dataset_fingerprint(frame)
     train = _training_slice(
@@ -289,56 +276,19 @@ def forecast(
         "accuracy_not_guaranteed",
     ]
     if frequency is not None:
-        _assert_calendar_continuity(stamps, frequency=frequency, week_anchor=week_anchor)
+        _assert_calendar_continuity(
+            train[order_by], frequency=frequency, week_anchor=week_anchor
+        )
 
-    if method == METHOD_NAIVE:
-        if n < 1:
-            raise ValidationError("Naive forecast requires at least one training observation.")
-        preds = [float(values[-1])] * horizon
-        assumptions = (
-            "naive_last_observation_carried_forward",
-            "train_cutoff_inclusive_no_future_rows",
-        )
-    else:
-        if seasonal_period is None:
-            raise ValueError("seasonal_naive requires seasonal_period.")
-        if (
-            not isinstance(seasonal_period, int)
-            or isinstance(seasonal_period, bool)
-            or seasonal_period < 2
-        ):
-            raise ValueError("seasonal_period must be an integer >= 2.")
-        if not isinstance(min_cycles, int) or min_cycles < 2:
-            raise ValueError("min_cycles must be an integer >= 2.")
-        needed = seasonal_period * min_cycles
-        if n < needed:
-            raise ValidationError(
-                f"Seasonal-naive requires at least {needed} finite training "
-                f"observations (seasonal_period*{min_cycles}); got {n}."
-            )
-        if policy.max_window is not None and seasonal_period > policy.max_window:
-            raise TrendsResourceLimitError(
-                f"seasonal_period exceeds max_window "
-                f"({seasonal_period} > {policy.max_window}).",
-                limit_name="max_window",
-                configured_limit=policy.max_window,
-                observed_value=seasonal_period,
-            )
-        preds = _seasonal_naive_values(
-            stamps=stamps,
-            values=values,
-            horizon=horizon,
-            seasonal_period=seasonal_period,
-            frequency=frequency,
-            week_anchor=week_anchor,
-        )
-        assumptions = (
-            "seasonal_naive_explicit_period",
-            "seasonal_period_never_auto_inferred",
-            "train_cutoff_inclusive_no_future_rows",
-            "calendar_continuity_required_when_frequency_set",
-        )
-        limitations.append("explicit_seasonal_assumption")
+    preds, assumptions, extra_limitations = _baseline_predictions(
+        values,
+        method=method,
+        horizon=horizon,
+        seasonal_period=seasonal_period,
+        min_cycles=min_cycles,
+        policy=policy,
+    )
+    limitations.extend(extra_limitations)
 
     future_stamps = _future_stamps(
         last_stamp=stamps[-1],
@@ -390,6 +340,127 @@ def forecast(
         ),
         assumptions=assumptions,
         limitations=tuple(limitations),
+    )
+
+
+def _check_forecast_request(
+    frame: pd.DataFrame,
+    *,
+    value_column: str,
+    order_by: str,
+    method: str,
+    horizon: int,
+    missing_target: str,
+    frequency: str | None,
+    limits: TemporalLimits | None,
+) -> TemporalLimits:
+    """Request-level checks of :func:`forecast`, in the order it has always made them."""
+    if method not in {METHOD_NAIVE, METHOD_SEASONAL_NAIVE}:
+        raise ValueError(
+            f"method must be {METHOD_NAIVE!r} or {METHOD_SEASONAL_NAIVE!r}."
+        )
+    if not isinstance(horizon, int) or isinstance(horizon, bool) or horizon < 1:
+        raise ValueError("horizon must be a positive integer.")
+    if missing_target not in {"raise", "drop"}:
+        raise ValueError("missing_target must be 'raise' or 'drop'.")
+    if frequency is not None and frequency not in PERIOD_FREQUENCIES:
+        raise ValueError(
+            f"frequency must be one of {sorted(PERIOD_FREQUENCIES)} or None."
+        )
+
+    _require_frame(frame)
+    _require_columns(frame, [value_column, order_by])
+    policy = limits if limits is not None else TemporalLimits()
+    _enforce_input_limits(frame, policy)
+    if policy.max_horizon is not None and horizon > policy.max_horizon:
+        raise TrendsResourceLimitError(
+            f"horizon exceeds max_horizon ({horizon} > {policy.max_horizon}).",
+            limit_name="max_horizon",
+            configured_limit=policy.max_horizon,
+            observed_value=horizon,
+        )
+    return policy
+
+
+def _baseline_predictions(
+    values: np.ndarray,
+    *,
+    method: str,
+    horizon: int,
+    seasonal_period: int | None,
+    min_cycles: int,
+    policy: TemporalLimits,
+) -> tuple[list[float], tuple[str, ...], list[str]]:
+    """Method checks and point forecasts from the ordered training ``values``."""
+    n = len(values)
+    if method == METHOD_NAIVE:
+        if n < 1:
+            raise ValidationError("Naive forecast requires at least one training observation.")
+        naive = [float(values[-1])] * horizon
+        naive_assumptions: tuple[str, ...] = (
+            "naive_last_observation_carried_forward",
+            "train_cutoff_inclusive_no_future_rows",
+        )
+        return naive, naive_assumptions, []
+    if seasonal_period is None:
+        raise ValueError("seasonal_naive requires seasonal_period.")
+    if (
+        not isinstance(seasonal_period, int)
+        or isinstance(seasonal_period, bool)
+        or seasonal_period < 2
+    ):
+        raise ValueError("seasonal_period must be an integer >= 2.")
+    if not isinstance(min_cycles, int) or min_cycles < 2:
+        raise ValueError("min_cycles must be an integer >= 2.")
+    needed = seasonal_period * min_cycles
+    if n < needed:
+        raise ValidationError(
+            f"Seasonal-naive requires at least {needed} finite training "
+            f"observations (seasonal_period*{min_cycles}); got {n}."
+        )
+    if policy.max_window is not None and seasonal_period > policy.max_window:
+        raise TrendsResourceLimitError(
+            f"seasonal_period exceeds max_window "
+            f"({seasonal_period} > {policy.max_window}).",
+            limit_name="max_window",
+            configured_limit=policy.max_window,
+            observed_value=seasonal_period,
+        )
+    seasonal = _seasonal_naive_values(
+        stamps=(),
+        values=values,
+        horizon=horizon,
+        seasonal_period=seasonal_period,
+        frequency=None,
+        week_anchor="MON",
+    )
+    seasonal_assumptions = (
+        "seasonal_naive_explicit_period",
+        "seasonal_period_never_auto_inferred",
+        "train_cutoff_inclusive_no_future_rows",
+        "calendar_continuity_required_when_frequency_set",
+    )
+    return seasonal, seasonal_assumptions, ["explicit_seasonal_assumption"]
+
+
+def _prefix_walk_supported(stamps: pd.Series) -> bool:
+    """True when ``stamps <= stamps[i]`` selects exactly positions ``0..i``.
+
+    That holds for a strictly increasing numeric or datetime column without
+    missing values -- what :func:`_prepare_series` leaves for those dtypes.
+    Any other column takes the general path, which re-slices per origin.
+    """
+    dtype = stamps.dtype
+    numeric_or_time = (
+        pd.api.types.is_datetime64_any_dtype(dtype)
+        or pd.api.types.is_integer_dtype(dtype)
+        or pd.api.types.is_float_dtype(dtype)
+    ) and not pd.api.types.is_bool_dtype(dtype)
+    return bool(
+        numeric_or_time
+        and not stamps.isna().any()
+        and stamps.is_monotonic_increasing
+        and stamps.is_unique
     )
 
 
@@ -474,27 +545,82 @@ def backtest_forecast(
             observed_value=projected,
         )
 
+    # PERF-G5-001: every origin trains on a prefix of the same prepared series.
+    # When that prefix is exactly positions 0..origin (_prefix_walk_supported),
+    # values, stamps and the calendar check are computed once for the series
+    # instead of once per origin. The request checks and the predictions are
+    # the functions forecast() uses, called in the same order; what is gone is
+    # the repeated preparation, the per-stamp calendar loop per origin, and the
+    # per-origin input fingerprint backtesting never read.
+    prefix_walk = _prefix_walk_supported(ordered[order_by])
+    first_gap: int | None = None
+    if prefix_walk and frequency is not None and origins:
+        try:
+            first_gap = _first_calendar_gap(
+                ordered[order_by], frequency=frequency, week_anchor=week_anchor
+            )
+        except Exception:  # noqa: BLE001
+            # A stamp the calendar cannot read: the general path raises the
+            # same error at the same origin as before, so let it.
+            prefix_walk = False
+    all_values = ordered[value_column].to_numpy(dtype=float) if prefix_walk else None
+    all_stamps = ordered[order_by].tolist() if prefix_walk else []
+
     for origin in origins:
+        check_deadline()
         cutoff = ordered.iloc[origin][order_by]
-        # Build a frame that includes future rows for actuals, but forecast()
-        # will only train on <= cutoff.
-        result = forecast(
-            ordered,
-            value_column=value_column,
-            order_by=order_by,
-            method=method,
-            horizon=horizon,
-            train_cutoff=cutoff,
-            seasonal_period=seasonal_period,
-            min_cycles=min_cycles,
-            frequency=frequency,
-            week_anchor=week_anchor,
-            missing_target=missing_target,
-            limits=policy,
-        )
-        for step_h, frow in result.frame.iterrows():
-            ts = frow["forecast_timestamp"]
-            pred = float(frow["forecast_value"])
+        steps: list[tuple[int, tuple[Any, Any]]]
+        if all_values is not None:
+            origin_policy = _check_forecast_request(
+                ordered,
+                value_column=value_column,
+                order_by=order_by,
+                method=method,
+                horizon=horizon,
+                missing_target=missing_target,
+                frequency=frequency,
+                limits=policy,
+            )
+            if first_gap is not None and origin >= first_gap:
+                raise ValidationError(_CALENDAR_GAP_MESSAGE)
+            predictions, _, _ = _baseline_predictions(
+                all_values[: origin + 1],
+                method=method,
+                horizon=horizon,
+                seasonal_period=seasonal_period,
+                min_cycles=min_cycles,
+                policy=origin_policy,
+            )
+            stamps_ahead = _future_stamps(
+                last_stamp=all_stamps[origin],
+                horizon=horizon,
+                frequency=frequency,
+                week_anchor=week_anchor,
+            )
+            steps = list(enumerate(zip(stamps_ahead, predictions, strict=True)))
+        else:
+            # Build a frame that includes future rows for actuals, but forecast()
+            # will only train on <= cutoff.
+            result = forecast(
+                ordered,
+                value_column=value_column,
+                order_by=order_by,
+                method=method,
+                horizon=horizon,
+                train_cutoff=cutoff,
+                seasonal_period=seasonal_period,
+                min_cycles=min_cycles,
+                frequency=frequency,
+                week_anchor=week_anchor,
+                missing_target=missing_target,
+                limits=policy,
+            )
+            steps = [
+                (int(step_h), (frow["forecast_timestamp"], frow["forecast_value"]))
+                for step_h, frow in result.frame.iterrows()
+            ]
+        for step_h, (ts, predicted) in steps:
+            pred = float(predicted)
             actual_rows = ordered.loc[ordered[order_by] == ts, value_column]
             if len(actual_rows) == 0:
                 actual = np.nan
@@ -670,23 +796,55 @@ def _seasonal_naive_values(
     ]
 
 
+_CALENDAR_GAP_MESSAGE = (
+    "Training history has calendar gaps under the declared frequency. "
+    "Refusing to compress seasonal phase by dropping missing periods."
+)
+
+
+def _first_calendar_gap(
+    stamps: pd.Series | Sequence[Any],
+    *,
+    frequency: str,
+    week_anchor: str,
+) -> int | None:
+    """Index of the first stamp whose period does not follow the previous one.
+
+    The period of a stamp is ``pd.Period(str(stamp), freq)``. For a tz-naive
+    datetime column without missing values that equals the column's
+    ``dt.to_period(freq)``, computed in one vectorised pass (the equivalence is
+    a unit test). Every other input uses the per-stamp form.
+    """
+    if len(stamps) < 2:
+        return None
+    freq = PeriodSpec(frequency=frequency, week_anchor=week_anchor).pandas_freq()
+    series = stamps if isinstance(stamps, pd.Series) else None
+    if (
+        series is not None
+        and isinstance(series.dtype, np.dtype)
+        and series.dtype.kind == "M"
+        and not series.isna().any()
+    ):
+        ordinals = np.asarray(series.dt.to_period(freq).array.asi8)
+        breaks = np.flatnonzero(np.diff(ordinals) != 1)
+        return None if len(breaks) == 0 else int(breaks[0]) + 1
+    values = series.tolist() if series is not None else list(stamps)
+    periods = [pd.Period(str(stamp), freq=freq) for stamp in values]
+    for index in range(1, len(periods)):
+        if periods[index] != periods[index - 1] + 1:
+            return index
+    return None
+
+
 def _assert_calendar_continuity(
-    stamps: Sequence[Any],
+    stamps: pd.Series | Sequence[Any],
     *,
     frequency: str,
     week_anchor: str,
 ) -> None:
     """Refuse training histories with calendar gaps when frequency is declared."""
-    if len(stamps) < 2:
-        return
-    spec = PeriodSpec(frequency=frequency, week_anchor=week_anchor)
-    periods = [pd.Period(str(stamp), freq=spec.pandas_freq()) for stamp in stamps]
-    for previous, current in zip(periods, periods[1:], strict=False):
-        if current != previous + 1:
-            raise ValidationError(
-                "Training history has calendar gaps under the declared frequency. "
-                "Refusing to compress seasonal phase by dropping missing periods."
-            )
+    if _first_calendar_gap(stamps, frequency=frequency, week_anchor=week_anchor) is not None:
+        raise ValidationError(_CALENDAR_GAP_MESSAGE)
 
 
 def _future_stamps(

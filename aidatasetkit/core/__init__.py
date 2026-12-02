@@ -50,6 +50,7 @@ from aidatasetkit.core.timeout import (
     OperationTimeoutError,
     TimeoutDeadline,
     check_deadline,
+    deadline_steps,
     operation_deadline,
     remaining_seconds,
 )
@@ -133,6 +134,7 @@ __all__ = [
     "WorkflowStateError",
     "capture_environment",
     "check_deadline",
+    "deadline_steps",
     "detect_column_kinds",
     "detect_kind",
     "jsonable",
