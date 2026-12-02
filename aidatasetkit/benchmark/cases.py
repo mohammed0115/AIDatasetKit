@@ -1136,37 +1136,90 @@ def _context_refusal(rows: int, seed: int) -> Workload:
     "business_journey",
     "journey",
     ("G11-02", "G11-05"),
-    "Scenario M: CSV ingestion -> facade profile -> quality -> transform -> statistics -> "
-    "audit (G10 evidence) -> analytical context (G9) -> run record.",
+    "Scenario M, one business question end to end with default limits: two CSV files "
+    "(orders, customers) are ingested; the orders are profiled and quality-checked through "
+    "the facade, cleaned by a two-step transform pipeline (normalize the sales channel, parse "
+    "the order date) and summarised; the order->customer relationship is discovered and the "
+    "declared many-to-one contract is validated and joined; daily revenue is aggregated by "
+    "period and a seasonal-naive walk-forward backtest (about 40 origins) is run on it; then "
+    "the redacted audit (G10 evidence), the validated analytical context (G9) and the run "
+    "record are built.",
     sizes=(1_000, 10_000, 100_000),
 )
 def _journey(rows: int, seed: int) -> Workload:
     facade_type = _require("aidatasetkit", "AIDataFacade")
     load_table = _require("aidatasetkit.ingestion", "load_table")
-    op = _require("aidatasetkit.transform", "normalize_text_operation")
+    normalize = _require("aidatasetkit.transform", "normalize_text_operation")
+    parse_dates = _require("aidatasetkit.transform", "parse_dates_operation")
+    validated_join = _require("aidatasetkit.transform", "apply_validated_join")
+    discover = _require("aidatasetkit.contracts", "discover_relationships")
+    aggregate = _require("aidatasetkit.trends", "aggregate_by_period")
+    backtest = _require("aidatasetkit.trends", "backtest_forecast")
     builder = _require("aidatasetkit.evidence", "AuditBuilder")
     build = _require("aidatasetkit.evidence", "build_analytical_context")
     validate = _require("aidatasetkit.evidence", "validate_analytical_context")
-    frame = make_frame(rows, seed).drop(columns=["d0"])
+    orders, customers, contract = _relationship_inputs(rows, seed)
+    rng = np.random.default_rng(seed + 1)
+    days = max(rows // 50, 60)
+    orders = orders.assign(
+        order_date=(
+            pd.Timestamp("2024-01-01") + pd.to_timedelta(rng.integers(0, days, rows), "D")
+        ).strftime("%Y-%m-%d"),
+        channel=np.array([" Web", "store ", "APP", "web", "Store"], dtype=object)[
+            rng.integers(0, 5, rows)
+        ],
+        returned=(rng.random(rows) < 0.08).astype(np.int64),
+    )
     folder = Path(tempfile.mkdtemp(prefix="aidk-bench-"))
-    path = folder / f"journey_{rows}.csv"
-    frame.to_csv(path, index=False)
-    operation = op(["t0"], strip=True, case="lower")
+    orders_path = folder / f"orders_{rows}.csv"
+    customers_path = folder / f"customers_{rows}.csv"
+    orders.to_csv(orders_path, index=False)
+    customers.to_csv(customers_path, index=False)
+    pipeline = [
+        normalize(["channel"], strip=True, case="lower"),
+        parse_dates(["order_date"], format="%Y-%m-%d"),
+    ]
 
     def run() -> Any:
-        loaded = load_table(path).frame
-        kit = facade_type(target="y").load(loaded)
+        facts = load_table(orders_path).frame
+        dimension = load_table(customers_path).frame
+        kit = facade_type(target="returned").load(facts)
         profile = kit.profile()
         quality = kit.check_quality()
-        transformed = kit.transform(loaded, operation)
+        cleaned = kit.transform_pipeline(facts, pipeline)
         summaries = kit.statistics()
-        audit = builder(redact_values=True).build(loaded, profile=profile, quality=quality)
+        relationships = discover({"orders": cleaned.frame, "customers": dimension})
+        joined = validated_join(cleaned.frame, dimension, contract)
+        daily = aggregate(
+            joined.frame,
+            time_column="order_date",
+            frequency="day",
+            aggregations=[{"column": "amount", "fn": "sum", "name": "revenue"}],
+        )
+        periods = len(daily.frame)
+        min_train = max(periods // 2, 28)
+        evaluation = backtest(
+            daily.frame,
+            value_column="revenue",
+            order_by="period",
+            method="seasonal_naive",
+            seasonal_period=7,
+            horizon=7,
+            frequency="day",
+            min_train=min_train,
+            step=max(1, (periods - min_train) // 40),
+        )
+        audit = builder(redact_values=True).build(facts, profile=profile, quality=quality)
         context = build(audit=audit.to_dict())
         validate(context.to_dict())
         record = kit.run_record()
         return {
-            "transformed": digest_result(transformed),
+            "cleaned": digest_result(cleaned),
             "statistics": sorted(str(k) for k in summaries),
+            "relationships": digest_result(relationships),
+            "joined": digest_result(joined),
+            "daily_periods": periods,
+            "backtest": digest_result(evaluation),
             "audit": digest_result(audit),
             "context_bytes": int(context.serialized_size_bytes()),
             "run_record_operations": len(getattr(record, "operations", ())),
@@ -1175,9 +1228,15 @@ def _journey(rows: int, seed: int) -> Workload:
     return Workload(
         run=run,
         rows=rows,
-        columns=int(frame.shape[1]),
-        parameters={"operation": "journey", "source": "csv"},
-        inputs={"frame": frame},
+        columns=int(orders.shape[1] + customers.shape[1]),
+        parameters={
+            "operation": "journey",
+            "source": "csv",
+            "dimension_rows": int(len(customers)),
+            "days": days,
+            "limits": "default",
+        },
+        inputs={"orders": orders, "customers": customers},
         summary=lambda result: dict(result),
         cleanup=lambda: shutil.rmtree(folder, ignore_errors=True),
     )
