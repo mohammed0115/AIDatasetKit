@@ -1,27 +1,47 @@
-"""Chunked execution for row-partitionable transforms (G11-07).
+"""Chunked execution of row-local transforms (G11-07).
 
-Supported operations process independent row slices and concatenate results in
-input order. Aggregation, pivot, sort, join, and duplicate-collapse operations
-are **not** chunkable here — claiming otherwise would be incorrect.
+A transform may be chunked only when each output row depends on its own input
+row alone. Then cutting the frame into row ranges, transforming each range
+and concatenating the results gives exactly what :func:`apply_transform`
+gives for the whole frame. Anything that looks at more than one row cannot be
+chunked this way, and is refused rather than approximated:
+
+* sort, group/aggregate, pivot/unpivot, joins, duplicate removal, scaling
+  fits -- the operation ids outside :data:`CHUNKABLE_OPERATIONS`;
+* ``fill_missing`` with ``mean``, ``median`` or ``mode`` (a whole-column
+  statistic: averaging per-chunk means would be wrong) or ``ffill``/``bfill``
+  (they carry values across rows, and so across chunk boundaries);
+* ``cast_columns`` to ``date`` (the date parser infers one format from the
+  values it is given, so two chunks may parse the same text differently).
 
 Contract
 --------
-- Chunk boundaries: contiguous row ranges of at most ``chunk_rows``.
-- Aggregation/merge: ``pandas.concat`` along axis 0; no reindexing beyond
-  preserving the original index labels from each chunk.
-- Ordering: input row order preserved.
-- Dtypes / missing values: same handlers as :func:`apply_transform`.
-- Numerical precision: identical to the non-chunked path for supported ops.
-- Resource bounds: each chunk respects ``TransformLimits``; final frame size is
-  checked against the same limits.
-- Failure: first chunk failure aborts; no successful partial frame is returned.
-- Empty input: delegates to :func:`apply_transform`.
-- Exact equivalence: discrete outputs must ``equals`` the non-chunked result
-  (verified in acceptance tests).
+- Boundaries: contiguous row ranges of at most ``chunk_rows`` rows; no empty
+  chunk is ever produced.
+- Merge: concatenation in input order; the original index labels are kept.
+- Limits: the whole input is checked against ``TransformLimits`` *before* any
+  chunk is processed, so an oversized frame is refused before work starts.
+- Metrics: every metric of a chunkable operation is a count, and counts are
+  summed. Warnings are kept once each, in first-seen order.
+- Dtypes: if chunks disagree on a column's dtype (for example a chunk whose
+  text column is entirely missing), the chunked result cannot be proved equal
+  to the whole-frame result. The whole frame is then transformed in one pass
+  instead, and the result carries the warning ``chunked_fallback:dtype:<column>``.
+- Failure: the first failing chunk raises; no partial frame is returned. The
+  exception type is the whole-frame one; counts in its message refer to the
+  chunk that failed.
+- Deadline: ``timeout_seconds`` installs a cooperative deadline checked
+  between chunks (see :mod:`aidatasetkit.core.timeout`).
+- Memory: input and output are both held in memory, as in the whole-frame
+  path; chunking bounds the operation's temporaries, not the result. Bounded
+  memory for files larger than memory is
+  :func:`aidatasetkit.profiling.chunked.profile_delimited_chunks`.
 """
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+from dataclasses import replace
 from types import MappingProxyType
 
 import pandas as pd
@@ -29,7 +49,11 @@ import pandas as pd
 from aidatasetkit.core.exceptions import ConfigurationError, ValidationError
 from aidatasetkit.core.timeout import check_deadline, operation_deadline
 from aidatasetkit.evidence.fingerprint import dataset_fingerprint, schema_fingerprint
-from aidatasetkit.transform.executor import apply_transform
+from aidatasetkit.transform.executor import (
+    _enforce_limits,
+    _reject_duplicate_columns,
+    apply_transform,
+)
 from aidatasetkit.transform.types import (
     CAST_COLUMNS,
     CLEAN_NUMERIC,
@@ -51,9 +75,13 @@ from aidatasetkit.transform.types import (
 __all__ = [
     "CHUNKABLE_OPERATIONS",
     "apply_transform_chunked",
+    "chunking_refusal",
     "is_chunkable_operation",
 ]
 
+#: Operation ids that are row-local for at least some parameters. Whether a
+#: particular operation is chunkable also depends on its parameters: see
+#: :func:`chunking_refusal`.
 CHUNKABLE_OPERATIONS = frozenset(
     {
         NORMALIZE_TEXT,
@@ -72,8 +100,38 @@ CHUNKABLE_OPERATIONS = frozenset(
 )
 
 
-def is_chunkable_operation(operation_id: str) -> bool:
-    return operation_id in CHUNKABLE_OPERATIONS
+def chunking_refusal(operation: TransformOperation) -> str | None:
+    """Why ``operation`` cannot be chunked exactly, or ``None`` when it can."""
+    op_id = operation.operation_id
+    if op_id not in CHUNKABLE_OPERATIONS:
+        return (
+            f"operation {op_id!r} is not row-local; chunkable operations are "
+            f"{sorted(CHUNKABLE_OPERATIONS)}"
+        )
+    parameters: Mapping[str, object] = operation.parameters
+    if op_id == FILL_MISSING and parameters.get("strategy") != "constant":
+        return (
+            f"fill_missing strategy {parameters.get('strategy')!r} uses a whole-column "
+            "statistic or carries values across rows; only 'constant' is row-local"
+        )
+    if op_id == CAST_COLUMNS:
+        casts = parameters.get("casts")
+        if isinstance(casts, tuple) and any(
+            isinstance(item, Mapping) and item.get("to") == "date" for item in casts
+        ):
+            return "casting to date infers a format from the values seen, which differs by chunk"
+    return None
+
+
+def is_chunkable_operation(operation: TransformOperation | str) -> bool:
+    """True when ``operation`` can be chunked exactly.
+
+    Given an operation id, answers whether the id is ever chunkable; given a
+    :class:`TransformOperation`, also checks its parameters.
+    """
+    if isinstance(operation, TransformOperation):
+        return chunking_refusal(operation) is None
+    return operation in CHUNKABLE_OPERATIONS
 
 
 def apply_transform_chunked(
@@ -84,71 +142,80 @@ def apply_transform_chunked(
     limits: TransformLimits | None = None,
     timeout_seconds: float | None = None,
 ) -> TransformResult:
-    """Apply a row-partitionable transform in chunks.
+    """Apply a row-local transform in chunks; the result equals ``apply_transform``.
 
     Raises:
-        ConfigurationError: If ``operation`` is not in :data:`CHUNKABLE_OPERATIONS`.
-        ValueError: If ``chunk_rows`` is not a positive integer.
-        OperationTimeoutError: If a cooperative deadline expires between chunks.
+        ConfigurationError: ``operation`` cannot be chunked exactly (see
+            :func:`chunking_refusal`).
+        ValueError: ``chunk_rows`` is not a positive integer.
+        TransformResourceLimitError: the input exceeds ``limits`` (checked
+            before any chunk runs).
+        OperationTimeoutError: the cooperative deadline expired.
     """
     if not isinstance(frame, pd.DataFrame):
-        raise ValidationError(
-            f"A pandas DataFrame is required, got {type(frame).__name__}."
-        )
+        raise ValidationError(f"A pandas DataFrame is required, got {type(frame).__name__}.")
     if not isinstance(operation, TransformOperation):
         raise ValidationError(
             f"A TransformOperation is required, got {type(operation).__name__}."
         )
-    if operation.operation_id not in CHUNKABLE_OPERATIONS:
-        raise ConfigurationError(
-            f"Operation {operation.operation_id!r} is not safely chunkable. "
-            f"Supported: {sorted(CHUNKABLE_OPERATIONS)}."
-        )
+    refusal = chunking_refusal(operation)
+    if refusal is not None:
+        raise ConfigurationError(f"Operation cannot be chunked exactly: {refusal}.")
     if not isinstance(chunk_rows, int) or isinstance(chunk_rows, bool) or chunk_rows < 1:
         raise ValueError("chunk_rows must be a positive integer.")
 
+    policy = limits if limits is not None else TransformLimits()
+    _reject_duplicate_columns(frame)
+    _enforce_limits(frame, policy)
+
     with operation_deadline(timeout_seconds):
         if len(frame) <= chunk_rows:
-            check_deadline()
-            return apply_transform(frame, operation, limits=limits)
-
-        input_fp = dataset_fingerprint(frame)
-        input_schema_fp = schema_fingerprint(frame)
-        input_rows = int(len(frame))
-        input_cols = int(frame.shape[1])
+            return apply_transform(frame, operation, limits=policy)
 
         outputs: list[pd.DataFrame] = []
         warnings: list[str] = []
         metrics: dict[str, int] = {}
         for start in range(0, len(frame), chunk_rows):
             check_deadline()
-            chunk = frame.iloc[start : start + chunk_rows]
-            if len(chunk) == 0:
-                continue
-            result = apply_transform(chunk, operation, limits=limits)
+            result = apply_transform(
+                frame.iloc[start : start + chunk_rows], operation, limits=policy
+            )
             outputs.append(result.frame)
             warnings.extend(result.warnings)
-            for key, value in dict(result.metrics).items():
-                metrics[str(key)] = metrics.get(str(key), 0) + int(value)
+            for key, value in result.metrics.items():
+                if not isinstance(value, int) or isinstance(value, bool):
+                    return _whole_frame(frame, operation, policy, f"metric:{key}")
+                metrics[str(key)] = metrics.get(str(key), 0) + value
+
+        for column in outputs[0].columns:
+            dtypes = {str(part[column].dtype) for part in outputs}
+            if len(dtypes) > 1:
+                return _whole_frame(frame, operation, policy, f"dtype:{column}")
 
         check_deadline()
         combined = pd.concat(outputs, axis=0)
-        policy = limits if limits is not None else TransformLimits()
-        from aidatasetkit.transform.executor import _enforce_limits
-
+        del outputs
         _enforce_limits(combined, policy)
-
         return TransformResult(
             frame=combined,
             operation=operation,
-            input_row_count=input_rows,
-            input_column_count=input_cols,
+            input_row_count=int(len(frame)),
+            input_column_count=int(frame.shape[1]),
             output_row_count=int(len(combined)),
             output_column_count=int(combined.shape[1]),
-            input_fingerprint=input_fp,
+            input_fingerprint=dataset_fingerprint(frame),
             output_fingerprint=dataset_fingerprint(combined),
-            input_schema_fingerprint=input_schema_fp,
+            input_schema_fingerprint=schema_fingerprint(frame),
             output_schema_fingerprint=schema_fingerprint(combined),
             warnings=tuple(dict.fromkeys(warnings)),
             metrics=MappingProxyType(metrics),
         )
+
+
+def _whole_frame(
+    frame: pd.DataFrame, operation: TransformOperation, policy: TransformLimits, reason: str
+) -> TransformResult:
+    """Chunks could not be proved equal to the whole frame: run it in one pass."""
+    check_deadline()
+    result = apply_transform(frame, operation, limits=policy)
+    return replace(result, warnings=(*result.warnings, f"chunked_fallback:{reason}"))
