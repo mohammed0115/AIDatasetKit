@@ -441,7 +441,37 @@ class AIDataFacade:
         self._require_frame(right, "join_right")
         self._require_unique_columns(left, "join_left")
         self._require_unique_columns(right, "join_right")
-        return apply_join(left, right, operation, limits=limits)
+        try:
+            result = apply_join(left, right, operation, limits=limits)
+        except Exception as error:
+            self._record_failure(
+                "join_tables",
+                error,
+                parameters={
+                    "operation_id": getattr(
+                        operation, "operation_id", type(operation).__name__
+                    ),
+                    "left_rows": int(len(left)),
+                    "right_rows": int(len(right)),
+                },
+            )
+            raise
+        output = getattr(result, "output", result)
+        self._record_mapping_success(
+            "join_tables",
+            parameters={
+                "operation_id": getattr(
+                    operation, "operation_id", type(operation).__name__
+                ),
+                "left_rows": int(len(left)),
+                "right_rows": int(len(right)),
+            },
+            result={
+                "output_rows": int(len(output)) if hasattr(output, "__len__") else None,
+                "status": "success",
+            },
+        )
+        return result
 
     def validate_relationship(
         self, left: pd.DataFrame, right: pd.DataFrame, contract: Any
@@ -897,6 +927,21 @@ class AIDataFacade:
         self._train = train
         self._test = test
         self._target_profile = target_profile
+        self._record_mapping_success(
+            "load",
+            parameters={
+                "has_test": test is not None,
+                "limits_applied": limits is not None,
+            },
+            result={
+                "train_rows": int(len(train)),
+                "train_columns": int(train.shape[1]),
+                "test_rows": None if test is None else int(len(test)),
+                "task": None
+                if target_profile is None
+                else str(getattr(target_profile, "task", None)),
+            },
+        )
         return self
 
     @staticmethod
@@ -955,7 +1000,19 @@ class AIDataFacade:
         """
         self._require(self._train, "profile", "no data is loaded")
         if self._profile is None:
-            self._profile = DataProfiler(self._config).profile(self._train)
+            try:
+                self._profile = DataProfiler(self._config).profile(self._train)
+            except Exception as error:
+                self._record_failure("profile", error, parameters={})
+                raise
+            self._record_mapping_success(
+                "profile",
+                parameters={},
+                result={
+                    "row_count": int(self._profile.row_count),
+                    "column_count": int(self._profile.column_count),
+                },
+            )
         return self._profile
 
     def statistics(self) -> dict[str, DescriptiveSummary]:
@@ -1009,11 +1066,23 @@ class AIDataFacade:
         """
         self._require(self._train, "check quality", "no data is loaded")
         if self._quality is None:
-            report = DataQualityInspector(self._config).inspect(
-                self._train, profile=self.profile(), target=self._target
-            )
+            try:
+                report = DataQualityInspector(self._config).inspect(
+                    self._train, profile=self.profile(), target=self._target
+                )
+            except Exception as error:
+                self._record_failure("check_quality", error, parameters={})
+                raise
             self._quality = report
             self._verdict, self._verdict_reasons = self._decide(report)
+            self._record_mapping_success(
+                "check_quality",
+                parameters={"target": self._target},
+                result={
+                    "issue_count": int(len(getattr(report, "issues", ()) or ())),
+                    "verdict": None if self._verdict is None else self._verdict.value,
+                },
+            )
         return self._quality
 
     def _decide(self, report: QualityReport) -> tuple[Verdict, tuple[str, ...]]:

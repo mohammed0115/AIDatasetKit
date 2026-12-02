@@ -45,5 +45,18 @@ PERF residuals preserved: PERF-G3-001, PERF-G5-001, PERF-G7-001.
 
 G10-04,05,10,14,16,18,23,25,28,29 → ready for CTO final certification.
 
-Certified progress before promotion: **194/232**.
+Certified progress before promotion: **194/232 = 83.62%** (not 81.90%).
 Projected after promotion: **204/232 = 87.93%**.
+
+## CTO-028 targeted runtime security gates
+
+| Gate | Result | Evidence |
+|---|---|---|
+| A Unsafe deserialization runtime | PASS | `test_g10_final_security_gates.py` — pickle suffix refused; YAML tags refused; publication JSON-only |
+| B Sensitive logging runtime | PASS | External `MemoryHandler` on library loggers; secrets absent from emitted records |
+| C Network runtime offline | PASS | Socket `connect` intercepted during load/profile/quality/transform/context |
+| D Run-record coverage | PASS | Facade records `load`, `profile`, `check_quality`, `transform`, `join_tables`, `build_analytical_context` (+ failures) |
+| E Resource/error + CLI | PASS | `LibraryResourceLimitError` MRO; CLI `--output` path exercised |
+
+Static AST/import scans remain necessary but not sufficient; runtime gates above complement W4 static guards.
+Threat model: library-level controls, not OS process sandboxing or multi-tenant isolation.
