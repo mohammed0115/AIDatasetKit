@@ -9,11 +9,9 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass
 from typing import Any, Literal
 
-import numpy as np
 from scipy import stats
 
 from aidatasetkit.core.arrays import NanPolicy, to_float_array
-from aidatasetkit.core.exceptions import ValidationError
 
 __all__ = ["ComparisonTestResult", "ttest_independent", "mann_whitney_u"]
 

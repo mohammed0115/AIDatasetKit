@@ -12,7 +12,6 @@ publishes, or a set that disagrees with its manifest; it gets a refusal instead.
 from __future__ import annotations
 
 import json
-import os
 import subprocess
 import sys
 import threading

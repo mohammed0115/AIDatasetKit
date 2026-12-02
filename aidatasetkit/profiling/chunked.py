@@ -27,7 +27,9 @@ import sqlite3
 import struct
 import tempfile
 from dataclasses import dataclass, replace
+from io import BufferedWriter
 from pathlib import Path
+from typing import Any, TypedDict
 
 import numpy as np
 import pandas as pd
@@ -359,12 +361,9 @@ def _iter_chunks(
     *,
     as_text: bool = False,
 ):
-    kwargs: dict[str, object] = {}
-    if as_text:
-        # Raw field text, so a chunk of one empty cell is not inferred as float.
-        kwargs["dtype"] = str
-        kwargs["na_filter"] = False
-        kwargs["keep_default_na"] = False
+    # as_text: raw field text, so a chunk of one empty cell is not inferred as
+    # float. Otherwise pandas' defaults (dtype=None, na_filter=True,
+    # keep_default_na=True) apply.
     reader = pd.read_csv(
         path,
         sep=plan.delimiter,
@@ -372,7 +371,9 @@ def _iter_chunks(
         header=0 if options.header else None,
         skip_blank_lines=True,
         chunksize=chunk_rows,
-        **kwargs,
+        dtype=str if as_text else None,
+        na_filter=not as_text,
+        keep_default_na=not as_text,
     )
     if type(reader).__name__ != "TextFileReader":
         raise RuntimeError("chunked profiling read the file without a chunk size")
@@ -478,25 +479,26 @@ def _infer_dtypes(path: Path, plan, options: LoadOptions, chunk_rows: int):
     """Column dtypes for the whole file, independent of how the rows are grouped."""
     kinds: dict[object, _Kinds] = {}
     order: list[object] = []
-    for chunk in _iter_chunks(path, plan, options, chunk_rows, as_text=True):
-        for label in chunk.columns:
-            state = kinds.get(label)
-            if state is None:
-                state = _Kinds()
-                kinds[label] = state
-                order.append(label)
-            for token in chunk[label].tolist():
-                kind = _token_kind(token if isinstance(token, str) else str(token))
-                if kind == "missing":
-                    state.missing = True
-                elif kind == "bool":
-                    state.boolean = True
-                elif kind == "int":
-                    state.integer = True
-                elif kind == "float":
-                    state.floating = True
-                else:
-                    state.text = True
+    with _iter_chunks(path, plan, options, chunk_rows, as_text=True) as reader:
+        for chunk in deadline_steps(reader):
+            for label in chunk.columns:
+                state = kinds.get(label)
+                if state is None:
+                    state = _Kinds()
+                    kinds[label] = state
+                    order.append(label)
+                for token in chunk[label].tolist():
+                    kind = _token_kind(token if isinstance(token, str) else str(token))
+                    if kind == "missing":
+                        state.missing = True
+                    elif kind == "bool":
+                        state.boolean = True
+                    elif kind == "int":
+                        state.integer = True
+                    elif kind == "float":
+                        state.floating = True
+                    else:
+                        state.text = True
     return order, {label: _resolve_dtype(kinds[label]) for label in order}
 
 
@@ -504,7 +506,7 @@ def _private(path: Path) -> None:
     os.chmod(path, 0o600)
 
 
-def _is_missing(value: object) -> bool:
+def _is_missing(value: Any) -> bool:
     if value is None or value is pd.NA:
         return True
     if isinstance(value, (str, bytes, bool, np.bool_)):
@@ -594,8 +596,8 @@ class _ColumnWindow:
         self._type_count = 0
         self._hash_paths: list[Path] = []
         self._type_paths: list[Path] = []
-        self._hash: object | None = None
-        self._type: object | None = None
+        self._hash: BufferedWriter | None = None
+        self._type: BufferedWriter | None = None
         self._open_next()
 
     def add(self, series: pd.Series) -> None:
@@ -606,6 +608,8 @@ class _ColumnWindow:
             take = min(room, count - start)
             piece = series.iloc[start : start + take]
             hashed = pd.util.hash_pandas_object(piece, index=False)
+            if self._hash is None:
+                raise RuntimeError("column window written after it was closed")
             self._hash.write(hashed.to_numpy(dtype="uint64").tobytes())
             if self.is_object:
                 self._write_types(piece)
@@ -665,7 +669,7 @@ class _ColumnWindow:
             self._type_count += 1
 
 
-def _numeric(dtype: object) -> bool:
+def _numeric(dtype: Any) -> bool:
     return bool(pd.api.types.is_numeric_dtype(dtype) and not pd.api.types.is_bool_dtype(dtype))
 
 
@@ -694,6 +698,30 @@ def _observe_other(running: _Running, series: pd.Series) -> None:
     running.count += int(len(series)) - missing
 
 
+class _ScanResult(TypedDict):
+    """Population fields of :class:`ChunkedProfile` measured by :func:`_scan`."""
+
+    format: str
+    chunk_rows: int
+    rows_scanned: int
+    population_rows: int
+    population_columns: int
+    full_population_scanned: bool
+    bounded_memory: bool
+    exact_metrics: tuple[str, ...]
+    unavailable_metrics: tuple[str, ...]
+    population_fingerprint: str
+    schema_fingerprint: str
+    fingerprint_algorithm: str
+    fingerprint_scope: str
+    sampling_method: str
+    sampling_seed: int
+    sampling_requested_size: int
+    duplicate_row_count: int
+    columns: tuple[ChunkedColumn, ...]
+    approximations: tuple[ChunkedApproximation, ...]
+
+
 def _scan(
     path: Path,
     plan,
@@ -703,7 +731,7 @@ def _scan(
     fmt: TableFormat,
     chunk_rows: int,
     sample_size: int,
-) -> dict[str, object]:
+) -> _ScanResult:
     columns, dtypes = _infer_dtypes(path, plan, options, chunk_rows)
     if len(columns) != plan.columns:
         raise MalformedInputError(
@@ -736,37 +764,38 @@ def _scan(
     }
     seen_rows = 0
     try:
-        for chunk in deadline_steps(_iter_chunks(path, plan, options, chunk_rows)):
-            cast = chunk.astype(dtypes)
-            if list(cast.columns) != list(columns):
-                raise MalformedInputError(
-                    f"{path.name}: a chunk did not have the columns of the first chunk."
-                )
-            for index, label in enumerate(columns):
-                series = cast[label]
-                windows[index].add(series)
-                if label in reservoirs:
-                    _observe_numeric(running[label], series, reservoirs[label])
-                else:
-                    _observe_other(running[label], series)
-                present = [
-                    (index, _encode_cell(value))
-                    for value in series.tolist()
-                    if not _is_missing(value)
+        with _iter_chunks(path, plan, options, chunk_rows) as reader:
+            for chunk in deadline_steps(reader):
+                cast = chunk.astype(dtypes)
+                if list(cast.columns) != list(columns):
+                    raise MalformedInputError(
+                        f"{path.name}: a chunk did not have the columns of the first chunk."
+                    )
+                for index, label in enumerate(columns):
+                    series = cast[label]
+                    windows[index].add(series)
+                    if label in reservoirs:
+                        _observe_numeric(running[label], series, reservoirs[label])
+                    else:
+                        _observe_other(running[label], series)
+                    present = [
+                        (index, _encode_cell(value))
+                        for value in series.tolist()
+                        if not _is_missing(value)
+                    ]
+                    connection.executemany(
+                        "INSERT OR IGNORE INTO cells(col, key) VALUES (?, ?)",
+                        present,
+                    )
+                rows = [
+                    (_row_key(row),)
+                    for row in cast.itertuples(index=False, name=None)
                 ]
                 connection.executemany(
-                    "INSERT OR IGNORE INTO cells(col, key) VALUES (?, ?)",
-                    present,
+                    "INSERT OR IGNORE INTO rowkeys(key) VALUES (?)",
+                    rows,
                 )
-            rows = [
-                (_row_key(row),)
-                for row in cast.itertuples(index=False, name=None)
-            ]
-            connection.executemany(
-                "INSERT OR IGNORE INTO rowkeys(key) VALUES (?)",
-                rows,
-            )
-            seen_rows += len(cast)
+                seen_rows += len(cast)
         connection.commit()
         for window in windows:
             window.finish()

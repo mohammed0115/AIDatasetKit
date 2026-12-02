@@ -232,16 +232,15 @@ def discover_relationships(
         warnings.append("candidate_columns_truncated")
         sampled = True
         for n in names:
-            cols = column_sets[n]
+            dataset_columns = column_sets[n]
             others = set()
             for m in names:
                 if m != n:
                     others.update(column_sets[m])
-            ranked = sorted(cols, key=lambda c: (0 if c in others else 1, c))
+            ranked = sorted(dataset_columns, key=lambda c: (0 if c in others else 1, c))
             keep = max(1, policy.max_candidate_columns // max(len(names), 1))
             column_sets[n] = ranked[:keep]
 
-    pairwise = len(names) * (len(names) - 1) // 2
     projected_work = 0
     for i, left_name in enumerate(names):
         for right_name in names[i + 1 :]:

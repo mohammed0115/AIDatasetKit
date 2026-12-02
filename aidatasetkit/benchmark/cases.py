@@ -73,7 +73,7 @@ def make_frame(rows: int, seed: int = SEED) -> pd.DataFrame:
     text = _TEXT_VALUES[rng.integers(0, len(_TEXT_VALUES), rows)].copy()
     text[rng.random(rows) < 0.02] = None
     dates = pd.Series(pd.Timestamp("2015-01-01") + pd.to_timedelta(rng.integers(0, 3650, rows), "D"))
-    dates[rng.random(rows) < 0.01] = pd.NaT
+    dates = dates.mask(rng.random(rows) < 0.01)
     return pd.DataFrame(
         {
             "id": np.arange(rows, dtype=np.int64),

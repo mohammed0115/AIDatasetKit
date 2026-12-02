@@ -21,7 +21,6 @@ import pytest
 from aidatasetkit.core import KitConfig
 from aidatasetkit.core.exceptions import (
     IncompatibleModelError,
-    PreprocessingError,
     TrainingError,
     UnknownModelError,
     ValidationError,

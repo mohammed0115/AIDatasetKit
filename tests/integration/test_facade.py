@@ -1160,7 +1160,6 @@ class TestDefectsTheAdversarialReviewFound:
 
     def test_prepare_plans_the_rows_training_will_actually_use(self):
         """It planned on every loaded row; train plans on the split's training half."""
-        from aidatasetkit.training import split_rows
 
         train, _ = churn_data(n=200)
         ai = AIDataFacade(target="Churn", positive_label="churn")

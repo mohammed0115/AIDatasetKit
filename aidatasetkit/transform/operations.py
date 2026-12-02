@@ -376,9 +376,7 @@ def _cast_boolean(
         return series.astype("boolean"), int(series.notna().sum()), 0
     mapping = {
         True: True,
-        False: False,
-        1: True,
-        0: False,
+        False: False,  # 1 and 0 hash like True and False, so they map here too
         "true": True,
         "false": False,
         "True": True,

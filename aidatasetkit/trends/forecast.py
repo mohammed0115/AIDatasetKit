@@ -615,9 +615,15 @@ def backtest_forecast(
                 missing_target=missing_target,
                 limits=policy,
             )
+            predicted_frame = result.frame
             steps = [
-                (int(step_h), (frow["forecast_timestamp"], frow["forecast_value"]))
-                for step_h, frow in result.frame.iterrows()
+                (int(step_h), (stamp, value))
+                for step_h, stamp, value in zip(
+                    predicted_frame.index.tolist(),
+                    predicted_frame["forecast_timestamp"].tolist(),
+                    predicted_frame["forecast_value"].tolist(),
+                    strict=True,
+                )
             ]
         for step_h, (ts, predicted) in steps:
             pred = float(predicted)

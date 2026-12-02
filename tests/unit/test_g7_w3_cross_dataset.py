@@ -13,7 +13,6 @@ from aidatasetkit.contracts import (
     RelationshipKind,
     discover_relationships,
     promote_candidate_to_verified,
-    validate_relationship,
 )
 from aidatasetkit.core.exceptions import ValidationError
 from aidatasetkit.facade import AIDataFacade

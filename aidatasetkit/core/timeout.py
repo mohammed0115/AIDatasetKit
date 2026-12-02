@@ -48,7 +48,7 @@ Supported operations (safe points)
 (between chunks), ``backtest_forecast`` (between origins),
 ``discover_relationships`` (between candidate pairs), ``DataProfiler.profile``
 (between columns), ``DataQualityInspector.inspect`` (between checks) and
-``profile_delimited_chunks`` (between file chunks). Other operations ignore
+``profile_delimited_chunks`` (between file chunks, in both passes). Other operations ignore
 the deadline.
 """
 

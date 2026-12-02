@@ -15,7 +15,7 @@ from aidatasetkit.contracts.relationship import (
     validate_relationship,
 )
 from aidatasetkit.core.exceptions import ValidationError
-from aidatasetkit.evidence.fingerprint import dataset_fingerprint, schema_fingerprint
+from aidatasetkit.evidence.fingerprint import dataset_fingerprint
 from aidatasetkit.transform.executor import apply_transform
 from aidatasetkit.transform.reshape import group_aggregate_operation
 from aidatasetkit.transform.types import TransformLimits

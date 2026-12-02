@@ -103,7 +103,7 @@ def _first_positions(series: pd.Series, counted: pd.Series) -> np.ndarray | None
         if missing_rows.any():
             first_missing = int(np.argmax(missing_rows))
             before = codes[:first_missing]
-            m = int(before.max()) + 1 if first_missing else 0
+            m = int(np.max(before)) + 1 if first_missing else 0
         else:
             m = len(uniques)
         labels = counted.index

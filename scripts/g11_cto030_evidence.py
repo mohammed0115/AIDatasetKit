@@ -319,7 +319,7 @@ def run_scenario_m() -> dict:
     facade.load(frame)
     profile = facade.profile()
     quality = facade.check_quality()
-    transformed = facade.transform(frame, select_columns_operation(["id", "city", "amount", "y"]))
+    facade.transform(frame, select_columns_operation(["id", "city", "amount", "y"]))
     stats = facade.statistics()
     # trends
     hist = frame[["day", "amount"]].rename(columns={"day": "t", "amount": "v"}).iloc[:800]

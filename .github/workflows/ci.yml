@@ -59,6 +59,9 @@ jobs:
           path: junit.xml
 
   compatibility:
+    # G11-16/17: the whole suite, not a subset, on macOS and on Python 3.13 and
+    # 3.14, installed from the pinned reference stack. A platform counts as
+    # supported only after this job has passed on it.
     name: ${{ matrix.os }} / py${{ matrix.python }} compatibility
     runs-on: ${{ matrix.os }}
     strategy:
@@ -78,18 +81,19 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
-          allow-prereleases: true
       - name: Install reference stack
         shell: bash
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -e ".[dev]"
+          python -m pip install -c constraints/reference.txt -e ".[dev]"
           python -m pip freeze
-      - name: Core import and smoke
+      - name: Environment
         shell: bash
-        run: |
-          python -c "import aidatasetkit; from aidatasetkit import AIDataFacade; print(aidatasetkit.__version__)"
-          python -m pytest tests/unit/test_g11_benchmark_harness.py tests/unit/test_g11_chunking_timeout.py tests/unit/test_g11_performance_guards.py tests/unit/test_g10_final_security_gates.py -q --junitxml=junit-compat.xml
+        run: python -c "import platform, sys, aidatasetkit; print(sys.version); print(platform.platform(), platform.machine()); print(aidatasetkit.__version__)"
+      - name: Collect
+        run: python -m pytest --collect-only -q
+      - name: Full suite (warnings are errors, see pyproject filterwarnings)
+        run: python -m pytest -rfE --junitxml=junit-compat.xml
       - name: Keep the report
         if: always()
         uses: actions/upload-artifact@v4
@@ -105,21 +109,34 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install
+      - name: Install (pinned runtime and tools)
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -e ".[dev,quality]"
-      - name: Ruff
-        run: python -m ruff check aidatasetkit/benchmark aidatasetkit/core/timeout.py aidatasetkit/transform/chunked.py tests/unit/test_g11_benchmark_harness.py tests/unit/test_g11_chunking_timeout.py tests/unit/test_g11_performance_guards.py scripts/benchmark_suite.py
-      - name: Mypy (scoped)
-        run: |
-          python -m mypy --version
-          test -f aidatasetkit/core/timeout.py
-          python -m mypy --config-file mypy-g11.ini aidatasetkit/core/timeout.py
-      - name: Warning gate (first-party G11 paths)
-        run: python -m pytest tests/unit/test_g11_benchmark_harness.py tests/unit/test_g11_chunking_timeout.py -W error -q
+          python -m pip install -c constraints/reference.txt -c constraints/quality.txt -e ".[dev,quality,viz,excel]"
+          python -m pip freeze
+      - name: Ruff, whole repository (E9 + Pyflakes)
+        run: python -m ruff check aidatasetkit tests scripts
+      - name: Ruff import order (G11 files)
+        run: >-
+          python -m ruff check --select I001
+          aidatasetkit/benchmark aidatasetkit/core/timeout.py aidatasetkit/transform/chunked.py
+          scripts/benchmark_suite.py scripts/mypy_ratchet.py
+          tests/unit/test_g11_benchmark_harness.py tests/unit/test_g11_chunking_timeout.py
+          tests/unit/test_g11_performance_guards.py tests/unit/test_g11_timeout.py
+          tests/unit/test_g11_chunking_equivalence.py tests/unit/test_g11_forecast_performance.py
+          tests/unit/test_g11_quality_gates.py
+      - name: Mypy, whole package with ratchet
+        run: python scripts/mypy_ratchet.py
+      - name: Warnings gate is in force
+        run: python -m pytest tests/unit/test_g11_quality_gates.py -q
       - name: Benchmark smoke
-        run: python scripts/benchmark_suite.py --smoke --domains ingestion,profiling --out docs/evidence/artifacts/g11_benchmark_smoke.json
+        run: python scripts/benchmark_suite.py --smoke --domains ingestion,profiling --out g11_benchmark_smoke.json
+      - name: Keep the smoke report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: g11-benchmark-smoke
+          path: g11_benchmark_smoke.json
 
   package:
     name: ${{ matrix.os }} / build, install and smoke

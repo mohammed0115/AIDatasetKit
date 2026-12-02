@@ -41,7 +41,6 @@ from aidatasetkit.core.types import (
     DatasetProfile,
     QualityReport,
     TargetProfile,
-    TaskType,
 )
 from aidatasetkit.evidence.serialization import canonical
 from aidatasetkit.evidence.fingerprint import (
@@ -63,7 +62,6 @@ from aidatasetkit.evidence.types import (
     DateColumnInference,
     DateInferenceEvidence,
     DecisionEvidence,
-    EvidenceSource,
     FeatureLineage,
     FindingEvidence,
     FitScope,
@@ -669,7 +667,7 @@ class AuditBuilder:
         observed = lineage is not None
         produced = {str(key): tuple(value) for key, value in (lineage or {}).items()}
         for decision in plan.decisions:
-            spec = plan.spec_for(decision.feature)
+            plan.spec_for(decision.feature)  # every decision has a spec; KeyError otherwise
             yield FeatureLineage(
                 source=LabelRef.of(decision.feature),
                 source_kind=decision.role.value,

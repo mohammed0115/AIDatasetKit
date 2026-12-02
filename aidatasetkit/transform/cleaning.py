@@ -490,7 +490,6 @@ def clean_numeric(frame: pd.DataFrame, parameters: Mapping[str, Any]) -> Handler
     rows_touched: set[Any] = set()
     for column in columns:
         series = out[column]
-        numeric = pd.to_numeric(series, errors="coerce")
         # Do not silently replace original non-numeric with zero; leave NaN only where
         # the original was already null OR infinite_to_null path applies to inf.
         if not pd.api.types.is_numeric_dtype(series):

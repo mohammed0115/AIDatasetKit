@@ -5,7 +5,6 @@ from __future__ import annotations
 import pandas as pd
 import pytest
 
-from aidatasetkit.core.exceptions import SchemaError
 from aidatasetkit.evidence import RunRecord, operation_from_transform_result
 from aidatasetkit.facade import AIDataFacade
 from aidatasetkit.transform import select_columns_operation, apply_transform

@@ -269,8 +269,8 @@ class DataProfiler:
         if lengths.size == 0:
             return TextSummary(empty_string_count=empty_count)
         return TextSummary(
-            min_length=int(lengths.min()),
-            max_length=int(lengths.max()),
+            min_length=int(np.min(lengths)),
+            max_length=int(np.max(lengths)),
             mean_length=float(lengths.mean()),
             empty_string_count=empty_count,
         )

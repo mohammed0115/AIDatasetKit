@@ -21,7 +21,7 @@ import pytest
 from scipy import sparse
 from sklearn.pipeline import Pipeline
 
-from aidatasetkit.core.types import PreprocessingProfile, TaskType
+from aidatasetkit.core.types import PreprocessingProfile
 from aidatasetkit.models import ModelFactory, default_registry
 from aidatasetkit.preprocessing import (
     BlueprintCache,

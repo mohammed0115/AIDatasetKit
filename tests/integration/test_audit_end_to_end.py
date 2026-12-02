@@ -19,7 +19,7 @@ import pandas as pd
 import pytest
 
 from aidatasetkit.cli import EXIT_CODES
-from aidatasetkit.evidence import AuditBuilder, Verdict, canonical_json, read_current
+from aidatasetkit.evidence import AuditBuilder, canonical_json, read_current
 from aidatasetkit.profiling import DataProfiler, DataQualityInspector
 
 from tests.golden import semantic_fixture_path

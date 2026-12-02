@@ -18,12 +18,10 @@ from aidatasetkit.transform import (
     derive_column_operation,
     drop_duplicates_operation,
     fill_missing_operation,
-    filter_rows_operation,
     fit_table_scaler,
     group_aggregate_operation,
     join_tables_operation,
     normalize_text_operation,
-    pivot_operation,
     scale_columns_operation,
     select_columns_operation,
 )

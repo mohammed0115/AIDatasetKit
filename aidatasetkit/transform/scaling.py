@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from types import MappingProxyType
-from typing import Any, Literal
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -148,11 +148,6 @@ def scale_columns(frame: pd.DataFrame, parameters: Mapping[str, Any]) -> Handler
             missing=parameters["missing"],
             infinite=parameters["infinite"],
         )
-        changed = ~(
-            (before.isna() & scaled.isna())
-            | (before.notna() & scaled.notna() & (before.astype("float64") == scaled))
-        )
-        # float compare after cast may be noisy; count finite differences
         cells += int((before.notna() | scaled.notna()).sum())
         out[column] = scaled
     return HandlerOutput(

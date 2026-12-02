@@ -19,6 +19,7 @@ import numpy as np
 import pandas as pd
 import pytest
 from aidatasetkit.trends import backtest_forecast, forecast
+
 forecast_module = importlib.import_module("aidatasetkit.trends.forecast")
 
 

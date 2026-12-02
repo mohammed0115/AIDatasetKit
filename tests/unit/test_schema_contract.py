@@ -10,15 +10,9 @@ import pandas as pd
 import pytest
 
 from aidatasetkit.contracts import (
-    ColumnRole,
-    ConditionalRequirement,
-    ContractColumn,
     ContractVerdict,
-    ExpectedType,
-    ExtraColumnsPolicy,
     SchemaContract,
     ViolationCode,
-    WhenClause,
     check_schema_contract,
     load_schema_contract,
     schema_contract_from_mapping,

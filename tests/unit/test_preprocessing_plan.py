@@ -22,11 +22,9 @@ from aidatasetkit.core.exceptions import (
 from aidatasetkit.core.types import PreprocessingProfile
 from aidatasetkit.preprocessing import (
     FeatureAction,
-    FeatureDetector,
     FeatureRole,
     HighCardinalityPolicy,
     NumericScaler,
-    NumericTextPolicy,
     PreprocessingConfig,
     PreprocessingPlanner,
 )

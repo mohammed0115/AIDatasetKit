@@ -14,7 +14,6 @@ from aidatasetkit.core.exceptions import ContextResourceLimitError
 from aidatasetkit.evidence.context_types import (
     CONTEXT_SCHEMA_ID,
     CONTEXT_SCHEMA_VERSION,
-    DEFAULT_MAX_CONTEXT_BYTES,
     OMITTABLE_SECTION_KEYS,
     SECTION_KEYS,
     AnalyticalContext,

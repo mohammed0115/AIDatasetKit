@@ -98,6 +98,9 @@ aidatasetkit = ["py.typed", "schemas/*.json"]
 testpaths = ["tests"]
 addopts = "-ra --strict-markers --strict-config"
 filterwarnings = [
+    # Warnings gate (G11-18): every warning fails the test that raised it,
+    # in every CI job. Later entries are the only, documented exceptions.
+    "error",
     # Documented upstream exceptions for optional viz stacks (G11-18).
     "ignore::DeprecationWarning:matplotlib.*",
     "ignore::PendingDeprecationWarning:matplotlib.*",
@@ -113,8 +116,26 @@ line-length = 100
 src = ["aidatasetkit", "tests", "scripts"]
 
 [tool.ruff.lint]
-select = ["E9", "F63", "F7", "F82", "I001"]
+# Repository-wide correctness gate (G11-19): syntax errors and every Pyflakes
+# rule (undefined names, unused imports and variables, repeated keys, ...).
+# Import order (I001) is enforced on G11 files only, in CI, to avoid a mass
+# reformat of unrelated modules.
+select = ["E9", "F"]
 ignore = []
 
-# Scoped G11 typecheck config lives in mypy-g11.ini (CI quality job).
+[tool.mypy]
+# Whole-package type check (G11-20). Imports are followed. Only the named
+# third-party packages, which ship no type information, are treated as Any.
+# scripts/mypy_ratchet.py compares the result with scripts/mypy_baseline.txt:
+# any new error fails, and so does a listed error that no longer occurs.
+python_version = "3.11"
+platform = "linux"
+files = ["aidatasetkit"]
+show_error_codes = true
+pretty = false
+warn_unused_configs = true
+
+[[tool.mypy.overrides]]
+module = ["sklearn.*", "scipy.*", "openpyxl.*", "xlrd.*", "pyarrow.*"]
+ignore_missing_imports = true
 
