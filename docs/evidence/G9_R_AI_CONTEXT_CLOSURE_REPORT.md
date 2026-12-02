@@ -8,6 +8,9 @@ BRANCH                   = g9-r-ai-context-closure
 CERTIFIED_STARTING_MAIN  = dca62e975b907f2b19f328f5726c84cb2b6507ff
 CERTIFIED_RUNTIME_SHA    = 9d3be3a88787d69a542b80f249b4b75966f1bf05
 DOCS_SEAL_BASELINE       = 1ecbf9f505c796cc42ddf608b65b332d5161838b
+CANDIDATE_CODE_SHA       = f22af4a44444fd2479140f952388e0db7c6f0281
+CI_VERIFIED_SHA          = f22af4a44444fd2479140f952388e0db7c6f0281
+CI_RUN                   = https://github.com/mohammed0115/AIDatasetKit/actions/runs/46821898212
 AUDIT_SCHEMA_VERSION     = 1.6 (unchanged)
 CONTEXT_SCHEMA_VERSION   = 1.0
 MAIN_MERGED              = NO
@@ -37,6 +40,10 @@ Previously certified G9-03…G9-10 unchanged.
 ## Scenario results
 
 A–J covered in `tests/unit/test_g9_r_analytical_context.py` (all required to pass).
+
+## Local regression (Windows reference)
+
+5252 passed, 48 skipped, 0 failed. Skips unchanged (optional parquet/pyarrow, Windows-minimum, model matrix, regression cliff). No newly skipped G9 acceptance tests.
 
 ## Performance (bounded local probe)
 
