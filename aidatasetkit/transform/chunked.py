@@ -27,6 +27,13 @@ Contract
   text column is entirely missing), the chunked result cannot be proved equal
   to the whole-frame result. The whole frame is then transformed in one pass
   instead, and the result carries the warning ``chunked_fallback:dtype:<column>``.
+- Missing values: in an ``object`` column pandas re-infers types per call, so
+  a chunk whose column is entirely missing can come back with a different
+  missing marker than the whole frame would give (pandas 2: ``nan`` instead
+  of ``pd.NA``) while the dtype still agrees. If an ``object`` column is
+  entirely missing in some chunks but not in others, or chunks use different
+  missing markers (``None``, ``nan``, ``pd.NA``, ``NaT``) in it, the whole
+  frame is transformed in one pass instead (``chunked_fallback:missing:<column>``).
 - Failure: the first failing chunk raises; no partial frame is returned. The
   exception type is the whole-frame one; counts in its message refer to the
   chunk that failed.
@@ -187,10 +194,14 @@ def apply_transform_chunked(
                     return _whole_frame(frame, operation, policy, f"metric:{key}")
                 metrics[str(key)] = metrics.get(str(key), 0) + value
 
-        for column in outputs[0].columns:
-            dtypes = {str(part[column].dtype) for part in outputs}
+        for position, column in enumerate(outputs[0].columns):
+            dtypes = {str(part.iloc[:, position].dtype) for part in outputs}
             if len(dtypes) > 1:
                 return _whole_frame(frame, operation, policy, f"dtype:{column}")
+            if dtypes == {"object"} and _missing_markers_disagree(
+                [part.iloc[:, position] for part in outputs]
+            ):
+                return _whole_frame(frame, operation, policy, f"missing:{column}")
 
         check_deadline()
         combined = pd.concat(outputs, axis=0)
@@ -210,6 +221,30 @@ def apply_transform_chunked(
             warnings=tuple(dict.fromkeys(warnings)),
             metrics=MappingProxyType(metrics),
         )
+
+
+def _missing_marker(value: object) -> str:
+    if value is None:
+        return "None"
+    if value is pd.NA:
+        return "NA"
+    if value is pd.NaT:
+        return "NaT"
+    return "nan"
+
+
+def _missing_markers_disagree(parts: list[pd.Series]) -> bool:
+    """True if per-chunk inference could have changed how missing values look."""
+    all_missing = [bool(part.isna().all()) for part in parts]
+    if any(all_missing) and not all(all_missing):
+        return True
+    markers: set[str] = set()
+    for part in parts:
+        missing = part[part.isna()]
+        markers.update(_missing_marker(value) for value in missing.tolist())
+        if len(markers) > 1:
+            return True
+    return False
 
 
 def _whole_frame(

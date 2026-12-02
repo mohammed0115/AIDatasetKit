@@ -138,12 +138,17 @@ def test_chunked_equals_whole_frame(name: str, seed: int, chunk_rows: int) -> No
     assert [w for w in chunked.warnings if w not in fallback] == list(whole.warnings)
 
 
-def test_all_null_chunk_changes_dtype_so_the_whole_frame_is_used() -> None:
-    """An all-missing text chunk comes back as object, the rest as string."""
+def test_an_all_missing_chunk_makes_the_whole_frame_be_used() -> None:
+    """Per-chunk type inference on an all-missing text chunk differs from the whole frame.
+
+    pandas 3: that chunk comes back ``object`` while the others are ``string``.
+    pandas 2: all are ``object``, but the chunk holds ``nan`` where the whole
+    frame holds ``pd.NA``. Either way the whole frame is transformed in one pass.
+    """
     frame = _frame(0)
     operation = CHUNKABLE["normalize_text"]
     chunked = apply_transform_chunked(frame, operation, chunk_rows=5)
-    assert "chunked_fallback:dtype:t" in chunked.warnings
+    assert {"chunked_fallback:dtype:t", "chunked_fallback:missing:t"} & set(chunked.warnings)
     _assert_same(chunked, apply_transform(frame, operation))
 
 
@@ -165,6 +170,15 @@ def test_operations_that_are_not_row_local_are_refused(name: str) -> None:
     assert chunking_refusal(operation)
     with pytest.raises(ConfigurationError, match="cannot be chunked exactly"):
         apply_transform_chunked(_frame(0), operation, chunk_rows=4)
+
+
+def test_chunks_with_different_missing_markers_fall_back() -> None:
+    from aidatasetkit.transform.chunked import _missing_markers_disagree
+
+    assert _missing_markers_disagree([pd.Series(["a", None], dtype=object), pd.Series([np.nan, "b"], dtype=object)])
+    assert _missing_markers_disagree([pd.Series(["a", pd.NA], dtype=object), pd.Series([None, None], dtype=object)])
+    assert not _missing_markers_disagree([pd.Series(["a", None], dtype=object), pd.Series([None, "b"], dtype=object)])
+    assert not _missing_markers_disagree([pd.Series(["a", "c"], dtype=object), pd.Series([pd.NA, "b"], dtype=object)])
 
 
 def test_chunked_mean_would_have_been_wrong() -> None:
