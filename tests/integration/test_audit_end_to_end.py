@@ -48,6 +48,7 @@ def run_cli(*args: str) -> subprocess.CompletedProcess:
             ],
             capture_output=True,
             text=True,
+            timeout=600,  # a hung CLI fails the test instead of stalling the suite
         )
     return _RUNS[args]
 
@@ -771,8 +772,12 @@ class TestArtifactsAreWrittenTogetherOrNotAtAll:
         ]
         first = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         second = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-        assert first.wait(timeout=300) == 0, first.stderr.read().decode()
-        assert second.wait(timeout=300) == 0, second.stderr.read().decode()
+        # communicate() drains and closes both pipes: no pipe-buffer deadlock and
+        # no unclosed-file ResourceWarning. Both audits are already running.
+        _, first_error = first.communicate(timeout=300)
+        _, second_error = second.communicate(timeout=300)
+        assert first.returncode == 0, first_error.decode()
+        assert second.returncode == 0, second_error.decode()
         runs = sorted((output / "runs").iterdir())
         assert len(runs) == 2
         assert read_current(output).run_id in {run.name for run in runs}

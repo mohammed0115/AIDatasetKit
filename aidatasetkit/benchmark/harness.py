@@ -275,6 +275,11 @@ def _cpu_model() -> str | None:
     return platform.processor() or None
 
 
+def available_memory_bytes() -> int | None:
+    """Physical memory available now, in bytes; ``None`` where unknown."""
+    return _memory_totals()[1]
+
+
 def _memory_totals() -> tuple[int | None, int | None]:
     """(total, available) physical memory in bytes; ``None`` where unknown."""
     try:
@@ -425,6 +430,10 @@ class BenchmarkCaseResult:
     rss_sample_interval_seconds: float | None = None
     process_high_water_rss_bytes: int | None = None
     tracemalloc_peak_bytes: int | None = None
+    # Physical memory available just before this case was measured. Under memory
+    # pressure the OS trims working sets, so timings and RSS are not comparable;
+    # this field lets a reader see that instead of guessing.
+    ram_available_at_start_bytes: int | None = None
     digest: str | None = None
     deterministic: bool | None = None
     isolated_process: bool = False

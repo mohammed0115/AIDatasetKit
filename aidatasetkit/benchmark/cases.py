@@ -363,6 +363,75 @@ def _read_csv_reference(rows: int, seed: int) -> Workload:
     )
 
 
+# ------------------------------------------------- file profiling (G11-07 memory)
+
+
+_RAISED_FILE_LIMITS = {"max_source_bytes": 512 * 1024 * 1024, "max_cells": 20_000_000}
+
+
+def _csv_file(rows: int, seed: int) -> tuple[Path, Path, int, int]:
+    """Write the standard frame as CSV and drop it, so no source frame stays resident."""
+    frame = make_frame(rows, seed)
+    folder = Path(tempfile.mkdtemp(prefix="aidk-bench-"))
+    path = folder / f"frame_{rows}.csv"
+    frame.to_csv(path, index=False)
+    columns = int(frame.shape[1])
+    del frame
+    return folder, path, columns, path.stat().st_size
+
+
+@_case(
+    "profile_file_chunked",
+    "profiling",
+    ("G11-07",),
+    "profile_delimited_chunks on the CSV, 100k-row chunks: bounded-memory file profile. "
+    "Compare memory with profile_file_loaded at the same size.",
+)
+def _profile_file_chunked(rows: int, seed: int) -> Workload:
+    chunked = _require("aidatasetkit.profiling", "profile_delimited_chunks")
+    limits_type = _require("aidatasetkit.ingestion", "IngestionLimits")
+    folder, path, columns, size = _csv_file(rows, seed)
+    limits = limits_type(**_RAISED_FILE_LIMITS)
+    return Workload(
+        run=lambda: chunked(path, chunk_rows=100_000, limits=limits),
+        rows=rows,
+        columns=columns,
+        parameters={
+            "operation": "profile_delimited_chunks",
+            "chunk_rows": 100_000,
+            "source_bytes": size,
+            "limits": "raised: max_source_bytes=512MiB, max_cells=20M",
+        },
+        cleanup=lambda: shutil.rmtree(folder, ignore_errors=True),
+    )
+
+
+@_case(
+    "profile_file_loaded",
+    "profiling",
+    ("G11-07",),
+    "load_table then DataProfiler.profile on the same CSV: the in-memory reference "
+    "for profile_file_chunked.",
+)
+def _profile_file_loaded(rows: int, seed: int) -> Workload:
+    load_table = _require("aidatasetkit.ingestion", "load_table")
+    limits_type = _require("aidatasetkit.ingestion", "IngestionLimits")
+    profiler = _require("aidatasetkit.profiling", "DataProfiler")
+    folder, path, columns, size = _csv_file(rows, seed)
+    limits = limits_type(**_RAISED_FILE_LIMITS)
+    return Workload(
+        run=lambda: profiler().profile(load_table(path, limits=limits).frame),
+        rows=rows,
+        columns=columns,
+        parameters={
+            "operation": "load_table + DataProfiler.profile",
+            "source_bytes": size,
+            "limits": "raised: max_source_bytes=512MiB, max_cells=20M",
+        },
+        cleanup=lambda: shutil.rmtree(folder, ignore_errors=True),
+    )
+
+
 # ---------------------------------------------------------------------- profiling
 
 

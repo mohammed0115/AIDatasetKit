@@ -29,6 +29,7 @@ from aidatasetkit.benchmark.harness import (
     BenchmarkEnvironment,
     BenchmarkReport,
     UnsupportedWorkload,
+    available_memory_bytes,
     measure_callable,
 )
 
@@ -102,7 +103,8 @@ def run_case(
         )
     try:
         schema = input_schema(workload.inputs)
-        return measure_callable(
+        available = available_memory_bytes()
+        result = measure_callable(
             spec.name,
             workload.run,
             digest_fn=workload.digest,
@@ -119,6 +121,8 @@ def run_case(
             trace_python_allocations=trace_python_allocations,
             single_call=single_call,
         )
+        result.ram_available_at_start_bytes = available
+        return result
     finally:
         if workload.cleanup is not None:
             workload.cleanup()

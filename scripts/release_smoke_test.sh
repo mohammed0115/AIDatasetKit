@@ -61,6 +61,19 @@ import aidatasetkit  # noqa: F401
 if "matplotlib" in sys.modules:
     raise SystemExit("matplotlib was imported by a core install")
 PY
+  "$BIN/python" - <<'PY' || fail "$KIND: package data"
+import json
+from importlib import resources
+# PEP 561 marker and the analytical-context schema ship in the installed package.
+assert resources.files("aidatasetkit").joinpath("py.typed").is_file(), "py.typed missing"
+schema = json.loads(
+    resources.files("aidatasetkit.schemas").joinpath("analytical_context_v1.json").read_text(encoding="utf-8")
+)
+assert schema["$id"].endswith("/analytical-context/v1"), schema["$id"]
+from aidatasetkit.core.timeout import operation_deadline  # noqa: F401  (G11-09 surface)
+from aidatasetkit.transform import apply_transform_chunked  # noqa: F401  (G11-07 surface)
+print("  package data: py.typed, analytical_context_v1.json, G11 imports -- present")
+PY
 
   say "Auditing a synthetic dataset with the installed $KIND"
   "$BIN/python" - "$WORK/$KIND.csv" <<'PY'

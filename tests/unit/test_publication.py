@@ -450,13 +450,15 @@ class TestProcessesThatDie:
     def test_a_process_killed_mid_write(self, tmp_path):
         publish_run(tmp_path, _files("old"))
         child = _child(tmp_path, "die_mid_write", "new", size=100_000)
-        assert child.wait(timeout=120) == 3, child.stderr.read().decode()
+        _, error = child.communicate(timeout=120)  # drains and closes the pipes
+        assert child.returncode == 3, error.decode()
         assert _generation(tmp_path) == "old"
 
     def test_a_process_killed_before_the_commit(self, tmp_path):
         publish_run(tmp_path, _files("old"))
         child = _child(tmp_path, "die_before_commit", "new")
-        assert child.wait(timeout=120) == 3, child.stderr.read().decode()
+        _, error = child.communicate(timeout=120)  # drains and closes the pipes
+        assert child.returncode == 3, error.decode()
         assert _generation(tmp_path) == "old"
         # The finished-but-uncommitted run exists and is ignored.
         assert len(list((tmp_path / "runs").iterdir())) == 2
@@ -468,7 +470,7 @@ class TestProcessesThatDie:
         child = _child(tmp_path, "loop", "k", size=300_000)
         time.sleep(delay)
         child.kill()
-        child.wait(timeout=60)
+        child.communicate(timeout=60)
         generation = _generation(tmp_path)
         assert generation == "seed" or generation.startswith("k-")
 
@@ -500,7 +502,7 @@ class TestConcurrentWriters:
         finally:
             for writer in writers:
                 writer.kill()
-                writer.wait(timeout=60)
+                writer.communicate(timeout=60)
         final = _generation(tmp_path)
         assert final is not None
         assert len(writers_seen()) >= 3, f"the writers never overlapped: {seen}"
