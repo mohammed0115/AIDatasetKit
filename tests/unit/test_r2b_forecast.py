@@ -118,7 +118,7 @@ _MAE = float(np.mean(np.abs(_Y[1:] - _Y[:-1])))  # 20/11 = 1.818181...
     ("stamps", "frequency"),
     [
         (pd.date_range("2023-01-01", periods=12, freq="MS"), "month"),
-        (pd.date_range("2023-01-31", periods=12, freq="ME"), "month"),
+        (pd.date_range("2023-01-01", periods=12, freq="MS") + pd.offsets.MonthEnd(0), "month"),
         (pd.date_range("2023-01-02", periods=12, freq="W-MON"), "week"),
         (pd.date_range("2023-01-01", periods=12, freq="W-SUN"), "week"),
         (pd.date_range("2023-01-01 12:00", periods=12, freq="D"), "day"),
