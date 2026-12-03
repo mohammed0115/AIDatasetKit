@@ -147,7 +147,7 @@ def test_categorical_group_with_missing_key_is_kept():
 
 
 def test_facade_aggregate_by_period_uses_same_policy():
-    facade = AIDataFacade()
+    facade = AIDataFacade(target="rev")
     result = facade.aggregate_by_period(
         _v10(), time_column="t", frequency="month",
         aggregations=[{"column": "rev", "fn": "sum", "name": "rev"}], group_by=["region"],
@@ -206,7 +206,7 @@ def test_financial_trend_without_group_by_unchanged():
 
 
 def test_facade_financial_trend_default_keeps_null_group():
-    result = AIDataFacade().financial_trend(
+    result = AIDataFacade(target="rev").financial_trend(
         _v10(), time_column="t", frequency="month", revenue_column="rev",
         cost_column="cost", group_by=["region"])
     assert _fsum(result.table["revenue"]) == Fraction(1200)

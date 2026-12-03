@@ -12,6 +12,11 @@ business definitions and the guards that a plain ``sum`` does not give:
   which would overstate the margin. Such periods are flagged ``incomplete``
   and margin is ``None`` there.
 * Negative amounts (refunds, credits) are kept and counted, not dropped.
+* Rows whose ``group_by`` key is missing are never dropped silently: by
+  default (``missing_groups='keep'``) they form their own group with a null
+  key, so revenue and cost totals are conserved, and the row count is
+  reported in ``missing_group_key_rows`` and ``warnings``;
+  ``missing_groups='refuse'`` raises :class:`ValidationError` instead.
 * With ``currency_column``, every row in scope must carry the same currency;
   mixed or missing currencies are refused. Grouping by the currency column
   makes each currency its own scope. No conversion is ever performed.
@@ -49,6 +54,10 @@ class FinancialTrendResult:
     ``cost``, ``margin``, ``margin_ratio``, ``rows``, ``revenue_observed``,
     ``cost_observed``, ``incomplete`` and ``missing_period`` (``True`` for a
     calendar gap inserted with ``missing_periods='complete'``).
+
+    ``missing_group_key_rows`` counts input rows whose group key is missing;
+    they are kept as a null-keyed group (never dropped). ``warnings`` repeats
+    the aggregation warnings.
     """
 
     table: pd.DataFrame
@@ -61,6 +70,8 @@ class FinancialTrendResult:
     negative_cost_rows: int
     aggregation: TemporalResult
     limitations: tuple[str, ...] = field(default_factory=lambda: _LIMITATIONS)
+    missing_group_key_rows: int = 0
+    warnings: tuple[str, ...] = ()
 
     def to_dict(self) -> dict[str, Any]:
         """Aggregates only (no row-level values)."""
@@ -76,6 +87,8 @@ class FinancialTrendResult:
             "incomplete_periods": list(self.incomplete_periods),
             "negative_revenue_rows": self.negative_revenue_rows,
             "negative_cost_rows": self.negative_cost_rows,
+            "missing_group_key_rows": self.missing_group_key_rows,
+            "warnings": list(self.warnings),
             "limitations": list(self.limitations),
         }
 
@@ -99,14 +112,21 @@ def financial_trend(
     cost_column: str,
     currency_column: str | None = None,
     group_by: Sequence[str] | None = None,
+    missing_groups: str = "keep",
     missing_periods: str = "omit",
     limits: TemporalLimits | None = None,
 ) -> FinancialTrendResult:
     """Aggregate revenue and cost per period and derive margin safely.
 
+    ``missing_groups`` is passed to :func:`aggregate_by_period`: ``'keep'``
+    (default) keeps rows with a missing group key as a null-keyed group,
+    ``'refuse'`` raises.
+
     Raises:
         ValidationError: missing or non-numeric amount columns, mixed or
-            missing currency, or invalid arguments passed to the G5 engine.
+            missing currency, a missing group key under
+            ``missing_groups='refuse'``, or invalid arguments passed to the G5
+            engine.
     """
     if not isinstance(frame, pd.DataFrame):
         raise ValidationError("financial_trend requires a pandas DataFrame.")
@@ -139,6 +159,7 @@ def financial_trend(
         time_column=time_column,
         frequency=frequency,
         group_by=list(groups) or None,
+        missing_groups=missing_groups,
         missing_periods=missing_periods,
         aggregations=[
             {"column": revenue_column, "fn": "sum", "name": "revenue"},
@@ -192,6 +213,8 @@ def financial_trend(
         negative_revenue_rows=int((frame[revenue_column] < 0).sum()),
         negative_cost_rows=int((frame[cost_column] < 0).sum()),
         aggregation=aggregation,
+        missing_group_key_rows=int(aggregation.metrics.get("missing_group_key_rows", 0)),
+        warnings=tuple(aggregation.warnings),
     )
 
 

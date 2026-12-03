@@ -185,7 +185,7 @@ def test_unknown_policy_rejected():
 
 
 def test_facade_and_agent_payload_carry_status():
-    result = AIDataFacade().cross_dataset_aggregate(_customers(), _orders(), _contract("inner"),
+    result = AIDataFacade(target="amount").cross_dataset_aggregate(_customers(), _orders(), _contract("inner"),
                                                     **_agg())
     assert result.status == "fact_coverage_incomplete"
     payload = result_payload(result)
