@@ -1,0 +1,12 @@
+v07 group_aggregate sum object -> raises ValidationError aggregation 'sum' requires a numeric, non-boolean column; 'amt' has dtype 'object' (values omitted). Cast it e
+v07 group_aggregate sum string -> raises ValidationError aggregation 'sum' requires a numeric, non-boolean column; 'amt' has dtype 'string' (values omitted). Cast it e
+v07 mean on text -> raises ValidationError aggregation 'mean' requires a numeric, non-boolean column; 'amt' has dtype 'object' (values omitted). Cast it 
+v07 median on text -> raises ValidationError aggregation 'median' requires a numeric, non-boolean column; 'amt' has dtype 'object' (values omitted). Cast i
+v07 std on text -> raises ValidationError aggregation 'std' requires a numeric, non-boolean column; 'amt' has dtype 'object' (values omitted). Cast it e
+v07 aggregate_by_period sum text -> raises ValidationError aggregation 'sum' requires a numeric, non-boolean column; 'amt' has dtype 'object' (values omitted). Cast it e
+v07 numeric control (oracle 300.0) -> [{'k': 'a', 's': 300.0}]
+v08 credit_limit sum (dimension measure) -> raises ValidationError analytical_grain violation: 'credit_limit' comes from the dimension side; 'sum' over it would count each dimen
+v08 fact-side only -> [{'region': 'N', 'rev': 60.0}, {'region': 'S', 'rev': 40.0}]
+oracle rev by region: {'N': 60.0, 'S': 40.0}
+NUM-024 default contract on the v08 data -> verified
+NEW-CAP-003 cross_dataset categorical -> {'region': ['N', 'S'], 'rev': ['60.0', '40.0']}

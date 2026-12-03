@@ -1,0 +1,4 @@
+pandas 3.0.5
+matched_key_count 2 (oracle 2) left_orphans 0 right_orphans 0 status verified warnings []
+pandas 2.1.4
+matched_key_count 4 (oracle 2) left_orphans 0 right_orphans 0 status verified warnings ['FutureWarning', 'FutureWarning']
