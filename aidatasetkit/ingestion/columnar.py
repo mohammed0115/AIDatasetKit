@@ -20,7 +20,9 @@ that snapshot, in this order:
    :data:`BATCH_ROWS` rows. A string column stored with a dictionary is read as
    dictionary indices first, so its decoded size and longest value are known
    exactly before it is expanded. Each batch's decoded bytes, rows and string
-   lengths are checked before the next is read. Feather batches are decoded
+   lengths are checked before the next is read; dictionary-encoded string
+   columns are first measured in a pass over their indices alone, so their
+   expansion is refused before any of it happens. Feather batches are decoded
    from the very messages that were measured.
 3. **Typed failures.** A file that is not readable as its format is
    :class:`MalformedInputError`. Memory exhaustion inside pyarrow
@@ -143,6 +145,8 @@ def _parquet_frame(path: Path, pa, limits: IngestionLimits) -> pd.DataFrame:
     batches = []
     try:
         reader = pq.ParquetFile(pa.BufferReader(data), read_dictionary=dictionary_strings or None)
+        if dictionary_strings:
+            _measure_dictionary_strings(path, reader, dictionary_strings, limits, budget, pa)
         for batch in reader.iter_batches(batch_size=BATCH_ROWS, use_threads=False):
             meter.rows(batch.num_rows, footer.num_rows)
             columns = [
@@ -187,6 +191,24 @@ def _check_footer(path: Path, footer, budget: int | None) -> None:
             declared += size
     if budget is not None and declared > budget:
         raise decoded_limit_error(path, budget, declared, "declares")
+
+
+def _measure_dictionary_strings(
+    path: Path, reader, columns: list[str], limits: IngestionLimits, budget: int | None, pa
+) -> None:
+    """First pass over the dictionary-encoded string columns only: indices, never values.
+
+    The footer cannot say what dictionary references expand to, so their total
+    decoded size and longest value are measured from the indices before any
+    batch is expanded. A small file whose rows all reference one long value is
+    refused here, having allocated little more than its indices.
+    """
+    meter = _Meter(path, limits, budget)
+    for batch in reader.iter_batches(batch_size=BATCH_ROWS, columns=columns, use_threads=False):
+        for i in range(batch.num_columns):
+            lengths = _value_lengths(batch.column(i), pa)
+            meter.add(lengths.payload + 8 * len(batch.column(i)))
+            meter.field_length(lengths.longest)
 
 
 def _is_text(pa, kind) -> bool:
