@@ -74,6 +74,7 @@ That is 21 of the 78 open findings fixed, including 9 of the 16 release-blocking
 |---|---|---|---|---|
 | **NEW-PRIV-003** | **P1, release-blocking class** | FIXED in R1-B | Producers' own `to_dict()` leaked group labels into the default AI context: 3/3 and 2/2 leaked on baseline, 0 after. | `R1_B/probes/r1b_new_priv_003_producer_to_dict.{py,before.out,after.out}` |
 | NEW-ING-001 | P2 | FIXED in R1-A | openpyxl's read-only iteration silently dropped out-of-order or repeated rows and overwrote repeated cells. | `tests/unit/test_r1a_xlsx*` |
+| NEW-ING-002 | P3 | FIXED by the integrator (`07d3e95`) | R1-A's `read_snapshot` called `read(max_source_bytes + 1)`, so CPython allocated a 64 MiB buffer for every file, whatever its size. Found through Windows CI: Linux RSS missed it, but the tracemalloc peak was 64 MB on a 65 KB file and is 5.5 MB after the fix. Never released. It was **not** decompression: the bomb was still refused before inflation. | `R1_INTEGRATION/snapshot_alloc_baseline_failures.out`; 2 new tests |
 | NEW-R1C-001 | P2 | **OPEN** → R2-A | `apply_validated_join` returns 0 rows when one side is empty, even for right and outer joins. | `R1_C/probes/r1c_new_empty_valid_join.{py,after.out}` |
 
 No new **open** P0 or P1 was confirmed. NEW-PRIV-003 was found and fixed inside the same wave.
@@ -91,7 +92,8 @@ No new **open** P0 or P1 was confirmed. NEW-PRIV-003 was found and fixed inside 
 | Package smoke | wheel and sdist built; clean py3.12 venv: import OK, `load_table` OK, CLI `--version` OK; new modules present in the wheel; tests not shipped | `R1_INTEGRATION/package_smoke.out` |
 | Schemas | audit 1.6, context 1.0 and run-record 1.0 unchanged; R1-B's additions sit in existing extensible slots | R1-B report |
 | **Remote CI, first run** (`749cc10`, run 47137024486) | **FAILED**: 13 success, 2 failure (windows minimum+extras, windows reference+extras), 1 cancelled | see below |
-| **Remote CI, final** (`477fcfc`, run 47140970588) | `CI_RESULT_PLACEHOLDER` | GitHub Actions |
+| Remote CI, second run (`477fcfc`, run 47140970588) | **FAILED**: 14/16. The windows minimum+extras and reference+extras jobs failed 1 test each, the xlsx bomb's working-set delta (+64 MB). Root cause: NEW-ING-002. | see below |
+| **Remote CI, final** (`87b382c`, run 47144469390) | **14/16 passed, 0 failed.** All 6 ubuntu jobs, all 6 windows jobs, ubuntu build/smoke and lint/typecheck/warnings/benchmark-smoke. The 2 macOS jobs (build/install/smoke, py3.12 compatibility) were **cancelled twice by GitHub runner capacity** ("not acquired by Runner … capacity constraints") before any step ran. A retry is pending. **The macOS gate stays OPEN**: R1's test suite has not yet run on macOS on any R1 SHA. | GitHub Actions |
 
 **First-run failure: root cause and fix.**
 - Three R1-A bounded-memory tests ran their child process through `bash -c "ulimit -v …"`.
@@ -105,6 +107,7 @@ No new **open** P0 or P1 was confirmed. NEW-PRIV-003 was found and fixed inside 
   - Windows: the peak working set is read through `GetProcessMemoryInfo` (ctypes, stdlib).
   - macOS: `ru_maxrss` bytes are normalised.
 - The memory assertions are unchanged and now run on all three operating systems.
+- **Second run:** with the platform-independent harness, Windows measured a +64 MB peak during the xlsx bomb refusal. The integrator traced it with tracemalloc and a profile hook across all threads to `decoded.read_snapshot`'s `read(cap + 1)` pre-allocation, and fixed the code (chunked reads) instead of loosening the test. The bomb child now also asserts the tracemalloc allocation peak (< 16 MB), which catches this class of bug on Linux too: without the fix, 2 tests fail.
 - No other new R1 test uses POSIX-only constructs; checked by grep for `ulimit`, `bash`, `resource`, `fork`, `SIGALRM` and `preexec_fn`.
 
 **The 43 skips** are all pre-existing and platform- or capability-conditional:
@@ -128,7 +131,7 @@ No new **open** P0 or P1 was confirmed. NEW-PRIV-003 was found and fixed inside 
 | TEMP_CLEANUP | Done. Removed only `/tmp/pytest-of-mohammed/pytest-{0,5,6,7}` and the `pytest-current` symlink itself: owned by the user, not symlink targets, not in use, aidatasetkit test dirs only. 475 MiB reclaimed. No broad deletion and no symlink traversal. |
 | G0_0_EVIDENCE | Reproduced, **MATCH**: sha256 `e190292e…41461`. Script: `docs/evidence/remediation/G0_0/reproduce_g0_0_wip_hash.sh`. G0-0 stays INSUFFICIENT_EVIDENCE until the CTO decides. |
 | FULL_REGRESSION | 6845 passed / 0 failed / 43 skipped |
-| REMOTE_CI | see §4 |
+| REMOTE_CI | `87b382c`: 14/16 green, 0 failures. The 2 macOS jobs were never executed (capacity), so that gate is OPEN. |
 | NEW_P0 | none |
 | NEW_RELEASE_BLOCKING_OPEN | none. NEW-PRIV-003 was fixed in-wave. NEW-CAP-002 is a reclassification, below. |
 
@@ -147,7 +150,7 @@ NEW-CAP-002 details: `forecast._training_slice`, given a string cutoff `'9'` on 
 ## 6. Registers and certification (§28: no automatic restoration)
 
 **`docs/cto/OPEN_FINDINGS_REGISTER.csv`** (`docs/cto/governance/update_after_r1.py`):
-- 23 FIXED: 21 original findings plus NEW-PRIV-003 and NEW-ING-001, each with its SHA and verification path.
+- 24 FIXED: 21 original findings plus NEW-PRIV-003, NEW-ING-001 and NEW-ING-002, each with its SHA and verification path.
 - New open finding: NEW-R1C-001.
 - Severity changes applied as *proposed*.
 - **Open: 58** (P1 6, P2 18, P3 34). **Release-blocking open: 7**: NEW-CAP-002, NUM-001, NUM-003, NUM-005, NUM-006, NUM-008, ARCH-001.
