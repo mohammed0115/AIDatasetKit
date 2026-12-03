@@ -842,9 +842,23 @@ class ResultTablePolicy:
         }
 
 
-def scrub_evidence(evidence: Any, hidden: Mapping[str, Any]) -> tuple[Any, int]:
-    """Replace every occurrence of a hidden table value inside producer evidence."""
+def scrub_evidence(
+    evidence: Any,
+    hidden: Mapping[str, Any],
+    policy: ResultTablePolicy | None = None,
+) -> tuple[Any, int]:
+    """Replace every occurrence of a hidden table value inside producer evidence.
+
+    Values are matched by text (``hidden``) and, when ``policy`` is given, by
+    column: a scalar under a key that names a non-clear result column (a
+    per-group row repeated in the evidence) gets that column's treatment,
+    whatever its magnitude.
+    """
     count = 0
+    by_column = {
+        column for column, how in (policy.treatment.items() if policy else ())
+        if not how.startswith("clear:")
+    }
 
     def walk(node: Any) -> Any:
         nonlocal count
@@ -856,6 +870,11 @@ def scrub_evidence(evidence: Any, hidden: Mapping[str, Any]) -> tuple[Any, int]:
                     count += 1
                     replacement = hidden[name]
                     name = replacement if replacement not in out else f"{replacement}#{count}"
+                if (policy is not None and str(key) in by_column and item is not None
+                        and isinstance(item, (str, int, float, np.generic))):
+                    count += 1
+                    out[name] = policy.export(str(key), item)
+                    continue
                 out[name] = walk(item)
             return out
         if isinstance(node, (list, tuple)):
@@ -914,7 +933,7 @@ def export_result_table(
                         digested += 1
                 row[column] = exported
             rows.append(row)
-    scrubbed, replaced = scrub_evidence(evidence, policy.hidden_values(frame))
+    scrubbed, replaced = scrub_evidence(evidence, policy.hidden_values(frame), policy)
     manifest = policy.manifest(
         redacted_cells=redacted, digested_cells=digested, evidence_values=replaced
     )

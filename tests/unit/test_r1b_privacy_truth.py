@@ -705,3 +705,20 @@ def test_dashboard_text_columns_are_labels_unless_structural(people: pd.DataFram
     rows = build_dashboard("c", [panel_from_comparison(cmp, panel_id="c", title="t")]).to_dict()
     metrics = [row["metric"] for row in rows["panels"][0]["rows"]]
     assert metrics == cmp.frame["metric"].tolist()
+
+
+def test_numeric_group_labels_are_scrubbed_from_evidence_rows() -> None:
+    """Small integer labels cannot be matched by value; they are matched by column."""
+    frame = pd.DataFrame({
+        "client_ref": [101, 102, 103] * 3,
+        "date": pd.to_datetime(["2024-01-05"] * 3 + ["2024-02-05"] * 3 + ["2024-03-05"] * 3),
+        "amount": [5.0, 6.0, 7.0] * 3,
+        "cost": [1.0] * 9,
+    })
+    fin = financial_trend(frame, time_column="date", frequency="month", revenue_column="amount",
+                          cost_column="cost", group_by=["client_ref"])
+    for payload in (result_payload(fin), fin):
+        section = build_analytical_context(temporal=payload).to_dict()["sections"]["temporal"]
+        evidence = section["payload"].get("evidence", section["payload"])
+        refs = [row["client_ref"] for row in evidence["periods"]]
+        assert refs and not any(ref in (101, 102, 103) for ref in refs)
