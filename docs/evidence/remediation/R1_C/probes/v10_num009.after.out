@@ -1,0 +1,11 @@
+  region   period  revenue   cost  margin  margin_ratio  rows  revenue_observed  cost_observed  incomplete  missing_period
+0      N  2024-01    200.0  100.0   100.0          0.50     2                 2              2       False           False
+1    NaN  2024-01   1000.0   50.0   950.0          0.95     1                 1              1       False           False
+incomplete_periods () agg warnings ('missing_group_key_rows_kept:1',) {'input_rows': 3, 'rows_after_time_filter': 3, 'dropped_invalid_timestamps': 0, 'missing_group_key_rows': 1, 'observed_period_count': 1, 'missing_period_count': 0, 'output_rows': 2}
+input revenue total 1200.0 output revenue total 1200.0
+    period region     rev
+0  2024-01      N   200.0
+1  2024-01    NaN  1000.0
+('missing_group_key_rows_kept:1',) {'input_rows': 3, 'rows_after_time_filter': 3, 'dropped_invalid_timestamps': 0, 'missing_group_key_rows': 1, 'observed_period_count': 1, 'missing_period_count': 0, 'output_rows': 2}
+{'N': 200.0, nan: 1000.0}
+exit=0

@@ -1,0 +1,5 @@
+pandas result rows: 5
+default limits -> ValidationError code= None limit_name= None configured_limit= n/a | join_tables key dtype incompatibility between paired key columns 'k' (numeric) and 'k' (bo
+max_rows=None -> ValidationError code= None limit_name= None configured_limit= n/a | join_tables key dtype incompatibility between paired key columns 'k' (numeric) and 'k' (bo
+max_rows=1000 -> ValidationError code= None limit_name= None configured_limit= n/a | join_tables key dtype incompatibility between paired key columns 'k' (numeric) and 'k' (bo
+exit=0
