@@ -1240,3 +1240,82 @@ def _journey(rows: int, seed: int) -> Workload:
         summary=lambda result: dict(result),
         cleanup=lambda: shutil.rmtree(folder, ignore_errors=True),
     )
+
+
+# ---------------------------------------------------------------------------- G12
+
+
+@_case(
+    "multi_value_frequencies",
+    "g12",
+    ("G12-04", "G12-14"),
+    "multi_value_frequencies on a '|'-joined text column built from c0 and t0, grouped by c0.",
+)
+def _multi_value_frequencies(rows: int, seed: int) -> Workload:
+    freq = _require("aidatasetkit.transform", "multi_value_frequencies")
+    policy_type = _require("aidatasetkit.transform", "MultiValuePolicy")
+    policy = policy_type(delimiters=("|",))
+
+    def run(frame: pd.DataFrame) -> Any:
+        tags = frame["c0"].astype(str) + "|" + frame["t0"].fillna("").astype(str)
+        return freq(frame.assign(tags=tags), "tags", by="c0", policy=policy)
+
+    return _frame_workload(rows, seed, run, operation="multi_value_frequencies")
+
+
+@_case(
+    "financial_trend",
+    "g12",
+    ("G12-06", "G12-14"),
+    "financial_trend monthly on d0 with n1 as revenue and n2 as cost (3% missing cost).",
+)
+def _financial_trend(rows: int, seed: int) -> Workload:
+    trend = _require("aidatasetkit.trends", "financial_trend")
+
+    def run(frame: pd.DataFrame) -> Any:
+        return trend(
+            frame.dropna(subset=["d0"]), time_column="d0", frequency="month",
+            revenue_column="n1", cost_column="n2",
+        )
+
+    return _frame_workload(rows, seed, run, operation="financial_trend")
+
+
+@_case(
+    "multi_dataset_context",
+    "g12",
+    ("G12-13", "G12-14"),
+    "build_multi_dataset_context: orders/customers, one declared many-to-one contract, discovery on.",
+)
+def _multi_dataset_context(rows: int, seed: int) -> Workload:
+    build = _require("aidatasetkit.evidence", "build_multi_dataset_context")
+    declared = _require("aidatasetkit.evidence", "DeclaredRelationship")
+    contract_type = _require("aidatasetkit.contracts", "RelationshipContract")
+    cardinality = _require("aidatasetkit.contracts", "Cardinality")
+    orders, customers = make_orders_customers(rows, seed)
+    contract = contract_type(
+        left_on=("customer_id",), right_on=("customer_id",),
+        cardinality=cardinality.MANY_TO_ONE, duplicate_keys="allow",
+    )
+
+    def run() -> Any:
+        return build(
+            {"orders": orders, "customers": customers},
+            relationships=[declared("orders", "customers", contract)],
+        )
+
+    def summary(context: Any) -> Mapping[str, Any]:
+        section = context.sections["relationships"]
+        return {
+            "serialized_size_bytes": int(context.serialized_size_bytes()),
+            "relationships_kind": str(section.kind),
+        }
+
+    return Workload(
+        run=run,
+        rows=rows,
+        columns=int(orders.shape[1] + customers.shape[1]),
+        parameters={"operation": "build_multi_dataset_context"},
+        inputs={"orders": orders, "customers": customers},
+        summary=summary,
+    )

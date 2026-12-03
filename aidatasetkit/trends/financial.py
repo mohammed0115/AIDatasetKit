@@ -1,0 +1,217 @@
+"""Revenue, cost and margin over time (G12-06).
+
+Built on :func:`aggregate_by_period` (G5), which reuses the G3 group-aggregate
+engine; no second aggregation engine is introduced. This module adds only the
+business definitions and the guards that a plain ``sum`` does not give:
+
+* ``margin = revenue - cost`` and ``margin_ratio = margin / revenue``.
+* A period whose revenue is zero has ``margin_ratio = None`` (zero denominator),
+  never ``inf``; the period is listed in ``zero_revenue_periods``.
+* A period total is ``None`` unless every row of the period carries that
+  amount: pandas ``sum`` skips missing values (and returns ``0`` for none),
+  which would overstate the margin. Such periods are flagged ``incomplete``
+  and margin is ``None`` there.
+* Negative amounts (refunds, credits) are kept and counted, not dropped.
+* With ``currency_column``, every row in scope must carry the same currency;
+  mixed or missing currencies are refused. Grouping by the currency column
+  makes each currency its own scope. No conversion is ever performed.
+
+Results are historical description, not forecasts or causal claims.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from dataclasses import dataclass, field
+from typing import Any
+
+import numpy as np
+import pandas as pd
+
+from aidatasetkit.core.exceptions import ValidationError
+from aidatasetkit.trends.aggregate import aggregate_by_period
+from aidatasetkit.trends.types import TemporalLimits, TemporalResult
+
+__all__ = ["FinancialTrendResult", "financial_trend"]
+
+_LIMITATIONS = (
+    "Margin is revenue minus cost as recorded; no allocation, tax or accrual adjustments.",
+    "Amounts are not converted between currencies.",
+    "Historical description only: not a forecast and not evidence of causation.",
+)
+
+
+@dataclass(frozen=True, slots=True)
+class FinancialTrendResult:
+    """Per-period revenue, cost and margin with explicit data-quality flags.
+
+    ``table`` columns: optional group columns, ``period``, ``revenue``,
+    ``cost``, ``margin``, ``margin_ratio``, ``rows``, ``revenue_observed``,
+    ``cost_observed``, ``incomplete`` and ``missing_period`` (``True`` for a
+    calendar gap inserted with ``missing_periods='complete'``).
+    """
+
+    table: pd.DataFrame
+    frequency: str
+    group_columns: tuple[str, ...]
+    currency: str | None
+    zero_revenue_periods: tuple[str, ...]
+    incomplete_periods: tuple[str, ...]
+    negative_revenue_rows: int
+    negative_cost_rows: int
+    aggregation: TemporalResult
+    limitations: tuple[str, ...] = field(default_factory=lambda: _LIMITATIONS)
+
+    def to_dict(self) -> dict[str, Any]:
+        """Aggregates only (no row-level values)."""
+        return {
+            "frequency": self.frequency,
+            "group_columns": list(self.group_columns),
+            "currency": self.currency,
+            "periods": [
+                {key: _plain(value) for key, value in row.items()}
+                for row in self.table.to_dict(orient="records")
+            ],
+            "zero_revenue_periods": list(self.zero_revenue_periods),
+            "incomplete_periods": list(self.incomplete_periods),
+            "negative_revenue_rows": self.negative_revenue_rows,
+            "negative_cost_rows": self.negative_cost_rows,
+            "limitations": list(self.limitations),
+        }
+
+
+def _plain(value: Any) -> Any:
+    if value is None:
+        return None
+    if isinstance(value, (float, np.floating)) and np.isnan(value):
+        return None
+    if hasattr(value, "item"):
+        return value.item()
+    return value
+
+
+def financial_trend(
+    frame: pd.DataFrame,
+    *,
+    time_column: str,
+    frequency: str,
+    revenue_column: str,
+    cost_column: str,
+    currency_column: str | None = None,
+    group_by: Sequence[str] | None = None,
+    missing_periods: str = "omit",
+    limits: TemporalLimits | None = None,
+) -> FinancialTrendResult:
+    """Aggregate revenue and cost per period and derive margin safely.
+
+    Raises:
+        ValidationError: missing or non-numeric amount columns, mixed or
+            missing currency, or invalid arguments passed to the G5 engine.
+    """
+    if not isinstance(frame, pd.DataFrame):
+        raise ValidationError("financial_trend requires a pandas DataFrame.")
+    groups = tuple(group_by or ())
+    needed = [time_column, revenue_column, cost_column, *groups]
+    if currency_column is not None:
+        needed.append(currency_column)
+    absent = [name for name in needed if name not in frame.columns]
+    if absent:
+        raise ValidationError(f"financial_trend references missing column(s): {absent}.")
+    if revenue_column == cost_column:
+        raise ValidationError("revenue_column and cost_column must differ.")
+    for name in (revenue_column, cost_column):
+        if not pd.api.types.is_numeric_dtype(frame[name]) or pd.api.types.is_bool_dtype(frame[name]):
+            raise ValidationError(
+                f"Column {name!r} must be numeric; cast it explicitly first."
+            )
+        values = frame[name].to_numpy(dtype="float64", na_value=np.nan)
+        if np.isinf(values).any():
+            raise ValidationError(f"Column {name!r} contains infinite amounts.")
+
+    currency = _single_currency(
+        frame, currency_column, per_group=currency_column is not None and currency_column in groups
+    )
+
+    work = frame[[*dict.fromkeys(needed)]].copy()
+    work["__row__"] = 1
+    aggregation = aggregate_by_period(
+        work,
+        time_column=time_column,
+        frequency=frequency,
+        group_by=list(groups) or None,
+        missing_periods=missing_periods,
+        aggregations=[
+            {"column": revenue_column, "fn": "sum", "name": "revenue"},
+            {"column": cost_column, "fn": "sum", "name": "cost"},
+            {"column": revenue_column, "fn": "count", "name": "revenue_observed"},
+            {"column": cost_column, "fn": "count", "name": "cost_observed"},
+            {"column": "__row__", "fn": "count", "name": "rows"},
+        ],
+        limits=limits,
+    )
+    table = aggregation.frame.copy()
+    period = aggregation.period_column
+    for name in ("rows", "revenue_observed", "cost_observed"):
+        table[name] = table[name].fillna(0).astype("int64")
+    table["missing_period"] = table["rows"] == 0
+
+    # A total is known only when every row of the period carries the amount.
+    observed_all_revenue = (table["rows"] > 0) & (table["revenue_observed"] == table["rows"])
+    observed_all_cost = (table["rows"] > 0) & (table["cost_observed"] == table["rows"])
+    revenue = table["revenue"].astype("float64").where(observed_all_revenue)
+    cost = table["cost"].astype("float64").where(observed_all_cost)
+    margin = revenue - cost
+    with np.errstate(divide="ignore", invalid="ignore"):
+        ratio = margin / revenue
+    zero_revenue = revenue.eq(0) & margin.notna()
+    ratio = ratio.where(~zero_revenue & np.isfinite(ratio))
+    table["revenue"] = revenue
+    table["cost"] = cost
+    table["margin"] = margin
+    table["margin_ratio"] = ratio
+    table["incomplete"] = ~table["missing_period"] & (
+        (table["revenue_observed"] < table["rows"]) | (table["cost_observed"] < table["rows"])
+    )
+    columns = [
+        *groups, period, "revenue", "cost", "margin", "margin_ratio", "rows",
+        "revenue_observed", "cost_observed", "incomplete", "missing_period",
+    ]
+    table = table[columns].reset_index(drop=True)
+
+    def labels(mask: pd.Series) -> tuple[str, ...]:
+        picked = table.loc[mask, [*groups, period]]
+        return tuple("|".join(str(v) for v in row) for row in picked.itertuples(index=False))
+
+    return FinancialTrendResult(
+        table=table,
+        frequency=frequency,
+        group_columns=groups,
+        currency=currency,
+        zero_revenue_periods=labels(zero_revenue),
+        incomplete_periods=labels(table["incomplete"]),
+        negative_revenue_rows=int((frame[revenue_column] < 0).sum()),
+        negative_cost_rows=int((frame[cost_column] < 0).sum()),
+        aggregation=aggregation,
+    )
+
+
+def _single_currency(frame: pd.DataFrame, column: str | None, *, per_group: bool) -> str | None:
+    """One currency in scope; when grouping by currency, each group is its own scope."""
+    if column is None:
+        return None
+    series = frame[column]
+    missing = int(series.isna().sum())
+    if missing:
+        raise ValidationError(
+            f"Currency column {column!r} has {missing} missing value(s); amounts "
+            "without a currency cannot be aggregated."
+        )
+    distinct = sorted({str(value) for value in series})
+    if per_group:
+        return None
+    if len(distinct) > 1:
+        raise ValidationError(
+            f"Currency column {column!r} holds {len(distinct)} currencies "
+            f"({', '.join(distinct)}); convert explicitly before aggregating."
+        )
+    return distinct[0] if distinct else None

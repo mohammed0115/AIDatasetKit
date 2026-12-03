@@ -33,6 +33,13 @@ Evidence depends on the layers below it and nothing depends on evidence, which
 is what lets it be added, changed, or removed without touching a measurement.
 """
 
+from aidatasetkit.evidence.agent_context import (
+    DeclaredRelationship,
+    MultiDatasetLimits,
+    build_multi_dataset_context,
+    relationship_payload,
+    result_payload,
+)
 from aidatasetkit.evidence.builder import KNOWN_LIMITATIONS, AuditBuilder
 from aidatasetkit.evidence.context_builder import (
     DEFAULT_TRUTH_NOTES,
@@ -114,6 +121,8 @@ __all__ = [
     "DEFAULT_MAX_CONTEXT_BYTES",
     "DEFAULT_TRUTH_NOTES",
     "DatasetIdentity",
+    "DeclaredRelationship",
+    "MultiDatasetLimits",
     "DecisionEvidence",
     "EvidenceSource",
     "FeatureLineage",
@@ -135,6 +144,9 @@ __all__ = [
     "VERDICT_ORDER",
     "Verdict",
     "build_analytical_context",
+    "build_multi_dataset_context",
+    "relationship_payload",
+    "result_payload",
     "canonical",
     "canonical_json",
     "config_fingerprint",

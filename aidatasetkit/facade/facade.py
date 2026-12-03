@@ -751,6 +751,62 @@ class AIDataFacade:
         self._require_frame(frame, "deterministic_score")
         return deterministic_score(frame, **kwargs)
 
+    def financial_trend(self, frame: pd.DataFrame, **kwargs: Any) -> Any:
+        """Delegate to trends.financial_trend (G12-06)."""
+        from aidatasetkit.trends import financial_trend
+
+        self._require_frame(frame, "financial_trend")
+        return financial_trend(frame, **kwargs)
+
+    def prepare_scoring_inputs(self, frame: pd.DataFrame, criteria: Any, **kwargs: Any) -> Any:
+        """Delegate to segmentation.prepare_scoring_inputs (G12-05)."""
+        from aidatasetkit.segmentation import prepare_scoring_inputs
+
+        self._require_frame(frame, "prepare_scoring_inputs")
+        return prepare_scoring_inputs(frame, criteria, **kwargs)
+
+    def build_dashboard(self, title: str, panels: Any, **kwargs: Any) -> Any:
+        """Delegate to visualization.dashboard.build_dashboard (G12-09)."""
+        from aidatasetkit.visualization.dashboard import build_dashboard
+
+        return build_dashboard(title, panels, **kwargs)
+
+    def export_dashboard_json(self, dashboard: Any, path: Any) -> Any:
+        """Delegate to visualization.dashboard.export_dashboard_json (G12-09)."""
+        from aidatasetkit.visualization.dashboard import export_dashboard_json
+
+        return export_dashboard_json(dashboard, path)
+
+    def build_multi_dataset_context(self, datasets: Any, **kwargs: Any) -> Any:
+        """Delegate to evidence.build_multi_dataset_context (G12-13)."""
+        from aidatasetkit.evidence import build_multi_dataset_context
+
+        if isinstance(datasets, dict):
+            for role, frame in datasets.items():
+                self._require_frame(frame, f"context:{role}")
+                self._require_unique_columns(frame, f"context:{role}")
+        return build_multi_dataset_context(datasets, **kwargs)
+
+    def flatten_records(self, records: Any, **kwargs: Any) -> Any:
+        """Delegate to ingestion.flatten_records (G12-01, G12-07)."""
+        from aidatasetkit.ingestion import flatten_records
+
+        return flatten_records(records, **kwargs)
+
+    def split_multi_value(self, frame: pd.DataFrame, column: str, **kwargs: Any) -> Any:
+        """Delegate to transform.split_multi_value (G12-04)."""
+        from aidatasetkit.transform import split_multi_value
+
+        self._require_frame(frame, "split_multi_value")
+        return split_multi_value(frame, column, **kwargs)
+
+    def multi_value_frequencies(self, frame: pd.DataFrame, column: str, **kwargs: Any) -> Any:
+        """Delegate to transform.multi_value_frequencies (G12-04)."""
+        from aidatasetkit.transform import multi_value_frequencies
+
+        self._require_frame(frame, "multi_value_frequencies")
+        return multi_value_frequencies(frame, column, **kwargs)
+
     def refuse_postgresql(self, *args: Any, **kwargs: Any) -> Any:
         """Delegate to ingestion.refuse_postgresql (G1-15)."""
         from aidatasetkit.ingestion import refuse_postgresql

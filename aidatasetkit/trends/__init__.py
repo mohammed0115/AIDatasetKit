@@ -33,6 +33,7 @@ from aidatasetkit.trends.dataset_compare import (
     DatasetComparisonResult,
     compare_datasets,
 )
+from aidatasetkit.trends.financial import FinancialTrendResult, financial_trend
 from aidatasetkit.trends.forecast import (
     BACKTEST_FORECAST,
     FORECAST,
@@ -98,6 +99,8 @@ from aidatasetkit.trends.types import (
 )
 
 __all__ = [
+    "FinancialTrendResult",
+    "financial_trend",
     "ACTUAL_VS_TARGET",
     "AnomalyResult",
     "BEFORE_AFTER",

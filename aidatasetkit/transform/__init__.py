@@ -20,6 +20,14 @@ from aidatasetkit.transform.cross_dataset import (
     CrossDatasetAggregateResult,
     cross_dataset_aggregate,
 )
+from aidatasetkit.transform.multivalue import (
+    MultiValueFrequencies,
+    MultiValueLimits,
+    MultiValuePolicy,
+    MultiValueSplit,
+    multi_value_frequencies,
+    split_multi_value,
+)
 from aidatasetkit.transform.join import JoinResult, apply_join, join_tables_operation
 from aidatasetkit.transform.validated_join import ValidatedJoinResult, apply_validated_join
 from aidatasetkit.transform.lineage import (
@@ -137,4 +145,10 @@ __all__ = [
     "select_columns_operation",
     "sort_rows_operation",
     "unpivot_operation",
+    "MultiValueFrequencies",
+    "MultiValueLimits",
+    "MultiValuePolicy",
+    "MultiValueSplit",
+    "multi_value_frequencies",
+    "split_multi_value",
 ]

@@ -125,6 +125,12 @@ jobs:
           tests/unit/test_g11_performance_guards.py tests/unit/test_g11_timeout.py
           tests/unit/test_g11_chunking_equivalence.py tests/unit/test_g11_forecast_performance.py
           tests/unit/test_g11_quality_gates.py
+          aidatasetkit/transform/multivalue.py aidatasetkit/ingestion/structured.py
+          aidatasetkit/trends/financial.py aidatasetkit/segmentation/scoring_inputs.py
+          aidatasetkit/visualization/dashboard.py aidatasetkit/evidence/agent_context.py
+          tests/unit/test_g12_w1_multivalue.py tests/unit/test_g12_w1_structured_records.py
+          tests/unit/test_g12_w2_business_analytics.py tests/unit/test_g12_w3_dashboard.py
+          tests/unit/test_g12_w4_agent_context.py
       - name: Mypy, whole package with ratchet
         run: python scripts/mypy_ratchet.py
       - name: Warnings gate is in force

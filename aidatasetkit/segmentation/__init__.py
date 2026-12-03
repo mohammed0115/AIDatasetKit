@@ -20,10 +20,12 @@ from aidatasetkit.segmentation.api import (
     scale_frame,
     weighted_metric,
 )
+from aidatasetkit.segmentation.scoring_inputs import ScoringInputs, prepare_scoring_inputs
 
 __all__ = [
     "CompositeMetricSpec",
     "SegmentAssignment",
+    "ScoringInputs",
     "SegmentProfile",
     "WeightedMetricResult",
     "assign_categorical_segments",
@@ -33,6 +35,7 @@ __all__ = [
     "composite_metric",
     "deterministic_score",
     "percentile_ranks",
+    "prepare_scoring_inputs",
     "profile_segments",
     "scale_frame",
     "weighted_metric",

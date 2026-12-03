@@ -990,6 +990,14 @@ class TestTheFacadeDoesNotDoScienceOfItsOwn:
             "compare_assigned_segments", "scale_frame", "percentile_ranks",
             "weighted_metric", "composite_metric", "deterministic_score",
             "refuse_postgresql",
+            # G12-W1 structured records and multi-value text — delegates only.
+            "flatten_records", "split_multi_value", "multi_value_frequencies",
+            # G12-W2 business analytics — delegates only.
+            "financial_trend", "prepare_scoring_inputs",
+            # G12-W3 dashboard export — delegates only.
+            "build_dashboard", "export_dashboard_json",
+            # G12-W4 multi-dataset analytical context — delegates only.
+            "build_multi_dataset_context",
             # G9-R analytical context — facade delegates only.
             "build_analytical_context",
             # G10 run-record surface.

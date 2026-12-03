@@ -54,6 +54,7 @@ from aidatasetkit.core.exceptions import (
     UnsupportedFormatError,
 )
 from aidatasetkit.ingestion.formats import SUPPORTED_SUFFIXES, resolve_format
+from aidatasetkit.ingestion.structured import FlattenedRecords, FlattenLimits, flatten_records
 from aidatasetkit.ingestion.types import (
     DEFAULT_ENCODING,
     SUPPORTED_DELIMITERS,
@@ -84,6 +85,9 @@ __all__ = [
     "MalformedInputError",
     "ResourceLimitError",
     "FileSizeLimitError",
+    "FlattenLimits",
+    "FlattenedRecords",
+    "flatten_records",
     "RowLimitError",
     "ColumnLimitError",
     "CellLimitError",
