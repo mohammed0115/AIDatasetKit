@@ -191,6 +191,41 @@ scikit-learn sets `scale_ = 1.0`, and the column passes through **completely
 unscaled** with no warning at all — so a model that asked for scaling silently
 does not get it. That direction is the quieter of the two.
 
+## Data integrity policies (R1)
+
+**Missing group keys** (`aggregate_by_period`, `financial_trend`):
+- With `missing_groups="keep"` (the default), rows whose group key is missing
+  form their own null-keyed group. They are counted in the
+  `missing_group_key_rows` metric and named in a warning.
+- `"refuse"` raises with counts only.
+- There is no silent exclusion policy.
+- `group_aggregate` keeps its documented `missing_groups` parameter; its
+  default is reviewed in R2.
+
+**Unmatched fact rows** (`cross_dataset_aggregate`):
+- With `unmatched_facts="report"` (the default), the result counts the
+  aggregated, retained and excluded fact rows. Each sum reconciles as
+  input = aggregated + excluded, and unknown amounts are counted, never
+  treated as 0.
+- The result status is `fact_coverage_incomplete`.
+- `"refuse"` raises instead.
+- `relationship.status` still reports the contract verdict separately.
+
+**Join key equality:**
+- Keys must belong to the same equality family. bool vs number, naive vs
+  tz-aware datetime, timedelta vs number and text vs number are refused
+  before the merge.
+- Cast explicitly if the pairing is intended.
+
+**Memory:**
+- The ingestion limits bound declared and decoded sizes before
+  materialisation. They are **not** a hard memory ceiling: openpyxl reads
+  shared strings eagerly within the budget.
+- A Parquet footer that understates its page sizes costs one decoded batch
+  before refusal.
+- While a CSV field exceeds the current global limit, the raised global is
+  briefly visible to other code in the process.
+
 ## Analytics (open findings, awaiting remediation)
 
 These are confirmed defects recorded for the P14 audit, not accepted

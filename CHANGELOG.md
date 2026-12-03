@@ -9,6 +9,70 @@ Versions before `1.0` may change public interfaces and the artifact schema; see
 First alpha, not yet released: nothing has been published to PyPI, TestPyPI or
 as a GitHub release, and no version is tagged. Everything below is new.
 
+### R1 remediation: security, privacy and silent data loss (CTO-037)
+
+Fixes from the CTO-036 audit (`docs/audit/independent/`). The candidate branch
+is `r1-candidate`; it is not merged into main or released.
+
+**Behaviour changes** (all intentional; each one replaces a silent wrong
+result or an unbounded allocation):
+
+- **Excel `.xlsx`:**
+  - The declared `<dimension>` is no longer trusted. Rows and columns are read
+    from the cells themselves; a mismatch is a warning, never truncation.
+  - Archives with duplicate members, a declared uncompressed size above
+    8 × `max_source_bytes`, or a member over 1 MiB with a compression ratio
+    above 100 are refused with `ResourceLimitError`.
+  - Out-of-order or repeated rows and repeated cells are refused; openpyxl
+    used to drop or overwrite them silently.
+- **Parquet and Feather:**
+  - Footer and IPC metadata are checked, then reads are bounded.
+  - A decoded size above 4 × `max_source_bytes` (256 MiB by default) is
+    refused, and Feather `max_rows` applies before any decompression.
+  - `ArrowMemoryError` is `ResourceLimitError(limit_name="memory")`, not
+    `MalformedInputError`.
+- **XML and YAML:**
+  - Over-limit input raises a complete `RecordLimitError`, not `TypeError`.
+  - YAML no longer accepts `max_records + 1` records.
+  - XML is streamed, so the limit fires on the first record past it.
+- **`max_field_length`** now applies to JSON, JSONL, YAML, XML, Parquet and
+  Feather.
+- **CSV:**
+  - The process-wide `csv.field_size_limit` is never set to a caller's limit.
+  - A file whose identity changes between validation and parsing is refused.
+- **AI context (`result_payload`, producer results, `build_analytical_context`):**
+  - Result-table cells are **default-deny**. Only non-identifier numeric
+    measures and declared period/structural columns are exported in clear;
+    other cells are redacted, and group labels are digested.
+  - Every decision is recorded under `result_privacy`, and
+    `provenance.redaction_policy` names the policy.
+  - Opt in with `allow_columns`, `column_roles` or `label_policy`.
+- **Relationship truth classes:**
+  - The kind of the `relationships` section is derived from the evidence:
+    candidate-only gives `candidate_relationship`; empty or rejected-only gives
+    `insufficient_evidence`.
+  - A caller override cannot raise a section to `verified_relationship`
+    without validated evidence. Unsupported overrides are refused and recorded.
+- **`limitations`** must be a sequence of strings. A bare string is refused.
+- **Dashboard:** series labels, frequency categories and undeclared text
+  columns are digested by default. `label_policy="clear"` is an explicit opt-in.
+- **Joins:**
+  - Key pairs from different equality families (bool vs number, naive vs
+    tz-aware datetime, timedelta vs number, text vs number) are refused with
+    `ValidationError` before any merge.
+  - The projected size equals the real merge length.
+- **Pivot with several index columns:**
+  - Only the combinations that actually occur are output; no rows are
+    fabricated.
+  - The shape is checked against the limits before allocation.
+- **`aggregate_by_period` and `financial_trend`:**
+  - A missing group key is kept as its own group (`missing_groups="keep"`,
+    the default) and reported, or refused (`"refuse"`). It is never dropped.
+- **`cross_dataset_aggregate`:**
+  - Fact rows without a matching dimension row are counted and reconciled
+    (`unmatched_facts="report"`, the default) or refused.
+  - Such results carry `status="fact_coverage_incomplete"`, never `verified`.
+
 ### G2–G12 functional closure (summary)
 
 Evidence: `docs/evidence/` (one report per wave) and the seals
