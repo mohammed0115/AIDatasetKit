@@ -142,7 +142,7 @@ def rolling_metrics(
         for fn in fns:
             col = f"rolling_{fn}_{window}"
             work[col] = (
-                work.groupby(list(groups), sort=False, dropna=False)[value_column]
+                work.groupby(list(groups), sort=False, dropna=False, observed=True)[value_column]
                 .transform(lambda s, f=fn: _apply(s, f))
             )
     else:
