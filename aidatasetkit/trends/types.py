@@ -110,6 +110,13 @@ class PeriodSpec:
     ``week`` and must be a three-letter weekday (MON…SUN); default MON.
     Labels are inclusive of the period start and exclusive of the next period
     start (pandas Period semantics).
+
+    ``week_anchor`` names the **last** day of the week (pandas ``W-<DAY>``),
+    not the first (NUM-013). The default ``MON`` therefore gives weeks that run
+    Tuesday to Monday: Monday 2024-01-01 falls in ``2023-12-26/2024-01-01`` and
+    Sunday 2024-01-07 in ``2024-01-02/2024-01-08``. For ISO weeks (Monday to
+    Sunday) pass ``week_anchor="SUN"``. Week labels always show the exact date
+    range, so results are self-describing.
     """
 
     frequency: str

@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from types import MappingProxyType
-from typing import Any, Literal
+from typing import Any, Literal, cast
 
 import numpy as np
 import pandas as pd
@@ -566,6 +566,15 @@ def backtest_forecast(
     all_values = ordered[value_column].to_numpy(dtype=float) if prefix_walk else None
     all_stamps = ordered[order_by].tolist() if prefix_walk else []
 
+    # NUM-004: forecast stamps are period labels when a frequency is declared,
+    # so actuals are matched by the period of each stamp (month-end, weekly and
+    # intraday stamps included), not by raw equality with the label.
+    match_keys = (
+        _period_labels(ordered[order_by], frequency=frequency, week_anchor=week_anchor)
+        if frequency is not None
+        else ordered[order_by]
+    )
+
     for origin in origins:
         check_deadline()
         cutoff = ordered.iloc[origin][order_by]
@@ -627,7 +636,12 @@ def backtest_forecast(
             ]
         for step_h, (ts, predicted) in steps:
             pred = float(predicted)
-            actual_rows = ordered.loc[ordered[order_by] == ts, value_column]
+            actual_rows = ordered.loc[(match_keys == ts).to_numpy(dtype=bool), value_column]
+            if len(actual_rows) > 1:
+                raise ValidationError(
+                    f"{len(actual_rows)} rows of {order_by!r} fall in forecast period {ts!r}; "
+                    "aggregate to one row per period before backtesting."
+                )
             if len(actual_rows) == 0:
                 actual = np.nan
                 skipped = "missing_actual"
@@ -731,24 +745,17 @@ def _training_slice(
     ordered = _prepare_series(
         frame, order_by=order_by, value_column=value_column, missing_target=missing_target
     )
-    # Inclusive cutoff — compare after normalizing period-like labels via string
-    # for object/period stamps; numeric/datetime use pandas ordering.
+    # Inclusive cutoff, compared in the order column's own type (NEW-CAP-002).
     series = ordered[order_by]
-    try:
-        mask = series <= train_cutoff
-    except TypeError:
-        mask = series.astype(str) <= str(train_cutoff)
+    cutoff = _coerce_cutoff(series, train_cutoff, order_by=order_by)
+    mask = (series <= cutoff).fillna(False).astype(bool)
     train = ordered.loc[mask].copy()
     if train.empty:
         raise ValidationError(
             "No training rows remain at or before train_cutoff."
         )
-    # Leakage guard: ensure no retained stamp sorts after cutoff
-    after = ordered.loc[~mask]
-    if len(train) and len(after):
-        # OK — after exists in full frame but must not be in train
-        pass
-    if (train[order_by] > train_cutoff).any() if _comparable(train[order_by], train_cutoff) else False:
+    # Leakage guard (unconditional): no retained stamp may sort after the cutoff.
+    if bool((train[order_by] > cutoff).any()):
         raise ValidationError("Internal leakage: training slice contains post-cutoff rows.")
     return train.reset_index(drop=True)
 
@@ -842,6 +849,34 @@ def _first_calendar_gap(
     return None
 
 
+def _period_labels(
+    stamps: pd.Series,
+    *,
+    frequency: str,
+    week_anchor: str,
+) -> pd.Series:
+    """``str(pd.Period(str(stamp), freq))`` per stamp: the label ``_future_stamps`` emits."""
+    freq = PeriodSpec(frequency=frequency, week_anchor=week_anchor).pandas_freq()
+    if (
+        isinstance(stamps.dtype, np.dtype)
+        and stamps.dtype.kind == "M"
+        and not stamps.isna().any()
+    ):
+        return stamps.dt.to_period(freq).astype(str).reset_index(drop=True).set_axis(stamps.index)
+    labels = [
+        None if _is_missing_stamp(stamp) else str(pd.Period(str(stamp), freq=freq))
+        for stamp in stamps.tolist()
+    ]
+    return pd.Series(labels, index=stamps.index, dtype=object)
+
+
+def _is_missing_stamp(stamp: Any) -> bool:
+    try:
+        return bool(pd.isna(stamp))
+    except (TypeError, ValueError):
+        return False
+
+
 def _assert_calendar_continuity(
     stamps: pd.Series | Sequence[Any],
     *,
@@ -889,12 +924,73 @@ def _paired_finite(
     return a[mask], p[mask]
 
 
-def _comparable(series: pd.Series, cutoff: Any) -> bool:
+def _refuse_cutoff(train_cutoff: Any, order_by: str, why: str) -> ValidationError:
+    return ValidationError(
+        f"train_cutoff {train_cutoff!r} cannot be compared with order_by {order_by!r}: "
+        f"{why}. Pass a cutoff of the column's own type (no string fallback)."
+    )
+
+
+def _coerce_cutoff(series: pd.Series, train_cutoff: Any, *, order_by: str) -> Any:
+    """Return ``train_cutoff`` in the type of ``series`` or raise ``ValidationError``.
+
+    - numeric column: a real number (not bool, not text, not NaN);
+    - datetime column: anything ``pd.Timestamp`` parses, with the same
+      tz-awareness as the column (tz-aware values are compared as instants;
+      a tz-naive cutoff on tz-aware stamps, or the reverse, is ambiguous);
+    - period column: a ``pd.Period`` (or label) of the column's frequency;
+    - text labels: a ``str`` (compared lexicographically, the same order the
+      series is sorted in).
+    Anything else is refused; there is no lexicographic fallback.
+    """
+    if train_cutoff is None or isinstance(train_cutoff, (bytes, bytearray)):
+        raise _refuse_cutoff(train_cutoff, order_by, "missing or binary value")
     try:
-        _ = series <= cutoff
-        return True
-    except TypeError:
-        return False
+        if pd.isna(train_cutoff):
+            raise _refuse_cutoff(train_cutoff, order_by, "missing value")
+    except (TypeError, ValueError):
+        pass  # array-like: refused by the type checks below
+    dtype = series.dtype
+    if pd.api.types.is_bool_dtype(dtype):
+        raise _refuse_cutoff(train_cutoff, order_by, "boolean order column")
+    if pd.api.types.is_numeric_dtype(dtype):
+        if isinstance(train_cutoff, (bool, np.bool_)) or not isinstance(
+            train_cutoff, (int, float, np.integer, np.floating)
+        ):
+            raise _refuse_cutoff(train_cutoff, order_by, "numeric order column needs a number")
+        return train_cutoff
+    if pd.api.types.is_datetime64_any_dtype(dtype):
+        if isinstance(train_cutoff, (bool, np.bool_, int, float, np.integer, np.floating)):
+            raise _refuse_cutoff(train_cutoff, order_by, "datetime order column needs a timestamp")
+        try:
+            stamp = pd.Timestamp(train_cutoff)
+        except (TypeError, ValueError) as exc:
+            raise _refuse_cutoff(train_cutoff, order_by, "not a timestamp") from exc
+        if pd.isna(stamp):
+            raise _refuse_cutoff(train_cutoff, order_by, "missing value")
+        column_tz = getattr(dtype, "tz", None)
+        if (column_tz is None) != (stamp.tz is None):
+            raise _refuse_cutoff(
+                train_cutoff,
+                order_by,
+                "tz-aware and tz-naive timestamps are ambiguous to compare",
+            )
+        return stamp
+    if isinstance(dtype, pd.PeriodDtype):
+        try:
+            return pd.Period(train_cutoff, freq=cast(Any, dtype.freq))
+        except (TypeError, ValueError) as exc:
+            raise _refuse_cutoff(train_cutoff, order_by, "not a period of the column") from exc
+    non_null = series.dropna()
+    if len(non_null) and pd.api.types.infer_dtype(non_null, skipna=True) == "string":
+        if not isinstance(train_cutoff, str):
+            raise _refuse_cutoff(train_cutoff, order_by, "text order column needs a str label")
+        return train_cutoff
+    try:
+        _ = series <= train_cutoff
+    except TypeError as exc:
+        raise _refuse_cutoff(train_cutoff, order_by, "values are not comparable") from exc
+    return train_cutoff
 
 
 def _jsonable(value: Any) -> Any:

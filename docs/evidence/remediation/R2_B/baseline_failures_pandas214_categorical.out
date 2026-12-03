@@ -1,0 +1,231 @@
+FFF..FF                                                                  [100%]
+=================================== FAILURES ===================================
+_____________ test_every_groupby_passes_observed_true[signals.py] ______________
+
+module = 'signals.py'
+
+    @pytest.mark.parametrize("module", _MODULES)
+    def test_every_groupby_passes_observed_true(module):
+        path = Path(trends_pkg.__file__).parent / module
+        for call in _groupby_calls(path):
+            observed = [kw for kw in call.keywords if kw.arg == "observed"]
+>           assert observed, f"{module}:{call.lineno} groupby without observed="
+E           AssertionError: signals.py:184 groupby without observed=
+E           assert []
+
+tests/unit/test_r2b_categorical_groups.py:49: AssertionError
+_____________ test_every_groupby_passes_observed_true[compare.py] ______________
+
+module = 'compare.py'
+
+    @pytest.mark.parametrize("module", _MODULES)
+    def test_every_groupby_passes_observed_true(module):
+        path = Path(trends_pkg.__file__).parent / module
+        for call in _groupby_calls(path):
+            observed = [kw for kw in call.keywords if kw.arg == "observed"]
+>           assert observed, f"{module}:{call.lineno} groupby without observed="
+E           AssertionError: compare.py:267 groupby without observed=
+E           assert []
+
+tests/unit/test_r2b_categorical_groups.py:49: AssertionError
+_____________ test_every_groupby_passes_observed_true[rolling.py] ______________
+
+module = 'rolling.py'
+
+    @pytest.mark.parametrize("module", _MODULES)
+    def test_every_groupby_passes_observed_true(module):
+        path = Path(trends_pkg.__file__).parent / module
+        for call in _groupby_calls(path):
+            observed = [kw for kw in call.keywords if kw.arg == "observed"]
+>           assert observed, f"{module}:{call.lineno} groupby without observed="
+E           AssertionError: rolling.py:145 groupby without observed=
+E           assert []
+
+tests/unit/test_r2b_categorical_groups.py:49: AssertionError
+__________________ test_signals_have_no_phantom_category_rows __________________
+
+    def test_signals_have_no_phantom_category_rows():
+        n = 12
+        f = pd.DataFrame({"g": _cat(["N"] * n + ["S"] * n),
+                          "t": list(range(n)) * 2,
+                          "v": np.r_[np.arange(n, dtype=float), np.tile([1.0, 2.0, 3.0], 4)]})
+>       trend = _strict(detect_trend, f, value_column="v", order_by="t", group_by=["g"])
+
+tests/unit/test_r2b_categorical_groups.py:68: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/test_r2b_categorical_groups.py:60: in _strict
+    return fn(*args, **kwargs)
+aidatasetkit/trends/signals.py:184: in detect_trend
+    grouped = work.groupby(list(groups), sort=False, dropna=False)
+../.cache/aidk-r1c-min/lib/python3.11/site-packages/pandas/core/frame.py:8869: in groupby
+    return DataFrameGroupBy(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <pandas.core.groupby.generic.DataFrameGroupBy object at 0x72d88ba19150>
+obj =     g   t     v
+0   N   0   0.0
+1   N   1   1.0
+2   N   2   2.0
+3   N   3   3.0
+4   N   4   4.0
+5   N   5   5.0
+6   N ...4   2.0
+17  S   5   3.0
+18  S   6   1.0
+19  S   7   2.0
+20  S   8   3.0
+21  S   9   1.0
+22  S  10   2.0
+23  S  11   3.0
+keys = ['g'], axis = 0, level = None
+grouper = <pandas.core.groupby.ops.BaseGrouper object at 0x72d88b582390>
+exclusions = frozenset({'g'}), selection = None, as_index = True, sort = False
+group_keys = True, observed = <no_default>, dropna = False
+
+    @final
+    def __init__(
+        self,
+        obj: NDFrameT,
+        keys: _KeysArgType | None = None,
+        axis: Axis = 0,
+        level: IndexLabel | None = None,
+        grouper: ops.BaseGrouper | None = None,
+        exclusions: frozenset[Hashable] | None = None,
+        selection: IndexLabel | None = None,
+        as_index: bool = True,
+        sort: bool = True,
+        group_keys: bool = True,
+        observed: bool | lib.NoDefault = lib.no_default,
+        dropna: bool = True,
+    ) -> None:
+        self._selection = selection
+    
+        assert isinstance(obj, NDFrame), type(obj)
+    
+        self.level = level
+    
+        if not as_index:
+            if axis != 0:
+                raise ValueError("as_index=False only valid for axis=0")
+    
+        self.as_index = as_index
+        self.keys = keys
+        self.sort = sort
+        self.group_keys = group_keys
+        self.dropna = dropna
+    
+        if grouper is None:
+            grouper, exclusions, obj = get_grouper(
+                obj,
+                keys,
+                axis=axis,
+                level=level,
+                sort=sort,
+                observed=False if observed is lib.no_default else observed,
+                dropna=self.dropna,
+            )
+    
+        if observed is lib.no_default:
+            if any(ping._passed_categorical for ping in grouper.groupings):
+>               warnings.warn(
+                    "The default of observed=False is deprecated and will be changed "
+                    "to True in a future version of pandas. Pass observed=False to "
+                    "retain current behavior or observed=True to adopt the future "
+                    "default and silence this warning.",
+                    FutureWarning,
+                    stacklevel=find_stack_level(),
+                )
+E               FutureWarning: The default of observed=False is deprecated and will be changed to True in a future version of pandas. Pass observed=False to retain current behavior or observed=True to adopt the future default and silence this warning.
+
+../.cache/aidk-r1c-min/lib/python3.11/site-packages/pandas/core/groupby/groupby.py:1290: FutureWarning
+________________ test_comparisons_have_no_phantom_category_rows ________________
+
+    def test_comparisons_have_no_phantom_category_rows():
+        f = pd.DataFrame({"period": ["2024-01", "2024-01", "2024-02", "2024-02"],
+                          "g": _cat(["N", "S", "N", "S"]), "v": [1.0, 2.0, 3.0, 4.0],
+                          "target": [1.0, 1.0, 1.0, 1.0]})
+>       cmp_ = _strict(compare_periods, f, value_column="v", baseline_period="2024-01",
+                       comparison_period="2024-02", group_by=["g"])
+
+tests/unit/test_r2b_categorical_groups.py:85: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/test_r2b_categorical_groups.py:60: in _strict
+    return fn(*args, **kwargs)
+aidatasetkit/trends/compare.py:267: in compare_periods
+    baseline.groupby(list(groups), dropna=False, sort=False)[value_column]
+../.cache/aidk-r1c-min/lib/python3.11/site-packages/pandas/core/frame.py:8869: in groupby
+    return DataFrameGroupBy(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <pandas.core.groupby.generic.DataFrameGroupBy object at 0x72d897486f50>
+obj =     period  g    v  target
+0  2024-01  N  1.0     1.0
+1  2024-01  S  2.0     1.0
+keys = ['g'], axis = 0, level = None
+grouper = <pandas.core.groupby.ops.BaseGrouper object at 0x72d897486d10>
+exclusions = frozenset({'g'}), selection = None, as_index = True, sort = False
+group_keys = True, observed = <no_default>, dropna = False
+
+    @final
+    def __init__(
+        self,
+        obj: NDFrameT,
+        keys: _KeysArgType | None = None,
+        axis: Axis = 0,
+        level: IndexLabel | None = None,
+        grouper: ops.BaseGrouper | None = None,
+        exclusions: frozenset[Hashable] | None = None,
+        selection: IndexLabel | None = None,
+        as_index: bool = True,
+        sort: bool = True,
+        group_keys: bool = True,
+        observed: bool | lib.NoDefault = lib.no_default,
+        dropna: bool = True,
+    ) -> None:
+        self._selection = selection
+    
+        assert isinstance(obj, NDFrame), type(obj)
+    
+        self.level = level
+    
+        if not as_index:
+            if axis != 0:
+                raise ValueError("as_index=False only valid for axis=0")
+    
+        self.as_index = as_index
+        self.keys = keys
+        self.sort = sort
+        self.group_keys = group_keys
+        self.dropna = dropna
+    
+        if grouper is None:
+            grouper, exclusions, obj = get_grouper(
+                obj,
+                keys,
+                axis=axis,
+                level=level,
+                sort=sort,
+                observed=False if observed is lib.no_default else observed,
+                dropna=self.dropna,
+            )
+    
+        if observed is lib.no_default:
+            if any(ping._passed_categorical for ping in grouper.groupings):
+>               warnings.warn(
+                    "The default of observed=False is deprecated and will be changed "
+                    "to True in a future version of pandas. Pass observed=False to "
+                    "retain current behavior or observed=True to adopt the future "
+                    "default and silence this warning.",
+                    FutureWarning,
+                    stacklevel=find_stack_level(),
+                )
+E               FutureWarning: The default of observed=False is deprecated and will be changed to True in a future version of pandas. Pass observed=False to retain current behavior or observed=True to adopt the future default and silence this warning.
+
+../.cache/aidk-r1c-min/lib/python3.11/site-packages/pandas/core/groupby/groupby.py:1290: FutureWarning
+=========================== short test summary info ============================
+FAILED tests/unit/test_r2b_categorical_groups.py::test_every_groupby_passes_observed_true[signals.py]
+FAILED tests/unit/test_r2b_categorical_groups.py::test_every_groupby_passes_observed_true[compare.py]
+FAILED tests/unit/test_r2b_categorical_groups.py::test_every_groupby_passes_observed_true[rolling.py]
+FAILED tests/unit/test_r2b_categorical_groups.py::test_signals_have_no_phantom_category_rows
+FAILED tests/unit/test_r2b_categorical_groups.py::test_comparisons_have_no_phantom_category_rows
+5 failed, 2 passed in 1.53s

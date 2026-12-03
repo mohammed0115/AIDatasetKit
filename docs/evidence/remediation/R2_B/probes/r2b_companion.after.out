@@ -1,0 +1,14 @@
+== v06 NUM-005
+frame1 no group_by -> ValidationError period_over_period found 6 rows with a duplicate (period, group) key on ['period']; aggregate to one row per period first (aggregate_by_period) or pass the miss
+frame2 no group_by -> ValidationError period_over_period found 4 rows with a duplicate (period, group) key on ['period']; aggregate to one row per period first (aggregate_by_period) or pass the miss
+frame2 group_by region (oracle N +10%, S +100%) -> [{'comparison_period': '2024-01', 'region': 'N', 'percentage_change': nan, 'percentage_status': 'undefined_missing_baseline'}, {'comparison_period': '2024-01', 'region': 'S', 'percentage_change': nan, 'percentage_status': 'undefined_missing_baseline'}, {'comparison_period': '2024-02', 'region': 'N', 'percentage_change': 10.0, 'percentage_status': 'valid'}, {'comparison_period': '2024-02', 'region': 'S', 'percentage_change': 100.0, 'percentage_status': 'valid'}]
+== nc002 NEW-CAP-002 (oracle: 9 rows, forecast 9.0, or refusal)
+int order cutoff=9 -> ('valid', 9, [9.0, 9.0])
+int order cutoff=9.0 -> ('valid', 9, [9.0, 9.0])
+int order cutoff='9' -> ValidationError train_cutoff '9' cannot be compared with order_by 'i': numeric order column needs a number. Pass a cutoff of the column's own type (no string fallback).
+int order cutoff=np.int64(9) -> ('valid', 9, [9.0, 9.0])
+tz-aware order cutoff=Timestamp('2024-03-12 00:00:00-0400', tz='America/New_York') (inclusive oracle 6 or refusal) -> ('valid', 6)
+tz-aware order cutoff=Timestamp('2024-03-12 00:00:00') (inclusive oracle 6 or refusal) -> ValidationError train_cutoff Timestamp('2024-03-12 00:00:00') cannot be compared with order_by 't': tz-aware and tz-naive timestamps are ambiguous to compare. Pass a cutoff of 
+tz-aware order cutoff='2024-03-12' (inclusive oracle 6 or refusal) -> ValidationError train_cutoff '2024-03-12' cannot be compared with order_by 't': tz-aware and tz-naive timestamps are ambiguous to compare. Pass a cutoff of the column's own typ
+== v04 NUM-003 date-gap case on the real time axis
+lib slope/day 0.03291376749276835 linregress(days)  0.03291376749276835 warnings ('historical_trend_not_a_forecast', 'missing_observations_in_series:3') time_unit day

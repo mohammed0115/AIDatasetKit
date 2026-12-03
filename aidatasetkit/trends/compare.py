@@ -3,15 +3,32 @@
 Absolute and percentage change, period-over-period alignment, before/after,
 and actual-vs-target. Alignment reuses G3 ``apply_join``. Missing values are
 never coerced to zero; zero baselines yield structured undefined percentages.
+
+Contracts (R2-B):
+
+- inputs must be numbers: text, bytes and booleans raise ``ValidationError``
+  (NUM-023), both in the scalar helpers and in value columns;
+- a non-finite input or result (inf, NaN, overflow) is ``undefined_nonfinite``
+  and carries no number (NUM-010);
+- when rows are summed into a side (``compare_periods``, ``before_after``,
+  grouped ``actual_vs_target``), a side with a missing value in any of its
+  rows is unknown, not a partial sum: its change is undefined and the warning
+  ``partial_coverage_missing_values:<k>`` counts the missing cells (NUM-008);
+- ``period_over_period`` needs one row per (period, group) and refuses
+  duplicates instead of cross-joining them (NUM-005).
 """
 
 from __future__ import annotations
 
+import math
+import numbers
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
+from decimal import Decimal
 from types import MappingProxyType
 from typing import Any
 
+import numpy as np
 import pandas as pd
 
 from aidatasetkit.core.exceptions import (
@@ -58,6 +75,7 @@ STATUS_UNDEFINED_NONFINITE = "undefined_nonfinite"
 
 _NEG_BASELINE_WARNING = "negative_baseline_signed_relative_change"
 _INCOMPLETE_WARNING = "incomplete_period_comparison_not_equivalent"
+_PARTIAL_COVERAGE_WARNING = "partial_coverage_missing_values"
 
 
 @dataclass(frozen=True, slots=True)
@@ -165,10 +183,25 @@ def period_over_period(
     policy = limits if limits is not None else TemporalLimits()
     _enforce_input_limits(frame, policy)
 
+    _require_numeric_values(frame[value_column], value_column)
     spec = PeriodSpec(frequency=frequency, week_anchor=week_anchor)
     work = frame.copy()
     input_fp = dataset_fingerprint(frame)
     input_rows = int(len(work))
+
+    # NUM-005: one row per (period, group). Labels are normalised to their
+    # period first, so "2024-01" and "2024-01-15" count as the same month.
+    work["_period_key"] = [
+        _shift_period_label(label, spec, 0) for label in work[period_column].astype(str)
+    ]
+    duplicated = work.duplicated(["_period_key", *groups], keep=False)
+    if bool(duplicated.any()):
+        raise ValidationError(
+            f"period_over_period found {int(duplicated.sum())} rows with a duplicate "
+            f"(period, group) key on {[period_column, *groups]}; aggregate to one row "
+            "per period first (aggregate_by_period) or pass the missing group_by."
+        )
+    work = work.drop(columns=["_period_key"])
 
     work["_baseline_period_key"] = [
         _shift_period_label(label, spec, -lag) for label in work[period_column].astype(str)
@@ -256,42 +289,16 @@ def compare_periods(
     policy = limits if limits is not None else TemporalLimits()
     _enforce_input_limits(frame, policy)
 
+    _require_numeric_values(frame[value_column], value_column)
     input_fp = dataset_fingerprint(frame)
     input_rows = int(len(frame))
     periods = frame[period_column].astype(str)
-    baseline = frame.loc[periods == baseline_period].copy()
-    comparison = frame.loc[periods == comparison_period].copy()
-
-    if groups:
-        baseline = (
-            baseline.groupby(list(groups), dropna=False, sort=False)[value_column]
-            .sum(min_count=1)
-            .reset_index()
-        )
-        comparison = (
-            comparison.groupby(list(groups), dropna=False, sort=False)[value_column]
-            .sum(min_count=1)
-            .reset_index()
-        )
-    else:
-        baseline = pd.DataFrame(
-            {
-                value_column: [
-                    float(baseline[value_column].sum(min_count=1))
-                    if len(baseline)
-                    else pd.NA
-                ]
-            }
-        )
-        comparison = pd.DataFrame(
-            {
-                value_column: [
-                    float(comparison[value_column].sum(min_count=1))
-                    if len(comparison)
-                    else pd.NA
-                ]
-            }
-        )
+    baseline, baseline_missing = _side_totals(
+        frame.loc[periods == baseline_period], [value_column], groups
+    )
+    comparison, comparison_missing = _side_totals(
+        frame.loc[periods == comparison_period], [value_column], groups
+    )
 
     baseline = baseline.rename(columns={value_column: "baseline_value"})
     comparison = comparison.rename(columns={value_column: "comparison_value"})
@@ -327,6 +334,7 @@ def compare_periods(
         input_row_count=input_rows,
         comparison_incomplete=comparison_incomplete,
         baseline_incomplete=baseline_incomplete,
+        missing_value_cells=baseline_missing + comparison_missing,
         parameters={
             "value_column": value_column,
             "baseline_period": baseline_period,
@@ -405,17 +413,14 @@ def actual_vs_target(
     policy = limits if limits is not None else TemporalLimits()
     _enforce_input_limits(frame, policy)
 
+    _require_numeric_values(frame[actual_column], actual_column)
+    _require_numeric_values(frame[target_column], target_column)
     input_fp = dataset_fingerprint(frame)
     input_rows = int(len(frame))
     work = frame.copy()
+    missing_cells = 0
     if groups:
-        work = (
-            work.groupby(list(groups), dropna=False, sort=False)[
-                [actual_column, target_column]
-            ]
-            .sum(min_count=1)
-            .reset_index()
-        )
+        work, missing_cells = _side_totals(work, [actual_column, target_column], groups)
     out = work.rename(
         columns={
             actual_column: "comparison_value",
@@ -433,6 +438,7 @@ def actual_vs_target(
         input_row_count=input_rows,
         comparison_incomplete=False,
         baseline_incomplete=False,
+        missing_value_cells=missing_cells,
         parameters={
             "actual_column": actual_column,
             "target_column": target_column,
@@ -449,10 +455,39 @@ def actual_vs_target(
     )
 
 
+def _as_number(value: Any, side: str) -> float:
+    """``float(value)`` for real numbers only (NUM-023): no text, bytes or booleans."""
+    if isinstance(value, (bool, np.bool_, str, bytes, bytearray)) or not isinstance(
+        value, (numbers.Real, Decimal)
+    ):
+        raise ValidationError(
+            f"{side} must be numeric, got {type(value).__name__}; "
+            "text, bytes and booleans are not numbers."
+        )
+    return float(value)
+
+
+def _finite_or_none(value: float | None) -> float | None:
+    return value if value is not None and math.isfinite(value) else None
+
+
+def _nonfinite(base: float | None, comp: float | None) -> ChangeComputation:
+    return ChangeComputation(
+        _finite_or_none(base),
+        _finite_or_none(comp),
+        None,
+        None,
+        STATUS_UNDEFINED_NONFINITE,
+        STATUS_UNDEFINED_NONFINITE,
+    )
+
+
 def _compute_pair(baseline: Any, comparison: Any) -> ChangeComputation:
     warnings: list[str] = []
     b_miss = _is_missing(baseline)
     c_miss = _is_missing(comparison)
+    base = None if b_miss else _as_number(baseline, "baseline")
+    comp = None if c_miss else _as_number(comparison, "comparison")
     if b_miss and c_miss:
         return ChangeComputation(
             None,
@@ -463,50 +498,30 @@ def _compute_pair(baseline: Any, comparison: Any) -> ChangeComputation:
             STATUS_UNDEFINED_MISSING_BOTH,
         )
     if b_miss:
-        comp = None if c_miss else float(comparison)
         return ChangeComputation(
             None,
-            comp,
+            _finite_or_none(comp),
             None,
             None,
             STATUS_UNDEFINED_MISSING_BASELINE,
             STATUS_UNDEFINED_MISSING_BASELINE,
         )
     if c_miss:
-        base = float(baseline)
         return ChangeComputation(
-            base,
+            _finite_or_none(base),
             None,
             None,
             None,
             STATUS_UNDEFINED_MISSING_COMPARISON,
             STATUS_UNDEFINED_MISSING_COMPARISON,
         )
-
-    base = float(baseline)
-    comp = float(comparison)
-    if not (pd.notna(base) and pd.notna(comp)):
-        return ChangeComputation(
-            None,
-            None,
-            None,
-            None,
-            STATUS_UNDEFINED_NONFINITE,
-            STATUS_UNDEFINED_NONFINITE,
-        )
-    if not (pd.api.types.is_number(base) and pd.api.types.is_number(comp)):
-        raise ValidationError("baseline and comparison must be numeric.")
-    if not (pd.notna(base) and pd.notna(comp)):
-        return ChangeComputation(
-            None,
-            None,
-            None,
-            None,
-            STATUS_UNDEFINED_NONFINITE,
-            STATUS_UNDEFINED_NONFINITE,
-        )
-
+    assert base is not None and comp is not None  # both present past the checks above
+    # NUM-010: inf/NaN inputs and overflowing results are never "valid".
+    if not (math.isfinite(base) and math.isfinite(comp)):
+        return _nonfinite(base, comp)
     abs_change = comp - base
+    if not math.isfinite(abs_change):
+        return _nonfinite(base, comp)
     abs_status = STATUS_VALID
     if base == 0.0:
         return ChangeComputation(
@@ -520,7 +535,17 @@ def _compute_pair(baseline: Any, comparison: Any) -> ChangeComputation:
         )
     if base < 0.0:
         warnings.append(_NEG_BASELINE_WARNING)
-    pct = 100.0 * (comp - base) / base
+    pct = 100.0 * abs_change / base
+    if not math.isfinite(pct):
+        return ChangeComputation(
+            base,
+            comp,
+            abs_change,
+            None,
+            abs_status,
+            STATUS_UNDEFINED_NONFINITE,
+            warnings=tuple(warnings),
+        )
     return ChangeComputation(
         base,
         comp,
@@ -545,6 +570,7 @@ def _finalize_comparison_frame(
     assumptions: tuple[str, ...],
     limits: TemporalLimits,
     original: pd.DataFrame,
+    missing_value_cells: int = 0,
 ) -> ComparisonResult:
     if joined is original:
         raise ValidationError("Comparison must not mutate the caller frame object.")
@@ -552,6 +578,8 @@ def _finalize_comparison_frame(
     warnings: list[str] = []
     if comparison_incomplete or baseline_incomplete:
         warnings.append(_INCOMPLETE_WARNING)
+    if missing_value_cells:
+        warnings.append(f"{_PARTIAL_COVERAGE_WARNING}:{missing_value_cells}")
 
     abs_vals: list[float | None] = []
     pct_vals: list[float | None] = []
@@ -610,6 +638,7 @@ def _finalize_comparison_frame(
             "negative_baseline_rows": int(
                 sum(1 for w in row_warnings if w == _NEG_BASELINE_WARNING)
             ),
+            "missing_value_rows": int(missing_value_cells),
         }
     )
     # Drop internal join helpers if present
@@ -658,6 +687,49 @@ def _align(
     )
     result = apply_join(left, right, operation, limits=transform_limits)
     return result.frame
+
+
+def _require_numeric_values(series: pd.Series, column: str) -> None:
+    """Refuse text, bytes and booleans in a value column (missing values are allowed)."""
+    dtype = series.dtype
+    if pd.api.types.is_bool_dtype(dtype):
+        raise ValidationError(f"Column {column!r} must be numeric; booleans are not summed.")
+    if pd.api.types.is_numeric_dtype(dtype):
+        return
+    for value in series.tolist():
+        if not _is_missing(value):
+            _as_number(value, f"Column {column!r}")
+
+
+def _side_totals(
+    part: pd.DataFrame,
+    columns: Sequence[str],
+    groups: Sequence[str],
+) -> tuple[pd.DataFrame, int]:
+    """Sum ``columns`` per group; a total with any missing input is NaN, not a partial sum.
+
+    Returns the totals frame and the number of missing cells (NUM-008). An
+    empty ungrouped side gives one NA row, as before.
+    """
+    cols = list(columns)
+    missing = part[cols].isna()
+    missing_cells = int(missing.to_numpy().sum())
+    if groups:
+        keys = [part[name] for name in groups]
+        grouped = part.groupby(keys, dropna=False, sort=False, observed=True)
+        totals = grouped[cols].sum(min_count=1)
+        incomplete = missing.groupby(keys, dropna=False, sort=False, observed=True).any()
+        totals = totals.astype(float).mask(incomplete.reindex(totals.index).fillna(False))
+        return totals.reset_index(), missing_cells
+    row: dict[str, Any] = {}
+    for name in cols:
+        if len(part) == 0:
+            row[name] = pd.NA
+        elif bool(missing[name].any()):
+            row[name] = float("nan")
+        else:
+            row[name] = float(part[name].sum(min_count=1))
+    return pd.DataFrame({name: [value] for name, value in row.items()}), missing_cells
 
 
 def _shift_period_label(label: str, spec: PeriodSpec, steps: int) -> str:
