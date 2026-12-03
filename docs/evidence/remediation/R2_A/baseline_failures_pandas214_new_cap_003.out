@@ -1,0 +1,8 @@
+
+aidatasetkit/transform/cross_dataset.py:157: ValidationError
+=========================== short test summary info ============================
+FAILED tests/unit/test_r2a_aggregation.py::test_new_cap_003_group_aggregate_has_no_phantom_categories
+FAILED tests/unit/test_r2a_aggregation.py::test_new_cap_003_aggregate_by_period_and_financial_trend
+FAILED tests/unit/test_r2a_aggregation.py::test_new_cap_003_categorical_with_missing_key_is_kept
+FAILED tests/unit/test_r2a_aggregation.py::test_new_cap_003_cross_dataset_categorical_group
+4 failed, 55 deselected in 3.79s
