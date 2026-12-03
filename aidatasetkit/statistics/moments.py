@@ -51,7 +51,7 @@ def moment_of_values(values: np.ndarray, order: int, center: float | None) -> fl
         deviation is then exactly zero, which SciPy reports as catastrophic
         cancellation even though the answer is exact and uninteresting.
     """
-    # See require_variation: an overflowing ptp is infinity, correctly not zero.
+    # An overflowing ptp is infinity, which is correctly not zero.
     with np.errstate(over="ignore"):
         constant = bool(values.size) and float(np.ptp(values)) == 0.0
     if constant:
