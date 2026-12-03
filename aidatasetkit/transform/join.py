@@ -180,25 +180,16 @@ def apply_join(
                 "(values omitted)."
             )
 
-    # Projected size: for each left key multiplicity × right multiplicity.
+    # Projected size under pd.merge key equality (see _estimate_join_rows).
     projected = _estimate_join_rows(left_work, right_work, left_on, right_on, params["how"])
-    non_key_left = [c for c in left_work.columns if c not in left_on]
     non_key_right = [c for c in right_work.columns if c not in right_on]
-    overlap = set(non_key_left) & set(non_key_right)
+    overlap = {c for c in left_work.columns if c not in left_on} & set(non_key_right)
     if overlap and params["collisions"] == "error":
         raise ValidationError(
             f"join_tables column collisions refused: {sorted(overlap)}."
         )
-    projected_cols = (
-        len(left_on)
-        + len(non_key_left)
-        + len(non_key_right)
-        + (len(overlap) if params["collisions"] == "suffix" else 0)
-    )
     # Conservative column estimate
-    projected_cols = len(left_work.columns) + len(
-        [c for c in right_work.columns if c not in right_on]
-    )
+    projected_cols = len(left_work.columns) + len(non_key_right)
     _enforce_projected(projected, projected_cols, policy)
 
     how = params["how"]
@@ -214,19 +205,21 @@ def apply_join(
     ).copy()
     # Deterministic order: stable by left appearance then right
     merged = merged.reset_index(drop=True)
-    if len(merged) > projected * 1.01 + 1:
-        # Guard against estimator failure / cartesian surprise
+    if len(merged) > projected:
+        # Defence in depth: the projection follows pd.merge key equality, so
+        # this cannot fire for supported key pairings. The projection itself is
+        # the limit that was exceeded.
         raise TransformResourceLimitError(
             f"join_tables materialised more rows than projected "
             f"({len(merged)} > {projected}).",
-            limit_name="max_rows",
-            configured_limit=policy.max_rows,
+            limit_name="projected_rows",
+            configured_limit=int(projected),
             observed_value=int(len(merged)),
         )
     _enforce_output(merged, policy)
 
     matched, left_unmatched, right_unmatched = _match_counts(
-        left_work, right_work, left_on, right_on, how, merged
+        left_work, right_work, left_on, right_on
     )
 
     metrics = {
@@ -262,17 +255,14 @@ def _estimate_join_rows(
     right_on: list[str],
     how: str,
 ) -> int:
-    left_counts = left.groupby(left_on, dropna=False, sort=False).size()
-    right_counts = right.groupby(right_on, dropna=False, sort=False).size()
-    # Align on key tuples
-    left_keys = left_counts.index
-    right_keys = right_counts.index
-    common = left_keys.intersection(right_keys)
-    matched = int((left_counts.reindex(common).fillna(0) * right_counts.reindex(common).fillna(0)).sum())
+    """Exact output row count of ``pd.merge`` without materialising the join."""
+    n_left, n_right = _key_count_table(left, right, left_on, right_on)
+    both = (n_left > 0) & (n_right > 0)
+    matched = sum(int(a) * int(b) for a, b in zip(n_left[both], n_right[both]))
+    left_only = int(n_left[n_right == 0].sum())
+    right_only = int(n_right[n_left == 0].sum())
     if how == "inner":
         return matched
-    left_only = int(left_counts.reindex(left_keys.difference(right_keys)).sum()) if how in {"left", "outer"} else 0
-    right_only = int(right_counts.reindex(right_keys.difference(left_keys)).sum()) if how in {"right", "outer"} else 0
     if how == "left":
         return matched + left_only
     if how == "right":
@@ -280,26 +270,152 @@ def _estimate_join_rows(
     return matched + left_only + right_only
 
 
-def _match_counts(left, right, left_on, right_on, how, merged) -> tuple[int, int, int]:
-    left_keys = left.groupby(left_on, dropna=False, sort=False).size()
-    right_keys = right.groupby(right_on, dropna=False, sort=False).size()
-    common = left_keys.index.intersection(right_keys.index)
-    matched_left_rows = int(left_keys.reindex(common).fillna(0).sum())
-    left_unmatched = int(left_keys.reindex(left_keys.index.difference(right_keys.index)).sum())
-    right_unmatched = int(right_keys.reindex(right_keys.index.difference(left_keys.index)).sum())
-    # Output matched contribution roughly for evidence
+def _key_count_table(
+    left: pd.DataFrame,
+    right: pd.DataFrame,
+    left_on: list[str],
+    right_on: list[str],
+) -> tuple[pd.Series, pd.Series]:
+    """Per distinct key under ``pd.merge`` equality: (left rows, right rows).
+
+    Each side is reduced to one row per distinct key with its multiplicity;
+    the two count tables are then matched with pandas' own merge, so key
+    equality (casting, categoricals, time zones) is pandas' by construction.
+    Keys are first normalised the way ``pd.merge`` compares them (an integer
+    key paired with a float key is compared as float64), so each distinct key
+    on one side matches at most one distinct key on the other and the count
+    table merge is bounded by ``len(left_counts) + len(right_counts)`` rows.
+    Callers refuse unprojectable pairings first (:func:`_check_key_dtypes`).
+    """
+    lnorm, rnorm = _normalised_keys(left, right, left_on, right_on)
+    names = list(lnorm.columns)
+    ltable = (
+        lnorm.groupby(names, dropna=False, sort=False, observed=True)
+        .size().rename("n_left").reset_index()
+    )
+    rtable = (
+        rnorm.groupby(names, dropna=False, sort=False, observed=True)
+        .size().rename("n_right").reset_index()
+    )
+    try:
+        counts = ltable.merge(rtable, on=names, how="outer", sort=False)
+    except (TypeError, ValueError) as error:
+        raise ValidationError(
+            "join_tables key dtype incompatibility between paired key columns: "
+            "key equality cannot be projected (column names retained; values omitted)."
+        ) from error
+    if len(counts) > len(ltable) + len(rtable):
+        raise ValidationError(
+            "join_tables key equality is not one-to-one between distinct keys; "
+            "the join size cannot be projected safely (values omitted)."
+        )
+    return (
+        counts["n_left"].fillna(0).astype("int64"),
+        counts["n_right"].fillna(0).astype("int64"),
+    )
+
+
+def _normalised_keys(
+    left: pd.DataFrame,
+    right: pd.DataFrame,
+    left_on: list[str],
+    right_on: list[str],
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Key columns rewritten the way ``pd.merge`` compares each pair."""
+    lcols: dict[str, pd.Series] = {}
+    rcols: dict[str, pd.Series] = {}
+    for index, (lname, rname) in enumerate(zip(left_on, right_on, strict=True)):
+        lser = _decategorised(left[lname])
+        rser = _decategorised(right[rname])
+        if _key_class(lser) == "numeric" and (
+            _is_float_key(lser) or _is_float_key(rser)
+        ):
+            lser = lser.astype("float64")
+            rser = rser.astype("float64")
+        lcols[f"k{index}"] = lser.reset_index(drop=True)
+        rcols[f"k{index}"] = rser.reset_index(drop=True)
+    return pd.DataFrame(lcols), pd.DataFrame(rcols)
+
+
+def _decategorised(series: pd.Series) -> pd.Series:
+    if isinstance(series.dtype, pd.CategoricalDtype):
+        return series.astype(series.dtype.categories.dtype)
+    return series
+
+
+def _is_float_key(series: pd.Series) -> bool:
+    if pd.api.types.is_float_dtype(series.dtype):
+        return True
+    if series.dtype == object:
+        return pd.api.types.infer_dtype(series, skipna=True) in {
+            "floating", "mixed-integer-float", "decimal",
+        }
+    return False
+
+
+def _key_class(series: pd.Series) -> str:
+    """Equality family of a join key column.
+
+    Keys join only within one family. ``bool`` never pairs with numbers
+    (pandas would match ``True == 1``), naive and tz-aware datetimes never
+    pair, and object columns are classified by their non-null values.
+    """
+    series = _decategorised(series)
+    dtype = series.dtype
+    if pd.api.types.is_bool_dtype(dtype):
+        return "bool"
+    if isinstance(dtype, pd.DatetimeTZDtype):
+        return "datetime_tz"
+    if pd.api.types.is_datetime64_dtype(dtype):
+        return "datetime"
+    if pd.api.types.is_timedelta64_dtype(dtype):
+        return "timedelta"
+    if pd.api.types.is_numeric_dtype(dtype):
+        return "numeric"
+    if pd.api.types.is_string_dtype(dtype) and dtype != object:
+        return "text"
+    inferred = pd.api.types.infer_dtype(series, skipna=True)
+    if inferred == "empty":
+        return "empty"
+    if inferred == "boolean":
+        return "bool"
+    if inferred in {"integer", "floating", "mixed-integer-float", "decimal"}:
+        return "numeric"
+    if inferred in {"string", "mixed", "mixed-integer"}:
+        # Python equality between str/int/float objects is what both groupby
+        # and merge use for object keys; it never pairs with typed columns.
+        return "text" if inferred == "string" else "object"
+    return f"object:{inferred}"
+
+
+_COMPATIBLE_CLASSES = frozenset({("text", "object"), ("object", "text")})
+
+
+def _match_counts(left, right, left_on, right_on) -> tuple[int, int, int]:
+    """(left rows with a match, left rows without, right rows without)."""
+    n_left, n_right = _key_count_table(left, right, left_on, right_on)
+    matched_left_rows = int(n_left[n_right > 0].sum())
+    left_unmatched = int(n_left[n_right == 0].sum())
+    right_unmatched = int(n_right[n_left == 0].sum())
     return matched_left_rows, left_unmatched, right_unmatched
 
 
 def _check_key_dtypes(left, right, left_on, right_on) -> None:
+    """Refuse key pairings whose merge equality cannot be projected safely."""
     for lcol, rcol in zip(left_on, right_on, strict=True):
-        lnum = pd.api.types.is_numeric_dtype(left[lcol])
-        rnum = pd.api.types.is_numeric_dtype(right[rcol])
-        if lnum != rnum:
-            raise ValidationError(
-                "join_tables key dtype incompatibility between paired key columns "
-                "(column names retained; values omitted)."
-            )
+        lclass = _key_class(left[lcol])
+        rclass = _key_class(right[rcol])
+        if lclass == rclass or "empty" in (lclass, rclass):
+            continue
+        if (lclass, rclass) in _COMPATIBLE_CLASSES:
+            continue
+        raise ValidationError(
+            "join_tables key dtype incompatibility between paired key columns "
+            f"{lcol!r} ({lclass}) and {rcol!r} ({rclass}); pandas would compare "
+            "them with different equality than either side (e.g. bool True == 1), "
+            "so the join size cannot be projected. Cast explicitly first "
+            "(values omitted)."
+        )
 
 
 def _require(frame, columns, side) -> None:
