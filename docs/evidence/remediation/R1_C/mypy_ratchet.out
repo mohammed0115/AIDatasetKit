@@ -1,0 +1,5 @@
+mypy: 111 errors in 30 files; baseline 112
+
+1 baseline error(s) no longer occur; run with --update:
+  aidatasetkit/transform/join.py: [arg-type] Argument "configured_limit" to "TransformResourceLimitError" has incompatible type "int | None"; expected "int"
+exit=1

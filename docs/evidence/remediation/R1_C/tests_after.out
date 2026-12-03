@@ -1,0 +1,69 @@
+# R1-C targeted tests after fix; command: PYTHONPATH=$PWD $PY -m pytest -q -p no:cacheprovider --basetemp=~/.cache/aidk-pytest/r1c-16 -rs tests/unit/test_r1c_join_guard.py tests/unit/test_r1c_pivot_observed.py tests/unit/test_r1c_null_group_keys.py tests/unit/test_r1c_orphan_facts.py tests/unit/test_transform_reshape.py tests/unit/test_transform_w5_closure.py tests/unit/test_g7_w2_relationship_join.py tests/unit/test_g7_w3_cross_dataset.py tests/unit/test_g12_w2_business_analytics.py tests/unit/test_g12_w3_dashboard.py tests/unit/test_g12_w4_agent_context.py tests/unit/test_d028_business_scenarios.py tests/unit/test_g10_final_security_gates.py tests/unit/test_trends_w1_foundation.py tests/unit/test_trends_w2_comparison.py tests/unit/test_trends_w3_signals.py tests/unit/test_trends_w3f_forecast.py tests/unit/test_trends_w4_closure.py tests/unit/test_api_guide.py tests/integration/test_architecture_boundaries.py tests/integration/test_end_to_end_examples.py tests/integration/test_facade.py tests/unit/test_g11_benchmark_harness.py tests/unit/test_golden_fixtures.py tests/unit/test_schema_contract.py tests/unit/test_current_example_contract.py tests/unit/test_counting.py tests/unit/test_visualization_renderer.py tests/unit/test_capability_fingerprint_migration.py tests/unit/test_dependency_contract.py tests/integration/test_audit_end_to_end.py
+........................................................................ [  5%]
+........................................................................ [ 11%]
+........................................................................ [ 17%]
+........................................................................ [ 22%]
+........................................................................ [ 28%]
+........................................................................ [ 34%]
+........................................................................ [ 39%]
+........................................................................ [ 45%]
+........................................................................ [ 51%]
+........................................................................ [ 57%]
+........................................................................ [ 62%]
+........................................................................ [ 68%]
+........................................F....F.......................... [ 74%]
+........................................................................ [ 79%]
+........................................................................ [ 85%]
+........................................................................ [ 91%]
+........................................................................ [ 97%]
+.....................................                                    [100%]
+=================================== FAILURES ===================================
+__ TestCommittedCurrentExamples.test_the_current_outputs_use_the_live_schema ___
+
+self = <test_current_example_contract.TestCommittedCurrentExamples object at 0x7db63f76a150>
+
+    def test_the_current_outputs_use_the_live_schema(self):
+        audit = _load("audit.json")
+        lineage = _load("lineage.json")
+        assert ARTIFACT_SCHEMA_VERSION == "1.6"
+        assert audit["schema_version"] == ARTIFACT_SCHEMA_VERSION
+        assert lineage["schema_version"] == ARTIFACT_SCHEMA_VERSION
+        assert PUBLICATION_SCHEMA_VERSION == "1.0"
+>       assert __version__ == "0.1.0a1"
+E       AssertionError: assert '0.0.0+unknown' == '0.1.0a1'
+E         
+E         - 0.1.0a1
+E         + 0.0.0+unknown
+
+tests/unit/test_current_example_contract.py:83: AssertionError
+______ TestCommittedCurrentExamples.test_the_examples_carry_no_local_path ______
+
+self = <test_current_example_contract.TestCommittedCurrentExamples object at 0x7db63f768c80>
+
+    def test_the_examples_carry_no_local_path(self):
+        text = _blob()
+        workspace = str(EXAMPLE.parents[1])
+        assert workspace not in text
+        for fragment in FORBIDDEN_FRAGMENTS:
+            assert fragment not in text
+        environment = _load("audit.json")["provenance"]["environment"]
+        assert set(environment) == {
+            "aidatasetkit",
+            "python",
+            "numpy",
+            "pandas",
+            "scipy",
+            "scikit_learn",
+        }
+>       assert environment["aidatasetkit"] == __version__
+E       AssertionError: assert '0.1.0a1' == '0.0.0+unknown'
+E         
+E         - 0.0.0+unknown
+E         + 0.1.0a1
+
+tests/unit/test_current_example_contract.py:168: AssertionError
+2 failed, 1259 passed in 409.19s (0:06:49)
+exit=1
+
+# NOTE (R1-C): the 2 failures above are environmental and pre-existing: aidatasetkit is not installed in ~/.venvs/aidk-r1 (dependencies only),
+# so __version__ resolves to 0.0.0+unknown. The same 2 tests fail identically with PYTHONPATH pointing at an export of the untouched baseline 29a0f99.

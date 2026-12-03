@@ -1,0 +1,14 @@
+# R1-C spot check on the declared floor: CPython 3.11.17, pandas 2.1.4, numpy 1.26.4, scipy 1.11.4, pytest 8.0.0 (venv ~/.cache/aidk-r1c-min, outside the worktree)
+# tests: 4 new R1-C files + test_transform_reshape, test_g7_w3_cross_dataset, test_g7_w2_relationship_join, test_trends_w1_foundation, test_g12_w2_business_analytics
+# three consecutive runs: 462 passed, 1 skipped each (skip = NEW-CAP-003-dependent categorical test, owned by R2)
+
+........................................................................ [ 15%]
+........................................................................ [ 31%]
+........................................................................ [ 46%]
+........................................................................ [ 62%]
+........................................................................ [ 77%]
+..........s............................................................. [ 93%]
+...............................                                          [100%]
+=========================== short test summary info ============================
+SKIPPED [1] tests/unit/test_r1c_null_group_keys.py:138: pandas<3 groupby observed=False default: NEW-CAP-003 (group_aggregate, owned by R2)
+462 passed, 1 skipped in 42.69s

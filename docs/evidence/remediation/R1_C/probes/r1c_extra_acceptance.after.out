@@ -1,0 +1,6 @@
+pivot n=15000: shape=(15000, 3) expected=(15000, 3) nan_cells=0 secs=0.09 peakRSS=182MB (<300 required)
+join bool-int 1500x1500: ValidationError: join_tables key dtype incompatibility between paired key columns 'k' (numeric) and 'k' (bo | peak_traced_MB=0.01
+pandas unstack(sort=False): (q,2)->3.0 (p,2)->2.0 | oracle (q,2)->2.0 (p,2)->3.0
+pandas unstack(sort=True): (q,2)->2.0 (p,2)->3.0 | oracle (q,2)->2.0 (p,2)->3.0
+library pivot: [{'a': 'p', 'b': 1, 'x': 1.0, 'y': nan}, {'a': 'q', 'b': 2, 'x': nan, 'y': 2.0}, {'a': 'p', 'b': 2, 'x': nan, 'y': 3.0}]
+exit=0

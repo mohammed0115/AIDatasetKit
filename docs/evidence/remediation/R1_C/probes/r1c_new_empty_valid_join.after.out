@@ -1,0 +1,4 @@
+how=inner: library rows=0 pandas rows=0 status=empty_valid warnings=('empty_valid_join_result',)
+how=left: library rows=0 pandas rows=0 status=empty_valid warnings=('empty_valid_join_result',)
+how=right: library rows=0 pandas rows=2 status=empty_valid warnings=('empty_valid_join_result',)
+how=outer: library rows=0 pandas rows=2 status=empty_valid warnings=('empty_valid_join_result',)

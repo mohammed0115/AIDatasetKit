@@ -13,6 +13,7 @@ from aidatasetkit.core.exceptions import (
     TransformResourceLimitError,
     ValidationError,
 )
+from aidatasetkit.core.timeout import check_deadline
 from aidatasetkit.transform.output import HandlerOutput
 from aidatasetkit.transform.types import (
     GROUP_AGGREGATE,
@@ -88,6 +89,17 @@ def pivot_operation(
     missing_groups: str = "drop",
 ) -> TransformOperation:
     """Pivot ``values`` into columns whose labels come from ``columns``.
+
+    Rows are the *observed* combinations of the ``index`` columns, in order of
+    first appearance; no row is fabricated for a combination of index values
+    that never occurs together, and unused categorical categories never become
+    rows or columns. A cell for an (index, label) pair that was not observed is
+    null. The output shape (observed index rows x observed labels) is projected
+    and checked against :class:`TransformLimits` before anything is allocated,
+    and the cooperative deadline is checked between the reshaping steps.
+    ``missing_groups='keep'`` keeps null index values / labels as their own
+    row / column; ``'drop'`` (default) removes those rows first and counts
+    them in ``dropped_missing_group_rows``.
 
     Generated column labels are data-derived. Default evidence redacts those
     labels and records only structural counts (see :func:`operation_evidence`).
@@ -241,7 +253,9 @@ def pivot(
     else:
         dropped = 0
 
-    # Projected column explosion: unique labels in the pivot columns field.
+    # Projected output: one row per *observed* index combination and one
+    # column per observed label. The allocation below produces exactly this
+    # shape (no Cartesian product of index levels, no unused categories).
     n_index = working.loc[:, list(index)].drop_duplicates().shape[0]
     n_col_labels = int(working[columns].nunique(dropna=False))
     projected_cols = len(index) + n_col_labels
@@ -254,16 +268,30 @@ def pivot(
         limits=limits,
         context="pivot",
     )
+    check_deadline()
 
-    table = pd.pivot_table(
-        working,
-        index=list(index),
-        columns=columns,
-        values=values,
-        aggfunc=_pandas_agg(aggfunc),
-        dropna=False,
-        sort=False,
-    )
+    cells = working.groupby(
+        key_cols, dropna=False, sort=False, observed=True
+    )[values].agg(_pandas_agg(aggfunc))
+    check_deadline()
+    # Default (sorted) unstack: pandas' ``sort=False`` variant mislabels rows
+    # for categorical index levels. First-appearance order is restored below.
+    table = cells.unstack(columns)
+    check_deadline()
+    row_pos = table.index.get_indexer(cells.index.droplevel(columns).unique())
+    col_pos = table.columns.get_indexer(cells.index.get_level_values(columns).unique())
+    if (
+        (row_pos < 0).any()
+        or (col_pos < 0).any()
+        or len(row_pos) != projected_rows
+        or len(col_pos) != n_col_labels
+        or table.shape != (projected_rows, n_col_labels)
+    ):
+        raise ValidationError(
+            "pivot output does not match its projected observed shape; refused "
+            "(labels omitted)."
+        )
+    table = table.iloc[row_pos, col_pos]
     if isinstance(table.columns, pd.MultiIndex):
         table.columns = [
             _label_to_str(level) for level in table.columns.to_flat_index()

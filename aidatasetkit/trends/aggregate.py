@@ -40,6 +40,9 @@ __all__ = [
 
 TIME_AGGREGATE = "time_aggregate"
 _PERIOD_COLUMN_DEFAULT = "period"
+MISSING_GROUPS_KEEP = "keep"
+MISSING_GROUPS_REFUSE = "refuse"
+MISSING_GROUPS_POLICIES = frozenset({MISSING_GROUPS_KEEP, MISSING_GROUPS_REFUSE})
 
 
 def aggregate_by_period(
@@ -49,6 +52,7 @@ def aggregate_by_period(
     frequency: str,
     aggregations: Sequence[Mapping[str, str]],
     group_by: Sequence[str] | None = None,
+    missing_groups: str = MISSING_GROUPS_KEEP,
     missing_periods: str = MISSING_PERIOD_OMIT,
     timezone_policy: str = "require_naive",
     invalid_time: str = "raise",
@@ -67,6 +71,18 @@ def aggregate_by_period(
     ``missing_periods='complete'`` inserts calendar gaps with null metrics and a
     warning — never zero-fills missing periods.
 
+    ``missing_groups`` decides what happens to rows whose ``group_by`` key is
+    missing (null in any group column). Such rows are never dropped silently:
+
+    * ``'keep'`` (default): they form their own group whose key is null, so
+      every observation stays in the totals; the row count is reported in
+      ``metrics['missing_group_key_rows']`` and a
+      ``missing_group_key_rows_kept:<n>`` warning.
+    * ``'refuse'``: :class:`ValidationError` (counts only, no values).
+
+    No exclusion policy is offered: callers who want to exclude those rows
+    filter them explicitly before aggregating.
+
     ``closed_periods_only=True`` drops the open/current period relative to
     ``as_of`` (default: max observed timestamp) so incomplete periods are not
     treated as complete.
@@ -82,6 +98,10 @@ def aggregate_by_period(
     if missing_periods not in MISSING_PERIOD_POLICIES:
         raise ValueError(
             f"missing_periods must be one of {sorted(MISSING_PERIOD_POLICIES)}."
+        )
+    if missing_groups not in MISSING_GROUPS_POLICIES:
+        raise ValueError(
+            f"missing_groups must be one of {sorted(MISSING_GROUPS_POLICIES)}."
         )
     if not isinstance(time_column, str) or not time_column:
         raise ValueError("time_column must be a non-empty string.")
@@ -149,16 +169,30 @@ def aggregate_by_period(
                 "No rows remain after closed_periods_only filtering."
             )
 
+    missing_key_rows = (
+        int(working[list(extra_groups)].isna().any(axis=1).sum()) if extra_groups else 0
+    )
+    if missing_key_rows:
+        if missing_groups == MISSING_GROUPS_REFUSE:
+            raise ValidationError(
+                f"aggregate_by_period refused {missing_key_rows} row(s) with a missing "
+                "group_by key (values omitted); use missing_groups='keep' or fill "
+                "the keys explicitly."
+            )
+        warnings.append(f"missing_group_key_rows_kept:{missing_key_rows}")
+
     keys = [period_column, *extra_groups]
     transform_limits = TransformLimits(
         max_rows=policy.max_rows,
         max_columns=policy.max_columns,
         max_cells=policy.max_cells,
     )
+    # The period key is never null here; null group keys were either refused
+    # above or are kept as their own group, so no row leaves the totals.
     operation = group_aggregate_operation(
         keys,
         aggregations,
-        missing_groups="drop",
+        missing_groups="keep",
         empty_groups="omit",
     )
     agg_result = apply_transform(working, operation, limits=transform_limits)
@@ -229,6 +263,7 @@ def aggregate_by_period(
             "week_anchor": week_anchor,
             "aggregations": list(operation.parameters["aggregations"]),
             "group_by": list(extra_groups),
+            "missing_groups": missing_groups,
             "missing_periods": missing_periods,
             "timezone_policy": timezone_policy,
             "invalid_time": invalid_time,
@@ -241,6 +276,7 @@ def aggregate_by_period(
         "input_rows": input_rows,
         "rows_after_time_filter": int(len(working)),
         "dropped_invalid_timestamps": int(dropped),
+        "missing_group_key_rows": missing_key_rows,
         "observed_period_count": observed_period_count,
         "missing_period_count": missing_period_count,
         "output_rows": int(len(out)),
