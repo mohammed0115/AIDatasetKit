@@ -88,3 +88,14 @@ FAILED tests/unit/test_r1b_privacy_truth.py::test_late_omission_records_one_limi
 FAILED tests/unit/test_r1b_privacy_truth.py::test_dashboard_series_labels_are_digested_by_default
 FAILED tests/unit/test_r1b_privacy_truth.py::test_dashboard_financial_and_frequency_labels
 43 failed, 4 passed in 3.02s
+
+
+# Addendum: three tests added after the first run, executed against the baseline runtime 29a0f99
+# (git archive copy of aidatasetkit/ with the test file copied beside it, run from that directory so the worktree package cannot shadow it)
+/tmp/claude-1000/s/387349029494/scratchpad/r1b/base/t/test_r1b_privacy_truth.py:700: AssertionError: canaries leaked (labels only): ['table_mail', 'table_nid']
+/tmp/claude-1000/s/387349029494/scratchpad/r1b/base/t/test_r1b_privacy_truth.py:724: assert ([101, 102, 103, 101, 102, 103, ...] and not True)
+=========================== short test summary info ============================
+FAILED t/test_r1b_privacy_truth.py::test_grouped_labels_without_any_pattern_are_scrubbed_from_evidence
+FAILED t/test_r1b_privacy_truth.py::test_dashboard_text_columns_are_labels_unless_structural
+FAILED t/test_r1b_privacy_truth.py::test_numeric_group_labels_are_scrubbed_from_evidence_rows
+3 failed, 47 deselected in 4.59s

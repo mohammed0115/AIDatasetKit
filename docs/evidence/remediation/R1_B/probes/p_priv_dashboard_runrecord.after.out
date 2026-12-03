@@ -1,0 +1,12 @@
+dashboard table panel leaks email: False  national id: False
+frequency panel exports category values verbatim (email): False
+series column leaks: False
+title/notes free text kept: True
+filter literal ok
+cast bad raised ValidationError cast_columns could not convert 1 value(s) to number.
+missing-col raised: ValidationError filter_rows references missing column 'nope.canary@example.test'.
+run_record contains filter.canary@example.test : False
+run_record contains err.canary@example.test : False
+run_record contains nope.canary@example.test : True
+{"schema_kind": "run_record", "schema_version": "1.0", "operations": [{"operation": "transform", "status": "success", "parameters": {}, "result": {"input_column_count": 2, "input_fingerprint": "7f69c375a8180df21380804e9b3df2bbcab00a9be9d6b86c2fe370fea2a908c8", "input_row_count": 1, "input_schema_fingerprint": "56c2a12b67ff898c067b1cef8f0b5780efeff0c2b861abdae53b9584586abfd1", "metrics": {}, "operation": {"operation_id": "filter_rows", "parameters": {"predicates": [{"column": "email", "op": "eq", "value": {"present": true, "redacted": true}}]}}, "output_column_count": 2, "output_fingerprint": "1d7d90c6a677a3134d7a7bab1218f5cf58948dd784e0b801a996cf3bcaa05772", "output_row_count": 0, "output_schema_fingerprint": "5202c6f78500a270ca40fe39d64ed7b82a9cfad59ea22dfd68d70ce5cdd15e17", "warnings": []}, "error_type": null, "error_message": null, "limitations": ["Derived from existing transform evid
+run_record after context (redact_values=False): {"operation": "build_analytical_context", "status": "success", "parameters": {"redact_values": false}, "result": {"schema_version": "1.0", "serialized_bytes": 1912}, "error_type": null, "error_message": null, "limitations": []}
