@@ -77,6 +77,83 @@ a category from a known list offers no protection at all.
 
 Treat a digest as an identifier for a value, not as a way of hiding one.
 
+## AI analytical contexts
+
+`build_analytical_context`, `build_multi_dataset_context` and `result_payload`
+build a document meant for an AI agent. With `redact_values=True` (the default)
+two controls apply. The first is the boundary; the second is only a safety net.
+
+**1. Result tables are default-deny.** `result_payload` exports a result-table
+cell in clear only when its column is:
+
+- a numeric (or boolean) **measure** whose name is not personal or
+  identifier-like, and whose values do not look like codes — every value with
+  eight or more digits (phone numbers, national IDs), or ten or more distinct
+  integers of one width (customer codes);
+- a **period** or **structural** column the producer declares (the period of a
+  temporal result; the metric, statistic and status columns of a segment
+  comparison);
+- named by you in `allow_columns`, or declared `"measure"` / `"period"` in
+  `column_roles`.
+
+Group labels the producer declares (`group_by` columns, compared segments,
+frequency categories) and columns you declare `"label"` follow `label_policy`:
+`"digest"` (default), `"redact"` or `"clear"`. Everything else — text, dates,
+nested values, identifier-like numbers — becomes `"[redacted]"`. Text is never
+exported by inference. The same hidden values are replaced wherever the producer
+repeats them in its own evidence (per-group rows, segment parameters, keyed
+denominators), including when you pass a producer result to
+`build_analytical_context` directly.
+
+Every decision is recorded in the payload under `result_privacy`: the treatment
+of each column, the columns you allowed, the redacted and digested columns and
+cell counts. Redaction is disclosed, never silent.
+
+**2. Best-effort redaction of every payload (defence in depth).** Keys are
+normalised (Unicode NFKC, invisible and bidi characters removed, camelCase and
+kebab-case split, case folded, Arabic letters folded and the article ال
+stripped) and matched on tokens in English and Arabic. Under a personal key
+(e-mail, phone, national ID, passport, IBAN, address, birth date, a person's
+name, credentials) every value of any type is redacted, inside tuples and
+nested lists too. Under a value key (`values`, `*_value`) text is redacted and
+numbers survive. Anywhere, text containing an e-mail address or shaped like a
+phone/ID digit run is redacted, as is a mapping key shaped like one. The section
+`limitations` list what was redacted and where; `provenance.redaction_policy`
+names both policies.
+
+**What this does not do.** No PII detector is complete, and this one does not
+claim to be:
+
+- A mapping you build yourself is protected only by the second control. A free
+  text field under a neutral key, or an identifier number under a neutral name,
+  passes through. Put result tables through `result_payload`.
+- **Column names are exported** (`result_columns`, row keys, redaction notes).
+  A column name can itself be disclosive.
+- A **digest is not encryption**: labels from a small or guessable domain can be
+  recovered by trying candidates (see below).
+- There is **no minimum group size**. A sum per customer is one customer's
+  record in aggregate form, even with a digested label.
+- Numeric measures are real values. A maximum is a real observation.
+- Name matching fails closed for numbers too: a measure called
+  `phone_calls` or `automobile_sales` is redacted until you declare it with
+  `column_roles` or `allow_columns`.
+- `redact_values=False` turns every control off.
+
+**Dataset text is data, not instructions.** Wrap the context as data when you
+hand it to a model; JSON structure alone does not prevent prompt injection.
+
+## Dashboards
+
+A dashboard export copies the declared columns of computed results. Values of a
+group or category column are data: a series per e-mail address exports every
+address. By default (`label_policy="digest"`) the series of a grouped temporal or
+financial panel, the categories and groups of a frequency panel, and any other
+non-numeric column that is not the producer's period or metric name are exported
+as `sha256:` digests. `label_policy="clear"` exports them verbatim and is your
+decision. Each panel records its policy and label columns under `privacy`.
+Dashboard titles, notes you supply and column names are exported as given; there
+is no minimum-group-size suppression.
+
 ## Your responsibility
 
 AIDatasetKit writes files to the directory you choose. What happens to them

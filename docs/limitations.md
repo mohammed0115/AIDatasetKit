@@ -206,12 +206,44 @@ behaviour. They are listed here so nobody relies on them unknowingly.
   period total only when every row of the period carries it.
 - **Several results serialise evidence only.** `to_dict()` on, for example,
   `compare_segments` carries fingerprints and parameters but no values. Use
-  `result_payload` to give an AI context the numbers (DEF-G12-003).
+  `result_payload` to give an AI context the numbers (DEF-G12-003). It exports
+  numeric measures and declared periods in clear and nothing else by default;
+  see "AI context privacy and truth classes" below.
 - **Multi-value text is split literally.** No stemming, synonyms or semantic
   matching; case-sensitive unless `casefold=True`.
 - **Benchmarks are measurements on one machine**, not guarantees: see
   `docs/evidence/G12_W4_REPORT.md`. The multi-dataset benchmark does not
   measure million-row joins or open-ended relationship discovery.
+
+## AI context privacy and truth classes
+
+- **Result tables reach an AI context under a default-deny policy.** Only
+  numeric non-identifier measures, producer-declared periods and structural
+  columns, and columns you allow (`allow_columns`, `column_roles`) are exported
+  in clear; group labels are digested; everything else is `"[redacted]"`. The
+  rule for "identifier-like" numbers is conservative and fallible in both
+  directions: a measure whose values all have eight or more digits, or whose
+  name contains a personal or identifier token, is redacted until you declare
+  it. See [privacy.md](privacy.md).
+- **Key and value-pattern redaction is best effort.** It is defence in depth for
+  mappings you build yourself, not a boundary, and not complete PII detection.
+  Column names are always exported.
+- **Digests are guessable** for small domains, and there is no minimum group
+  size: a per-person aggregate is still that person's record.
+- **The relationships truth class is derived from evidence.** Only validation
+  reports of caller-declared contracts with status `verified` make a section
+  `verified_relationship`; discovery candidates give `candidate_relationship`;
+  verified plus candidates, rejections or vacuous validations give `mixed`;
+  empty, rejected-only and empty-input ("unverifiable") validations give
+  `insufficient_evidence`. A `section_kind` override the evidence does not
+  support — verified or mixed without validated reports, `observed_fact` on
+  forecasts, a relationship class on another section — is refused, and the
+  refusal is recorded in the section `limitations`. A verified M:N contract
+  means "verified as M:N", not "safe to aggregate across".
+- **Context `limitations` and `warnings` must be sequences of strings.** A bare
+  string is refused.
+- **Dashboards digest group and category labels by default**
+  (`label_policy="digest"`); `"clear"` is an explicit opt-in.
 
 ## What the artifact records
 

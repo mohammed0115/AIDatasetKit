@@ -86,7 +86,16 @@ Raising a limit widens what the caller trusts; it is not multi-tenant isolation.
 network calls, no pickle/eval of input, literal delimiters only, finite limits
 on every input, artifacts and contexts omit cell values by default, dataset
 text is treated as data and never as instructions. JSON structure alone does
-not prevent prompt injection downstream; redaction is best effort.
+not prevent prompt injection downstream.
+
+AI contexts: `result_payload(result, allow_columns=(), column_roles=None,
+label_policy="digest")` is default-deny. Only numeric non-identifier measures
+and producer-declared periods are exported in clear; group labels are digested;
+the rest is redacted, and every decision is recorded under `result_privacy`.
+Key and value-pattern redaction of other payloads is best effort only. The
+`relationships` truth class is derived from validation evidence on every entry
+point, and a `section_kind` override the evidence does not support is refused
+and recorded. Dashboard panels take `label_policy="digest"|"clear"`.
 
 ## Performance limitations
 
