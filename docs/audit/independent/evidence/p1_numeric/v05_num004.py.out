@@ -1,0 +1,7 @@
+sklearn MAE 1.8181818181818181
+MS month metrics: {'origin_count': 11, 'prediction_rows': 11, 'valid_evaluation_count': 11, 'mae': 1.8181818181818181, 'rmse': 1.954016841836789, 'mape': 11.47610243057752} warnings: ()
+ME month metrics: {'origin_count': 11, 'prediction_rows': 11, 'valid_evaluation_count': 0, 'mae': None, 'rmse': None, 'mape': None} warnings: ('insufficient_valid_evaluation_points',)
+W-MON week metrics: {'origin_count': 11, 'prediction_rows': 11, 'valid_evaluation_count': 0, 'mae': None, 'rmse': None, 'mape': None} warnings: ('insufficient_valid_evaluation_points',)
+W-SUN week metrics: {'origin_count': 11, 'prediction_rows': 11, 'valid_evaluation_count': 0, 'mae': None, 'rmse': None, 'mape': None} warnings: ('insufficient_valid_evaluation_points',)
+D@noon day metrics: {'origin_count': 11, 'prediction_rows': 11, 'valid_evaluation_count': 0, 'mae': None, 'rmse': None, 'mape': None} warnings: ('insufficient_valid_evaluation_points',)
+D day metrics: {'origin_count': 11, 'prediction_rows': 11, 'valid_evaluation_count': 11, 'mae': 1.8181818181818181, 'rmse': 1.954016841836789, 'mape': 11.47610243057752} warnings: ()

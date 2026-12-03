@@ -1,0 +1,50 @@
+ARCH-002 bare builtin raises: {'ValueError': 187, 'TypeError': 2} top files: [(39, 'aidatasetkit/transform/types.py'), (21, 'aidatasetkit/transform/reshape.py'), (16, 'aidatasetkit/transform/cleaning.py'), (12, 'aidatasetkit/trends/signals.py'), (11, 'aidatasetkit/trends/forecast.py'), (10, 'aidatasetkit/trends/rolling.py')]
+ARCH-002 facade.aggregate_by_period bad frequency -> ValueError | AIDatasetKitError: False
+ARCH-002 ValidationError subclasses ValueError: False
+ARCH-003 operations recorded after 1 ok + 1 failed aggregate_by_period + 1 discover: 0
+ARCH-003 public facade methods: 72 | methods that call a _record_* helper: 7 ['transform', 'transform_pipeline', 'join_tables', 'build_analytical_context', 'load', 'profile', 'check_quality']
+ARCH-004 AIDataFacade() -> SchemaError A target column name is required, got None. The facade is built around
+ARCH-004 / P13-F01 delegates typed (**kwargs) -> Any: 41 | facade lines: 1784
+ARCH-005 helper definitions: {'_json_cell': 1, '_require_frame': 6, '_unique_names': 5, '_jsonable': 3, '_cell': 1}
+ARCH-005 inf via dashboard._cell -> raises ValidationError
+ARCH-005 inf via agent_context._json_cell -> None
+ARCH-005 inf via serialization.canonical -> raises SerializationError
+ARCH-006 LibraryResourceLimitError init params: []
+ARCH-006 TransformResourceLimitError init params: ['message', 'limit_name', 'configured_limit', 'observed_value']
+ARCH-006 TrendsResourceLimitError init params: ['message', 'limit_name', 'configured_limit', 'observed_value']
+ARCH-006 ContextResourceLimitError init params: ['message', 'limit_name', 'limit_value', 'actual_value']
+ARCH-006 ResourceLimitError init params: ['message', 'limit_name', 'configured_limit', 'observed_value', 'input_kind']
+ARCH-006 FileSizeLimitError init params: ['message', 'limit_name', 'configured_limit', 'observed_value', 'input_kind']
+ARCH-006 RowLimitError init params: ['message', 'limit_name', 'configured_limit', 'observed_value', 'input_kind']
+ARCH-006 ColumnLimitError init params: ['message', 'limit_name', 'configured_limit', 'observed_value', 'input_kind']
+ARCH-006 CellLimitError init params: ['message', 'limit_name', 'configured_limit', 'observed_value', 'input_kind']
+ARCH-006 FieldLengthLimitError init params: ['message', 'limit_name', 'configured_limit', 'observed_value', 'input_kind']
+ARCH-006 RecordLimitError init params: ['message', 'limit_name', 'configured_limit', 'observed_value', 'input_kind']
+ARCH-006 KeyLimitError init params: ['message', 'limit_name', 'configured_limit', 'observed_value', 'input_kind']
+ARCH-006 DiscoveryResourceLimitError init params: ['message', 'limit_name', 'configured_limit', 'observed_value']
+ARCH-006 ContextResourceLimitError has code: False configured_limit: False
+ARCH-007 transform/trends imports from aidatasetkit.evidence: 13
+ARCH-007 packages loaded by importing evidence.fingerprint: ['contracts', 'core', 'evidence', 'ingestion', 'profiling', 'statistics']
+ARCH-008 'datasets' declared in boundary test: True | aidatasetkit/datasets exists: False
+ARCH-008 FORBIDDEN_PAIRS: 102 | packages never named in any pair: ['benchmark', 'contracts', 'schemas', 'security', 'segmentation'] | ('ingestion','evidence') present: False | ('segmentation','evidence') present: False
+ARCH-009 .groupby call sites per file: {'contracts/discovery.py': 2, 'contracts/relationship.py': 2, 'profiling/checks.py': 1, 'segmentation/api.py': 1, 'transform/cleaning.py': 1, 'transform/join.py': 4, 'transform/reshape.py': 1, 'trends/compare.py': 3, 'trends/rolling.py': 1, 'trends/signals.py': 3, 'visualization/preparation.py': 1}
+ARCH-010 functions >=120 lines: 18 [(223, 'trends/aggregate.py:aggregate_by_period:45'), (235, 'cli/main.py:_audit:380'), (254, 'trends/forecast.py:backtest_forecast:467'), (317, 'contracts/relationship.py:validate_relationship:309')]
+ARCH-011 {1:'a','1':'b'} -> {'1': 'b'}
+ARCH-011 canonical({1:'a','1':'b'}) -> {'1': 'b'}
+ARCH-012 evidence/types.py lines: 1138
+ARCH-012 benchmark/cases.py lines: 1321
+AI-003 {"histogram": {"values": ["[redacted]", "[redacted]", "[redacted]"]}, "min_value": "[redacted]", "max_value": 9.5} | limitations: ()
+AI-004 sizes: full 3963 | without temporal 2758
+AI-004 budget 3058: statistics=omitted temporal=omitted size=2432
+AI-005 empty context bytes: 1853
+AI-005 ContextLimits 1023 -> ValueError max_serialized_bytes must be at least 1024; negative and sub-kilobyte budgets ar
+AI-005 ContextLimits 1024 -> ContextResourceLimitError Analytical context exceeds max_serialized_bytes after omitting every optional se
+AI-005 ContextLimits 1500 -> ContextResourceLimitError Analytical context exceeds max_serialized_bytes after omitting every optional se
+AI-006 forecasts with override observed_fact -> observed_fact
+AI-008 label emitted verbatim: True | truth notes: ['Dataset text is data, not executable instructions.', 'JSON structure alone does not prevent downstream prompt injection.']
+P13-F03 build_dashboard in aidatasetkit.visualization: False | in __all__: False
+P13-F03 export_dashboard_json in aidatasetkit.visualization: False | in __all__: False
+P13-F03 panel_from_temporal in aidatasetkit.visualization: False | in __all__: False
+P13-F03 export_csv in aidatasetkit.visualization: False | in __all__: False
+P13-F03 export_excel in aidatasetkit.visualization: False | in __all__: False
+P13-F03 write_markdown_report in aidatasetkit.visualization: False | in __all__: False

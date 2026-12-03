@@ -1,0 +1,20 @@
+publish name '../escape.txt'                            -> aidatasetkit.core.exceptions.PublicationError: '../escape.txt' cannot be published: a name must be a single path component without a leading dot, and 'manifest.json' is reserved. | 0.00s peakRSS=136MB
+publish name '/etc/x'                                   -> aidatasetkit.core.exceptions.PublicationError: '/etc/x' cannot be published: a name must be a single path component without a leading dot, and 'manifest.json' is reserved. | 0.00s peakRSS=136MB
+publish name '.hidden'                                  -> aidatasetkit.core.exceptions.PublicationError: '.hidden' cannot be published: a name must be a single path component without a leading dot, and 'manifest.json' is reserved. | 0.00s peakRSS=136MB
+publish name 'a/b'                                      -> aidatasetkit.core.exceptions.PublicationError: 'a/b' cannot be published: a name must be a single path component without a leading dot, and 'manifest.json' is reserved. | 0.00s peakRSS=136MB
+publish name 'manifest.json'                            -> aidatasetkit.core.exceptions.PublicationError: 'manifest.json' cannot be published: a name must be a single path component without a leading dot, and 'manifest.json' is reserved. | 0.00s peakRSS=136MB
+publish name 'CURRENT\x00'                              -> aidatasetkit.core.exceptions.PublicationError: 'CURRENT\x00' cannot be published: a name must be a single path component without a leading dot, and 'manifest.json' is reserved. | 0.00s peakRSS=136MB
+publish name '..'                                       -> aidatasetkit.core.exceptions.PublicationError: '..' cannot be published: a name must be a single path component without a leading dot, and 'manifest.json' is reserved. | 0.00s peakRSS=136MB
+publish name 'a\\..\\b'                                 -> aidatasetkit.core.exceptions.PublicationError: 'a\\..\\b' cannot be published: a name must be a single path component without a leading dot, and 'manifest.json' is reserved. | 0.00s peakRSS=136MB
+publish name 'audit.json\n'                             -> OK ['audit.json\n'] | 0.03s peakRSS=136MB
+escape file created: False
+SEC-012 publish with runs/ -> ../outside                -> OK '20261203T13455505521' | 0.01s peakRSS=136MB
+   files under outside/: 3
+SEC-012 publish with .staging/ -> ../outside            -> OK '20261203T13455506918' | 0.01s peakRSS=136MB
+C18 read_current traversal run_id                       -> aidatasetkit.core.exceptions.CorruptPublicationError: CURRENT names '../../outside', which is not a run identifier. | 0.00s peakRSS=136MB
+SEC-011 read_current, audit.json symlinked outside      -> OK b'TOP-SECRET-CANARY\n' | 0.00s peakRSS=136MB
+SEC-011 read_current, audit.json -> /dev/zero           -> builtins.MemoryError:  | 1.07s peakRSS=1268MB
+SEC-011 read_current, manifest.json -> /dev/zero        -> builtins.MemoryError:  | 1.09s peakRSS=1268MB
+SEC-013 publish {"audit.json\n"} then read back         -> OK ['audit.json\n'] | 0.02s peakRSS=1268MB
+   on-disk names: ["'manifest.json'", "'audit.json\\n'"]
+exit=0

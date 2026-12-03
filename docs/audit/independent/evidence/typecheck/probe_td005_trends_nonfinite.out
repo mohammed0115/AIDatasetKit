@@ -1,0 +1,6 @@
+inf 5.0 -> {'absolute_change': -inf, 'percentage_change': nan, 'absolute_status': 'valid', 'percentage_status': 'valid'}
+10.0 inf -> {'absolute_change': inf, 'percentage_change': inf, 'absolute_status': 'valid', 'percentage_status': 'valid'}
+inf inf -> {'absolute_change': nan, 'percentage_change': nan, 'absolute_status': 'valid', 'percentage_status': 'valid'}
+nan 1.0 -> {'absolute_change': None, 'percentage_change': None, 'absolute_status': 'undefined_missing_baseline', 'percentage_status': 'undefined_missing_baseline'}
+2.0 4.0 -> {'absolute_change': 2.0, 'percentage_change': 100.0, 'absolute_status': 'valid', 'percentage_status': 'valid'}
+'abc' -> builtins ValueError could not convert string to float: 'abc'

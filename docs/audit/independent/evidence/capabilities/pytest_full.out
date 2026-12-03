@@ -1,0 +1,241 @@
+........................................................................ [  1%]
+........................................................................ [  2%]
+........................................................................ [  3%]
+........................................................................ [  4%]
+........................................................................ [  5%]
+........................................................................ [  6%]
+........................................................................ [  7%]
+........................................................................ [  9%]
+........................................................................ [ 10%]
+........................................................................ [ 11%]
+........................................................................ [ 12%]
+........................................................................ [ 13%]
+........................................................................ [ 14%]
+........................................................................ [ 15%]
+........................................................................ [ 16%]
+........................................................................ [ 18%]
+........................................................................ [ 19%]
+........................................................................ [ 20%]
+........................................................................ [ 21%]
+........................................................................ [ 22%]
+........................................................................ [ 23%]
+........................................................................ [ 24%]
+........................................................................ [ 26%]
+........................................................................ [ 27%]
+........................................................................ [ 28%]
+........................................................................ [ 29%]
+........................................................................ [ 30%]
+........................................................................ [ 31%]
+........................................................................ [ 32%]
+........................................................................ [ 33%]
+........................................................................ [ 35%]
+........................................................................ [ 36%]
+........................................................................ [ 37%]
+........................................................................ [ 38%]
+........................................................................ [ 39%]
+........................................................................ [ 40%]
+........................................................................ [ 41%]
+........................................................................ [ 43%]
+........................................................................ [ 44%]
+........................................................................ [ 45%]
+........................................................................ [ 46%]
+........................................................................ [ 47%]
+........................................................................ [ 48%]
+........................................................................ [ 49%]
+........................................................................ [ 50%]
+........................................................................ [ 52%]
+........................................................................ [ 53%]
+........................................................................ [ 54%]
+........................................................................ [ 55%]
+........................................................................ [ 56%]
+........................................................................ [ 57%]
+........................................................................ [ 58%]
+........................................................................ [ 60%]
+........................................................................ [ 61%]
+........................................................................ [ 62%]
+.s...................................................................... [ 63%]
+........................................................................ [ 64%]
+........................................................................ [ 65%]
+........................................................................ [ 66%]
+........................................................................ [ 67%]
+..........................s.ss.s.........sssss..sssssssssssssssss....... [ 69%]
+........................................................................ [ 70%]
+................ss..ss...ss..ssssss...s................................. [ 71%]
+........................................................................ [ 72%]
+........................................................................ [ 73%]
+........................................................................ [ 74%]
+........................................................................ [ 75%]
+........................................................................ [ 77%]
+........................................................................ [ 78%]
+........................................................................ [ 79%]
+........................................................................ [ 80%]
+........................................................s............... [ 81%]
+........................................................................ [ 82%]
+........................................................................ [ 83%]
+........................................................................ [ 84%]
+........................................................................ [ 86%]
+........................................................................ [ 87%]
+...............................................................s......s. [ 88%]
+........................................................................ [ 89%]
+....................................................F.FF................ [ 90%]
+....F................................................................... [ 91%]
+........................................................................ [ 92%]
+........................................................................ [ 94%]
+........................................................................ [ 95%]
+........................................................................ [ 96%]
+........................................................................ [ 97%]
+........................................................................ [ 98%]
+........................................................................ [ 99%]
+....................                                                     [100%]
+=================================== FAILURES ===================================
+_______________________ TestLoader.test_loads_json_file ________________________
+OSError: [Errno 122] Disk quota exceeded
+
+During handling of the above exception, another exception occurred:
+
+self = <test_schema_contract.TestLoader object at 0x7140755d2540>
+tmp_path = PosixPath('/tmp/pytest-of-mohammed/pytest-7/test_loads_json_file0')
+
+    def test_loads_json_file(self, tmp_path: Path):
+        path = tmp_path / "contract.json"
+>       path.write_text(
+            json.dumps(
+                {
+                    "required_columns": ["sku"],
+                    "optional_columns": [],
+                    "types": {"sku": "text"},
+                    "key": ["sku"],
+                }
+            ),
+            encoding="utf-8",
+        )
+
+tests/unit/test_schema_contract.py:65: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/pytest-of-mohammed/pytest-7/test_loads_json_file0/contract.json')
+data = '{"required_columns": ["sku"], "optional_columns": [], "types": {"sku": "text"}, "key": ["sku"]}'
+encoding = 'utf-8', errors = None, newline = None
+
+    def write_text(self, data, encoding=None, errors=None, newline=None):
+        """
+        Open the file in text mode, write to it, and close the file.
+        """
+        if not isinstance(data, str):
+            raise TypeError('data must be str, not %s' %
+                            data.__class__.__name__)
+        encoding = io.text_encoding(encoding)
+>       with self.open(mode='w', encoding=encoding, errors=errors, newline=newline) as f:
+E       OSError: [Errno 122] Disk quota exceeded
+
+../.local/share/uv/python/cpython-3.12.14-linux-x86_64-gnu/lib/python3.12/pathlib.py:1047: OSError
+_________________ TestLoader.test_invalid_json_is_schema_error _________________
+OSError: [Errno 122] Disk quota exceeded
+
+During handling of the above exception, another exception occurred:
+
+self = <test_schema_contract.TestLoader object at 0x7140755d3b60>
+tmp_path = PosixPath('/tmp/pytest-of-mohammed/pytest-7/test_invalid_json_is_schema_er0')
+
+    def test_invalid_json_is_schema_error(self, tmp_path: Path):
+        path = tmp_path / "bad.json"
+>       path.write_text("{not json", encoding="utf-8")
+
+tests/unit/test_schema_contract.py:86: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/pytest-of-mohammed/pytest-7/test_invalid_json_is_schema_er0/bad.json')
+data = '{not json', encoding = 'utf-8', errors = None, newline = None
+
+    def write_text(self, data, encoding=None, errors=None, newline=None):
+        """
+        Open the file in text mode, write to it, and close the file.
+        """
+        if not isinstance(data, str):
+            raise TypeError('data must be str, not %s' %
+                            data.__class__.__name__)
+        encoding = io.text_encoding(encoding)
+>       with self.open(mode='w', encoding=encoding, errors=errors, newline=newline) as f:
+E       OSError: [Errno 122] Disk quota exceeded
+
+../.local/share/uv/python/cpython-3.12.14-linux-x86_64-gnu/lib/python3.12/pathlib.py:1047: OSError
+__________ TestLoader.test_invalid_contract_shape_is_validation_error __________
+OSError: [Errno 122] Disk quota exceeded
+
+During handling of the above exception, another exception occurred:
+
+self = <test_schema_contract.TestLoader object at 0x714075624710>
+tmp_path = PosixPath('/tmp/pytest-of-mohammed/pytest-7/test_invalid_contract_shape_is0')
+
+    def test_invalid_contract_shape_is_validation_error(self, tmp_path: Path):
+        path = tmp_path / "shape.json"
+>       path.write_text(json.dumps({"required_columns": ["sku"]}), encoding="utf-8")
+
+tests/unit/test_schema_contract.py:92: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/pytest-of-mohammed/pytest-7/test_invalid_contract_shape_is0/shape.json')
+data = '{"required_columns": ["sku"]}', encoding = 'utf-8', errors = None
+newline = None
+
+    def write_text(self, data, encoding=None, errors=None, newline=None):
+        """
+        Open the file in text mode, write to it, and close the file.
+        """
+        if not isinstance(data, str):
+            raise TypeError('data must be str, not %s' %
+                            data.__class__.__name__)
+        encoding = io.text_encoding(encoding)
+>       with self.open(mode='w', encoding=encoding, errors=errors, newline=newline) as f:
+E       OSError: [Errno 122] Disk quota exceeded
+
+../.local/share/uv/python/cpython-3.12.14-linux-x86_64-gnu/lib/python3.12/pathlib.py:1047: OSError
+______________ TestEdgeCases.test_unicode_column_in_contract_file ______________
+OSError: [Errno 122] Disk quota exceeded
+
+During handling of the above exception, another exception occurred:
+
+self = <test_schema_contract.TestEdgeCases object at 0x714075626300>
+tmp_path = PosixPath('/tmp/pytest-of-mohammed/pytest-7/test_unicode_column_in_contrac0')
+
+    def test_unicode_column_in_contract_file(self, tmp_path: Path):
+        path = tmp_path / "عقد.json"
+>       path.write_text(
+            json.dumps(
+                {
+                    "required_columns": ["الاسم"],
+                    "optional_columns": [],
+                    "types": {"الاسم": "text"},
+                    "key": ["الاسم"],
+                },
+                ensure_ascii=False,
+            ),
+            encoding="utf-8",
+        )
+
+tests/unit/test_schema_contract.py:374: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/pytest-of-mohammed/pytest-7/test_unicode_column_in_contrac0/عقد.json')
+data = '{"required_columns": ["الاسم"], "optional_columns": [], "types": {"الاسم": "text"}, "key": ["الاسم"]}'
+encoding = 'utf-8', errors = None, newline = None
+
+    def write_text(self, data, encoding=None, errors=None, newline=None):
+        """
+        Open the file in text mode, write to it, and close the file.
+        """
+        if not isinstance(data, str):
+            raise TypeError('data must be str, not %s' %
+                            data.__class__.__name__)
+        encoding = io.text_encoding(encoding)
+>       with self.open(mode='w', encoding=encoding, errors=errors, newline=newline) as f:
+E       OSError: [Errno 122] Disk quota exceeded
+
+../.local/share/uv/python/cpython-3.12.14-linux-x86_64-gnu/lib/python3.12/pathlib.py:1047: OSError
+=========================== short test summary info ============================
+FAILED tests/unit/test_schema_contract.py::TestLoader::test_loads_json_file
+FAILED tests/unit/test_schema_contract.py::TestLoader::test_invalid_json_is_schema_error
+FAILED tests/unit/test_schema_contract.py::TestLoader::test_invalid_contract_shape_is_validation_error
+FAILED tests/unit/test_schema_contract.py::TestEdgeCases::test_unicode_column_in_contract_file
+4 failed, 6309 passed, 43 skipped in 929.45s (0:15:29)
+EXIT=1

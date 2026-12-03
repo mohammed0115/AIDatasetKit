@@ -1,0 +1,3519 @@
+{
+ "G0-0": {
+  "symbols_defined": [],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G0-1": {
+  "symbols_defined": [],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_dependency_contract.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G0-2": {
+  "symbols_defined": [],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G0-3": {
+  "symbols_defined": [],
+  "symbols_undefined": [
+   "isolated_env"
+  ],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_isolated_env.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G0-4": {
+  "symbols_defined": [],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G0-5": {
+  "symbols_defined": [],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_capability_fingerprint_migration.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G0-6": {
+  "symbols_defined": [],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_counting.py",
+   "tests/unit/test_extreme_values.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G0-7": {
+  "symbols_defined": [],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_dependency_contract.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G0-8": {
+  "symbols_defined": [],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G0-9": {
+  "symbols_defined": [
+   "evaluate_final"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/integration/test_final_evaluation.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "evaluate_final"
+  ],
+  "evidence_missing": []
+ },
+ "G0-10": {
+  "symbols_defined": [
+   "publish_run",
+   "read_current"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_publication.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "publish_run",
+   "read_current"
+  ],
+  "evidence_missing": []
+ },
+ "G0-11": {
+  "symbols_defined": [],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_publication.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G0-12": {
+  "symbols_defined": [],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_config.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G0-13": {
+  "symbols_defined": [],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_packaging.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G0-14": {
+  "symbols_defined": [],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G0-15": {
+  "symbols_defined": [],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G1-01": {
+  "symbols_defined": [
+   "load_table"
+  ],
+  "symbols_undefined": [
+   "read_csv"
+  ],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/integration/test_audit_end_to_end.py",
+   "tests/integration/test_cli_ingestion.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G1-02": {
+  "symbols_defined": [],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_ingestion.py",
+   "tests/integration/test_cli_ingestion.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G1-03": {
+  "symbols_defined": [],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_ingestion.py",
+   "tests/integration/test_cli_ingestion.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G1-04": {
+  "symbols_defined": [],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_ingestion_excel.py",
+   "tests/integration/test_ingestion_without_openpyxl.py",
+   "tests/integration/test_cli_ingestion.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G1-05": {
+  "symbols_defined": [],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_ingestion_xls.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G1-06": {
+  "symbols_defined": [
+   "_parquet_frame"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_ingestion_columnar.py",
+   "tests/integration/test_ingestion_without_pyarrow.py",
+   "tests/integration/test_cli_ingestion.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G1-07": {
+  "symbols_defined": [
+   "_feather_frame"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_ingestion_columnar.py",
+   "tests/integration/test_ingestion_without_pyarrow.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G1-08": {
+  "symbols_defined": [],
+  "symbols_undefined": [
+   "json_text"
+  ],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_ingestion_json.py",
+   "tests/integration/test_cli_ingestion.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G1-09": {
+  "symbols_defined": [],
+  "symbols_undefined": [
+   "json_text"
+  ],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_ingestion_json.py",
+   "tests/integration/test_cli_ingestion.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G1-10": {
+  "symbols_defined": [],
+  "symbols_undefined": [
+   "xml_table"
+  ],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_d028_track_a.py",
+   "tests/unit/test_d028_business_scenarios.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G1-11": {
+  "symbols_defined": [],
+  "symbols_undefined": [
+   "yaml_table",
+   "PyYAML"
+  ],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_d028_track_a.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G1-12": {
+  "symbols_defined": [
+   "DataProfiler",
+   "DataQualityInspector",
+   "AIDataFacade"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_profiler.py",
+   "tests/unit/test_quality.py",
+   "tests/integration/test_facade.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "AIDataFacade",
+   "DataProfiler",
+   "DataQualityInspector"
+  ],
+  "evidence_missing": []
+ },
+ "G1-13": {
+  "symbols_defined": [
+   "_from_record_iterable",
+   "source_kind",
+   "_from_records",
+   "AIDataFacade"
+  ],
+  "symbols_undefined": [
+   "DataFrame"
+  ],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_record_iterables.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "AIDataFacade",
+   "source_kind"
+  ],
+  "evidence_missing": []
+ },
+ "G1-14": {
+  "symbols_defined": [],
+  "symbols_undefined": [
+   "table_list"
+  ],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_ingestion_sqlite.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G1-15": {
+  "symbols_defined": [],
+  "symbols_undefined": [
+   "remote_db"
+  ],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_d028_track_a.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G1-17": {
+  "symbols_defined": [
+   "LoadOptions",
+   "detect_encoding"
+  ],
+  "symbols_undefined": [
+   "encoding_detect"
+  ],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_d028_track_a.py",
+   "tests/unit/test_ingestion.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "LoadOptions",
+   "detect_encoding"
+  ],
+  "evidence_missing": []
+ },
+ "G1-18": {
+  "symbols_defined": [
+   "plan_delimited"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_ingestion.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G1-19": {
+  "symbols_defined": [
+   "_from_dataframe"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_ingestion.py",
+   "tests/integration/test_audit_end_to_end.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G1-20": {
+  "symbols_defined": [
+   "EmptyInputError"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_ingestion.py",
+   "tests/integration/test_cli_ingestion.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "EmptyInputError"
+  ],
+  "evidence_missing": []
+ },
+ "G1-21": {
+  "symbols_defined": [
+   "MalformedInputError"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_ingestion.py",
+   "tests/integration/test_cli_ingestion.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "MalformedInputError"
+  ],
+  "evidence_missing": []
+ },
+ "G1-22": {
+  "symbols_defined": [
+   "date_inference",
+   "strict_iso_full_population_v1",
+   "detected_kind"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_date_inference.py",
+   "tests/unit/test_current_example_contract.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "date_inference",
+   "detected_kind",
+   "strict_iso_full_population_v1"
+  ],
+  "evidence_missing": []
+ },
+ "G1-23": {
+  "symbols_defined": [
+   "DatasetProfile",
+   "row_count",
+   "column_count",
+   "memory_usage_bytes"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_profiler.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "DatasetProfile",
+   "column_count",
+   "memory_usage_bytes",
+   "row_count"
+  ],
+  "evidence_missing": []
+ },
+ "G1-24": {
+  "symbols_defined": [
+   "source_selector",
+   "max_source_bytes"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_ingestion_excel.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "max_source_bytes",
+   "source_selector"
+  ],
+  "evidence_missing": []
+ },
+ "G1-25": {
+  "symbols_defined": [],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_chunked_profiling.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G1-26": {
+  "symbols_defined": [
+   "IngestionLimits"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G1-27": {
+  "symbols_defined": [],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/integration/test_audit_end_to_end.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G2-01": {
+  "symbols_defined": [
+   "_profile_column",
+   "check_missing_values"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_profiler.py",
+   "tests/unit/test_quality.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G2-02": {
+  "symbols_defined": [
+   "_count_duplicate_rows",
+   "check_duplicate_rows"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_profiler.py",
+   "tests/unit/test_quality.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G2-03": {
+  "symbols_defined": [
+   "_count_distinct",
+   "check_high_cardinality"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_profiler.py",
+   "tests/unit/test_quality.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G2-04": {
+  "symbols_defined": [
+   "NumericSummary",
+   "StatisticsEngine"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_profiler.py",
+   "tests/unit/test_statistics_engine.py",
+   "tests/unit/test_extreme_values.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "StatisticsEngine"
+  ],
+  "evidence_missing": []
+ },
+ "G2-05": {
+  "symbols_defined": [
+   "StatisticsEngine"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_profiler.py",
+   "tests/unit/test_counting.py",
+   "tests/unit/test_statistics_engine.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "StatisticsEngine"
+  ],
+  "evidence_missing": []
+ },
+ "G2-06": {
+  "symbols_defined": [
+   "StatisticsEngine"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_statistics_engine.py",
+   "tests/unit/test_extreme_values.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "StatisticsEngine"
+  ],
+  "evidence_missing": []
+ },
+ "G2-07": {
+  "symbols_defined": [
+   "StatisticsEngine"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_statistics_engine.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "StatisticsEngine"
+  ],
+  "evidence_missing": []
+ },
+ "G2-08": {
+  "symbols_defined": [
+   "NumericSummary",
+   "StatisticsEngine"
+  ],
+  "symbols_undefined": [
+   "SciPy"
+  ],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_d028_track_a.py",
+   "tests/unit/test_statistics_engine.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "StatisticsEngine"
+  ],
+  "evidence_missing": []
+ },
+ "G2-09": {
+  "symbols_defined": [],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_d028_track_a.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G2-10": {
+  "symbols_defined": [
+   "DomainRule",
+   "check_domain_rules"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_d028_track_a.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "DomainRule"
+  ],
+  "evidence_missing": []
+ },
+ "G2-11": {
+  "symbols_defined": [
+   "_count_infinite",
+   "check_infinite_values"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_quality.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G2-12": {
+  "symbols_defined": [
+   "check_constant_columns",
+   "check_near_constant_columns"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_quality.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "check_constant_columns"
+  ],
+  "evidence_missing": []
+ },
+ "G2-13": {
+  "symbols_defined": [
+   "check_outliers"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_quality.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "check_outliers"
+  ],
+  "evidence_missing": []
+ },
+ "G2-14": {
+  "symbols_defined": [
+   "TextSummary"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_d028_track_a.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G2-15": {
+  "symbols_defined": [
+   "empty_string_count"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_d028_track_a.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "empty_string_count"
+  ],
+  "evidence_missing": []
+ },
+ "G2-16": {
+  "symbols_defined": [],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G2-17": {
+  "symbols_defined": [
+   "check_multicollinearity"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_quality.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "check_multicollinearity"
+  ],
+  "evidence_missing": []
+ },
+ "G2-18": {
+  "symbols_defined": [
+   "QualityIssue",
+   "FindingEvidence"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_quality.py",
+   "tests/unit/test_evidence_artifact.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "FindingEvidence",
+   "QualityIssue"
+  ],
+  "evidence_missing": []
+ },
+ "G2-19": {
+  "symbols_defined": [
+   "affected_row_count",
+   "QualityIssue"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_d028_track_a.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "affected_row_count"
+  ],
+  "evidence_missing": []
+ },
+ "G2-20": {
+  "symbols_defined": [
+   "_SAFE_TEXT_DETAIL_KEYS"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_evidence_artifact.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "_SAFE_TEXT_DETAIL_KEYS"
+  ],
+  "evidence_missing": []
+ },
+ "G2-21": {
+  "symbols_defined": [
+   "check_numeric_stored_as_text",
+   "check_id_like_columns"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_quality.py",
+   "tests/unit/test_profiler.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "check_numeric_stored_as_text"
+  ],
+  "evidence_missing": []
+ },
+ "G2-22": {
+  "symbols_defined": [
+   "check_target_leakage",
+   "check_class_imbalance"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_quality.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "check_target_leakage"
+  ],
+  "evidence_missing": []
+ },
+ "G3-01": {
+  "symbols_defined": [
+   "drop_missing",
+   "fill_missing"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_transform_cleaning.py",
+   "tests/unit/test_transform_w5_closure.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G3-02": {
+  "symbols_defined": [
+   "drop_duplicates"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_transform_operations.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G3-03": {
+  "symbols_defined": [
+   "cast_columns",
+   "clean_numeric"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_transform_operations.py",
+   "tests/unit/test_transform_cleaning.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G3-04": {
+  "symbols_defined": [
+   "parse_dates"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_transform_cleaning.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G3-05": {
+  "symbols_defined": [
+   "scale_columns",
+   "FittedTableScaler"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_transform_w5_closure.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "scale_columns"
+  ],
+  "evidence_missing": []
+ },
+ "G3-06": {
+  "symbols_defined": [
+   "normalize_text"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_transform_cleaning.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G3-07": {
+  "symbols_defined": [
+   "map_categories"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_transform_cleaning.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G3-08": {
+  "symbols_defined": [
+   "rename_columns"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_transform_operations.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G3-09": {
+  "symbols_defined": [
+   "filter_rows"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_transform_operations.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G3-10": {
+  "symbols_defined": [
+   "sort_rows"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_transform_operations.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G3-11": {
+  "symbols_defined": [
+   "apply_join",
+   "join_tables_operation"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_transform_w5_closure.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "apply_join",
+   "join_tables_operation"
+  ],
+  "evidence_missing": []
+ },
+ "G3-12": {
+  "symbols_defined": [
+   "group_aggregate"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_transform_reshape.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G3-13": {
+  "symbols_defined": [
+   "group_aggregate"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_transform_reshape.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G3-14": {
+  "symbols_defined": [],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_transform_reshape.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G3-15": {
+  "symbols_defined": [
+   "derive_column"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_transform_operations.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G3-16": {
+  "symbols_defined": [],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G3-17": {
+  "symbols_defined": [
+   "FittedPreprocessor",
+   "FeatureLineage"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/integration/test_audit_end_to_end.py",
+   "tests/unit/test_preprocessing_closure.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G4-01": {
+  "symbols_defined": [
+   "StatisticsEngine"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_statistics_engine.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "StatisticsEngine"
+  ],
+  "evidence_missing": []
+ },
+ "G4-02": {
+  "symbols_defined": [
+   "FrequencyTable"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_frequency.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "FrequencyTable"
+  ],
+  "evidence_missing": []
+ },
+ "G4-03": {
+  "symbols_defined": [],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_moments.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G4-04": {
+  "symbols_defined": [],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_bivariate.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G4-05": {
+  "symbols_defined": [],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_bivariate.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G4-06": {
+  "symbols_defined": [],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_visualization_preparation.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G4-07": {
+  "symbols_defined": [],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_d028_track_b.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G4-08": {
+  "symbols_defined": [],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_d028_track_b.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G4-09": {
+  "symbols_defined": [],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_d028_track_b.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G4-10": {
+  "symbols_defined": [],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_statistics_engine.py",
+   "tests/unit/test_bivariate.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G4-11": {
+  "symbols_defined": [],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_statistics_engine.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G4-12": {
+  "symbols_defined": [
+   "DescriptiveSummary",
+   "FrequencyTable",
+   "to_dict",
+   "to_frame"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_statistics_engine.py",
+   "tests/unit/test_frequency.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "DescriptiveSummary",
+   "FrequencyTable",
+   "to_dict",
+   "to_frame"
+  ],
+  "evidence_missing": []
+ },
+ "G4-13": {
+  "symbols_defined": [
+   "eda_report"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_d028_track_b.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "eda_report"
+  ],
+  "evidence_missing": []
+ },
+ "G5-01": {
+  "symbols_defined": [
+   "period_over_period",
+   "compare_periods"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_trends_w2_comparison.py",
+   "tests/unit/test_trends_w4_closure.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "compare_periods",
+   "period_over_period"
+  ],
+  "evidence_missing": []
+ },
+ "G5-02": {
+  "symbols_defined": [
+   "absolute_change"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_trends_w2_comparison.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "absolute_change"
+  ],
+  "evidence_missing": []
+ },
+ "G5-03": {
+  "symbols_defined": [
+   "percentage_change"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_trends_w2_comparison.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "percentage_change"
+  ],
+  "evidence_missing": []
+ },
+ "G5-04": {
+  "symbols_defined": [
+   "rolling_metrics"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_trends_w3_signals.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "rolling_metrics"
+  ],
+  "evidence_missing": []
+ },
+ "G5-05": {
+  "symbols_defined": [
+   "moving_average"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_trends_w3_signals.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "moving_average"
+  ],
+  "evidence_missing": []
+ },
+ "G5-06": {
+  "symbols_defined": [
+   "aggregate_by_period"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_trends_w1_foundation.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "aggregate_by_period"
+  ],
+  "evidence_missing": []
+ },
+ "G5-07": {
+  "symbols_defined": [
+   "detect_trend"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_trends_w3_signals.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "detect_trend"
+  ],
+  "evidence_missing": []
+ },
+ "G5-08": {
+  "symbols_defined": [
+   "temporal_anomaly_candidates"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_trends_w3_signals.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "temporal_anomaly_candidates"
+  ],
+  "evidence_missing": []
+ },
+ "G5-09": {
+  "symbols_defined": [
+   "seasonality_indicators"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_trends_w3_signals.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "seasonality_indicators"
+  ],
+  "evidence_missing": []
+ },
+ "G5-10": {
+  "symbols_defined": [
+   "compare_datasets"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_trends_w4_closure.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "compare_datasets"
+  ],
+  "evidence_missing": []
+ },
+ "G5-11": {
+  "symbols_defined": [
+   "compare_segments"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_trends_w4_closure.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "compare_segments"
+  ],
+  "evidence_missing": []
+ },
+ "G5-12": {
+  "symbols_defined": [
+   "before_after"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_trends_w2_comparison.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "before_after"
+  ],
+  "evidence_missing": []
+ },
+ "G5-13": {
+  "symbols_defined": [
+   "actual_vs_target"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_trends_w2_comparison.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "actual_vs_target"
+  ],
+  "evidence_missing": []
+ },
+ "G5-14": {
+  "symbols_defined": [],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_trends_w1_foundation.py",
+   "tests/unit/test_trends_w2_comparison.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G5-15": {
+  "symbols_defined": [
+   "naive_forecast",
+   "seasonal_naive_forecast",
+   "backtest_forecast"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_trends_w3f_forecast.py",
+   "tests/unit/test_trends_w4_closure.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "backtest_forecast",
+   "naive_forecast",
+   "seasonal_naive_forecast"
+  ],
+  "evidence_missing": []
+ },
+ "G6-01": {
+  "symbols_defined": [
+   "assign_categorical_segments"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_d028_track_b.py",
+   "tests/unit/test_d028_business_scenarios.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "assign_categorical_segments"
+  ],
+  "evidence_missing": []
+ },
+ "G6-02": {
+  "symbols_defined": [
+   "assign_numeric_bins"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_d028_track_b.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "assign_numeric_bins"
+  ],
+  "evidence_missing": []
+ },
+ "G6-03": {
+  "symbols_defined": [
+   "assign_rule_segments"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_d028_track_b.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "assign_rule_segments"
+  ],
+  "evidence_missing": []
+ },
+ "G6-04": {
+  "symbols_defined": [
+   "ClusteringRunner"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_clustering_catalog.py",
+   "tests/integration/test_clustering_end_to_end.py",
+   "tests/unit/test_clustering_metrics.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "ClusteringRunner"
+  ],
+  "evidence_missing": []
+ },
+ "G6-05": {
+  "symbols_defined": [
+   "profile_segments"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_d028_track_b.py",
+   "tests/unit/test_d028_business_scenarios.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "profile_segments"
+  ],
+  "evidence_missing": []
+ },
+ "G6-06": {
+  "symbols_defined": [
+   "compare_assigned_segments",
+   "compare_segments"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_d028_track_b.py",
+   "tests/unit/test_d028_business_scenarios.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "compare_assigned_segments"
+  ],
+  "evidence_missing": []
+ },
+ "G6-07": {
+  "symbols_defined": [
+   "StatisticsEngine",
+   "z_scores"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_statistics_engine.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "StatisticsEngine",
+   "z_scores"
+  ],
+  "evidence_missing": []
+ },
+ "G6-08": {
+  "symbols_defined": [
+   "fit_table_scaler"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_d028_track_b.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G6-09": {
+  "symbols_defined": [],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_d028_track_b.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G6-10": {
+  "symbols_defined": [],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_d028_track_b.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G6-11": {
+  "symbols_defined": [],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_d028_track_b.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G6-12": {
+  "symbols_defined": [],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_d028_track_b.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G7-01": {
+  "symbols_defined": [
+   "apply_validated_join",
+   "RelationshipContract",
+   "apply_join"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_g7_w2_relationship_join.py",
+   "tests/unit/test_g7_w3_cross_dataset.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "RelationshipContract",
+   "apply_validated_join"
+  ],
+  "evidence_missing": []
+ },
+ "G7-02": {
+  "symbols_defined": [],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_schema_contract.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G7-03": {
+  "symbols_defined": [
+   "validate_relationship"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_g7_w2_relationship_join.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "validate_relationship"
+  ],
+  "evidence_missing": []
+ },
+ "G7-04": {
+  "symbols_defined": [
+   "check_dataset_schema_compatibility"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_g7_w2_relationship_join.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "check_dataset_schema_compatibility"
+  ],
+  "evidence_missing": []
+ },
+ "G7-05": {
+  "symbols_defined": [
+   "SchemaContract",
+   "required_columns",
+   "missing_required_column",
+   "missing_required_value"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_schema_contract.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "SchemaContract",
+   "missing_required_column",
+   "required_columns"
+  ],
+  "evidence_missing": []
+ },
+ "G7-06": {
+  "symbols_defined": [
+   "SchemaContract",
+   "optional_columns",
+   "extra_columns"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_schema_contract.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "SchemaContract",
+   "extra_columns",
+   "optional_columns"
+  ],
+  "evidence_missing": []
+ },
+ "G7-07": {
+  "symbols_defined": [
+   "wrong_type"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_schema_contract.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G7-08": {
+  "symbols_defined": [
+   "discover_relationships"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_g7_w3_cross_dataset.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "discover_relationships"
+  ],
+  "evidence_missing": []
+ },
+ "G7-09": {
+  "symbols_defined": [
+   "cross_dataset_aggregate"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_g7_w3_cross_dataset.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "cross_dataset_aggregate"
+  ],
+  "evidence_missing": []
+ },
+ "G7-10": {
+  "symbols_defined": [
+   "cross_dataset_compare",
+   "compare_datasets"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_g7_w3_cross_dataset.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "cross_dataset_compare"
+  ],
+  "evidence_missing": []
+ },
+ "G7-11": {
+  "symbols_defined": [
+   "SchemaContractReport"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_schema_contract.py",
+   "tests/integration/test_cli_schema_contract.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G7-12": {
+  "symbols_defined": [
+   "EmptyInputPolicy",
+   "empty_valid"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_g7_w2_relationship_join.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "EmptyInputPolicy"
+  ],
+  "evidence_missing": []
+ },
+ "G7-13": {
+  "symbols_defined": [
+   "ViolationCode",
+   "field_path",
+   "ContractVerdict"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_schema_contract.py",
+   "tests/unit/test_exceptions.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "ContractVerdict",
+   "ViolationCode",
+   "field_path"
+  ],
+  "evidence_missing": []
+ },
+ "G8-01": {
+  "symbols_defined": [
+   "ChartType",
+   "VisualizationService"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_visualization_service.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "ChartType",
+   "VisualizationService"
+  ],
+  "evidence_missing": []
+ },
+ "G8-02": {
+  "symbols_defined": [
+   "ChartType"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_d028_track_c.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "ChartType"
+  ],
+  "evidence_missing": []
+ },
+ "G8-03": {
+  "symbols_defined": [
+   "ChartType"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_visualization_service.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "ChartType"
+  ],
+  "evidence_missing": []
+ },
+ "G8-04": {
+  "symbols_defined": [
+   "ChartType"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_visualization_service.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "ChartType"
+  ],
+  "evidence_missing": []
+ },
+ "G8-05": {
+  "symbols_defined": [
+   "ChartType",
+   "BOX_PLOT"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_visualization_service.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "BOX_PLOT",
+   "ChartType"
+  ],
+  "evidence_missing": []
+ },
+ "G8-06": {
+  "symbols_defined": [
+   "ChartType",
+   "CORRELATION_HEATMAP"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_visualization_preparation.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "ChartType"
+  ],
+  "evidence_missing": []
+ },
+ "G8-07": {
+  "symbols_defined": [
+   "ChartType",
+   "TARGET_DISTRIBUTION"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_visualization_advisor.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "ChartType",
+   "TARGET_DISTRIBUTION"
+  ],
+  "evidence_missing": []
+ },
+ "G8-08": {
+  "symbols_defined": [
+   "ChartType",
+   "TIME_SERIES"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_d028_track_c.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "ChartType",
+   "TIME_SERIES"
+  ],
+  "evidence_missing": []
+ },
+ "G8-09": {
+  "symbols_defined": [
+   "ChartType",
+   "GROUPED_BAR",
+   "GROUPED_BOX"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_visualization_regressions.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "ChartType",
+   "GROUPED_BOX"
+  ],
+  "evidence_missing": []
+ },
+ "G8-10": {
+  "symbols_defined": [
+   "ChartType",
+   "MISSING_VALUES"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_visualization_service.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "ChartType",
+   "MISSING_VALUES"
+  ],
+  "evidence_missing": []
+ },
+ "G8-11": {
+  "symbols_defined": [
+   "VisualizationService",
+   "save_chart"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_d028_track_c.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "VisualizationService",
+   "save_chart"
+  ],
+  "evidence_missing": []
+ },
+ "G8-12": {
+  "symbols_defined": [
+   "canonical_json"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_evidence_serialization.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "canonical_json"
+  ],
+  "evidence_missing": []
+ },
+ "G8-13": {
+  "symbols_defined": [
+   "write_markdown_report"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_d028_track_c.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "write_markdown_report"
+  ],
+  "evidence_missing": []
+ },
+ "G8-14": {
+  "symbols_defined": [
+   "render_report"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_evidence_artifact.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "render_report"
+  ],
+  "evidence_missing": []
+ },
+ "G8-15": {
+  "symbols_defined": [
+   "export_csv"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_d028_track_c.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "export_csv"
+  ],
+  "evidence_missing": []
+ },
+ "G8-16": {
+  "symbols_defined": [
+   "export_excel"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_d028_track_c.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "export_excel"
+  ],
+  "evidence_missing": []
+ },
+ "G8-17": {
+  "symbols_defined": [
+   "export_pdf_report"
+  ],
+  "symbols_undefined": [
+   "PdfPages"
+  ],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_d028_track_c.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "export_pdf_report"
+  ],
+  "evidence_missing": []
+ },
+ "G8-18": {
+  "symbols_defined": [],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_d028_track_c.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G8-19": {
+  "symbols_defined": [
+   "render_report"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_evidence_artifact.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "render_report"
+  ],
+  "evidence_missing": []
+ },
+ "G8-20": {
+  "symbols_defined": [
+   "KNOWN_LIMITATIONS"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_capability_fingerprint_migration.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G8-21": {
+  "symbols_defined": [],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_evidence_artifact.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G8-22": {
+  "symbols_defined": [
+   "canonical_json"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G8-23": {
+  "symbols_defined": [
+   "publish_run",
+   "read_current"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_publication.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "publish_run",
+   "read_current"
+  ],
+  "evidence_missing": []
+ },
+ "G9-01": {
+  "symbols_defined": [
+   "AnalyticalContext",
+   "build_analytical_context"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_g9_r_analytical_context.py",
+   "tests/unit/test_evidence_artifact.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "build_analytical_context"
+  ],
+  "evidence_missing": []
+ },
+ "G9-02": {
+  "symbols_defined": [
+   "ContextLimits",
+   "max_serialized_bytes"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_g9_r_analytical_context.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "ContextLimits",
+   "max_serialized_bytes"
+  ],
+  "evidence_missing": []
+ },
+ "G9-03": {
+  "symbols_defined": [],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G9-04": {
+  "symbols_defined": [
+   "ARTIFACT_SCHEMA_VERSION"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_evidence_artifact.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "ARTIFACT_SCHEMA_VERSION"
+  ],
+  "evidence_missing": []
+ },
+ "G9-05": {
+  "symbols_defined": [
+   "created_at"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_provenance.py",
+   "tests/unit/test_evidence_artifact.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "created_at"
+  ],
+  "evidence_missing": []
+ },
+ "G9-06": {
+  "symbols_defined": [
+   "FindingEvidence"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_evidence_artifact.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "FindingEvidence"
+  ],
+  "evidence_missing": []
+ },
+ "G9-07": {
+  "symbols_defined": [
+   "KNOWN_LIMITATIONS"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_evidence_artifact.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "KNOWN_LIMITATIONS"
+  ],
+  "evidence_missing": []
+ },
+ "G9-08": {
+  "symbols_defined": [
+   "redact_values"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_evidence_artifact.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "redact_values"
+  ],
+  "evidence_missing": []
+ },
+ "G9-09": {
+  "symbols_defined": [],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G9-10": {
+  "symbols_defined": [],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_evidence_artifact.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G9-11": {
+  "symbols_defined": [
+   "validate_analytical_context"
+  ],
+  "symbols_undefined": [
+   "analytical_context_v1"
+  ],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_g9_r_analytical_context.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "validate_analytical_context"
+  ],
+  "evidence_missing": []
+ },
+ "G9-12": {
+  "symbols_defined": [
+   "visualization_plan",
+   "VisualizationPlan",
+   "to_dict"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_g9_r_analytical_context.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "VisualizationPlan",
+   "to_dict",
+   "visualization_plan"
+  ],
+  "evidence_missing": []
+ },
+ "G10-01": {
+  "symbols_defined": [
+   "dataset_fingerprint"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_evidence_fingerprint.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "dataset_fingerprint"
+  ],
+  "evidence_missing": []
+ },
+ "G10-02": {
+  "symbols_defined": [
+   "FeatureLineage"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/integration/test_audit_end_to_end.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G10-03": {
+  "symbols_defined": [],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_capability_fingerprint_migration.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G10-04": {
+  "symbols_defined": [
+   "operation_from_transform_result",
+   "operation_records"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_g10_w3_run_records.py",
+   "tests/unit/test_g10_final_security_gates.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "operation_from_transform_result",
+   "operation_records"
+  ],
+  "evidence_missing": []
+ },
+ "G10-05": {
+  "symbols_defined": [
+   "RunRecord"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_g10_w3_run_records.py",
+   "tests/unit/test_g10_final_security_gates.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "RunRecord"
+  ],
+  "evidence_missing": []
+ },
+ "G10-06": {
+  "symbols_defined": [],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/integration/test_audit_end_to_end.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G10-07": {
+  "symbols_defined": [
+   "KNOWN_LIMITATIONS"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_evidence_artifact.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "KNOWN_LIMITATIONS"
+  ],
+  "evidence_missing": []
+ },
+ "G10-08": {
+  "symbols_defined": [
+   "run_id"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_publication.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "run_id"
+  ],
+  "evidence_missing": []
+ },
+ "G10-09": {
+  "symbols_defined": [
+   "AIDatasetKitError"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_exceptions.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "AIDatasetKitError"
+  ],
+  "evidence_missing": []
+ },
+ "G10-10": {
+  "symbols_defined": [
+   "UnsupportedFormatError"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_g10_w2_error_contracts.py",
+   "tests/unit/test_g10_final_security_gates.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "UnsupportedFormatError"
+  ],
+  "evidence_missing": []
+ },
+ "G10-11": {
+  "symbols_defined": [
+   "MalformedInputError",
+   "AmbiguousDelimiterError",
+   "IngestionError"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_ingestion.py",
+   "tests/integration/test_cli_ingestion.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "AmbiguousDelimiterError",
+   "IngestionError",
+   "MalformedInputError"
+  ],
+  "evidence_missing": []
+ },
+ "G10-12": {
+  "symbols_defined": [
+   "SchemaError"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/integration/test_facade.py",
+   "tests/integration/test_training_and_comparison.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "SchemaError"
+  ],
+  "evidence_missing": []
+ },
+ "G10-13": {
+  "symbols_defined": [
+   "decide_verdict"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/integration/test_facade.py",
+   "tests/integration/test_audit_end_to_end.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "decide_verdict"
+  ],
+  "evidence_missing": []
+ },
+ "G10-14": {
+  "symbols_defined": [
+   "LibraryResourceLimitError"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_g10_w1_resource_safety.py",
+   "tests/unit/test_g10_final_security_gates.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "LibraryResourceLimitError"
+  ],
+  "evidence_missing": []
+ },
+ "G10-15": {
+  "symbols_defined": [
+   "ConfigurationError"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_config.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "ConfigurationError"
+  ],
+  "evidence_missing": []
+ },
+ "G10-16": {
+  "symbols_defined": [
+   "InternalError"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_g10_w2_error_contracts.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "InternalError"
+  ],
+  "evidence_missing": []
+ },
+ "G10-17": {
+  "symbols_defined": [
+   "_FILE_NAME",
+   "_RUN_ID"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_publication.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G10-18": {
+  "symbols_defined": [],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_g10_w4_security_guards.py",
+   "tests/unit/test_g10_final_security_gates.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G10-20": {
+  "symbols_defined": [],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_publication.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G10-22": {
+  "symbols_defined": [],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_evidence_artifact.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G10-23": {
+  "symbols_defined": [
+   "LibraryResourceLimitError"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_g10_w1_resource_safety.py",
+   "tests/unit/test_g10_final_security_gates.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "LibraryResourceLimitError"
+  ],
+  "evidence_missing": []
+ },
+ "G10-24": {
+  "symbols_defined": [],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_ingestion.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G10-25": {
+  "symbols_defined": [],
+  "symbols_undefined": [
+   "NullHandler"
+  ],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_g10_w4_security_guards.py",
+   "tests/unit/test_g10_final_security_gates.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G10-27": {
+  "symbols_defined": [],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_evidence_artifact.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G10-28": {
+  "symbols_defined": [],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_g10_w4_security_guards.py",
+   "tests/unit/test_g10_final_security_gates.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G10-29": {
+  "symbols_defined": [],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_g10_w4_security_guards.py",
+   "tests/unit/test_g10_final_security_gates.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G10-30": {
+  "symbols_defined": [
+   "AuditBuilder",
+   "redact_values"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_evidence_artifact.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "AuditBuilder",
+   "redact_values"
+  ],
+  "evidence_missing": []
+ },
+ "G10-31": {
+  "symbols_defined": [],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G11-01": {
+  "symbols_defined": [],
+  "symbols_undefined": [
+   "benchmark_suite"
+  ],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_g11_benchmark_harness.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G11-02": {
+  "symbols_defined": [],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_g11_cto030_gates.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G11-03": {
+  "symbols_defined": [
+   "load_table"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_g11_benchmark_harness.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G11-04": {
+  "symbols_defined": [],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_counting_performance.py",
+   "tests/unit/test_g11_performance_guards.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G11-05": {
+  "symbols_defined": [],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_g11_benchmark_harness.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G11-06": {
+  "symbols_defined": [],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G11-07": {
+  "symbols_defined": [],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_g11_chunking_equivalence.py",
+   "tests/unit/test_g11_chunking_timeout.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G11-08": {
+  "symbols_defined": [],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_visualization_preparation.py",
+   "tests/unit/test_quality.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G11-09": {
+  "symbols_defined": [],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_g11_timeout.py",
+   "tests/unit/test_g11_chunking_timeout.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G11-10": {
+  "symbols_defined": [],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_quality.py",
+   "tests/unit/test_clustering_metrics.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G11-11": {
+  "symbols_defined": [],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_g11_benchmark_harness.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G11-12": {
+  "symbols_defined": [],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G11-13": {
+  "symbols_defined": [],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_dependency_contract.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G11-14": {
+  "symbols_defined": [],
+  "symbols_undefined": [
+   "release_smoke_test"
+  ],
+  "module_paths_missing": [],
+  "tests_resolved": [],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G11-15": {
+  "symbols_defined": [],
+  "symbols_undefined": [
+   "release_smoke_test",
+   "PyPI"
+  ],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_packaging.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G11-16": {
+  "symbols_defined": [],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G11-17": {
+  "symbols_defined": [],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G11-18": {
+  "symbols_defined": [],
+  "symbols_undefined": [
+   "warning_gate"
+  ],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_g11_quality_gates.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G11-19": {
+  "symbols_defined": [],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G11-20": {
+  "symbols_defined": [],
+  "symbols_undefined": [
+   "mypy_ratchet",
+   "mypy_baseline"
+  ],
+  "module_paths_missing": [],
+  "tests_resolved": [],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G11-21": {
+  "symbols_defined": [],
+  "symbols_undefined": [
+   "test_g11_performance_guards"
+  ],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_g11_performance_guards.py",
+   "tests/unit/test_g11_forecast_performance.py",
+   "tests/unit/test_counting_performance.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G12-01": {
+  "symbols_defined": [
+   "flatten_records",
+   "load_table",
+   "group_aggregate"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_g12_w1_structured_records.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "flatten_records",
+   "load_table"
+  ],
+  "evidence_missing": []
+ },
+ "G12-02": {
+  "symbols_defined": [
+   "aggregate_by_period",
+   "detect_trend",
+   "period_over_period"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_g12_w2_business_analytics.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "aggregate_by_period",
+   "detect_trend",
+   "period_over_period"
+  ],
+  "evidence_missing": []
+ },
+ "G12-03": {
+  "symbols_defined": [
+   "compare_segments",
+   "mann_whitney_u"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_g12_w2_business_analytics.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "compare_segments",
+   "mann_whitney_u"
+  ],
+  "evidence_missing": []
+ },
+ "G12-04": {
+  "symbols_defined": [
+   "split_multi_value",
+   "multi_value_frequencies"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_g12_w1_multivalue.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "multi_value_frequencies",
+   "split_multi_value"
+  ],
+  "evidence_missing": []
+ },
+ "G12-05": {
+  "symbols_defined": [
+   "prepare_scoring_inputs",
+   "deterministic_score"
+  ],
+  "symbols_undefined": [
+   "scoring_inputs"
+  ],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_g12_w2_business_analytics.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "deterministic_score",
+   "prepare_scoring_inputs"
+  ],
+  "evidence_missing": []
+ },
+ "G12-06": {
+  "symbols_defined": [
+   "financial_trend",
+   "aggregate_by_period"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_g12_w2_business_analytics.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [
+   "tests/unit/test_g12_w2_business_analytics.py::test_financial_trend_"
+  ],
+  "tests_mention_symbols": [
+   "aggregate_by_period",
+   "financial_trend"
+  ],
+  "evidence_missing": []
+ },
+ "G12-07": {
+  "symbols_defined": [
+   "flatten_records",
+   "multi_value_frequencies"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_g12_w1_structured_records.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "flatten_records",
+   "multi_value_frequencies"
+  ],
+  "evidence_missing": []
+ },
+ "G12-08": {
+  "symbols_defined": [
+   "aggregate_by_period",
+   "compare_segments",
+   "multi_value_frequencies"
+  ],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_g12_w2_business_analytics.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "aggregate_by_period",
+   "compare_segments",
+   "multi_value_frequencies"
+  ],
+  "evidence_missing": []
+ },
+ "G12-09": {
+  "symbols_defined": [],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_g12_w3_dashboard.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G12-10": {
+  "symbols_defined": [
+   "result_payload"
+  ],
+  "symbols_undefined": [
+   "agent_context"
+  ],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_g12_w4_agent_context.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "result_payload"
+  ],
+  "evidence_missing": []
+ },
+ "G12-11": {
+  "symbols_defined": [],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_evidence_artifact.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G12-12": {
+  "symbols_defined": [],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_evidence_artifact.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ },
+ "G12-13": {
+  "symbols_defined": [
+   "build_multi_dataset_context"
+  ],
+  "symbols_undefined": [
+   "agent_context"
+  ],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_g12_w4_agent_context.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [
+   "build_multi_dataset_context"
+  ],
+  "evidence_missing": []
+ },
+ "G12-14": {
+  "symbols_defined": [],
+  "symbols_undefined": [],
+  "module_paths_missing": [],
+  "tests_resolved": [
+   "tests/unit/test_g12_w4_agent_context.py"
+  ],
+  "tests_unresolved": [],
+  "nodes_missing": [],
+  "tests_mention_symbols": [],
+  "evidence_missing": []
+ }
+}

@@ -1,0 +1,11 @@
+[load] headers round-trip: True | values round-trip (city): True
+[profile] note text min/max: (1, 10) oracle (code points): (0, 10) | distinct 'é' NFC vs NFD counted separately: 6
+[quality] codes: ['missing_values'] | finding columns are original Arabic names: True
+[trends] output columns: ['period', 'المدينة', 'الإجمالي'] | RLM-bearing city kept distinct: True
+[context] Arabic column name literally present: True | RLM preserved: True | deterministic: True
+[multi-context] Arabic dataset names kept: True
+[csv] header+values round-trip: True | file starts with UTF-8 BOM: False
+[xlsx] header+values round-trip: True
+[markdown] Arabic preserved: True
+[dashboard] Arabic preserved: True | recorded sha256 == hashlib(file bytes): True
+[headers] NFC 'é' and NFD 'é' accepted as two columns: True | Arabic NFC==NFD here: True

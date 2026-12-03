@@ -1,0 +1,7 @@
+GUARD REACHED int bool inner configured_limit= None join_tables materialised more rows than projected (12 > 0).
+GUARD REACHED float bool inner configured_limit= None join_tables materialised more rows than projected (12 > 0).
+GUARD REACHED Int64 bool inner configured_limit= None join_tables materialised more rows than projected (18 > 0).
+GUARD REACHED bool int inner configured_limit= None join_tables materialised more rows than projected (10 > 0).
+GUARD REACHED bool float inner configured_limit= None join_tables materialised more rows than projected (12 > 0).
+GUARD REACHED bool Int64 inner configured_limit= None join_tables materialised more rows than projected (6 > 0).
+ok=181 guard_reached=35 other_refusals=432

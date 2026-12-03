@@ -1,0 +1,5 @@
+relative spread 0.0001 -> valid
+relative spread 1e-05 -> constant_series
+relative spread 1e-06 -> constant_series
+relative spread 1e-07 -> constant_series
+pop 5e7 +100/step: up

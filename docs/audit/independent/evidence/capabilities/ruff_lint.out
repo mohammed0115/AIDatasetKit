@@ -1,0 +1,4 @@
+$ ruff check aidatasetkit tests scripts (--no-cache)
+ruff 0.17.6
+All checks passed!
+EXIT=0

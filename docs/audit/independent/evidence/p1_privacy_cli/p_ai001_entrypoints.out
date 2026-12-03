@@ -1,0 +1,18 @@
+discovery candidate kinds: ['candidate_relationship']
+generic(relationships=DiscoveryReport)                                           -> verified_relationship
+generic(relationships=DiscoveryReport.to_dict())                                 -> verified_relationship
+generic(relationships={'candidates':[...]})                                      -> verified_relationship
+generic(relationships=relationship_payload(...)[0]) candidates-only payload      -> verified_relationship
+generic(relationships={}) empty mapping                                          -> verified_relationship
+facade.build_analytical_context(relationships=DiscoveryReport)                   -> verified_relationship
+facade.discover_relationships -> facade.build_analytical_context                 -> verified_relationship
+build_multi_dataset_context(ds)                                                  -> candidate_relationship
+facade.build_multi_dataset_context(ds)                                           -> candidate_relationship
+multi with section_kind override verified (owned by fn)                          -> candidate_relationship
+relationship_payload declared valid 1:N, no discovery              -> verified_relationship; verified=1 rejected=0 candidates=0
+relationship_payload declared valid 1:N + discovery on             -> verified_relationship; verified=1 rejected=0 candidates=0
+relationship_payload declared failing 1:1 only (rejected-only)     -> mixed; verified=0 rejected=1 candidates=0
+relationship_payload declared 1:1 on two EMPTY frames -> verified_relationship | status: empty_valid
+promote (inferred cardinality): verified_relationship | candidate still: candidate_relationship
+promote (caller passes MANY_TO_MANY): verified_relationship
+promote on M:N data with inferred cardinality many_to_many -> verified_relationship

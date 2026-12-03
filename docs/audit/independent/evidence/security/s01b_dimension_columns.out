@@ -1,0 +1,4 @@
+oracle: <row> elements in sheet XML = 51 | <c> cells = 102
+oracle: openpyxl full (non read-only) mode shape = (51, 2)
+load_table forged A1:A51 (true extent A1:B51)           -> OK ((50, 1), ['a'], ()) | 0.04s peakRSS=97MB
+exit=0

@@ -1,0 +1,7 @@
+object [{'k': 'a', 's': '100200'}, {'k': 'b', 's': '5'}] ()
+string [{'k': 'a', 's': '100200'}, {'k': 'b', 's': '5'}] ()
+mean raises TypeError dtype 'str' does not support operation 'mean'
+median raises TypeError dtype 'str' does not support operation 'median'
+std raises TypeError dtype 'str' does not support operation 'std'
+[{'period': '2024-01', 's': '100200'}] ()
+oracle: float('100')+float('200') = 300.0

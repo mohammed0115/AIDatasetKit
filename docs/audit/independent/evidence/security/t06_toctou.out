@@ -1,0 +1,3 @@
+swap after validation, max_source_bytes=1024, max_field_length=10 -> OK ((1, 2), 20000000, 20000007) | 0.26s peakRSS=150MB
+swap that changes the row count                         -> aidatasetkit.core.exceptions.MalformedInputError: race.csv: the validating parser found 1 data row(s) and 2 column(s), pandas found 2 and 2. Two parsers disagreeing about a file means it cannot be read reliably. | 0.01s peakRSS=150MB
+exit=0

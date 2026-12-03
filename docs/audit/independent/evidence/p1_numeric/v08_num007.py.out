@@ -1,0 +1,3 @@
+[{'region': 'N', 'rev': 60.0, 'credit': 3000.0}, {'region': 'S', 'rev': 40.0, 'credit': 500.0}] ()
+oracle credit by region: {'N': 1000.0, 'S': 500.0}
+oracle rev by region: {'N': 60.0, 'S': 40.0}

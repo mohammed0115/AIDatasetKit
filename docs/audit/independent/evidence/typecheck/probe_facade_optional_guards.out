@@ -1,0 +1,80 @@
+line 1059 in profile(): _profile:guard@1057, _train:guard@1056
+line 1096 in statistics(): _train:guard@1088
+line 1126 in check_quality(): _target:guard@NONE, _train:guard@1122
+line 1161 in _decide(): _train:guard@NONE  [private helper; only called from ['_refuse_if_blocked', 'check_quality']]
+line 1181 in _plan_for_verdict(): _train:guard@NONE  [private helper; only called from ['_decide']]
+line 1262 in prepare(): _target:guard@NONE, _train:guard@1246
+line 1263 in prepare(): _train:guard@1246
+line 1266 in prepare(): no self._ attr on line (operand bound from guarded local)
+line 1268 in prepare(): _target:guard@NONE
+line 1278 in prepare(): no self._ attr on line (operand bound from guarded local)
+line 1328 in compare_models(): _train:guard@1319
+line 1329 in compare_models(): _target:guard@1320
+line 1436 in train(): _target:guard@1429, _train:guard@1428
+line 1441 in train(): _train:guard@1428
+line 1442 in train(): _target:guard@1429
+line 1443 in train(): _selected:guard@1430
+line 1539 in evaluate_final(): _test:guard@1528
+line 1540 in evaluate_final(): _test:guard@1528, _train:guard@1526
+line 1609 in predict_test(): _test:guard@1603
+line 1702 in cluster(): _train:guard@1688
+line 1749 in _refuse_if_blocked(): _profile:guard@NONE, _train:guard@NONE  [private helper; only called from ['cluster', 'compare_models', 'train']]
+line 1751 in _refuse_if_blocked(): _profile:guard@NONE, _target:guard@NONE, _train:guard@NONE  [private helper; only called from ['cluster', 'compare_models', 'train']]
+static unguarded attributes: 3
+fresh supervised   profile          -> WorkflowStateError
+fresh supervised   statistics       -> WorkflowStateError
+fresh supervised   check_quality    -> WorkflowStateError
+fresh supervised   verdict          -> WorkflowStateError
+fresh supervised   prepare          -> WorkflowStateError
+fresh supervised   compare_models   -> WorkflowStateError
+fresh supervised   train            -> WorkflowStateError
+fresh supervised   evaluate         -> WorkflowStateError
+fresh supervised   evaluate_final   -> WorkflowStateError
+fresh supervised   predict_test     -> WorkflowStateError
+fresh supervised   final_evaluation -> WorkflowStateError
+fresh supervised   training         -> WorkflowStateError
+fresh supervised   comparison       -> WorkflowStateError
+fresh supervised   cluster          -> WorkflowStateError
+loaded no test     profile          -> ok
+loaded no test     statistics       -> ok
+loaded no test     check_quality    -> ok
+loaded no test     verdict          -> ok
+loaded no test     prepare          -> ok
+loaded no test     compare_models   -> ok
+loaded no test     train            -> WorkflowStateError
+loaded no test     evaluate         -> WorkflowStateError
+loaded no test     evaluate_final   -> WorkflowStateError
+loaded no test     predict_test     -> WorkflowStateError
+loaded no test     final_evaluation -> WorkflowStateError
+loaded no test     training         -> WorkflowStateError
+loaded no test     comparison       -> ok
+loaded no test     cluster          -> WorkflowStateError
+fresh clustering   profile          -> WorkflowStateError
+fresh clustering   statistics       -> WorkflowStateError
+fresh clustering   check_quality    -> WorkflowStateError
+fresh clustering   verdict          -> WorkflowStateError
+fresh clustering   prepare          -> WorkflowStateError
+fresh clustering   compare_models   -> WorkflowStateError
+fresh clustering   train            -> WorkflowStateError
+fresh clustering   evaluate         -> WorkflowStateError
+fresh clustering   evaluate_final   -> WorkflowStateError
+fresh clustering   predict_test     -> WorkflowStateError
+fresh clustering   final_evaluation -> WorkflowStateError
+fresh clustering   training         -> WorkflowStateError
+fresh clustering   comparison       -> WorkflowStateError
+fresh clustering   cluster          -> WorkflowStateError
+clustering loaded  profile          -> ok
+clustering loaded  statistics       -> ok
+clustering loaded  check_quality    -> ok
+clustering loaded  verdict          -> ok
+clustering loaded  prepare          -> ok
+clustering loaded  compare_models   -> WorkflowStateError
+clustering loaded  train            -> WorkflowStateError
+clustering loaded  evaluate         -> WorkflowStateError
+clustering loaded  evaluate_final   -> WorkflowStateError
+clustering loaded  predict_test     -> WorkflowStateError
+clustering loaded  final_evaluation -> WorkflowStateError
+clustering loaded  training         -> WorkflowStateError
+clustering loaded  comparison       -> WorkflowStateError
+clustering loaded  cluster          -> ok
+raw builtin errors: 0

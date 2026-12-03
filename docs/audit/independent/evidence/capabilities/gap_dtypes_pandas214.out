@@ -1,0 +1,14 @@
+python 3.11.17 pandas 2.1.4 numpy 1.26.4 aidatasetkit from /home/mohammed/AIDatasetKit-review/aidatasetkit
+[1] Int64       kind=numeric     got={'min': 1.0, 'max': 10.0, 'mean': 4.5} oracle={'min': 1.0, 'max': 10.0, 'mean': 4.5} match=True exact_int_extremes=True warnings=[]
+[1] Float64     kind=numeric     got={'min': 1.5, 'max': 10.0, 'mean': 4.6875} oracle={'min': 1.5, 'max': 10.0, 'mean': 4.6875} match=True exact_int_extremes=True warnings=[]
+[1] uint64_big  kind=numeric     got={'min': 9.223372036854776e+18, 'max': 9.223372036854776e+18, 'mean': 9.223372036854776e+18} oracle={'min': 9223372036854775809, 'max': 9223372036854775817, 'mean': 9.223372036854776e+18} match=True exact_int_extremes=False warnings=[]
+[1] bool        kind=boolean     numeric=None warnings=[]
+[1] boolean_na  kind=boolean     numeric=None warnings=[]
+[2] group_aggregate categorical key: got={'N': 3.0, 'S': 5.0, 'W': 0.0} oracle={'N': 3.0, 'S': 5.0} phantom_groups=['W'] warnings=['FutureWarning:The default of observed=False is deprecated and will be changed to Tru']
+[2] profile_segments: [{'kind': 'segment_profile', 'status': 'ok', 'segment': 'N', 'row_count': 2, 'metrics': {'duplicate_row_count': 0, 'total_missing_count': 0, 'v.mean': 1.5}, 'assumptions': ['Per-segment metrics are calculated in isolation.'], 'limitations': ['Empty segments report status=empty.']}, {'kind': 'segment_profile', 'status': 'ok', 'segment': 'S', 'row_count': 1, 'metrics': {'duplicate_row_count': 0, 'total_missing_count': 0, 'v.mean': 5.0}, 'assumptions': ['Per-segment metrics are calculated in isolation.'], 'limitations': ['Empty segments report status=empty.']}]
+    warnings: []
+[3] aggregate_by_period Int64: {'period': ['2024-01', '2024-02'], 's': [1, 9], 'n': [1, 2]} | oracle: s Jan=1 (1 of 2 observed) Feb=9; n Jan=1 Feb=2 ()
+    warnings: []
+[4] Decimal   profile kind=categorical group sum=[Decimal('6.60')] warnings=()
+[4] mixed_obj profile kind=categorical group sum -> builtins.TypeError: unsupported operand type(s) for +: 'int' and 'str'
+[5] compare_segments bool/Int64: {'metric': ['__segment_size__', 'v'], 'statistic': ['count', 'mean'], 'segment_a': [True, True], 'segment_b': [False, False], 'a_value': [2.0, 2.0], 'b_value': [2.0, 6.0], 'absolute_change': [0.0, 4.0], 'percentage_change': [0.0, 200.0], 'absolute_status': ['valid', 'valid'], 'percentage_status': ['valid', 'valid'], 'weighted': [False, False], 'kind': ['observed_fact', 'calculated_statistic']} | oracle mean A=2.0 B=6.0 (NA excluded)

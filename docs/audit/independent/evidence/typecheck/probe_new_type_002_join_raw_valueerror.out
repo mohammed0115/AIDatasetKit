@@ -1,0 +1,3 @@
+datetime vs text: oracle=pandas raises ValueError | apply_join -> RAW builtins.ValueError: You are trying to merge on datetime64[us] and str columns for key 'k'.
+datetime vs category: oracle=pandas raises ValueError | apply_join -> RAW builtins.ValueError: You are trying to merge on datetime64[us] and category columns for key
+datetime vs tz-aware datetime: oracle=pandas raises ValueError | apply_join -> RAW builtins.ValueError: You are trying to merge on datetime64[us] and datetime64[us, UTC] colu

@@ -1,0 +1,9 @@
+DEFAULT redact_values=True  section=statistics -> {"email_lc": false, "email_mixed": true, "email_ar": true, "nid": true, "nid_ar": true, "phone_str": false, "free": true, "nested": true, "unk": true, "numeric_phone_5550102": true}
+DEFAULT redact_values=True  section=comparisons -> {"email_lc": false, "email_mixed": true, "email_ar": true, "nid": true, "nid_ar": true, "phone_str": false, "free": true, "nested": true, "unk": true, "numeric_phone_5550102": true}
+DEFAULT redact_values=True  section=temporal -> {"email_lc": false, "email_mixed": true, "email_ar": true, "nid": true, "nid_ar": true, "phone_str": false, "free": true, "nested": true, "unk": true, "numeric_phone_5550102": true}
+DEFAULT redact_values=True  section=relationships -> {"email_lc": false, "email_mixed": true, "email_ar": true, "nid": true, "nid_ar": true, "phone_str": false, "free": true, "nested": true, "unk": true, "numeric_phone_5550102": true}
+row after redaction: [{"email": "[redacted]", "E-Mail": "bob.canary@example.test", "البريد الإلكتروني": "carol.canary@example.test", "national_id": "NID-CANARY-111222", "رقم الهوية": "NID-CANARY-ARAB-333", "phone": 5550102, "Phone": "[redacted]", "notes": "free-text-canary-zzz", "meta": "{'contact': {'email': 'nested.canary@example.test'}}", "zz_field": "unknown-field-canary-qqq", "revenue": 10.5}]
+result_columns exported: ['email', 'E-Mail', 'البريد الإلكتروني', 'national_id', 'رقم الهوية', 'phone', 'Phone', 'notes', 'meta', 'zz_field', 'revenue']
+payload under key 'rows': {"rows": ["[redacted]"]}
+payload under key 'results' (what result_payload emits): {"results": [{"email": "[redacted]", "x": "free-text-canary-zzz"}]}
+numeric/list under sensitive keys: {"phone": 5550102, "values": ["[redacted]", "[redacted]"], "max_value": 99.5, "ssn": 123456789, "email": ["[redacted]"]}

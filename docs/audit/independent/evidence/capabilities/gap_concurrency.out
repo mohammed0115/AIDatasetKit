@@ -1,0 +1,3 @@
+A threads profile/inspect: 32/32 identical to single-threaded reference
+B publish: 30 runs published, 30 distinct ids, 30/30 run dirs verify by hashlib; CURRENT names a published run: True; readers ok/bad/none=[(19183, 0, 0), (19019, 0, 0)]; staging debris=0
+C threads trends/statistics: 16/16 identical

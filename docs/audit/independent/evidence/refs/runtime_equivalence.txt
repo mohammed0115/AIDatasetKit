@@ -1,0 +1,37 @@
+2026-12-03T13:40:33Z
+14b4003eca068b72db9e91ca233bbf86af6449ec aidatasetkit=d37e222d96f5dc8a04ee512ab66e06b933410ad7 pyproject=ce52d0779e8b78dd27e15fbda2165156f03c9ce6 constraints=cb68a74275dc03613b6ebb5c11746f20e0243e7f
+d50fee3ace21261b7bd8de53bff70ecf047eeb02 aidatasetkit=d37e222d96f5dc8a04ee512ab66e06b933410ad7 pyproject=ce52d0779e8b78dd27e15fbda2165156f03c9ce6 constraints=cb68a74275dc03613b6ebb5c11746f20e0243e7f
+350c9fe6844aec05d1c5011ecbf727943f2f989e aidatasetkit=d37e222d96f5dc8a04ee512ab66e06b933410ad7 pyproject=ce52d0779e8b78dd27e15fbda2165156f03c9ce6 constraints=cb68a74275dc03613b6ebb5c11746f20e0243e7f
+3460fa03975813faeeb5f8daa3e69a86fb66a055 aidatasetkit=d37e222d96f5dc8a04ee512ab66e06b933410ad7 pyproject=ce52d0779e8b78dd27e15fbda2165156f03c9ce6 constraints=cb68a74275dc03613b6ebb5c11746f20e0243e7f
+350c9fe6844aec05d1c5011ecbf727943f2f989e	refs/heads/main
+3460fa03975813faeeb5f8daa3e69a86fb66a055	refs/heads/p14-audit-package
+files changed 14b4003..350c9fe outside runtime:
+CHANGELOG.md
+README.md
+docs/api-guide.md
+docs/cto/CAPABILITY_MATRIX.csv
+docs/cto/DECISION_LOG.md
+docs/cto/DEFECT_REGISTER.md
+docs/cto/G12_EXECUTION_PLAN.md
+docs/cto/MASTER_DEPENDENCY_GRAPH.md
+docs/cto/MASTER_EXECUTION_STATUS.md
+docs/cto/MASTER_IMPLEMENTATION_PLAN.md
+docs/cto/RISK_REGISTER.md
+docs/evidence/G12_FINAL_CERTIFICATION_SEAL.md
+docs/evidence/G12_INTEGRATION_CLOSURE_REPORT.md
+docs/evidence/P13_PUBLIC_API_CLOSURE_REPORT.md
+docs/facade.md
+docs/limitations.md
+examples/end_to_end/01_ingestion.py
+examples/end_to_end/02_profiling.py
+examples/end_to_end/03_cleaning.py
+examples/end_to_end/04_statistics.py
+examples/end_to_end/05_trends_forecast.py
+examples/end_to_end/06_multi_dataset.py
+examples/end_to_end/07_reports_charts.py
+examples/end_to_end/08_machine_learning.py
+examples/end_to_end/09_ai_context.py
+examples/end_to_end/10_cli.py
+examples/end_to_end/_data.py
+tests/integration/test_end_to_end_examples.py
+tests/unit/test_api_guide.py

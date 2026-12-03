@@ -1,0 +1,19 @@
+== SEC-005: 5,000,000-char field, max_field_length=1,000,000 ==
+csv   5M-char field                                     -> aidatasetkit.core.exceptions.FieldLengthLimitError: f.csv exceeds the field-length limit. | 0.02s peakRSS=125MB
+json  5M-char field                                     -> OK (1, 2) | 0.02s peakRSS=134MB
+jsonl 5M-char field                                     -> OK (1, 2) | 0.02s peakRSS=139MB
+yaml  5M-char field                                     -> OK (1, 2) | 0.06s peakRSS=158MB
+xml   5M-char field                                     -> OK (1, 2) | 0.02s peakRSS=158MB
+== default IngestionLimits ==
+{'max_source_bytes': 67108864, 'max_rows': 1000000, 'max_columns': 1000, 'max_cells': 10000000, 'max_field_length': 1000000, 'max_records': 1000000, 'max_keys_per_record': 1000, 'max_record_chars': 10000000}
+== record limits on XML / YAML / JSON (max_records=1000, 1001 records) ==
+xml.xml      1001 records, max_records=1000             -> builtins.TypeError: ResourceLimitError.__init__() missing 4 required keyword-only arguments: 'limit_name', 'configured_limit', 'observed_value', and 'input_kind' | 0.00s peakRSS=158MB
+yaml.yaml    1001 records, max_records=1000             -> OK (1001, 1) | 0.01s peakRSS=158MB
+json.json    1001 records, max_records=1000             -> aidatasetkit.core.exceptions.RecordLimitError: json.json exceeds the record limit (more than 1000 records). | 0.00s peakRSS=158MB
+jsonl.jsonl  1001 records, max_records=1000             -> aidatasetkit.core.exceptions.RecordLimitError: jsonl.jsonl exceeds the record limit (more than 1000 records). | 0.02s peakRSS=158MB
+yaml 3 records, max_records=2                           -> OK (3, 1) | 0.00s peakRSS=158MB
+yaml 3 records, max_records=3                           -> OK (3, 1) | 0.00s peakRSS=158MB
+== SEC-004: XML memory before any limit; RSS by size ==
+XML 500000 rows (5 MB), max_records=1000                -> builtins.TypeError: ResourceLimitError.__init__() missing 4 required keyword-only arguments: 'limit_name', 'configured_limit', 'observed_value', and 'input_kind' | 0.52s peakRSS=294MB
+XML 2000000 rows (20 MB), max_records=1000              -> builtins.MemoryError:  | 1.45s peakRSS=558MB
+exit=0

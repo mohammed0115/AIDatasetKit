@@ -1,0 +1,30 @@
+case1 input rows 6 output rows 12
+   comparison_period  comparison_value baseline_period  baseline_value  absolute_change  percentage_change             absolute_status           percentage_status comparison_fairness
+0            2024-01                10         2023-12             NaN              NaN                NaN  undefined_missing_baseline  undefined_missing_baseline  equivalent_periods
+1            2024-01                20         2023-12             NaN              NaN                NaN  undefined_missing_baseline  undefined_missing_baseline  equivalent_periods
+2            2024-01                30         2023-12             NaN              NaN                NaN  undefined_missing_baseline  undefined_missing_baseline  equivalent_periods
+3            2024-02                40         2024-01            10.0             30.0         300.000000                       valid                       valid  equivalent_periods
+4            2024-02                40         2024-01            20.0             20.0         100.000000                       valid                       valid  equivalent_periods
+5            2024-02                40         2024-01            30.0             10.0          33.333333                       valid                       valid  equivalent_periods
+6            2024-02                50         2024-01            10.0             40.0         400.000000                       valid                       valid  equivalent_periods
+7            2024-02                50         2024-01            20.0             30.0         150.000000                       valid                       valid  equivalent_periods
+8            2024-02                50         2024-01            30.0             20.0          66.666667                       valid                       valid  equivalent_periods
+9            2024-02                60         2024-01            10.0             50.0         500.000000                       valid                       valid  equivalent_periods
+10           2024-02                60         2024-01            20.0             40.0         200.000000                       valid                       valid  equivalent_periods
+11           2024-02                60         2024-01            30.0             30.0         100.000000                       valid                       valid  equivalent_periods
+warnings ('groups_or_periods_missing_baseline',)
+oracle: sum-aggregated Feb/Jan-1 = 150.0 %
+  comparison_period region  comparison_value baseline_period  baseline_value  absolute_change  percentage_change             absolute_status           percentage_status comparison_fairness
+0           2024-01      N               100         2023-12             NaN              NaN                NaN  undefined_missing_baseline  undefined_missing_baseline  equivalent_periods
+1           2024-01      S                 1         2023-12             NaN              NaN                NaN  undefined_missing_baseline  undefined_missing_baseline  equivalent_periods
+2           2024-02      N               110         2024-01           100.0             10.0               10.0                       valid                       valid  equivalent_periods
+3           2024-02      N               110         2024-01             1.0            109.0            10900.0                       valid                       valid  equivalent_periods
+4           2024-02      S                 2         2024-01           100.0            -98.0              -98.0                       valid                       valid  equivalent_periods
+5           2024-02      S                 2         2024-01             1.0              1.0              100.0                       valid                       valid  equivalent_periods
+warnings ('groups_or_periods_missing_baseline',)
+oracle per-region: N +10%, S +100%
+  comparison_period region  comparison_value baseline_period  baseline_value  absolute_change  percentage_change             absolute_status           percentage_status comparison_fairness
+0           2024-01      N               100         2023-12             NaN              NaN                NaN  undefined_missing_baseline  undefined_missing_baseline  equivalent_periods
+1           2024-01      S                 1         2023-12             NaN              NaN                NaN  undefined_missing_baseline  undefined_missing_baseline  equivalent_periods
+2           2024-02      N               110         2024-01           100.0             10.0               10.0                       valid                       valid  equivalent_periods
+3           2024-02      S                 2         2024-01             1.0              1.0              100.0                       valid                       valid  equivalent_periods

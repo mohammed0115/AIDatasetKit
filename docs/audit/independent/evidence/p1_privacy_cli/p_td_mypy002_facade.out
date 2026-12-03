@@ -1,0 +1,6 @@
+t.xml TypeError | catchable as AIDatasetKitError: False
+   run_record: []
+t.yaml TypeError | catchable as AIDatasetKitError: False
+   run_record: []
+t.json RecordLimitError | catchable as AIDatasetKitError: True
+   run_record: []

@@ -1,0 +1,7 @@
+order_by=int cutoff=9            status=valid training_rows=9 (oracle 9) forecast=[9.0, 9.0] (oracle [9.0, 9.0]) future_rows_used=False warnings=[]
+order_by=int cutoff=9.0          status=valid training_rows=9 (oracle 9) forecast=[9.0, 9.0] (oracle [9.0, 9.0]) future_rows_used=False warnings=[]
+order_by=int cutoff='9'          status=valid training_rows=20 (oracle 9) forecast=[20.0, 20.0] (oracle [9.0, 9.0]) future_rows_used=True warnings=[]
+order_by=int cutoff=np.int64(9)  status=valid training_rows=9 (oracle 9) forecast=[9.0, 9.0] (oracle [9.0, 9.0]) future_rows_used=False warnings=[]
+order_by=tz-aware cutoff=Timestamp('2024-03-12 00:00:00-0400', tz='America/New_York') training_rows=6 (inclusive oracle 6) forecast_at=['2024-03-13'] status=valid
+order_by=tz-aware cutoff=Timestamp('2024-03-12 00:00:00')                        training_rows=5 (inclusive oracle 6) forecast_at=['2024-03-12'] status=valid
+order_by=tz-aware cutoff='2024-03-12'                                            training_rows=6 (inclusive oracle 6) forecast_at=['2024-03-13'] status=valid

@@ -1,0 +1,33 @@
+aidatasetkit/evidence/__init__.py:41: [result_payload] result_payload,
+aidatasetkit/evidence/__init__.py:149: [result_payload] "result_payload",
+aidatasetkit/evidence/agent_context.py:5: [result_payload] * :func:`result_payload` -- many producer results serialise only their
+aidatasetkit/evidence/agent_context.py:48: [result_payload] "result_payload",
+aidatasetkit/evidence/agent_context.py:77: [result_payload] def result_payload(result: Any, *, max_rows: int = 200) -> dict[str, Any]:
+aidatasetkit/evidence/context_builder.py:130: [_redact_mapping] key: _redact_mapping(payload) if payload is not None else None
+aidatasetkit/evidence/context_builder.py:423: [_redact_mapping] def _redact_mapping(payload: Mapping[str, Any]) -> dict[str, Any]:
+tests/unit/test_api_guide.py:42: [result_payload] "AuditBuilder", "render_report", "build_analytical_context", "result_payload",
+tests/unit/test_g12_w4_agent_context.py:26: [result_payload] result_payload,
+tests/unit/test_g12_w4_agent_context.py:65: [result_payload] def test_result_payload_carries_numbers_not_only_evidence(opportunities: pd.DataFrame) -> None:
+tests/unit/test_g12_w4_agent_context.py:69: [result_payload] payload = result_payload(cmp)
+tests/unit/test_g12_w4_agent_context.py:75: [result_payload] bounded = result_payload(cmp, max_rows=1)
+tests/unit/test_g12_w4_agent_context.py:77: [result_payload] assert result_payload({"a": 1}) == {"evidence": {"a": 1}, "results": None}
+tests/unit/test_g12_w4_agent_context.py:79: [result_payload] result_payload(cmp, max_rows=-1)
+tests/unit/test_g12_w4_agent_context.py:101: [result_payload] temporal=result_payload(fin),
+tests/unit/test_g12_w4_agent_context.py:102: [result_payload] comparisons=result_payload(cmp),
+tests/unit/test_g12_w4_agent_context.py:105: [result_payload] "skill_frequencies": result_payload(skills)},
+tests/unit/test_g12_w4_agent_context.py:136: [result_payload] build_analytical_context(temporal=result_payload(fin),
+examples/end_to_end/09_ai_context.py:11: [result_payload] result_payload,
+examples/end_to_end/09_ai_context.py:25: [result_payload] temporal=result_payload(fin),
+examples/end_to_end/09_ai_context.py:26: [result_payload] comparisons=result_payload(channels),
+docs/api-guide.md:38: [result_payload] | AI-agent context | `aidatasetkit.evidence` | `build_analytical_context`, `result_payload`, `build_multi_data
+docs/cto/DEFECT_REGISTER.md:100: [result_payload] | DEF-G12-003 | P3 (proposed) | G5 `compare_segments` and other results | `to_dict()` serialises evidence only
+docs/evidence/G12_FINAL_CERTIFICATION_SEAL.md:38: [result_payload] | DEF-G12-003 | `compare_segments(...).to_dict()` contains no `a_value` | G5 | G12-10 `result_payload` attache
+docs/evidence/G12_INTEGRATION_CLOSURE_REPORT.md:35: [result_payload] | G12-10 | AI-ready structured context | `evidence/agent_context.py` `result_payload` | `build_analytical_cont
+docs/evidence/G12_W4_REPORT.md:18: [result_payload] Resolution: `evidence/agent_context.py::result_payload(result, max_rows=200)` returns `{"evidence": to_dict(),
+docs/evidence/G12_W4_REPORT.md:64: [result_payload] - `result_payload` copies at most `max_rows` rows; consumers must honour `results_truncated`.
+docs/limitations.md:209: [result_payload] `result_payload` to give an AI context the numbers (DEF-G12-003).
+
+RUNTIME CALL SITES:
+aidatasetkit/evidence/agent_context.py:262: calls build_analytical_context
+aidatasetkit/evidence/context_builder.py:130: calls _redact_mapping
+aidatasetkit/facade/facade.py:826: calls build_analytical_context

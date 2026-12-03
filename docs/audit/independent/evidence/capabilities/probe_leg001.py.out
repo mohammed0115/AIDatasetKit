@@ -1,0 +1,5 @@
+mixed_int_str categorical TextSummary(min_length=1, max_length=4, mean_length=2.3333333333333335, empty_string_count=0)
+bool_only categorical TextSummary(min_length=4, max_length=5, mean_length=4.5, empty_string_count=0)
+bytes categorical TextSummary(min_length=0, max_length=2, mean_length=1.0, empty_string_count=1)
+decimal categorical TextSummary(min_length=2, max_length=8, mean_length=5.0, empty_string_count=0)
+pure_text categorical TextSummary(min_length=0, max_length=3, mean_length=1.6666666666666667, empty_string_count=1)

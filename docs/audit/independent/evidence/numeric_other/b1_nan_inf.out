@@ -1,0 +1,51 @@
+== statistics engine
+mean raise nan -> RAISES MissingValueError data contains 1 missing value(s). Pass nan_policy="omit" to drop them, or impute them firs
+mean raise inf -> RAISES NonFiniteValueError data contains 1 infinite value(s). Pass allow_inf=True to keep them, or clean them first.
+mean raise allnan -> RAISES MissingValueError data contains 2 missing value(s). Pass nan_policy="omit" to drop them, or impute them firs
+mean raise empty -> RAISES EmptyDataError data is empty; at least one observation is required.
+mean raise single -> 5.0
+omit mean/var/std nan -> (2.3333333333333335, 2.333333333333333)
+omit mean/var/std allnan -> RAISES EmptyDataError data contains only missing values; nothing remains after omitting them.
+omit mean/var/std empty -> RAISES EmptyDataError data is empty; at least one observation is required.
+omit mean/var/std single -> RAISES DomainError variance with ddof=1 requires at least 2 observation(s), got 1.
+ref nanmean [1,2,nan,4]: 2.3333333333333335 nanvar ddof1 2.333333333333333
+omit mean w/ inf allow_inf -> inf
+single var ddof=1 -> RAISES DomainError variance with ddof=1 requires at least 2 observation(s), got 1.
+single var ddof=0 -> 0.0
+== correlation
+pearson nan raise -> RAISES MissingValueError x and y contain 1 incomplete pair(s). Pass nan_policy="omit" to drop them, or impute them 
+pearson nan omit -> (0.9933992677987828, np.float64(0.9933992677987828))
+pearson inf -> RAISES NonFiniteValueError x contains 1 infinite value(s). Pass allow_inf=True to keep them, or clean them first.
+pearson const -> RAISES DomainError Pearson correlation (first sample) is undefined for a constant input; every one of the 3 o
+pearson n=1 -> RAISES DomainError Pearson correlation requires at least 2 observation(s), got 1.
+== t-test with nan/inf/n=1
+ttest nan -> ComparisonTestResult(kind='statistical_comparison', status='ok', test='ttest_independent', statistic=-1.0674899923282326, p_value=0.34646732801876046, n_a=3, n_b=4, assumptions=('Independent samples.', 'Approximate normality is assumed for classical Student/Welch t-tests.', 'A small p-value is not proof of practical importance or causation.', 'Welch unequal-variance t-test.'), limitations=())
+ttest inf -> RAISES NonFiniteValueError data contains 1 infinite value(s). Pass allow_inf=True to keep them, or clean them first.
+ttest n=1 -> ComparisonTestResult(kind='statistical_comparison', status='undefined', test='ttest_independent', statistic=None, p_value=None, n_a=1, n_b=3, assumptions=('Independent samples.', 'Approximate normality is assumed for classical Student/Welch t-tests.', 'A small p-value is not proof of practical importance or causation.'), limitations=('Each sample needs at least two finite observations.',))
+== trends: detect_trend / rolling / seasonality
+detect_trend w/ nan+inf [{'trend_status': 'valid', 'trend_direction': 'up', 'trend_magnitude': 1.4571428571428566, 'observation_count': 6, 'kind': 'calculated_statistic'}]
+ ref slope after dropping nan/inf (index re-compressed) 1.4571428571428566  ref slope on true positions 0.9999999999999997
+rolling w/ inf: [{'v': 1.0, 'rolling_mean_2': 1.0, 'rolling_sum_2': 1.0}, {'v': inf, 'rolling_mean_2': 1.0, 'rolling_sum_2': 1.0}, {'v': 3.0, 'rolling_mean_2': 3.0, 'rolling_sum_2': 3.0}, {'v': 4.0, 'rolling_mean_2': 3.5, 'rolling_sum_2': 7.0}, {'v': 5.0, 'rolling_mean_2': 4.5, 'rolling_sum_2': 9.0}]
+== percentage change nan / None / inf mix
+(None, 1) None undefined_missing_baseline None undefined_missing_baseline
+(nan, nan) None undefined_missing_both None undefined_missing_both
+(0, 0) None undefined_zero_baseline 0.0 valid
+(0.0, 5) None undefined_zero_baseline 5.0 valid
+(-100, -50) -50.0 valid 50.0 valid
+(100, inf) inf valid inf valid
+(1e+308, -1e+308) -inf valid -inf valid
+== segmentation with nan/inf
+percentile_ranks nan -> [ 50.  nan 100.]
+percentile_ranks inf -> [ 33.33333333 100.          66.66666667]
+scale_frame signature -> (frame: 'pd.DataFrame', columns: 'Sequence[str]', *, method: 'str' = 'standard') -> 'tuple[pd.DataFrame, FittedTableScaler]'
+== scaling nan/inf
+fit_table_scaler infinite=error -> RAISES ValidationError scale_columns found infinite values in column 'x'.
+fit_table_scaler infinite=ignore -> RAISES ValueError infinite must be one of ['error', 'null'].
+fit_table_scaler infinite=propagate -> RAISES ValueError infinite must be one of ['error', 'null'].
+nan kept: [-1.224744871391589, 0.0, 1.224744871391589, nan] ref [-1.224744871391589, 0.0, 1.224744871391589]
+single-row scaling -> RAISES ValidationError scale_columns refuses constant/zero-span column 'x'.
+minmax const -> RAISES ValidationError scale_columns refuses constant/zero-span column 'x'.
+== rolling inf provenance
+[nan, nan, nan, 3.5, 4.5] warnings () {'input_rows': 5, 'output_rows': 5, 'window': 2, 'metric_count': 1} pandas ref [nan, nan, nan, 3.5, 4.5]
+== overflow finite->inf
+-inf valid ()

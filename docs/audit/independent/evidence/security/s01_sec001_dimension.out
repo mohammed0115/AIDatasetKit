@@ -1,0 +1,9 @@
+original dimension: <dimension ref="A1:B5001" />
+original dimension: <dimension ref="A1:B5001" />
+honest max_rows=100 -> RowLimitError honest.xlsx exceeds the row limit (5000 data rows > 100).
+forged_A1B2 max_rows=100 -> LOADED rows: 1 cols: ['id', 'amt'] | metadata rows: 1
+forged_A1A1 max_rows=100 -> EmptyInputError forged_A1A1.xlsx has a header row and no data rows; there is nothing to audit.
+honest default limits rows: 5000
+forged_A1B2 default limits rows: 1
+warnings/notes: None ()
+exit=0

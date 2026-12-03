@@ -1,0 +1,18 @@
+pandas result rows: 5
+default limits -> TransformResourceLimitError code= TRANSFORM_RESOURCE_LIMIT limit_name= max_rows configured_limit= 1000000 | join_tables materialised more rows than projected (5 > 0).
+max_rows=None -> TransformResourceLimitError code= TRANSFORM_RESOURCE_LIMIT limit_name= max_rows configured_limit= None | join_tables materialised more rows than projected (5 > 0).
+max_rows=1000 -> TransformResourceLimitError code= TRANSFORM_RESOURCE_LIMIT limit_name= max_rows configured_limit= 1000 | join_tables materialised more rows than projected (5 > 0).
+RAW ('cat', 'dt', 'builtins.ValueError')
+RAW ('cat', 'dt_tz', 'builtins.ValueError')
+RAW ('dt', 'cat', 'builtins.ValueError')
+RAW ('dt', 'dt_tz', 'builtins.ValueError')
+RAW ('dt', 'obj_mixed', 'builtins.ValueError')
+RAW ('dt', 'str', 'builtins.ValueError')
+RAW ('dt_tz', 'cat', 'builtins.ValueError')
+RAW ('dt_tz', 'dt', 'builtins.ValueError')
+RAW ('dt_tz', 'obj_mixed', 'builtins.ValueError')
+RAW ('dt_tz', 'str', 'builtins.ValueError')
+RAW ('obj_mixed', 'dt', 'builtins.ValueError')
+RAW ('obj_mixed', 'dt_tz', 'builtins.ValueError')
+RAW ('str', 'dt', 'builtins.ValueError')
+RAW ('str', 'dt_tz', 'builtins.ValueError')

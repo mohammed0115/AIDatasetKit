@@ -1,0 +1,5 @@
+exit 2
+ESC (0x1b) bytes in stdout: 2 | BEL (0x07): 1 | ESC in stderr: 0
+raw line (repr): "  - \x1b]0;PWNED-TITLE\x07\x1b[31mred: Column '\\x1b]0;PWNED-TITLE\\x07\\x1b[31mred' holds the single value sha256:f1c8b296586677ee92a63c6efb10f8dc in every no
+report.html: ESC bytes 4 | "<script" count 0 | escaped &lt;script&gt; 1
+exit=0

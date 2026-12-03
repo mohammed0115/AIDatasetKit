@@ -1,0 +1,31 @@
+check_id,claim,oracle,result,script
+PV-01,G4-01 variance ddof=1,numpy var(ddof=1),MATCH,d1_positive.py
+PV-02,G4-01 variance ddof=0,numpy var(ddof=0),MATCH,d1_positive.py
+PV-03,G4-01 std ddof=1,scipy.stats.tstd,MATCH,d1_positive.py
+PV-04,G4-01 percentiles 5/37.5/95 linear,numpy percentile(method=linear),MATCH,d1_positive.py
+PV-05,G4-03 skewness G1 bias-corrected,scipy.stats.skew(bias=False),MATCH,d1_positive.py
+PV-06,G4-03 excess kurtosis bias-corrected,scipy.stats.kurtosis(bias=False),MATCH,d1_positive.py
+PV-07,G4-01 geometric mean,scipy.stats.gmean,MATCH,d1_positive.py
+PV-08,Stability: variance with 1e9 offset,exact fractions.Fraction variance of stored float64,MATCH,d1_positive.py
+PV-09,G4-04 Pearson,scipy.stats.pearsonr,MATCH,d1_positive.py
+PV-10,G4-04 Spearman,scipy.stats.spearmanr,MATCH,d1_positive.py
+PV-11,G4-04 Kendall tau-b,scipy.stats.kendalltau,MATCH,d1_positive.py
+PV-12,G4-05 covariance ddof=1,numpy cov,MATCH,d1_positive.py
+PV-13,"G4-09 Welch t default (stat,p)",scipy ttest_ind(equal_var=False) + hand Welch-Satterthwaite,MATCH,d1_positive.py
+PV-14,G4-09 Student t equal_var=True,scipy ttest_ind,MATCH,d1_positive.py
+PV-15,G4-09 Mann-Whitney with ties,scipy mannwhitneyu,MATCH,d1_positive.py
+PV-16,G4-09 Mann-Whitney small exact,scipy mannwhitneyu(method=exact),MATCH,d1_positive.py
+PV-17,G4-08 VIF non-degenerate,sklearn LinearRegression R^2 -> 1/(1-R^2),MATCH,d1_positive.py
+PV-18,G6-09 percentile ranks,scipy percentileofscore(kind=rank),MATCH,d1_positive.py
+PV-19,G6-10 weighted mean,numpy average(weights),MATCH,d1_positive.py
+PV-20,G5-15 backtest naive h=1 MAE/RMSE/MAPE,sklearn MAE / root_mean_squared_error / MAPE*100 on y[1:] vs y[:-1],MATCH,d1_positive.py
+PV-21,G5-15 seasonal naive m=4 h=6,hand formula y[T+h-m(floor((h-1)/m)+1)] (Hyndman & Athanasopoulos),MATCH,d1_positive.py
+PV-22,G5-15 no future leakage past cutoff,hand: forecast equals y[cutoff] and is unchanged when future rows change,MATCH,d1_positive.py
+PV-23,G6-08/G3-05 standard/robust/minmax scaling,sklearn StandardScaler/RobustScaler/MinMaxScaler (max abs diff),MATCH,d1_positive.py
+PV-24,"G3-05 scaler fit on train, applied to test (no leakage)",sklearn StandardScaler().fit(train).transform(test),MATCH,d1_positive.py
+PV-25,ML regression MAE/MSE/RMSE/R2,sklearn mean_absolute_error/mean_squared_error/root_mean_squared_error/r2_score,MATCH,d1_positive.py
+PV-26,ML classification accuracy + macro P/R/F1 (4 classes),sklearn accuracy_score / precision/recall/f1(average=macro),MATCH,d1_positive.py
+PV-27,G7 1:m join row count and fact-side group totals,pandas merge + groupby sum,MATCH,d1_positive.py
+PV-28,Facade train(): imputer median and scaler mean fitted on training rows only,pandas median/mean over the split's train positions (differs from full-data value),MATCH,d2_leakage_determinism.py
+PV-29,Fitted preprocessing unaffected by evaluation-row feature values (perturbation test),hand: identical split; fitted statistics bit-identical after eval rows set to 1e7/-1e3,MATCH,d2_leakage_determinism.py
+PV-30,"Deterministic outputs: same input -> same bytes (train/evaluate/predict, VIF, descriptive, scoring, financial_trend, detect_trend)","sha256 of canonical JSON from 2 separate processes, PYTHONHASHSEED 0 vs 12345",MATCH,d2_leakage_determinism.py

@@ -1,0 +1,9 @@
+rows 232 unique ids 232
+status counts {'DOCUMENTED_LIMITATION': 3, 'FAILED': 4, 'INSUFFICIENT_EVIDENCE': 1, 'SUSPENSION_RECOMMENDED': 24, 'VERIFIED': 200} sum 232
+pytest: full suite 6309 passed/4 failed/43 skipped; the 4 failures were EDQUOT (tmp quota) and pass on rerun
+capabilities with any open finding: 85
+FAILED ['G4-07', 'G9-08', 'G10-09', 'G12-10']
+SUSPENSION_RECOMMENDED ['G1-04', 'G1-06', 'G1-07', 'G1-10', 'G1-11', 'G1-26', 'G3-11', 'G3-13', 'G3-14', 'G3-17', 'G5-01', 'G5-06', 'G5-07', 'G5-09', 'G5-12', 'G5-13', 'G7-01', 'G7-09', 'G9-01', 'G10-14', 'G10-23', 'G11-09', 'G12-06', 'G12-13']
+DOCUMENTED_LIMITATION ['G6-12', 'G11-07', 'G11-20']
+INSUFFICIENT_EVIDENCE ['G0-0']
+auto-suspended by rule (no explicit decision): []

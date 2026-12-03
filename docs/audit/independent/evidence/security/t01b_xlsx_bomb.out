@@ -1,0 +1,7 @@
+100 MB uncompressed cell -> file 106644 bytes (ratio 983x)
+load_table 100MB-cell xlsx under ulimit -v 2GB          -> aidatasetkit.core.exceptions.FieldLengthLimitError: inflate_100.xlsx exceeds the field length limit (104857600 > 1000000). | 0.98s peakRSS=295MB
+400 MB uncompressed cell -> file 412400 bytes (ratio 1017x)
+load_table 400MB-cell xlsx under ulimit -v 2GB          -> aidatasetkit.core.exceptions.FieldLengthLimitError: inflate_400.xlsx exceeds the field length limit (419430400 > 1000000). | 3.47s peakRSS=901MB
+1200 MB uncompressed cell -> file 1227725 bytes (ratio 1025x)
+load_table 1200MB-cell xlsx under ulimit -v 2GB         -> builtins.MemoryError:  | 9.73s peakRSS=1314MB
+exit=0

@@ -1,0 +1,74 @@
+rows 232 G0 16
+register vs CTO matrix mismatches: []
+matrix rows not in verification CSV: ['G1-16', 'G10-19', 'G10-21', 'G10-26', 'G12-15', 'G3-18'] statuses: ['DEFERRED', 'OUT_OF_SCOPE']
+G0-0 | NO_TEST_FILE
+G0-2 | NO_TEST_FILE
+G0-3 | undef_syms=isolated_env
+G0-4 | NO_TEST_FILE
+G0-8 | NO_TEST_FILE
+G0-14 | NO_TEST_FILE
+G0-15 | NO_TEST_FILE
+G1-01 | undef_syms=read_csv; TESTS_DO_NOT_NAME_SYMBOL
+G1-06 | TESTS_DO_NOT_NAME_SYMBOL
+G1-07 | TESTS_DO_NOT_NAME_SYMBOL
+G1-08 | undef_syms=json_text
+G1-09 | undef_syms=json_text
+G1-10 | undef_syms=xml_table
+G1-11 | undef_syms=yaml_table,PyYAML
+G1-13 | undef_syms=DataFrame
+G1-14 | undef_syms=table_list
+G1-15 | undef_syms=remote_db
+G1-17 | undef_syms=encoding_detect
+G1-18 | TESTS_DO_NOT_NAME_SYMBOL
+G1-19 | TESTS_DO_NOT_NAME_SYMBOL
+G1-26 | NO_TEST_FILE
+G2-01 | TESTS_DO_NOT_NAME_SYMBOL
+G2-02 | TESTS_DO_NOT_NAME_SYMBOL
+G2-03 | TESTS_DO_NOT_NAME_SYMBOL
+G2-08 | undef_syms=SciPy
+G2-11 | TESTS_DO_NOT_NAME_SYMBOL
+G2-14 | TESTS_DO_NOT_NAME_SYMBOL
+G2-16 | NO_TEST_FILE
+G3-01 | TESTS_DO_NOT_NAME_SYMBOL
+G3-02 | TESTS_DO_NOT_NAME_SYMBOL
+G3-03 | TESTS_DO_NOT_NAME_SYMBOL
+G3-04 | TESTS_DO_NOT_NAME_SYMBOL
+G3-06 | TESTS_DO_NOT_NAME_SYMBOL
+G3-07 | TESTS_DO_NOT_NAME_SYMBOL
+G3-08 | TESTS_DO_NOT_NAME_SYMBOL
+G3-09 | TESTS_DO_NOT_NAME_SYMBOL
+G3-10 | TESTS_DO_NOT_NAME_SYMBOL
+G3-12 | TESTS_DO_NOT_NAME_SYMBOL
+G3-13 | TESTS_DO_NOT_NAME_SYMBOL
+G3-15 | TESTS_DO_NOT_NAME_SYMBOL
+G3-16 | NO_TEST_FILE
+G3-17 | TESTS_DO_NOT_NAME_SYMBOL
+G6-08 | TESTS_DO_NOT_NAME_SYMBOL
+G7-07 | TESTS_DO_NOT_NAME_SYMBOL
+G7-11 | TESTS_DO_NOT_NAME_SYMBOL
+G8-17 | undef_syms=PdfPages
+G8-20 | TESTS_DO_NOT_NAME_SYMBOL
+G8-22 | NO_TEST_FILE
+G9-03 | NO_TEST_FILE
+G9-09 | NO_TEST_FILE
+G9-11 | undef_syms=analytical_context_v1
+G10-02 | TESTS_DO_NOT_NAME_SYMBOL
+G10-17 | TESTS_DO_NOT_NAME_SYMBOL
+G10-25 | undef_syms=NullHandler
+G10-31 | NO_TEST_FILE
+G11-01 | undef_syms=benchmark_suite
+G11-03 | TESTS_DO_NOT_NAME_SYMBOL
+G11-06 | NO_TEST_FILE
+G11-12 | NO_TEST_FILE
+G11-14 | NO_TEST_FILE; undef_syms=release_smoke_test
+G11-15 | undef_syms=release_smoke_test,PyPI
+G11-16 | NO_TEST_FILE
+G11-17 | NO_TEST_FILE
+G11-18 | undef_syms=warning_gate
+G11-19 | NO_TEST_FILE
+G11-20 | NO_TEST_FILE; undef_syms=mypy_ratchet,mypy_baseline
+G11-21 | undef_syms=test_g11_performance_guards
+G12-05 | undef_syms=scoring_inputs
+G12-06 | missing_nodes=tests/unit/test_g12_w2_business_analytics.py::test_financial_trend_
+G12-10 | undef_syms=agent_context
+G12-13 | undef_syms=agent_context

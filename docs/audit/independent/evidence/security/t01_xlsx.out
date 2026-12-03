@@ -1,0 +1,10 @@
+honest max_rows=10                                      -> aidatasetkit.core.exceptions.RowLimitError: honest.xlsx exceeds the row limit (50 data rows > 10). | 0.01s peakRSS=94MB
+forged dim A1:B2, 51 real rows, max_rows=10             -> OK (1, 2) | 0.02s peakRSS=99MB
+forged dim A1:XFD1048576 on 51-row file (default limits) -> aidatasetkit.core.exceptions.RowLimitError: forged_huge.xlsx exceeds the row limit (1048575 data rows > 1000000). | 0.01s peakRSS=99MB
+no <dimension> element                                  -> aidatasetkit.core.exceptions.EmptyInputError: nodim.xlsx has no data; there is no table to load. | 0.01s peakRSS=99MB
+bomb file bytes 15103820 (default max_source_bytes 67108864)
+uncompressed sheet bytes 168778023 ratio 11.177861812511722
+forged dim A1:A2, 3M real rows (default limits)         -> OK (1, 1) | 0.01s peakRSS=100MB
+bigcell file bytes 33895
+30M-char cell, max_field_length=1M                      -> aidatasetkit.core.exceptions.FieldLengthLimitError: bigcell.xlsx exceeds the field length limit (30000000 > 1000000). | 0.24s peakRSS=157MB
+exit=0

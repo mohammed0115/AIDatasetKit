@@ -1,0 +1,10 @@
+     a    b  score
+0  1.0  2.0    3.0
+1  NaN  2.0    2.0
+2  3.0    x    3.0
+3  NaN  2.0    2.0
+oracle (NaN-propagating): [3.0, nan, nan, nan]
+actual: [3.0, 2.0, 3.0, 2.0]
+row1 expected NaN, actual 2.0  | row2 'x' expected NaN, actual 3.0  | row3 expected NaN actual 2.0
+missing_flagged_by_any_warning_or_column: ['score']
+negative-weight case: known tenure=5 -> -5.0 ; missing -> 0.0

@@ -1,0 +1,15 @@
+pandas 3.0.5
+oracle n=3: observed (a,b) combos = 3 | pandas dropna=False rows = 9 | dropna=True rows = 3
+pivot n=3 (library)                                     -> OK ((9, 3), 6) | 0.02s peakRSS=144MB
+pivot n=900 (observed 900 combos; 810,000 output rows?) -> OK ((810000, 3), 809100) | 0.20s peakRSS=172MB
+pivot n=3000 default TransformLimits                    -> numpy._core._exceptions.MemoryError: Unable to allocate 68.7 MiB for an array with shape (9000000,) and data type int64 | 0.66s peakRSS=342MB
+pivot n=12000 timeout_seconds=1.0 under ulimit 2GB      -> numpy._core._exceptions.MemoryError: Unable to allocate 275. MiB for an array with shape (144000000,) and data type int16 | 0.03s peakRSS=342MB
+pivot single index n=5000                               -> OK (5000, 2) | 0.02s peakRSS=342MB
+== join explosion guard (positive) ==
+join 5000x5000 same key (25M projected)                 -> aidatasetkit.core.exceptions.TransformResourceLimitError: join_tables projected rows exceed the limit (25000000 > 1000000). | 0.01s peakRSS=342MB
+join mixed object keys 1/1.0/True x3000                 -> aidatasetkit.core.exceptions.TransformResourceLimitError: join_tables projected rows exceed the limit (9000000 > 1000000). | 0.05s peakRSS=342MB
+join float 1.0 vs int 1 keys 2000x2000 (4M projected)   -> aidatasetkit.core.exceptions.TransformResourceLimitError: join_tables projected rows exceed the limit (4000000 > 1000000). | 0.01s peakRSS=342MB
+join NaN keys 2000x2000 (pandas matches NaN to NaN)     -> OK (0, 3) | 0.01s peakRSS=342MB
+== multivalue limits (C15, ASSUMED in internal review) ==
+multivalue public: ['Any', 'Counter', 'Hashable', 'Literal', 'MultiValueFrequencies', 'MultiValueLimits', 'MultiValuePolicy', 'MultiValueSplit', 'Sequence', 'TransformResourceLimitError', 'ValidationError', 'annotations', 'cast', 'dataclass', 'field', 'multi_value_frequencies', 'pd', 'split_multi_value', 'unicodedata']
+exit=0

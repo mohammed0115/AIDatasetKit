@@ -1,0 +1,7 @@
+zero_rows            RAW_ERROR builtins.ValueError: Cannot cut empty array
+all_nan              RAW_ERROR builtins.ValueError: Bin edges must be unique: Index([nan, nan, nan, nan, nan, nan], dtype='float64').
+You can 
+all_text             RAW_ERROR builtins.ValueError: Bin edges must be unique: Index([nan, nan, nan, nan, nan, nan], dtype='float64').
+You can 
+labels_len_mismatch  RAW_ERROR builtins.ValueError: Bin labels must be one fewer than the number of bin edges
+one_row_control      OK status=ok sizes={'(0.9998, 1.0002]': 1}

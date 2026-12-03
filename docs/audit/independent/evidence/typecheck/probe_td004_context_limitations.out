@@ -1,0 +1,14 @@
+full size 3042
+budget=2432 omitted_as_shipped=['statistics', 'temporal'] omitted_with_1tuple=['statistics']
+limitations attr type: str
+serialized limitations: n_elems=66 first5=['S', 'e', 'c', 't', 'i']
+budget=2464 omitted_as_shipped=['statistics', 'temporal'] omitted_with_1tuple=['statistics']
+budget=2496 omitted_as_shipped=['statistics', 'temporal'] omitted_with_1tuple=['statistics']
+budget=2528 omitted_as_shipped=['statistics', 'temporal'] omitted_with_1tuple=['statistics']
+budget=2560 omitted_as_shipped=['statistics', 'temporal'] omitted_with_1tuple=['statistics']
+budget=2592 omitted_as_shipped=['statistics', 'temporal'] omitted_with_1tuple=['statistics']
+budget=2624 omitted_as_shipped=['statistics'] omitted_with_1tuple=['statistics']
+budget=2656 omitted_as_shipped=['statistics'] omitted_with_1tuple=['statistics']
+budget=2688 omitted_as_shipped=['statistics'] omitted_with_1tuple=['statistics']
+budget=2720 omitted_as_shipped=['statistics'] omitted_with_1tuple=['statistics']
+budget=2752 omitted_as_shipped=['statistics'] omitted_with_1tuple=['statistics']

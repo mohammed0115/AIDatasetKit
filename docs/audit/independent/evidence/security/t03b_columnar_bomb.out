@@ -1,0 +1,11 @@
+baseline RSS after import 86MB
+parquet 300 rows x 1,000,000 chars = 300 MB decoded; file bytes 854
+parquet 300x1M plain strings, default limits            -> OK (300, 1) | 1.21s peakRSS=640MB
+parquet 1500 rows x 1,000,000 chars = 1500 MB decoded; file bytes 3207
+parquet 1500x1M plain strings, default limits           -> aidatasetkit.core.exceptions.MalformedInputError: plain1500.parquet is not a readable Parquet file (ArrowMemoryError). | 1.26s peakRSS=842MB
+feather 300 rows x 1,000,000 chars = 300 MB decoded; file bytes 11362
+feather 300x1M plain strings, default limits            -> OK (300, 1) | 0.13s peakRSS=890MB
+feather 1500 rows x 1,000,000 chars = 1500 MB decoded; file bytes 55714
+feather 1500x1M plain strings, default limits           -> aidatasetkit.core.exceptions.MalformedInputError: plain1500.feather is not a readable Feather file (ArrowMemoryError). | 1.08s peakRSS=890MB
+feather 1500x1M plain strings, max_rows=10              -> aidatasetkit.core.exceptions.MalformedInputError: plain1500_rows.feather is not a readable Feather file (ArrowMemoryError). | 0.96s peakRSS=890MB
+exit=0

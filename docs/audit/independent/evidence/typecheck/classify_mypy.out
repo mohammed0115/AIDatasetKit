@@ -1,0 +1,6 @@
+internal: {'MAINTAINABILITY_RISK': 56, 'FUNCTIONAL_DEFECT': 11, 'INCORRECT_ANNOTATION': 34, 'API_CONTRACT_AMBIGUITY': 2, 'THIRD_PARTY_STUB_MISMATCH': 9}
+independent: {'maintainability': 55, 'functional': 12, 'annotation': 34, 'suspected functional': 1, 'stub': 9, 'contract': 1}
+files: 31
+reclassified:
+   11 aidatasetkit/ingestion/sqlite.py 115 MAINTAINABILITY_RISK suspected functional
+   13 aidatasetkit/transform/join.py 223 API_CONTRACT_AMBIGUITY functional
