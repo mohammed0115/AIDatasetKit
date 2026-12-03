@@ -1,0 +1,8 @@
+   comparison_value comparison_period  baseline_value baseline_period absolute_change percentage_change               absolute_status             percentage_status comparison_fairness
+0               NaN           2024-02           200.0         2024-01            None              None  undefined_missing_comparison  undefined_missing_comparison  equivalent_periods
+('partial_coverage_missing_values:1', 'groups_or_periods_missing_comparison') ('explicit_period_labels', 'missing_never_zero_coerced', 'zero_baseline_percentage_undefined', 'alignment_via_g3_apply_join')
+   g  comparison_value  baseline_value baseline_period comparison_period absolute_change percentage_change               absolute_status             percentage_status comparison_fairness
+0  A               NaN           200.0          target            actual            None              None  undefined_missing_comparison  undefined_missing_comparison  equivalent_periods
+('partial_coverage_missing_values:1', 'groups_or_periods_missing_comparison')
+(frame: 'pd.DataFrame', *, value_column: 'str', before_period: 'str', after_period: 'str', period_column: 'str' = 'period', group_by: 'Sequence[str] | None' = None, comparison_incomplete: 'bool' = False, baseline_incomplete: 'bool' = False, limits: 'TemporalLimits | None' = None) -> 'ComparisonResult'
+oracle: observed 1 of 2 rows in comparison; true change is unknown (not -50%). pandas sum(min_count=1): 100.0

@@ -1,0 +1,920 @@
+FFF....FFF.FFFF.FFFFFFFFFFFFFF.....FFF..FF..FFF.FF.FFFF..F..F.FFFFFFFFFF [ 84%]
+F..FFFFFFF.FF                                                            [100%]
+=================================== FAILURES ===================================
+_____________ test_every_groupby_passes_observed_true[signals.py] ______________
+
+module = 'signals.py'
+
+    @pytest.mark.parametrize("module", _MODULES)
+    def test_every_groupby_passes_observed_true(module):
+        path = Path(trends_pkg.__file__).parent / module
+        for call in _groupby_calls(path):
+            observed = [kw for kw in call.keywords if kw.arg == "observed"]
+>           assert observed, f"{module}:{call.lineno} groupby without observed="
+E           AssertionError: signals.py:184 groupby without observed=
+E           assert []
+
+/home/mohammed/AIDatasetKit-r2b/tests/unit/test_r2b_categorical_groups.py:49: AssertionError
+_____________ test_every_groupby_passes_observed_true[compare.py] ______________
+
+module = 'compare.py'
+
+    @pytest.mark.parametrize("module", _MODULES)
+    def test_every_groupby_passes_observed_true(module):
+        path = Path(trends_pkg.__file__).parent / module
+        for call in _groupby_calls(path):
+            observed = [kw for kw in call.keywords if kw.arg == "observed"]
+>           assert observed, f"{module}:{call.lineno} groupby without observed="
+E           AssertionError: compare.py:267 groupby without observed=
+E           assert []
+
+/home/mohammed/AIDatasetKit-r2b/tests/unit/test_r2b_categorical_groups.py:49: AssertionError
+_____________ test_every_groupby_passes_observed_true[rolling.py] ______________
+
+module = 'rolling.py'
+
+    @pytest.mark.parametrize("module", _MODULES)
+    def test_every_groupby_passes_observed_true(module):
+        path = Path(trends_pkg.__file__).parent / module
+        for call in _groupby_calls(path):
+            observed = [kw for kw in call.keywords if kw.arg == "observed"]
+>           assert observed, f"{module}:{call.lineno} groupby without observed="
+E           AssertionError: rolling.py:145 groupby without observed=
+E           assert []
+
+/home/mohammed/AIDatasetKit-r2b/tests/unit/test_r2b_categorical_groups.py:49: AssertionError
+____________________ test_pop_refuses_duplicate_period_rows ____________________
+
+    def test_pop_refuses_duplicate_period_rows():
+        f = pd.DataFrame({"period": ["2024-01"] * 3 + ["2024-02"] * 3,
+                          "v": [10, 20, 30, 40, 50, 60]})
+>       with pytest.raises(ValidationError, match="duplicate"):
+E       Failed: DID NOT RAISE <class 'aidatasetkit.core.exceptions.ValidationError'>
+
+/home/mohammed/AIDatasetKit-r2b/tests/unit/test_r2b_compare.py:37: Failed
+_____________________ test_pop_refuses_forgotten_group_by ______________________
+
+    def test_pop_refuses_forgotten_group_by():
+        f = pd.DataFrame({"period": ["2024-01", "2024-01", "2024-02", "2024-02"],
+                          "region": ["N", "S", "N", "S"], "v": [100, 1, 110, 2]})
+>       with pytest.raises(ValidationError, match="duplicate"):
+E       Failed: DID NOT RAISE <class 'aidatasetkit.core.exceptions.ValidationError'>
+
+/home/mohammed/AIDatasetKit-r2b/tests/unit/test_r2b_compare.py:44: Failed
+______________ test_pop_refuses_labels_that_name_the_same_period _______________
+
+    def test_pop_refuses_labels_that_name_the_same_period():
+        f = pd.DataFrame({"period": ["2024-01", "2024-01-15", "2024-02"], "v": [1.0, 2.0, 3.0]})
+>       with pytest.raises(ValidationError, match="duplicate"):
+E       Failed: DID NOT RAISE <class 'aidatasetkit.core.exceptions.ValidationError'>
+
+/home/mohammed/AIDatasetKit-r2b/tests/unit/test_r2b_compare.py:50: Failed
+___________ test_compare_periods_missing_comparison_row_is_not_valid ___________
+
+    def test_compare_periods_missing_comparison_row_is_not_valid():
+        f = pd.DataFrame({"period": ["2024-01", "2024-01", "2024-02", "2024-02"],
+                          "v": [100, 100, 100, np.nan]})
+        r = compare_periods(f, value_column="v", baseline_period="2024-01",
+                            comparison_period="2024-02")
+        row = r.frame.iloc[0]
+>       assert row["percentage_status"] != "valid"
+E       AssertionError: assert 'valid' != 'valid'
+
+/home/mohammed/AIDatasetKit-r2b/tests/unit/test_r2b_compare.py:73: AssertionError
+__________________ test_before_after_missing_row_is_not_valid __________________
+
+    def test_before_after_missing_row_is_not_valid():
+        f = pd.DataFrame({"period": ["2024-01", "2024-01", "2024-02", "2024-02"],
+                          "v": [100, np.nan, 100, 100]})
+        r = before_after(f, value_column="v", before_period="2024-01", after_period="2024-02")
+>       assert r.frame.iloc[0]["percentage_status"] != "valid"
+E       AssertionError: assert 'valid' != 'valid'
+
+/home/mohammed/AIDatasetKit-r2b/tests/unit/test_r2b_compare.py:84: AssertionError
+__________________ test_compare_periods_grouped_partial_side ___________________
+
+    def test_compare_periods_grouped_partial_side():
+        f = pd.DataFrame({"period": ["2024-01"] * 4 + ["2024-02"] * 4,
+                          "g": ["A", "A", "B", "B"] * 2,
+                          "v": [1.0, 2.0, 3.0, 4.0, 5.0, np.nan, 7.0, 8.0]})
+        r = compare_periods(f, value_column="v", baseline_period="2024-01",
+                            comparison_period="2024-02", group_by=["g"])
+        out = r.frame.set_index("g")
+        oracle = f.groupby(["period", "g"])["v"].sum()
+        assert out.loc["B", "percentage_status"] == "valid"
+        assert out.loc["B", "percentage_change"] == pytest.approx(
+            100 * (oracle[("2024-02", "B")] - oracle[("2024-01", "B")]) / oracle[("2024-01", "B")])
+>       assert out.loc["A", "percentage_status"] != "valid"
+E       AssertionError: assert 'valid' != 'valid'
+
+/home/mohammed/AIDatasetKit-r2b/tests/unit/test_r2b_compare.py:99: AssertionError
+__________ test_actual_vs_target_grouped_missing_actual_is_not_valid ___________
+
+    def test_actual_vs_target_grouped_missing_actual_is_not_valid():
+        f = pd.DataFrame({"g": ["A", "A"], "actual": [100, np.nan], "target": [100, 100]})
+        r = actual_vs_target(f, actual_column="actual", target_column="target", group_by=["g"])
+>       assert r.frame.iloc[0]["percentage_status"] != "valid"
+E       AssertionError: assert 'valid' != 'valid'
+
+/home/mohammed/AIDatasetKit-r2b/tests/unit/test_r2b_compare.py:106: AssertionError
+___________________ test_compare_periods_refuses_text_values ___________________
+
+    def test_compare_periods_refuses_text_values():
+        f = pd.DataFrame({"period": ["2024-01", "2024-01", "2024-02"], "v": ["100", "200", "300"]})
+>       with pytest.raises(ValidationError, match="numeric"):
+E       Failed: DID NOT RAISE <class 'aidatasetkit.core.exceptions.ValidationError'>
+
+/home/mohammed/AIDatasetKit-r2b/tests/unit/test_r2b_compare.py:122: Failed
+____________ test_nonfinite_inputs_or_results_are_undefined[pair0] _____________
+
+pair = (inf, 5.0)
+
+    @pytest.mark.parametrize("pair", [(math.inf, 5.0), (math.inf, math.inf), (5.0, math.inf),
+                                      (-math.inf, 5.0), (1e308, -1e308)])
+    def test_nonfinite_inputs_or_results_are_undefined(pair):
+        for fn in (percentage_change, absolute_change):
+            r = fn(*pair)
+>           assert r.absolute_status == "undefined_nonfinite"
+E           AssertionError: assert 'valid' == 'undefined_nonfinite'
+E             
+E             - undefined_nonfinite
+E             + valid
+
+/home/mohammed/AIDatasetKit-r2b/tests/unit/test_r2b_compare.py:135: AssertionError
+____________ test_nonfinite_inputs_or_results_are_undefined[pair1] _____________
+
+pair = (inf, inf)
+
+    @pytest.mark.parametrize("pair", [(math.inf, 5.0), (math.inf, math.inf), (5.0, math.inf),
+                                      (-math.inf, 5.0), (1e308, -1e308)])
+    def test_nonfinite_inputs_or_results_are_undefined(pair):
+        for fn in (percentage_change, absolute_change):
+            r = fn(*pair)
+>           assert r.absolute_status == "undefined_nonfinite"
+E           AssertionError: assert 'valid' == 'undefined_nonfinite'
+E             
+E             - undefined_nonfinite
+E             + valid
+
+/home/mohammed/AIDatasetKit-r2b/tests/unit/test_r2b_compare.py:135: AssertionError
+____________ test_nonfinite_inputs_or_results_are_undefined[pair2] _____________
+
+pair = (5.0, inf)
+
+    @pytest.mark.parametrize("pair", [(math.inf, 5.0), (math.inf, math.inf), (5.0, math.inf),
+                                      (-math.inf, 5.0), (1e308, -1e308)])
+    def test_nonfinite_inputs_or_results_are_undefined(pair):
+        for fn in (percentage_change, absolute_change):
+            r = fn(*pair)
+>           assert r.absolute_status == "undefined_nonfinite"
+E           AssertionError: assert 'valid' == 'undefined_nonfinite'
+E             
+E             - undefined_nonfinite
+E             + valid
+
+/home/mohammed/AIDatasetKit-r2b/tests/unit/test_r2b_compare.py:135: AssertionError
+____________ test_nonfinite_inputs_or_results_are_undefined[pair3] _____________
+
+pair = (-inf, 5.0)
+
+    @pytest.mark.parametrize("pair", [(math.inf, 5.0), (math.inf, math.inf), (5.0, math.inf),
+                                      (-math.inf, 5.0), (1e308, -1e308)])
+    def test_nonfinite_inputs_or_results_are_undefined(pair):
+        for fn in (percentage_change, absolute_change):
+            r = fn(*pair)
+>           assert r.absolute_status == "undefined_nonfinite"
+E           AssertionError: assert 'valid' == 'undefined_nonfinite'
+E             
+E             - undefined_nonfinite
+E             + valid
+
+/home/mohammed/AIDatasetKit-r2b/tests/unit/test_r2b_compare.py:135: AssertionError
+____________ test_nonfinite_inputs_or_results_are_undefined[pair4] _____________
+
+pair = (1e+308, -1e+308)
+
+    @pytest.mark.parametrize("pair", [(math.inf, 5.0), (math.inf, math.inf), (5.0, math.inf),
+                                      (-math.inf, 5.0), (1e308, -1e308)])
+    def test_nonfinite_inputs_or_results_are_undefined(pair):
+        for fn in (percentage_change, absolute_change):
+            r = fn(*pair)
+>           assert r.absolute_status == "undefined_nonfinite"
+E           AssertionError: assert 'valid' == 'undefined_nonfinite'
+E             
+E             - undefined_nonfinite
+E             + valid
+
+/home/mohammed/AIDatasetKit-r2b/tests/unit/test_r2b_compare.py:135: AssertionError
+_________________ test_percentage_overflow_alone_is_undefined __________________
+
+    def test_percentage_overflow_alone_is_undefined():
+        r = percentage_change(1e-308, 1e10)
+        assert r.absolute_status == "valid"
+        assert r.absolute_change == pytest.approx(1e10)
+>       assert r.percentage_status == "undefined_nonfinite"
+E       AssertionError: assert 'valid' == 'undefined_nonfinite'
+E         
+E         - undefined_nonfinite
+E         + valid
+
+/home/mohammed/AIDatasetKit-r2b/tests/unit/test_r2b_compare.py:144: AssertionError
+_____________________ test_missing_side_never_carries_inf ______________________
+
+    def test_missing_side_never_carries_inf():
+        r = percentage_change(None, math.inf)
+        assert r.percentage_status == "undefined_missing_baseline"
+>       assert r.comparison is None
+E       AssertionError: assert inf is None
+E        +  where inf = ChangeComputation(baseline=None, comparison=inf, absolute_change=None, percentage_change=None, absolute_status='undefined_missing_baseline', percentage_status='undefined_missing_baseline', warnings=()).comparison
+
+/home/mohammed/AIDatasetKit-r2b/tests/unit/test_r2b_compare.py:151: AssertionError
+______________ test_no_valid_row_holds_nonfinite_values_in_frames ______________
+
+    def test_no_valid_row_holds_nonfinite_values_in_frames():
+        f = pd.DataFrame({"period": ["2024-01", "2024-02", "2024-03"], "v": [1.0, np.inf, 3.0]})
+        r = period_over_period(f, value_column="v", frequency="month")
+        valid = r.frame[r.frame["percentage_status"] == "valid"]
+>       assert np.isfinite(valid["percentage_change"].astype(float)).all()
+E       AssertionError: assert np.False_
+E        +  where np.False_ = all()
+E        +    where all = 1    False\n2    False\nName: percentage_change, dtype: bool.all
+E        +      where 1    False\n2    False\nName: percentage_change, dtype: bool = <ufunc 'isfinite'>(1    inf\n2    NaN\nName: percentage_change, dtype: float64)
+E        +        where <ufunc 'isfinite'> = np.isfinite
+E        +        and   1    inf\n2    NaN\nName: percentage_change, dtype: float64 = astype(float)
+E        +          where astype = 1    inf\n2    NaN\nName: percentage_change, dtype: float64.astype
+
+/home/mohammed/AIDatasetKit-r2b/tests/unit/test_r2b_compare.py:158: AssertionError
+_____________________ test_non_numbers_are_refused[pair0] ______________________
+
+pair = ('100', '110')
+
+    @pytest.mark.parametrize("pair", [("100", "110"), (b"100", 110), (True, False),
+                                      (np.bool_(True), 1.0), (100, "110")])
+    def test_non_numbers_are_refused(pair):
+>       with pytest.raises(ValidationError, match="numeric"):
+E       Failed: DID NOT RAISE <class 'aidatasetkit.core.exceptions.ValidationError'>
+
+/home/mohammed/AIDatasetKit-r2b/tests/unit/test_r2b_compare.py:168: Failed
+_____________________ test_non_numbers_are_refused[pair1] ______________________
+
+pair = (b'100', 110)
+
+    @pytest.mark.parametrize("pair", [("100", "110"), (b"100", 110), (True, False),
+                                      (np.bool_(True), 1.0), (100, "110")])
+    def test_non_numbers_are_refused(pair):
+>       with pytest.raises(ValidationError, match="numeric"):
+E       Failed: DID NOT RAISE <class 'aidatasetkit.core.exceptions.ValidationError'>
+
+/home/mohammed/AIDatasetKit-r2b/tests/unit/test_r2b_compare.py:168: Failed
+_____________________ test_non_numbers_are_refused[pair2] ______________________
+
+pair = (True, False)
+
+    @pytest.mark.parametrize("pair", [("100", "110"), (b"100", 110), (True, False),
+                                      (np.bool_(True), 1.0), (100, "110")])
+    def test_non_numbers_are_refused(pair):
+>       with pytest.raises(ValidationError, match="numeric"):
+E       Failed: DID NOT RAISE <class 'aidatasetkit.core.exceptions.ValidationError'>
+
+/home/mohammed/AIDatasetKit-r2b/tests/unit/test_r2b_compare.py:168: Failed
+_____________________ test_non_numbers_are_refused[pair3] ______________________
+
+pair = (np.True_, 1.0)
+
+    @pytest.mark.parametrize("pair", [("100", "110"), (b"100", 110), (True, False),
+                                      (np.bool_(True), 1.0), (100, "110")])
+    def test_non_numbers_are_refused(pair):
+>       with pytest.raises(ValidationError, match="numeric"):
+E       Failed: DID NOT RAISE <class 'aidatasetkit.core.exceptions.ValidationError'>
+
+/home/mohammed/AIDatasetKit-r2b/tests/unit/test_r2b_compare.py:168: Failed
+_____________________ test_non_numbers_are_refused[pair4] ______________________
+
+pair = (100, '110')
+
+    @pytest.mark.parametrize("pair", [("100", "110"), (b"100", 110), (True, False),
+                                      (np.bool_(True), 1.0), (100, "110")])
+    def test_non_numbers_are_refused(pair):
+>       with pytest.raises(ValidationError, match="numeric"):
+E       Failed: DID NOT RAISE <class 'aidatasetkit.core.exceptions.ValidationError'>
+
+/home/mohammed/AIDatasetKit-r2b/tests/unit/test_r2b_compare.py:168: Failed
+__________ test_incomparable_cutoff_on_integer_order_is_refused[9_0] ___________
+
+cutoff = '9'
+
+    @pytest.mark.parametrize("cutoff", ["9", b"9", True, None, float("nan"), pd.NaT,
+                                        pd.Timestamp("2024-01-01")])
+    def test_incomparable_cutoff_on_integer_order_is_refused(cutoff):
+>       with pytest.raises(ValidationError, match="train_cutoff"):
+E       Failed: DID NOT RAISE <class 'aidatasetkit.core.exceptions.ValidationError'>
+
+/home/mohammed/AIDatasetKit-r2b/tests/unit/test_r2b_forecast.py:42: Failed
+__________ test_incomparable_cutoff_on_integer_order_is_refused[9_1] ___________
+
+cutoff = b'9'
+
+    @pytest.mark.parametrize("cutoff", ["9", b"9", True, None, float("nan"), pd.NaT,
+                                        pd.Timestamp("2024-01-01")])
+    def test_incomparable_cutoff_on_integer_order_is_refused(cutoff):
+>       with pytest.raises(ValidationError, match="train_cutoff"):
+E       Failed: DID NOT RAISE <class 'aidatasetkit.core.exceptions.ValidationError'>
+
+/home/mohammed/AIDatasetKit-r2b/tests/unit/test_r2b_forecast.py:42: Failed
+__________ test_incomparable_cutoff_on_integer_order_is_refused[True] __________
+
+cutoff = True
+
+    @pytest.mark.parametrize("cutoff", ["9", b"9", True, None, float("nan"), pd.NaT,
+                                        pd.Timestamp("2024-01-01")])
+    def test_incomparable_cutoff_on_integer_order_is_refused(cutoff):
+>       with pytest.raises(ValidationError, match="train_cutoff"):
+E       Failed: DID NOT RAISE <class 'aidatasetkit.core.exceptions.ValidationError'>
+
+/home/mohammed/AIDatasetKit-r2b/tests/unit/test_r2b_forecast.py:42: Failed
+________ test_incomparable_cutoff_on_integer_order_is_refused[cutoff5] _________
+
+cutoff = NaT
+
+    @pytest.mark.parametrize("cutoff", ["9", b"9", True, None, float("nan"), pd.NaT,
+                                        pd.Timestamp("2024-01-01")])
+    def test_incomparable_cutoff_on_integer_order_is_refused(cutoff):
+>       with pytest.raises(ValidationError, match="train_cutoff"):
+E       Failed: DID NOT RAISE <class 'aidatasetkit.core.exceptions.ValidationError'>
+
+/home/mohammed/AIDatasetKit-r2b/tests/unit/test_r2b_forecast.py:42: Failed
+________ test_incomparable_cutoff_on_integer_order_is_refused[cutoff6] _________
+
+cutoff = Timestamp('2024-01-01 00:00:00')
+
+    @pytest.mark.parametrize("cutoff", ["9", b"9", True, None, float("nan"), pd.NaT,
+                                        pd.Timestamp("2024-01-01")])
+    def test_incomparable_cutoff_on_integer_order_is_refused(cutoff):
+>       with pytest.raises(ValidationError, match="train_cutoff"):
+E       Failed: DID NOT RAISE <class 'aidatasetkit.core.exceptions.ValidationError'>
+
+/home/mohammed/AIDatasetKit-r2b/tests/unit/test_r2b_forecast.py:42: Failed
+__________ test_tz_naive_cutoff_on_tz_aware_order_is_refused[cutoff0] __________
+
+cutoff = Timestamp('2024-03-12 00:00:00')
+
+    @pytest.mark.parametrize("cutoff", [pd.Timestamp("2024-03-12"), "2024-03-12"])
+    def test_tz_naive_cutoff_on_tz_aware_order_is_refused(cutoff):
+        _, d = _tz_frame()
+>       with pytest.raises(ValidationError, match="train_cutoff"):
+E       Failed: DID NOT RAISE <class 'aidatasetkit.core.exceptions.ValidationError'>
+
+/home/mohammed/AIDatasetKit-r2b/tests/unit/test_r2b_forecast.py:70: Failed
+________ test_tz_naive_cutoff_on_tz_aware_order_is_refused[2024-03-12] _________
+
+cutoff = '2024-03-12'
+
+    @pytest.mark.parametrize("cutoff", [pd.Timestamp("2024-03-12"), "2024-03-12"])
+    def test_tz_naive_cutoff_on_tz_aware_order_is_refused(cutoff):
+        _, d = _tz_frame()
+>       with pytest.raises(ValidationError, match="train_cutoff"):
+E       Failed: DID NOT RAISE <class 'aidatasetkit.core.exceptions.ValidationError'>
+
+/home/mohammed/AIDatasetKit-r2b/tests/unit/test_r2b_forecast.py:70: Failed
+________________ test_tz_aware_cutoff_on_naive_order_is_refused ________________
+
+    def test_tz_aware_cutoff_on_naive_order_is_refused():
+        d = pd.DataFrame({"t": pd.date_range("2024-03-07", periods=8, freq="D"),
+                          "v": np.arange(8.0)})
+>       with pytest.raises(ValidationError, match="train_cutoff"):
+E       Failed: DID NOT RAISE <class 'aidatasetkit.core.exceptions.ValidationError'>
+
+/home/mohammed/AIDatasetKit-r2b/tests/unit/test_r2b_forecast.py:78: Failed
+__________ test_unparseable_text_cutoff_on_datetime_order_is_refused ___________
+
+    def test_unparseable_text_cutoff_on_datetime_order_is_refused():
+        d = pd.DataFrame({"t": pd.date_range("2024-03-07", periods=8, freq="D"),
+                          "v": np.arange(8.0)})
+>       with pytest.raises(ValidationError, match="train_cutoff"):
+E       Failed: DID NOT RAISE <class 'aidatasetkit.core.exceptions.ValidationError'>
+
+/home/mohammed/AIDatasetKit-r2b/tests/unit/test_r2b_forecast.py:95: Failed
+_____________ test_string_period_labels_still_accept_string_cutoff _____________
+
+    def test_string_period_labels_still_accept_string_cutoff():
+        f = pd.DataFrame({"period": ["2024-01", "2024-02", "2024-03", "2024-04"],
+                          "v": [1.0, 2.0, 3.0, 4.0]})
+        r = naive_forecast(f, value_column="v", order_by="period", horizon=1,
+                           train_cutoff="2024-03", frequency="month")
+        assert r.training_row_count == 3
+>       with pytest.raises(ValidationError, match="train_cutoff"):
+E       Failed: DID NOT RAISE <class 'aidatasetkit.core.exceptions.ValidationError'>
+
+/home/mohammed/AIDatasetKit-r2b/tests/unit/test_r2b_forecast.py:106: Failed
+_________________ test_backtest_matches_actuals_by_period[ME] __________________
+
+stamps = DatetimeIndex(['2023-01-31', '2023-02-28', '2023-03-31', '2023-04-30',
+               '2023-05-31', '2023-06-30', '202...              '2023-09-30', '2023-10-31', '2023-11-30', '2023-12-31'],
+              dtype='datetime64[us]', freq=None)
+frequency = 'month'
+
+    @pytest.mark.parametrize(
+        ("stamps", "frequency"),
+        [
+            (pd.date_range("2023-01-01", periods=12, freq="MS"), "month"),
+            (pd.date_range("2023-01-01", periods=12, freq="MS") + pd.offsets.MonthEnd(0), "month"),
+            (pd.date_range("2023-01-02", periods=12, freq="W-MON"), "week"),
+            (pd.date_range("2023-01-01", periods=12, freq="W-SUN"), "week"),
+            (pd.date_range("2023-01-01 12:00", periods=12, freq="D"), "day"),
+            (pd.date_range("2023-01-01", periods=12, freq="D"), "day"),
+        ],
+        ids=["MS", "ME", "W-MON", "W-SUN", "D@noon", "D"],
+    )
+    def test_backtest_matches_actuals_by_period(stamps, frequency):
+        assert _MAE == pytest.approx(20 / 11, rel=1e-15)
+        r = backtest_forecast(pd.DataFrame({"t": stamps, "v": _Y}), value_column="v",
+                              order_by="t", method="naive", horizon=1, frequency=frequency)
+>       assert r.valid_evaluation_count == 11
+E       AssertionError: assert 0 == 11
+E        +  where 0 = BacktestResult(frame=   origin_timestamp forecast_timestamp  ...     skip_reason                 kind\n0        2023-01...metrics_only', 'no_automatic_model_selection', 'no_prediction_intervals', 'metrics_undefined_insufficient_evaluation')).valid_evaluation_count
+
+/home/mohammed/AIDatasetKit-r2b/tests/unit/test_r2b_forecast.py:133: AssertionError
+________________ test_backtest_matches_actuals_by_period[W-MON] ________________
+
+stamps = DatetimeIndex(['2023-01-02', '2023-01-09', '2023-01-16', '2023-01-23',
+               '2023-01-30', '2023-02-06', '202...           '2023-02-27', '2023-03-06', '2023-03-13', '2023-03-20'],
+              dtype='datetime64[us]', freq='W-MON')
+frequency = 'week'
+
+    @pytest.mark.parametrize(
+        ("stamps", "frequency"),
+        [
+            (pd.date_range("2023-01-01", periods=12, freq="MS"), "month"),
+            (pd.date_range("2023-01-01", periods=12, freq="MS") + pd.offsets.MonthEnd(0), "month"),
+            (pd.date_range("2023-01-02", periods=12, freq="W-MON"), "week"),
+            (pd.date_range("2023-01-01", periods=12, freq="W-SUN"), "week"),
+            (pd.date_range("2023-01-01 12:00", periods=12, freq="D"), "day"),
+            (pd.date_range("2023-01-01", periods=12, freq="D"), "day"),
+        ],
+        ids=["MS", "ME", "W-MON", "W-SUN", "D@noon", "D"],
+    )
+    def test_backtest_matches_actuals_by_period(stamps, frequency):
+        assert _MAE == pytest.approx(20 / 11, rel=1e-15)
+        r = backtest_forecast(pd.DataFrame({"t": stamps, "v": _Y}), value_column="v",
+                              order_by="t", method="naive", horizon=1, frequency=frequency)
+>       assert r.valid_evaluation_count == 11
+E       AssertionError: assert 0 == 11
+E        +  where 0 = BacktestResult(frame=   origin_timestamp     forecast_timestamp  ...     skip_reason                 kind\n0        202...metrics_only', 'no_automatic_model_selection', 'no_prediction_intervals', 'metrics_undefined_insufficient_evaluation')).valid_evaluation_count
+
+/home/mohammed/AIDatasetKit-r2b/tests/unit/test_r2b_forecast.py:133: AssertionError
+________________ test_backtest_matches_actuals_by_period[W-SUN] ________________
+
+stamps = DatetimeIndex(['2023-01-01', '2023-01-08', '2023-01-15', '2023-01-22',
+               '2023-01-29', '2023-02-05', '202...           '2023-02-26', '2023-03-05', '2023-03-12', '2023-03-19'],
+              dtype='datetime64[us]', freq='W-SUN')
+frequency = 'week'
+
+    @pytest.mark.parametrize(
+        ("stamps", "frequency"),
+        [
+            (pd.date_range("2023-01-01", periods=12, freq="MS"), "month"),
+            (pd.date_range("2023-01-01", periods=12, freq="MS") + pd.offsets.MonthEnd(0), "month"),
+            (pd.date_range("2023-01-02", periods=12, freq="W-MON"), "week"),
+            (pd.date_range("2023-01-01", periods=12, freq="W-SUN"), "week"),
+            (pd.date_range("2023-01-01 12:00", periods=12, freq="D"), "day"),
+            (pd.date_range("2023-01-01", periods=12, freq="D"), "day"),
+        ],
+        ids=["MS", "ME", "W-MON", "W-SUN", "D@noon", "D"],
+    )
+    def test_backtest_matches_actuals_by_period(stamps, frequency):
+        assert _MAE == pytest.approx(20 / 11, rel=1e-15)
+        r = backtest_forecast(pd.DataFrame({"t": stamps, "v": _Y}), value_column="v",
+                              order_by="t", method="naive", horizon=1, frequency=frequency)
+>       assert r.valid_evaluation_count == 11
+E       AssertionError: assert 0 == 11
+E        +  where 0 = BacktestResult(frame=   origin_timestamp     forecast_timestamp  ...     skip_reason                 kind\n0        202...metrics_only', 'no_automatic_model_selection', 'no_prediction_intervals', 'metrics_undefined_insufficient_evaluation')).valid_evaluation_count
+
+/home/mohammed/AIDatasetKit-r2b/tests/unit/test_r2b_forecast.py:133: AssertionError
+_______________ test_backtest_matches_actuals_by_period[D@noon] ________________
+
+stamps = DatetimeIndex(['2023-01-01 12:00:00', '2023-01-02 12:00:00',
+               '2023-01-03 12:00:00', '2023-01-04 12:00:0...2:00:00',
+               '2023-01-11 12:00:00', '2023-01-12 12:00:00'],
+              dtype='datetime64[us]', freq='D')
+frequency = 'day'
+
+    @pytest.mark.parametrize(
+        ("stamps", "frequency"),
+        [
+            (pd.date_range("2023-01-01", periods=12, freq="MS"), "month"),
+            (pd.date_range("2023-01-01", periods=12, freq="MS") + pd.offsets.MonthEnd(0), "month"),
+            (pd.date_range("2023-01-02", periods=12, freq="W-MON"), "week"),
+            (pd.date_range("2023-01-01", periods=12, freq="W-SUN"), "week"),
+            (pd.date_range("2023-01-01 12:00", periods=12, freq="D"), "day"),
+            (pd.date_range("2023-01-01", periods=12, freq="D"), "day"),
+        ],
+        ids=["MS", "ME", "W-MON", "W-SUN", "D@noon", "D"],
+    )
+    def test_backtest_matches_actuals_by_period(stamps, frequency):
+        assert _MAE == pytest.approx(20 / 11, rel=1e-15)
+        r = backtest_forecast(pd.DataFrame({"t": stamps, "v": _Y}), value_column="v",
+                              order_by="t", method="naive", horizon=1, frequency=frequency)
+>       assert r.valid_evaluation_count == 11
+E       AssertionError: assert 0 == 11
+E        +  where 0 = BacktestResult(frame=      origin_timestamp forecast_timestamp  ...     skip_reason                 kind\n0  2023-01-01...metrics_only', 'no_automatic_model_selection', 'no_prediction_intervals', 'metrics_undefined_insufficient_evaluation')).valid_evaluation_count
+
+/home/mohammed/AIDatasetKit-r2b/tests/unit/test_r2b_forecast.py:133: AssertionError
+____________ test_period_dtype_order_accepts_period_or_label_cutoff ____________
+
+    def test_period_dtype_order_accepts_period_or_label_cutoff():
+        f = pd.DataFrame({"t": pd.period_range("2024-01", periods=5, freq="M"),
+                          "v": [1.0, 2.0, 4.0, 3.0, 5.0]})
+        for cutoff in ("2024-03", pd.Period("2024-03", freq="M")):
+            r = naive_forecast(f, value_column="v", order_by="t", horizon=1,
+                               train_cutoff=cutoff, frequency="month")
+            assert r.training_row_count == 3
+>       with pytest.raises(ValidationError, match="train_cutoff"):
+E       Failed: DID NOT RAISE <class 'aidatasetkit.core.exceptions.ValidationError'>
+
+/home/mohammed/AIDatasetKit-r2b/tests/unit/test_r2b_forecast.py:154: Failed
+_____________________ test_docstring_states_the_convention _____________________
+
+    def test_docstring_states_the_convention():
+        doc = PeriodSpec.__doc__ or ""
+>       assert "last" in doc and "W-<DAY>" in doc and 'week_anchor="SUN"' in doc
+E       AssertionError: assert ('last' in 'Declared calendar period for temporal grouping.\n\n    ``frequency`` selects a calendar grain. ``week_anchor`` applie... Labels are inclusive of the period start and exclusive of the next period\n    start (pandas Period semantics).\n    ')
+
+/home/mohammed/AIDatasetKit-r2b/tests/unit/test_r2b_period_spec.py:35: AssertionError
+___________________ test_trend_nan_rows_keep_their_position ____________________
+
+    def test_trend_nan_rows_keep_their_position():
+        v = np.array([0, 1, 2, 3, np.nan, np.nan, np.nan, 7.0])
+        t = np.arange(8)
+        m = np.isfinite(v)
+        r = detect_trend(pd.DataFrame({"t": t, "v": v}), value_column="v", order_by="t")
+        oracle = stats.linregress(t[m], v[m]).slope
+        assert oracle == pytest.approx(1.0, rel=1e-12)
+>       assert _row(r)["trend_magnitude"] == pytest.approx(oracle, rel=1e-9)
+E       assert np.float64(1.6) == 1.0 ± 1.0e-09
+E         
+E         comparison failed
+E         Obtained: 1.6
+E         Expected: 1.0 ± 1.0e-09
+
+/home/mohammed/AIDatasetKit-r2b/tests/unit/test_r2b_signals.py:43: AssertionError
+_________________ test_trend_absent_rows_count_on_numeric_axis _________________
+
+    def test_trend_absent_rows_count_on_numeric_axis():
+        t = np.array([0, 1, 2, 5, 6, 9, 15])
+        v = np.array([1.0, 2.5, 2.0, 7.0, 6.5, 11.0, 14.0])
+        r = detect_trend(pd.DataFrame({"t": t, "v": v}), value_column="v", order_by="t")
+>       assert _row(r)["trend_magnitude"] == pytest.approx(stats.linregress(t, v).slope, rel=1e-9)
+E       assert np.float64(2.1607142857142856) == 0.909051724137931 ± 9.1e-10
+E         
+E         comparison failed
+E         Obtained: 2.1607142857142856
+E         Expected: 0.909051724137931 ± 9.1e-10
+
+/home/mohammed/AIDatasetKit-r2b/tests/unit/test_r2b_signals.py:52: AssertionError
+________________ test_trend_unsorted_input_equals_sorted_oracle ________________
+
+    def test_trend_unsorted_input_equals_sorted_oracle():
+        t = np.array([9, 0, 5, 2, 1, 6])
+        v = np.array([11.0, 1.0, 7.0, 2.0, 2.5, 6.5])
+        r = detect_trend(pd.DataFrame({"t": t, "v": v}), value_column="v", order_by="t")
+>       assert _row(r)["trend_magnitude"] == pytest.approx(stats.linregress(t, v).slope, rel=1e-9)
+E       assert np.float64(1.914285714285714) == 1.0963172804532577 ± 1.1e-09
+E         
+E         comparison failed
+E         Obtained: 1.914285714285714
+E         Expected: 1.0963172804532577 ± 1.1e-09
+
+/home/mohammed/AIDatasetKit-r2b/tests/unit/test_r2b_signals.py:59: AssertionError
+______________ test_trend_datetime_axis_in_days_with_gaps_and_nan ______________
+
+    def test_trend_datetime_axis_in_days_with_gaps_and_nan():
+        d = pd.to_datetime(["2024-01-01", "2024-02-01", "2024-03-01", "2024-07-01",
+                            "2024-08-01", "2024-09-01", "2024-12-01"])
+        v = np.array([1.0, 2.0, np.nan, 7.0, 8.0, 9.0, 12.0])
+        r = detect_trend(pd.DataFrame({"t": d, "v": v}), value_column="v", order_by="t")
+        days = ((d - d[0]) / pd.Timedelta(days=1)).to_numpy(dtype=float)
+        m = np.isfinite(v)
+        oracle = stats.linregress(days[m], v[m]).slope
+>       assert _row(r)["trend_magnitude"] == pytest.approx(oracle, rel=1e-9)
+E       assert np.float64(2.1999999999999997) == 0.03286175379324908 ± 3.3e-11
+E         
+E         comparison failed
+E         Obtained: 2.1999999999999997
+E         Expected: 0.03286175379324908 ± 3.3e-11
+
+/home/mohammed/AIDatasetKit-r2b/tests/unit/test_r2b_signals.py:70: AssertionError
+______________________ test_trend_tz_aware_datetime_axis _______________________
+
+    def test_trend_tz_aware_datetime_axis():
+        d = pd.date_range("2024-03-07", periods=6, freq="12h", tz="America/New_York")
+        d = d.delete(2)
+        v = np.array([1.0, 3.0, 2.0, 6.0, 5.0])
+        r = detect_trend(pd.DataFrame({"t": d, "v": v}), value_column="v", order_by="t")
+        days = (d - d[0]) / pd.Timedelta(days=1)
+        oracle = stats.linregress(np.asarray(days, dtype=float), v).slope
+>       assert _row(r)["trend_magnitude"] == pytest.approx(oracle, rel=1e-9)
+E       assert np.float64(1.1) == 1.6046511627906979 ± 1.6e-09
+E         
+E         comparison failed
+E         Obtained: 1.1
+E         Expected: 1.6046511627906979 ± 1.6e-09
+
+/home/mohammed/AIDatasetKit-r2b/tests/unit/test_r2b_signals.py:82: AssertionError
+___________________ test_trend_grouped_uses_each_groups_axis ___________________
+
+    def test_trend_grouped_uses_each_groups_axis():
+        f = pd.DataFrame({"g": ["a"] * 4 + ["b"] * 4,
+                          "t": [0, 1, 4, 5, 0, 2, 3, 10],
+                          "v": [0.0, 1.0, 3.0, 6.0, 5.0, 4.0, 4.5, -2.0]})
+        r = detect_trend(f, value_column="v", order_by="t", group_by=["g"])
+        for g, part in f.groupby("g"):
+            got = r.frame.loc[r.frame["g"] == g, "trend_magnitude"].iloc[0]
+>           assert got == pytest.approx(stats.linregress(part["t"], part["v"]).slope, rel=1e-9)
+E           assert np.float64(2.0) == 1.0588235294117647 ± 1.1e-09
+E             
+E             comparison failed
+E             Obtained: 2.0
+E             Expected: 1.0588235294117647 ± 1.1e-09
+
+/home/mohammed/AIDatasetKit-r2b/tests/unit/test_r2b_signals.py:92: AssertionError
+_________ test_trend_non_temporal_order_uses_row_position_and_says_so __________
+
+    def test_trend_non_temporal_order_uses_row_position_and_says_so():
+        f = pd.DataFrame({"p": ["2024-01", "2024-02", "2024-03", "2024-04"],
+                          "v": [1.0, np.nan, 3.0, 4.0]})
+        r = detect_trend(f, value_column="v", order_by="p")
+        x = np.array([0, 2, 3])
+>       assert _row(r)["trend_magnitude"] == pytest.approx(
+            stats.linregress(x, [1.0, 3.0, 4.0]).slope, rel=1e-9)
+E       assert np.float64(1.5) == 1.0 ± 1.0e-09
+E         
+E         comparison failed
+E         Obtained: 1.5
+E         Expected: 1.0 ± 1.0e-09
+
+/home/mohammed/AIDatasetKit-r2b/tests/unit/test_r2b_signals.py:100: AssertionError
+______________________ test_trend_with_inf_is_never_valid ______________________
+
+    def test_trend_with_inf_is_never_valid():
+        f = pd.DataFrame({"t": range(6), "v": [1.0, 2.0, np.inf, 4.0, 5.0, 6.0]})
+        r = detect_trend(f, value_column="v", order_by="t")
+>       assert _row(r)["trend_status"] == "undefined_nonfinite"
+E       AssertionError: assert 'valid' == 'undefined_nonfinite'
+E         
+E         - undefined_nonfinite
+E         + valid
+
+/home/mohammed/AIDatasetKit-r2b/tests/unit/test_r2b_signals.py:109: AssertionError
+_______________ test_trend_degenerate_time_axis_is_insufficient ________________
+
+    def test_trend_degenerate_time_axis_is_insufficient():
+        f = pd.DataFrame({"t": [3, 3, 3, 3], "v": [1.0, 2.0, 3.0, 4.0]})
+        r = detect_trend(f, value_column="v", order_by="t")
+>       assert _row(r)["trend_status"] == "insufficient_data"
+E       AssertionError: assert 'valid' == 'insufficient_data'
+E         
+E         - insufficient_data
+E         + valid
+
+/home/mohammed/AIDatasetKit-r2b/tests/unit/test_r2b_signals.py:117: AssertionError
+_________ test_near_constant_series_gets_real_slope[offset1e9_step100] _________
+
+values = array([1.0000000e+09, 1.0000001e+09, 1.0000002e+09, 1.0000003e+09,
+       1.0000004e+09, 1.0000005e+09, 1.0000006e+09, 1.0000007e+09,
+       1.0000008e+09, 1.0000009e+09])
+
+    @pytest.mark.parametrize(
+        "values",
+        [1e9 + 100.0 * np.arange(10), 1e-9 * np.arange(10), 1e4 + 1.0 * np.arange(10)],
+        ids=["offset1e9_step100", "scale1e-9", "mild"],
+    )
+    def test_near_constant_series_gets_real_slope(values):
+        t = np.arange(10)
+        r = detect_trend(pd.DataFrame({"t": t, "v": values}), value_column="v", order_by="t")
+>       assert _row(r)["trend_status"] == "valid"
+E       AssertionError: assert 'constant_series' == 'valid'
+E         
+E         - valid
+E         + constant_series
+
+/home/mohammed/AIDatasetKit-r2b/tests/unit/test_r2b_signals.py:132: AssertionError
+_____________ test_near_constant_series_gets_real_slope[scale1e-9] _____________
+
+values = array([0.e+00, 1.e-09, 2.e-09, 3.e-09, 4.e-09, 5.e-09, 6.e-09, 7.e-09,
+       8.e-09, 9.e-09])
+
+    @pytest.mark.parametrize(
+        "values",
+        [1e9 + 100.0 * np.arange(10), 1e-9 * np.arange(10), 1e4 + 1.0 * np.arange(10)],
+        ids=["offset1e9_step100", "scale1e-9", "mild"],
+    )
+    def test_near_constant_series_gets_real_slope(values):
+        t = np.arange(10)
+        r = detect_trend(pd.DataFrame({"t": t, "v": values}), value_column="v", order_by="t")
+>       assert _row(r)["trend_status"] == "valid"
+E       AssertionError: assert 'constant_series' == 'valid'
+E         
+E         - valid
+E         + constant_series
+
+/home/mohammed/AIDatasetKit-r2b/tests/unit/test_r2b_signals.py:132: AssertionError
+___________________ test_seasonality_nan_is_dropped_pairwise ___________________
+
+    def test_seasonality_nan_is_dropped_pairwise():
+        s = np.tile([10.0, 20, 30, 40], 4)
+        s[5] = np.nan
+        r = seasonality_indicators(pd.DataFrame({"t": range(16), "v": s}), value_column="v",
+                                   order_by="t", seasonal_period=4)
+        ser = pd.Series(s)
+        oracle = ser.corr(ser.shift(4))
+>       assert _row(r)["seasonality_strength"] == pytest.approx(oracle, rel=1e-12)
+E       assert np.float64(0.5925925925925926) == 0.9999999999999999 ± 1.0e-12
+E         
+E         comparison failed
+E         Obtained: 0.5925925925925926
+E         Expected: 0.9999999999999999 ± 1.0e-12
+
+/home/mohammed/AIDatasetKit-r2b/tests/unit/test_r2b_signals.py:154: AssertionError
+_________ test_seasonality_with_noise_and_nan_matches_pandas_pairwise __________
+
+    def test_seasonality_with_noise_and_nan_matches_pandas_pairwise():
+        rng = np.random.default_rng(7)
+        s = np.tile([1.0, 4.0, 2.0, 8.0, 3.0], 5) + rng.normal(0, 0.5, 25)
+        s[[3, 11, 17]] = np.nan
+        r = seasonality_indicators(pd.DataFrame({"t": range(25), "v": s}), value_column="v",
+                                   order_by="t", seasonal_period=5)
+        ser = pd.Series(s)
+>       assert _row(r)["seasonality_strength"] == pytest.approx(ser.corr(ser.shift(5)), rel=1e-12)
+E       assert np.float64(0....1660821406028) == 0.9630482863081582 ± 1.0e-12
+E         
+E         comparison failed
+E         Obtained: 0.03741660821406028
+E         Expected: 0.9630482863081582 ± 1.0e-12
+
+/home/mohammed/AIDatasetKit-r2b/tests/unit/test_r2b_signals.py:166: AssertionError
+___________________ test_seasonality_with_inf_is_never_valid ___________________
+
+    def test_seasonality_with_inf_is_never_valid():
+        s = np.tile([10.0, 20, 30, 40], 3)
+        s[2] = np.inf
+        r = seasonality_indicators(pd.DataFrame({"t": range(12), "v": s}), value_column="v",
+                                   order_by="t", seasonal_period=4)
+>       assert _row(r)["seasonality_status"] == "undefined_nonfinite"
+E       AssertionError: assert 'valid' == 'undefined_nonfinite'
+E         
+E         - undefined_nonfinite
+E         + valid
+
+/home/mohammed/AIDatasetKit-r2b/tests/unit/test_r2b_signals.py:174: AssertionError
+_________________ test_seasonality_irregular_spacing_is_warned _________________
+
+    def test_seasonality_irregular_spacing_is_warned():
+        t = [0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12]
+        s = np.tile([1.0, 2.0, 3.0, 4.0], 3)
+        r = seasonality_indicators(pd.DataFrame({"t": t, "v": s}), value_column="v",
+                                   order_by="t", seasonal_period=4)
+>       assert "irregular_order_spacing_lag_is_positional" in r.warnings
+E       AssertionError: assert 'irregular_order_spacing_lag_is_positional' in ('seasonality_indicator_not_forecasting_model',)
+E        +  where ('seasonality_indicator_not_forecasting_model',) = SeasonalityResult(frame=   seasonal_period  observation_count  ...  seasonality_strength cycles_observed\n0            ...onal_period_required', 'lag_correlation_strength', 'not_a_seasonal_forecast_model', 'insufficient_cycles_not_claimed')).warnings
+
+/home/mohammed/AIDatasetKit-r2b/tests/unit/test_r2b_signals.py:183: AssertionError
+___________ test_unreachable_threshold_is_reported_and_not_valid[8] ____________
+
+n = 8
+
+    @pytest.mark.parametrize("n", [8, 9, 10])
+    def test_unreachable_threshold_is_reported_and_not_valid(n):
+        bound = (n - 1) / np.sqrt(n)
+        assert np.max(np.abs(stats.zscore(_spike(n)["v"], ddof=1))) == pytest.approx(bound, rel=1e-12)
+        assert bound < 3.0
+        r = temporal_anomaly_candidates(_spike(n), value_column="v", order_by="t")
+>       assert "threshold_unreachable_for_group_size" in r.warnings
+E       AssertionError: assert 'threshold_unreachable_for_group_size' in ('anomaly_candidate_not_automatic_error',)
+E        +  where ('anomaly_candidate_not_automatic_error',) = AnomalyResult(frame=   t       v anomaly_score  is_anomaly_candidate anomaly_status\n0  0    10.0     -0.353553        ...e_against_group_sample_stats', 'rows_never_removed', 'time_ordered_but_global_group_stats', 'not_g2_outlier_cleaning')).warnings
+
+/home/mohammed/AIDatasetKit-r2b/tests/unit/test_r2b_signals.py:201: AssertionError
+___________ test_unreachable_threshold_is_reported_and_not_valid[9] ____________
+
+n = 9
+
+    @pytest.mark.parametrize("n", [8, 9, 10])
+    def test_unreachable_threshold_is_reported_and_not_valid(n):
+        bound = (n - 1) / np.sqrt(n)
+        assert np.max(np.abs(stats.zscore(_spike(n)["v"], ddof=1))) == pytest.approx(bound, rel=1e-12)
+        assert bound < 3.0
+        r = temporal_anomaly_candidates(_spike(n), value_column="v", order_by="t")
+>       assert "threshold_unreachable_for_group_size" in r.warnings
+E       AssertionError: assert 'threshold_unreachable_for_group_size' in ('anomaly_candidate_not_automatic_error',)
+E        +  where ('anomaly_candidate_not_automatic_error',) = AnomalyResult(frame=   t       v anomaly_score  is_anomaly_candidate anomaly_status\n0  0    10.0     -0.333333        ...e_against_group_sample_stats', 'rows_never_removed', 'time_ordered_but_global_group_stats', 'not_g2_outlier_cleaning')).warnings
+
+/home/mohammed/AIDatasetKit-r2b/tests/unit/test_r2b_signals.py:201: AssertionError
+___________ test_unreachable_threshold_is_reported_and_not_valid[10] ___________
+
+n = 10
+
+    @pytest.mark.parametrize("n", [8, 9, 10])
+    def test_unreachable_threshold_is_reported_and_not_valid(n):
+        bound = (n - 1) / np.sqrt(n)
+        assert np.max(np.abs(stats.zscore(_spike(n)["v"], ddof=1))) == pytest.approx(bound, rel=1e-12)
+        assert bound < 3.0
+        r = temporal_anomaly_candidates(_spike(n), value_column="v", order_by="t")
+>       assert "threshold_unreachable_for_group_size" in r.warnings
+E       AssertionError: assert 'threshold_unreachable_for_group_size' in ('anomaly_candidate_not_automatic_error',)
+E        +  where ('anomaly_candidate_not_automatic_error',) = AnomalyResult(frame=   t       v anomaly_score  is_anomaly_candidate anomaly_status\n0  0    10.0     -0.316228        ...e_against_group_sample_stats', 'rows_never_removed', 'time_ordered_but_global_group_stats', 'not_g2_outlier_cleaning')).warnings
+
+/home/mohammed/AIDatasetKit-r2b/tests/unit/test_r2b_signals.py:201: AssertionError
+__________________ test_anomaly_group_with_inf_is_never_valid __________________
+
+    def test_anomaly_group_with_inf_is_never_valid():
+        v = np.full(12, 10.0)
+        v[3] = 11.0
+        v[6] = np.inf
+        r = temporal_anomaly_candidates(pd.DataFrame({"t": range(12), "v": v}),
+                                        value_column="v", order_by="t")
+>       assert set(r.frame["anomaly_status"]) == {"undefined_nonfinite"}
+E       AssertionError: assert {'valid'} == {'undefined_nonfinite'}
+E         
+E         Extra items in the left set:
+E         'valid'
+E         Extra items in the right set:
+E         'undefined_nonfinite'
+E         Use -v to get more diff
+
+/home/mohammed/AIDatasetKit-r2b/tests/unit/test_r2b_signals.py:219: AssertionError
+________________ test_trend_period_axis_uses_ordinals_with_gaps ________________
+
+    def test_trend_period_axis_uses_ordinals_with_gaps():
+        p = pd.PeriodIndex(["2024-01", "2024-02", "2024-05", "2024-06", "2024-09"], freq="M")
+        v = np.array([1.0, 2.0, 4.0, 3.0, 5.0])
+        r = detect_trend(pd.DataFrame({"t": p, "v": v}), value_column="v", order_by="t")
+        months = np.array([0, 1, 4, 5, 8])
+>       assert _row(r)["trend_magnitude"] == pytest.approx(stats.linregress(months, v).slope, rel=1e-9)
+E       assert np.float64(0.8999999999999999) == 0.4611650485436893 ± 4.6e-10
+E         
+E         comparison failed
+E         Obtained: 0.8999999999999999
+E         Expected: 0.4611650485436893 ± 4.6e-10
+
+/home/mohammed/AIDatasetKit-r2b/tests/unit/test_r2b_signals.py:229: AssertionError
+=========================== short test summary info ============================
+FAILED ::test_every_groupby_passes_observed_true[signals.py] - AssertionError...
+FAILED ::test_every_groupby_passes_observed_true[compare.py] - AssertionError...
+FAILED ::test_every_groupby_passes_observed_true[rolling.py] - AssertionError...
+FAILED ::test_pop_refuses_duplicate_period_rows - Failed: DID NOT RAISE <clas...
+FAILED ::test_pop_refuses_forgotten_group_by - Failed: DID NOT RAISE <class '...
+FAILED ::test_pop_refuses_labels_that_name_the_same_period - Failed: DID NOT ...
+FAILED ::test_compare_periods_missing_comparison_row_is_not_valid - Assertion...
+FAILED ::test_before_after_missing_row_is_not_valid - AssertionError: assert ...
+FAILED ::test_compare_periods_grouped_partial_side - AssertionError: assert '...
+FAILED ::test_actual_vs_target_grouped_missing_actual_is_not_valid - Assertio...
+FAILED ::test_compare_periods_refuses_text_values - Failed: DID NOT RAISE <cl...
+FAILED ::test_nonfinite_inputs_or_results_are_undefined[pair0] - AssertionErr...
+FAILED ::test_nonfinite_inputs_or_results_are_undefined[pair1] - AssertionErr...
+FAILED ::test_nonfinite_inputs_or_results_are_undefined[pair2] - AssertionErr...
+FAILED ::test_nonfinite_inputs_or_results_are_undefined[pair3] - AssertionErr...
+FAILED ::test_nonfinite_inputs_or_results_are_undefined[pair4] - AssertionErr...
+FAILED ::test_percentage_overflow_alone_is_undefined - AssertionError: assert...
+FAILED ::test_missing_side_never_carries_inf - AssertionError: assert inf is ...
+FAILED ::test_no_valid_row_holds_nonfinite_values_in_frames - AssertionError:...
+FAILED ::test_non_numbers_are_refused[pair0] - Failed: DID NOT RAISE <class '...
+FAILED ::test_non_numbers_are_refused[pair1] - Failed: DID NOT RAISE <class '...
+FAILED ::test_non_numbers_are_refused[pair2] - Failed: DID NOT RAISE <class '...
+FAILED ::test_non_numbers_are_refused[pair3] - Failed: DID NOT RAISE <class '...
+FAILED ::test_non_numbers_are_refused[pair4] - Failed: DID NOT RAISE <class '...
+FAILED ::test_incomparable_cutoff_on_integer_order_is_refused[9_0] - Failed: ...
+FAILED ::test_incomparable_cutoff_on_integer_order_is_refused[9_1] - Failed: ...
+FAILED ::test_incomparable_cutoff_on_integer_order_is_refused[True] - Failed:...
+FAILED ::test_incomparable_cutoff_on_integer_order_is_refused[cutoff5] - Fail...
+FAILED ::test_incomparable_cutoff_on_integer_order_is_refused[cutoff6] - Fail...
+FAILED ::test_tz_naive_cutoff_on_tz_aware_order_is_refused[cutoff0] - Failed:...
+FAILED ::test_tz_naive_cutoff_on_tz_aware_order_is_refused[2024-03-12] - Fail...
+FAILED ::test_tz_aware_cutoff_on_naive_order_is_refused - Failed: DID NOT RAI...
+FAILED ::test_unparseable_text_cutoff_on_datetime_order_is_refused - Failed: ...
+FAILED ::test_string_period_labels_still_accept_string_cutoff - Failed: DID N...
+FAILED ::test_backtest_matches_actuals_by_period[ME] - AssertionError: assert...
+FAILED ::test_backtest_matches_actuals_by_period[W-MON] - AssertionError: ass...
+FAILED ::test_backtest_matches_actuals_by_period[W-SUN] - AssertionError: ass...
+FAILED ::test_backtest_matches_actuals_by_period[D@noon] - AssertionError: as...
+FAILED ::test_period_dtype_order_accepts_period_or_label_cutoff - Failed: DID...
+FAILED ::test_docstring_states_the_convention - AssertionError: assert ('last...
+FAILED ::test_trend_nan_rows_keep_their_position - assert np.float64(1.6) == ...
+FAILED ::test_trend_absent_rows_count_on_numeric_axis - assert np.float64(2.1...
+FAILED ::test_trend_unsorted_input_equals_sorted_oracle - assert np.float64(1...
+FAILED ::test_trend_datetime_axis_in_days_with_gaps_and_nan - assert np.float...
+FAILED ::test_trend_tz_aware_datetime_axis - assert np.float64(1.1) == 1.6046...
+FAILED ::test_trend_grouped_uses_each_groups_axis - assert np.float64(2.0) ==...
+FAILED ::test_trend_non_temporal_order_uses_row_position_and_says_so - assert...
+FAILED ::test_trend_with_inf_is_never_valid - AssertionError: assert 'valid' ...
+FAILED ::test_trend_degenerate_time_axis_is_insufficient - AssertionError: as...
+FAILED ::test_near_constant_series_gets_real_slope[offset1e9_step100] - Asser...
+FAILED ::test_near_constant_series_gets_real_slope[scale1e-9] - AssertionErro...
+FAILED ::test_seasonality_nan_is_dropped_pairwise - assert np.float64(0.59259...
+FAILED ::test_seasonality_with_noise_and_nan_matches_pandas_pairwise - assert...
+FAILED ::test_seasonality_with_inf_is_never_valid - AssertionError: assert 'v...
+FAILED ::test_seasonality_irregular_spacing_is_warned - AssertionError: asser...
+FAILED ::test_unreachable_threshold_is_reported_and_not_valid[8] - AssertionE...
+FAILED ::test_unreachable_threshold_is_reported_and_not_valid[9] - AssertionE...
+FAILED ::test_unreachable_threshold_is_reported_and_not_valid[10] - Assertion...
+FAILED ::test_anomaly_group_with_inf_is_never_valid - AssertionError: assert ...
+FAILED ::test_trend_period_axis_uses_ordinals_with_gaps - assert np.float64(0...
+60 failed, 25 passed in 6.10s

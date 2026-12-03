@@ -1,0 +1,8 @@
+offset1e9_step100 lib: [{'trend_status': 'valid', 'trend_direction': 'up', 'trend_magnitude': 100.0, 'observation_count': 10, 'kind': 'calculated_statistic'}] assumptions: ('ols_slope_on_order_by_time_axis', 'missing_values_excluded_positions_kept', 'descriptive_not_predictive', 'no_causal_claim', 'trailing_history_only_no_future_rows')
+   linregress slope 100.0 ptp 900.0
+scale1e-9 lib: [{'trend_status': 'valid', 'trend_direction': 'up', 'trend_magnitude': 1e-09, 'observation_count': 10, 'kind': 'calculated_statistic'}] assumptions: ('ols_slope_on_order_by_time_axis', 'missing_values_excluded_positions_kept', 'descriptive_not_predictive', 'no_causal_claim', 'trailing_history_only_no_future_rows')
+   linregress slope 1e-09 ptp 9.000000000000001e-09
+constant lib: [{'trend_status': 'constant_series', 'trend_direction': 'flat', 'trend_magnitude': 0.0, 'observation_count': 10, 'kind': 'calculated_statistic'}] assumptions: ('ols_slope_on_order_by_time_axis', 'missing_values_excluded_positions_kept', 'descriptive_not_predictive', 'no_causal_claim', 'trailing_history_only_no_future_rows')
+   linregress slope 0.0 ptp 0.0
+mild_1e-4rel lib: [{'trend_status': 'valid', 'trend_direction': 'up', 'trend_magnitude': 1.0, 'observation_count': 10, 'kind': 'calculated_statistic'}] assumptions: ('ols_slope_on_order_by_time_axis', 'missing_values_excluded_positions_kept', 'descriptive_not_predictive', 'no_causal_claim', 'trailing_history_only_no_future_rows')
+   linregress slope 1.0 ptp 9.0

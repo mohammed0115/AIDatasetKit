@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "/home/mohammed/AIDatasetKit-r2b/docs/audit/independent/evidence/p1_numeric/v06_num005.py", line 4, in <module>
+    r=period_over_period(f,value_column="v",frequency="month")
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/mohammed/AIDatasetKit-r2b/aidatasetkit/trends/compare.py", line 199, in period_over_period
+    raise ValidationError(
+aidatasetkit.core.exceptions.ValidationError: period_over_period found 6 rows with a duplicate (period, group) key on ['period']; aggregate to one row per period first (aggregate_by_period) or pass the missing group_by.
