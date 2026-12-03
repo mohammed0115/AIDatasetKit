@@ -17,6 +17,7 @@ from aidatasetkit.core.exceptions import (
     DuplicateHeadersError,
     EmptyInputError,
     EncodingError,
+    FieldLengthLimitError,
     InputNotFoundError,
     InvalidIngestionOptionsError,
     FileSizeLimitError,
@@ -196,6 +197,7 @@ def _from_file(
 
     if fmt in (TableFormat.JSON, TableFormat.JSONL):
         records, names, encoding, notes = read_json_text(path, fmt, options, limits)
+        _reject_long_values(path, records, limits)
         frame, frame_notes = _records_frame(records, names, limits, SourceKind.FILE.value)
         return LoadedTable(
             frame=frame,
@@ -214,6 +216,7 @@ def _from_file(
         )
     if fmt is TableFormat.XML:
         records, names, notes = read_xml_table(path, options, limits)
+        _reject_long_values(path, records, limits)
         frame, frame_notes = _records_frame(records, names, limits, SourceKind.FILE.value)
         return LoadedTable(
             frame=frame,
@@ -232,6 +235,7 @@ def _from_file(
         )
     if fmt is TableFormat.YAML:
         records, names, encoding, notes = read_yaml_table(path, options, limits)
+        _reject_long_values(path, records, limits)
         frame, frame_notes = _records_frame(records, names, limits, SourceKind.FILE.value)
         return LoadedTable(
             frame=frame,
@@ -285,7 +289,7 @@ def _from_file(
             selector=selector,
         )
     if fmt is TableFormat.XLSX:
-        frame, selector = read_excel(path, fmt, options, limits, sheet=sheet)
+        frame, selector, excel_notes = read_excel(path, fmt, options, limits, sheet=sheet)
         return LoadedTable(
             frame=frame,
             metadata=LoadMetadata(
@@ -298,7 +302,7 @@ def _from_file(
                 row_count=int(len(frame)),
                 column_count=int(frame.shape[1]),
                 memory_bytes=_memory(frame),
-                warnings=(),
+                warnings=excel_notes,
             ),
             selector=selector,
         )
@@ -321,6 +325,7 @@ def _from_file(
             selector=selector,
         )
 
+    identity = _file_identity(path)
     plan = plan_delimited(path, fmt, options, limits)
     try:
         frame = pd.read_csv(
@@ -340,6 +345,11 @@ def _from_file(
             f"({type(error).__name__}). Refused rather than read differently."
         ) from None
 
+    if _file_identity(path) != identity:
+        raise MalformedInputError(
+            f"{path.name} changed while it was being read: the file that was validated "
+            "is not provably the file that was parsed. Load it again once it is stable."
+        )
     if len(frame) != plan.data_rows or frame.shape[1] != plan.columns:
         raise MalformedInputError(
             f"{path.name}: the validating parser found {plan.data_rows} data row(s) and "
@@ -359,6 +369,35 @@ def _from_file(
         warnings=detect_notes + plan.warnings,
     )
     return LoadedTable(frame=frame, metadata=metadata)
+
+
+def _file_identity(path: Path) -> tuple[int, ...]:
+    """What changes when a file is replaced or rewritten: device, inode, size, mtime, ctime.
+
+    ``st_ctime_ns`` moves on every content or metadata change and cannot be set
+    back by the file's owner, so a rewrite followed by ``os.utime`` is still seen.
+    """
+    stat = os.stat(path)
+    return (stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns)
+
+
+def _reject_long_values(path: Path, records: Sequence[Mapping[str, Any]], limits: IngestionLimits) -> None:
+    """``max_field_length`` for record-oriented text files, as for CSV and xlsx.
+
+    Text and bytes values are measured in characters (bytes); numbers, booleans
+    and nulls are not turned into text to be measured.
+    """
+    limit = limits.max_field_length
+    if limit is None:
+        return
+    for record in records:
+        for value in record.values():
+            if isinstance(value, (str, bytes, bytearray)) and len(value) > limit:
+                raise FieldLengthLimitError(
+                    f"{path.name} exceeds the field length limit ({len(value)} > {limit}).",
+                    limit_name="max_field_length", configured_limit=limit,
+                    observed_value=len(value), input_kind=SourceKind.FILE.value,
+                )
 
 
 # --------------------------------------------------------------------------- #
