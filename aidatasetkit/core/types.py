@@ -37,6 +37,7 @@ __all__ = [
     "ProbabilisticEstimator",
     "PreprocessingProfile",
     "NumericSummary",
+    "TextSummary",
     "DatetimeSummary",
     "ColumnProfile",
     "DatasetProfile",
@@ -328,6 +329,72 @@ class PreprocessingProfile:
 
 
 @dataclass(frozen=True, slots=True)
+class TextSummary:
+    """Exact, bounded measurements for one eligible text column."""
+
+    value_count: int
+    empty_string_count: int
+    min_length: int | None
+    max_length: int | None
+    mean_length: float | None
+
+    def __post_init__(self) -> None:
+        if type(self.value_count) is not int or self.value_count < 0:
+            raise ValidationError("TextSummary.value_count must be a nonnegative integer.")
+        if (
+            type(self.empty_string_count) is not int
+            or not 0 <= self.empty_string_count <= self.value_count
+        ):
+            raise ValidationError(
+                "TextSummary.empty_string_count must be between zero and value_count."
+            )
+        lengths = (self.min_length, self.max_length)
+        if self.value_count == 0:
+            if any(value is not None for value in (*lengths, self.mean_length)):
+                raise ValidationError("An empty TextSummary must have null length statistics.")
+            return
+        if (
+            type(self.min_length) is not int
+            or type(self.max_length) is not int
+            or self.min_length < 0
+            or self.max_length < self.min_length
+            or not isinstance(self.mean_length, (int, float))
+            or isinstance(self.mean_length, bool)
+            or not 0 <= self.mean_length <= self.max_length
+            or self.mean_length < self.min_length
+        ):
+            raise ValidationError("TextSummary length statistics are inconsistent.")
+        if (self.empty_string_count > 0) != (self.min_length == 0):
+            raise ValidationError(
+                "TextSummary empty strings and minimum length are inconsistent."
+            )
+
+    def to_dict(self) -> dict[str, int | float | None]:
+        """Return the canonical scalar summary."""
+        return {
+            "value_count": self.value_count,
+            "empty_string_count": self.empty_string_count,
+            "min_length": self.min_length,
+            "max_length": self.max_length,
+            "mean_length": self.mean_length,
+        }
+
+    @classmethod
+    def from_dict(cls, value: Mapping[str, Any]) -> TextSummary:
+        """Reconstruct a typed summary from its exact serialized shape."""
+        fields = {
+            "value_count",
+            "empty_string_count",
+            "min_length",
+            "max_length",
+            "mean_length",
+        }
+        if not isinstance(value, Mapping) or set(value) != fields:
+            raise ValidationError("Text summary must contain exactly the schema 1.6 fields.")
+        return cls(**dict(value))
+
+
+@dataclass(frozen=True, slots=True)
 class NumericSummary:
     """Basic descriptive statistics for one numeric sample.
 
@@ -440,6 +507,7 @@ class ColumnProfile:
     memory_usage_bytes: int = 0
     numeric: NumericSummary | None = None
     datetime: DatetimeSummary | None = None
+    text: TextSummary | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """Return a JSON-serialisable mapping of the column profile."""
@@ -462,6 +530,7 @@ class ColumnProfile:
             "memory_usage_bytes": self.memory_usage_bytes,
             "numeric": None if self.numeric is None else self.numeric.to_dict(),
             "datetime": None if self.datetime is None else self.datetime.to_dict(),
+            "text": None if self.text is None else self.text.to_dict(),
         }
 
 

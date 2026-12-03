@@ -76,7 +76,9 @@ __all__ = [
 #: 1.5 -- G2-W1: each column evidence record gains a nullable ``datetime``
 #:       summary. Native datetime columns carry bounded range, observed spacing,
 #:       and optional explicit fixed-cadence gap measurements.
-ARTIFACT_SCHEMA_VERSION = "1.5"
+#: 1.6 -- G2-W2: each column evidence record gains a nullable ``text`` summary
+#:       with exact Unicode code-point length and empty-string measurements.
+ARTIFACT_SCHEMA_VERSION = "1.6"
 
 
 class EvidenceSource(StrEnum):
@@ -237,10 +239,17 @@ class ColumnEvidence:
     numeric: Mapping[str, Any] | None = None
     source: EvidenceSource = EvidenceSource.PROFILING
     datetime: Mapping[str, Any] | None = None
+    text: Mapping[str, Any] | None = None
 
     def __post_init__(self) -> None:
         if self.datetime is not None:
             _validate_datetime_evidence(self.datetime)
+        if self.text is not None:
+            _validate_text_evidence(self.text)
+            if self.text["value_count"] != self.count:
+                raise EvidenceError(
+                    "Text evidence value_count must match the column's non-missing count."
+                )
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -265,8 +274,53 @@ class ColumnEvidence:
             "datetime": canonical(dict(self.datetime), path="column.datetime")
             if self.datetime
             else None,
+            "text": canonical(dict(self.text), path="column.text")
+            if self.text
+            else None,
             "source": self.source.value,
         }
+
+
+_TEXT_FIELDS = frozenset(
+    {"value_count", "empty_string_count", "min_length", "max_length", "mean_length"}
+)
+
+
+def _validate_text_evidence(value: Mapping[str, Any]) -> None:
+    """Refuse inconsistent scalar text measurements before serialization."""
+    if not isinstance(value, Mapping) or set(value) != _TEXT_FIELDS:
+        raise EvidenceError("Text evidence must contain exactly the schema 1.6 fields.")
+
+    value_count = value["value_count"]
+    empty_count = value["empty_string_count"]
+    if type(value_count) is not int or value_count < 0:
+        raise EvidenceError("Text evidence value_count must be a nonnegative integer.")
+    if type(empty_count) is not int or not 0 <= empty_count <= value_count:
+        raise EvidenceError(
+            "Text evidence empty_string_count must be between zero and value_count."
+        )
+
+    minimum, maximum, mean = (
+        value["min_length"],
+        value["max_length"],
+        value["mean_length"],
+    )
+    if value_count == 0:
+        if any(item is not None for item in (minimum, maximum, mean)):
+            raise EvidenceError("Empty text evidence must have null length statistics.")
+        return
+    if (
+        type(minimum) is not int
+        or type(maximum) is not int
+        or minimum < 0
+        or maximum < minimum
+        or not isinstance(mean, (int, float))
+        or isinstance(mean, bool)
+        or not 0 <= mean <= maximum
+        or mean < minimum
+        or (empty_count > 0) != (minimum == 0)
+    ):
+        raise EvidenceError("Text evidence length statistics are inconsistent.")
 
 
 _DATETIME_FIELDS = frozenset(

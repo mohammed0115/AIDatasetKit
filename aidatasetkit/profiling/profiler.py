@@ -33,6 +33,7 @@ from aidatasetkit.core.types import (
     ColumnProfile,
     DatasetProfile,
     NumericSummary,
+    TextSummary,
 )
 from aidatasetkit.profiling.datetime import summarize_datetime
 from aidatasetkit.statistics.engine import StatisticsEngine
@@ -57,6 +58,45 @@ _ID_VALUE_PATTERN = re.compile(
 
 #: How many values are inspected when testing value structure.
 _STRUCTURE_SAMPLE_SIZE = 200
+
+
+def _text_summary(series: pd.Series) -> TextSummary | None:
+    """Measure full-population text using scalar accumulators only."""
+    dtype = series.dtype
+    string_dtype = isinstance(dtype, pd.StringDtype)
+    object_or_category = dtype == object or isinstance(dtype, pd.CategoricalDtype)
+    if not string_dtype and not object_or_category:
+        return None
+
+    value_count = 0
+    empty_string_count = 0
+    min_length: int | None = None
+    max_length: int | None = None
+    total_length = 0
+
+    for value in series.array:
+        if not isinstance(value, str):
+            if not pd.api.types.is_scalar(value):
+                return None
+            if pd.isna(value):
+                continue
+            return None
+        length = len(value)
+        value_count += 1
+        empty_string_count += length == 0
+        total_length += length
+        min_length = length if min_length is None else min(min_length, length)
+        max_length = length if max_length is None else max(max_length, length)
+
+    if object_or_category and value_count == 0:
+        return None
+    return TextSummary(
+        value_count=value_count,
+        empty_string_count=empty_string_count,
+        min_length=min_length,
+        max_length=max_length,
+        mean_length=total_length / value_count if value_count else None,
+    )
 
 
 class DataProfiler:
@@ -160,6 +200,7 @@ class DataProfiler:
             if kind is ColumnKind.DATETIME
             else None
         )
+        text = _text_summary(series)
 
         return ColumnProfile(
             name=name,
@@ -180,6 +221,7 @@ class DataProfiler:
             memory_usage_bytes=memory_bytes,
             numeric=self._numeric_summary(present, kind),
             datetime=datetime,
+            text=text,
         )
 
     @staticmethod

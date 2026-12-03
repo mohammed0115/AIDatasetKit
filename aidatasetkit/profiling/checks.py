@@ -33,6 +33,7 @@ __all__ = [
     "Check",
     "DEFAULT_CHECKS",
     "check_missing_values",
+    "check_empty_strings",
     "check_duplicate_rows",
     "check_constant_columns",
     "check_near_constant_columns",
@@ -121,6 +122,40 @@ def check_missing_values(frame: pd.DataFrame, context: QualityContext) -> list[Q
                 recommendation=(
                     "Decide on an imputation strategy, or confirm the values are "
                     "missing by design before modelling."
+                ),
+            )
+        )
+    return issues
+
+
+def check_empty_strings(frame: pd.DataFrame, context: QualityContext) -> list[QualityIssue]:
+    """Report exact empty strings using the shared full-population profile."""
+    row_count = context.profile.row_count
+    if row_count == 0:
+        return []
+
+    issues: list[QualityIssue] = []
+    for profile in context.profile.column_profiles:
+        summary = profile.text
+        if summary is None or summary.empty_string_count == 0:
+            continue
+        affected_count = summary.empty_string_count
+        issues.append(
+            QualityIssue(
+                code="empty_strings",
+                severity=Severity.INFO,
+                column=profile.name,
+                message=(
+                    f"Column {profile.name!r} contains {affected_count} exact "
+                    "empty string value(s)."
+                ),
+                details={
+                    "affected_count": affected_count,
+                    "affected_ratio": affected_count / row_count,
+                },
+                recommendation=(
+                    "Review whether empty strings represent missing text for this "
+                    "column; they remain distinct from null values."
                 ),
             )
         )
@@ -914,6 +949,7 @@ def _possible_leakage_issue(
 #: The checks the inspector runs by default, in reporting order.
 DEFAULT_CHECKS: tuple[Check, ...] = (
     check_missing_values,
+    check_empty_strings,
     check_duplicate_rows,
     check_constant_columns,
     check_near_constant_columns,

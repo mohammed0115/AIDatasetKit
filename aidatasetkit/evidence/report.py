@@ -95,6 +95,7 @@ def render_report(artifact: Mapping[str, Any]) -> str:
         _ingestion(artifact),
         _date_inference(artifact),
         _columns(artifact),
+        _texts(artifact),
         _datetimes(artifact),
         _findings(artifact),
         _decisions(artifact),
@@ -343,6 +344,44 @@ def _datetimes(artifact) -> str:
         "<th>observed cadence</th><th>intervals</th><th>distinct spacings</th>"
         "<th>minimum spacing</th><th>maximum spacing</th><th>expected cadence</th>"
         "<th>missing expected</th><th>gap runs</th><th>off-grid distinct</th></tr>"
+        f"{rows}</table>\n"
+    )
+
+
+def _texts(artifact) -> str:
+    """Render bounded text measurements without reproducing source values."""
+    columns = [
+        column
+        for column in artifact.get("columns") or ()
+        if column.get("text") is not None
+    ]
+    if not columns:
+        return ""
+    rows = "".join(
+        "<tr>"
+        + f"<th scope=\"row\"><code>{_e((column.get('name') or {}).get('name'))}</code></th>"
+        + "".join(
+            f"<td>{_e(summary.get(field))}</td>"
+            for field in (
+                "value_count",
+                "empty_string_count",
+                "min_length",
+                "max_length",
+                "mean_length",
+            )
+        )
+        + "</tr>"
+        for column in columns
+        for summary in (column["text"],)
+    )
+    return (
+        "<h2>Text profiling</h2>\n"
+        "<p>Lengths count Unicode code points using Python string length. "
+        "Only aggregate measurements are shown; text values are not reproduced.</p>\n"
+        "<table><tr><th>column</th><th>values</th><th>exact empty strings</th>"
+        "<th>minimum length (Unicode code points)</th>"
+        "<th>maximum length (Unicode code points)</th>"
+        "<th>mean length (Unicode code points)</th></tr>"
         f"{rows}</table>\n"
     )
 

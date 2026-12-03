@@ -57,8 +57,8 @@ class TestCommittedCurrentExamples:
     )
     def test_pandas_major_datetime_fixture_contract(self, name):
         fixture = _load(name)
-        assert fixture["schema_version"] == ARTIFACT_SCHEMA_VERSION == "1.5", (
-            "pandas-major datetime fixture contract"
+        assert fixture["schema_version"] == ARTIFACT_SCHEMA_VERSION == "1.6", (
+            "pandas-major text fixture contract"
         )
         settings = fixture["config"]["settings"]
         assert settings["thresholds"] == KitConfig().to_dict(), (
@@ -68,15 +68,22 @@ class TestCommittedCurrentExamples:
             "pandas-major datetime fixture contract"
         )
         for column in fixture["columns"]:
-            assert "datetime" in column and column["datetime"] is None, (
-                "pandas-major datetime fixture contract"
-            )
+            assert "datetime" in column, "pandas-major datetime fixture contract"
+            assert "text" in column, "pandas-major text fixture contract"
+            if column["text"] is not None:
+                assert set(column["text"]) == {
+                    "value_count",
+                    "empty_string_count",
+                    "min_length",
+                    "max_length",
+                    "mean_length",
+                }
         assert fixture["verdict"] == "blocked"
 
     def test_the_current_outputs_use_the_live_schema(self):
         audit = _load("audit.json")
         lineage = _load("lineage.json")
-        assert ARTIFACT_SCHEMA_VERSION == "1.5"
+        assert ARTIFACT_SCHEMA_VERSION == "1.6"
         assert audit["schema_version"] == ARTIFACT_SCHEMA_VERSION
         assert lineage["schema_version"] == ARTIFACT_SCHEMA_VERSION
         assert PUBLICATION_SCHEMA_VERSION == "1.0"
