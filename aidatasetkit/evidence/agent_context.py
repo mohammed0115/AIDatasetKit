@@ -12,21 +12,21 @@ Two gaps in the G9 context are closed here without changing its schema (1.0):
   datasets. It runs G7 discovery for *candidate* relationships and G7
   validation for *declared* contracts, never executes a join, and files the
   outcome under the ``relationships`` section with the truthful kind:
-  verified only, candidates only, or mixed. Candidates are never presented as
+  verified only, candidates only, mixed, or insufficient evidence (empty,
+  rejected-only or vacuous validations). Candidates are never presented as
   verified joins.
 
-Dataset text inside payloads is data, not instructions; the G9 truth notes and
-redaction apply unchanged.
+Dataset text inside payloads is data, not instructions. Result tables are
+exported under a default-deny column policy (R1-B, AI-002); the G9 truth notes
+and best-effort redaction apply on top.
 """
 
 from __future__ import annotations
 
-import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
-import numpy as np
 import pandas as pd
 
 from aidatasetkit.contracts import (
@@ -37,7 +37,13 @@ from aidatasetkit.contracts import (
 )
 from aidatasetkit.contracts.relationship import RelationshipStatus, validate_relationship
 from aidatasetkit.core.exceptions import ContextResourceLimitError, ValidationError
-from aidatasetkit.evidence.context_builder import build_analytical_context
+from aidatasetkit.evidence.context_builder import (
+    build_analytical_context,
+    derive_relationship_kind,
+    export_result_table,
+    json_cell,
+    result_frame,
+)
 from aidatasetkit.evidence.context_types import AnalyticalContext, AnalyticalKind, as_mapping
 
 __all__ = [
@@ -49,66 +55,64 @@ __all__ = [
 ]
 
 
-def _json_cell(value: Any) -> Any:
-    if value is None or value is pd.NA or value is pd.NaT:
-        return None
-    if isinstance(value, (pd.Timestamp, pd.Period)):
-        return str(value)
-    if isinstance(value, (bool, np.bool_)):
-        return bool(value)
-    if isinstance(value, np.integer):
-        return int(value)
-    if isinstance(value, (float, np.floating)):
-        number = float(value)
-        return None if math.isnan(number) or math.isinf(number) else number
-    if isinstance(value, (int, str)):
-        return value
-    return str(value)
+#: Former private names, kept for callers (and audit probes) that imported them.
+_json_cell = json_cell
+_result_frame = result_frame
 
 
-def _result_frame(result: Any) -> pd.DataFrame | None:
-    for name in ("frame", "table"):
-        frame = getattr(result, name, None)
-        if isinstance(frame, pd.DataFrame):
-            return frame
-    return None
-
-
-def result_payload(result: Any, *, max_rows: int = 200) -> dict[str, Any]:
+def result_payload(
+    result: Any,
+    *,
+    max_rows: int = 200,
+    allow_columns: Sequence[str] = (),
+    column_roles: Mapping[str, str] | None = None,
+    label_policy: str = "digest",
+) -> dict[str, Any]:
     """Evidence plus the bounded result table of an analytical result.
 
     ``result`` is any producer result exposing ``to_dict()`` and a ``frame``
-    or ``table`` DataFrame, or a mapping (returned with no table). Non-finite
-    numbers become ``None`` and are counted in ``non_finite_cells``.
+    or ``table`` DataFrame, or a mapping (returned with no table).
+
+    **Default deny (AI-002).** A cell is exported in clear only when its column
+    is
+
+    * a numeric (or boolean) measure whose name is not personal or
+      identifier-like and whose values do not look like codes (all values of
+      eight or more digits, or ten or more distinct integers of one width);
+    * a period or structural column the producer declares (the period of a
+      temporal result, the metric/statistic columns of a segment comparison);
+    * named in ``allow_columns``, or declared ``"measure"`` / ``"period"`` in
+      ``column_roles``.
+
+    Group labels the producer declares (``group_by`` columns, compared segments,
+    frequency categories) and columns declared ``"label"`` follow
+    ``label_policy``: ``"digest"`` (default, ``sha256:`` digest; guessable for
+    small domains), ``"redact"`` or ``"clear"``. Every other cell becomes
+    ``"[redacted]"``; text is never exported by inference. The same hidden
+    values are replaced wherever the producer repeats them in its evidence.
+    Every decision is recorded under ``result_privacy``. Non-finite numbers
+    (NaN and infinities) become ``None`` and are counted in
+    ``non_finite_cells``.
     """
     if type(max_rows) is not int or max_rows < 0:
         raise ValidationError("max_rows must be a non-negative integer.")
     evidence = as_mapping(result, path="result") or {}
-    frame = _result_frame(result)
-    payload: dict[str, Any] = {"evidence": dict(evidence)}
+    frame = result_frame(result)
     if frame is None:
-        payload["results"] = None
-        return payload
-    head = frame.head(max_rows)
-    non_finite = 0
-    rows: list[dict[str, Any]] = []
-    for record in head.itertuples(index=False, name=None):
-        row: dict[str, Any] = {}
-        for column, value in zip(head.columns, record):
-            if isinstance(value, (float, np.floating)) and math.isinf(float(value)):
-                non_finite += 1
-            row[str(column)] = _json_cell(value)
-        rows.append(row)
-    payload.update(
-        {
-            "results": rows,
-            "result_columns": [str(c) for c in frame.columns],
-            "result_row_count": int(len(frame)),
-            "results_truncated": len(frame) > max_rows,
-            "non_finite_cells": non_finite,
-        }
+        return {"evidence": dict(evidence), "results": None}
+    rows, scrubbed, manifest, non_finite = export_result_table(
+        result, frame, evidence, max_rows=max_rows, allow_columns=allow_columns,
+        column_roles=column_roles, label_policy=label_policy,
     )
-    return payload
+    return {
+        "evidence": scrubbed,
+        "results": rows,
+        "result_columns": [str(c) for c in frame.columns],
+        "result_row_count": int(len(frame)),
+        "results_truncated": len(frame) > max_rows,
+        "non_finite_cells": non_finite,
+        "result_privacy": manifest,
+    }
 
 
 @dataclass(frozen=True, slots=True)
@@ -176,6 +180,7 @@ def relationship_payload(
     _check_datasets(datasets, limits)
     verified: list[dict[str, Any]] = []
     rejected: list[dict[str, Any]] = []
+    vacuous: list[dict[str, Any]] = []
     declared_pairs: set[frozenset[str]] = set()
     for item in relationships:
         if not isinstance(item, DeclaredRelationship):
@@ -186,8 +191,10 @@ def relationship_payload(
         report = validate_relationship(datasets[item.left], datasets[item.right], item.contract)
         entry = {"left_dataset": item.left, "right_dataset": item.right, **report.to_dict()}
         declared_pairs.add(frozenset((item.left, item.right)))
-        if report.status in (RelationshipStatus.VERIFIED, RelationshipStatus.EMPTY_VALID):
+        if report.status is RelationshipStatus.VERIFIED:
             verified.append(entry)
+        elif report.status is RelationshipStatus.EMPTY_VALID:
+            vacuous.append(entry)  # zero rows cannot verify a relationship (NEW-PRIV-001)
         else:
             rejected.append(entry)
 
@@ -213,26 +220,18 @@ def relationship_payload(
         },
         "verified": verified,
         "rejected": rejected,
+        "unverifiable": vacuous,
         "candidates": candidates,
         "candidates_dropped": candidates_dropped,
         "join_executed": False,
         "notes": [
             "Verified entries passed validation of a caller-declared contract.",
+            "Unverifiable entries validated vacuously on empty input; they verify nothing.",
             "Candidates are discovery hints, not verified joins; do not join on them unvalidated.",
             "Aggregating across a one-to-many join must use the fact side to avoid double counting.",
         ],
     }
-    if candidates and (verified or rejected):
-        kind = AnalyticalKind.MIXED
-    elif candidates:
-        kind = AnalyticalKind.CANDIDATE_RELATIONSHIP
-    elif verified and not rejected:
-        kind = AnalyticalKind.VERIFIED_RELATIONSHIP
-    elif verified or rejected:
-        kind = AnalyticalKind.MIXED
-    else:
-        kind = AnalyticalKind.INSUFFICIENT_EVIDENCE
-    return payload, kind
+    return payload, derive_relationship_kind(payload)
 
 
 def build_multi_dataset_context(
@@ -248,14 +247,16 @@ def build_multi_dataset_context(
 
     ``sections`` are passed to :func:`build_analytical_context` unchanged
     (``statistics``, ``temporal``, ``comparisons``, ``limits`` ...), except
-    ``relationships`` and its kind, which this function owns.
+    ``relationships``, which this function owns. Its truth class is derived from
+    the validation and discovery evidence by the builder, exactly as on every
+    other entry point; a ``section_kind`` override that the evidence does not
+    support is refused and recorded in the section's limitations.
     """
-    payload, kind = relationship_payload(
+    payload, _ = relationship_payload(
         datasets, relationships, discover=discover,
         discovery_limits=discovery_limits, limits=limits,
     )
     section_kind = dict(sections.pop("section_kind", None) or {})
-    section_kind["relationships"] = kind
     provenance = dict(sections.pop("provenance", None) or {})
     provenance.setdefault("datasets", sorted(datasets))
     provenance.setdefault("external_ai_calls", False)
