@@ -191,6 +191,28 @@ scikit-learn sets `scale_ = 1.0`, and the column passes through **completely
 unscaled** with no warning at all — so a model that asked for scaling silently
 does not get it. That direction is the quieter of the two.
 
+## Analytics (open findings, awaiting remediation)
+
+These are confirmed defects recorded for the P14 audit, not accepted
+behaviour. They are listed here so nobody relies on them unknowingly.
+
+- **`deterministic_score` counts a missing or non-numeric input as 0.** A row
+  with a missing criterion scores lower without any warning (DEF-G12-001).
+  Use `prepare_scoring_inputs`, which refuses or excludes missing values and
+  refuses non-numeric columns, then call `ScoringInputs.score`.
+- **A `sum` over a group whose values are all missing returns 0, not
+  missing** (`group_aggregate`, `aggregate_by_period`; DEF-G12-002). Count the
+  observed values alongside the sum, or use `financial_trend`, which reports a
+  period total only when every row of the period carries it.
+- **Several results serialise evidence only.** `to_dict()` on, for example,
+  `compare_segments` carries fingerprints and parameters but no values. Use
+  `result_payload` to give an AI context the numbers (DEF-G12-003).
+- **Multi-value text is split literally.** No stemming, synonyms or semantic
+  matching; case-sensitive unless `casefold=True`.
+- **Benchmarks are measurements on one machine**, not guarantees: see
+  `docs/evidence/G12_W4_REPORT.md`. The multi-dataset benchmark does not
+  measure million-row joins or open-ended relationship discovery.
+
 ## What the artifact records
 
 **A preprocessing decision is a proposal, not a receipt.** The artifact records

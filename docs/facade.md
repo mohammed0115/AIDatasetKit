@@ -240,6 +240,25 @@ without the fit, or a workflow the facade does not model. The facade must not
 replace or deprecate the composable architecture — and for identical inputs the
 two routes produce identical results, which the test suite asserts.
 
+## Analytics delegates
+
+Besides the guided ML workflow, the facade forwards to the analytics layers
+without adding state or behaviour; each method calls the function of the same
+name (see `api-guide.md` for the module):
+
+| Area | Methods |
+|---|---|
+| Transforms | `transform`, `transform_pipeline`, `join_tables`, `split_multi_value`, `multi_value_frequencies`, `flatten_records` |
+| Several datasets | `validate_relationship`, `check_dataset_schema_compatibility`, `apply_validated_join`, `discover_relationships`, `cross_dataset_aggregate`, `cross_dataset_compare`, `build_multi_dataset_context` |
+| Temporal | `aggregate_by_period`, `compare_periods`, `period_over_period`, `rolling_metrics`, `detect_trend`, `temporal_anomaly_candidates`, `seasonality_indicators`, `compare_datasets`, `compare_segments`, `forecast`, `backtest_forecast`, `financial_trend` |
+| Statistics | `categorical_association`, `multivariate_summary`, `ttest_independent`, `mann_whitney_u`, `build_eda_report` |
+| Segments and scoring | `assign_categorical_segments`, `assign_numeric_bins`, `assign_rule_segments`, `profile_segments`, `compare_assigned_segments`, `scale_frame`, `percentile_ranks`, `weighted_metric`, `composite_metric`, `deterministic_score`, `prepare_scoring_inputs` |
+| Reports and context | `build_dashboard`, `export_dashboard_json`, `build_analytical_context`, `operation_records`, `run_record` |
+
+The facade constructor still asks for a `target` (or `task="clustering"`),
+because it is built around the ML question; for analytics-only use, the direct
+functions need no target.
+
 ## Not in this version
 
 - **Cross-validation.** One train/evaluation split. `compare_models(cv=5)` does

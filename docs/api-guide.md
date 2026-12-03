@@ -1,0 +1,102 @@
+# Public API Guide
+
+Everything here is importable from a public package; nothing requires reading
+internal modules. Each area has a runnable script under
+`examples/end_to_end/`, executed in CI by
+`tests/integration/test_end_to_end_examples.py`.
+
+## Install
+
+Python 3.11–3.14 on Linux, Windows and macOS (CI matrix). The package is not on
+any package index; install from a checkout:
+
+```bash
+pip install -e .                    # core: numpy, pandas, scipy, scikit-learn
+pip install -e ".[excel]"           # .xlsx (openpyxl) and .xls (xlrd 2.x)
+pip install -e ".[parquet]"         # .parquet / .feather / .arrow (pyarrow >= 14.0.1)
+pip install -e ".[viz]"             # chart rendering and PDF export (matplotlib)
+pip install -e ".[dev]"             # pytest, build, twine
+```
+
+A missing optional dependency raises `MissingDependencyError` naming the extra
+to install; nothing is imported until the feature is used.
+
+## Task map
+
+| Task | Import | Main entry points | Returns | Example |
+|---|---|---|---|---|
+| Load files, frames, records | `aidatasetkit.ingestion` | `load_table`, `IngestionLimits`, `flatten_records` | `LoadedTable` (`.frame`, `.metadata`), `FlattenedRecords` | `01_ingestion.py` |
+| Declare and check a schema | `aidatasetkit.contracts` | `SchemaContract`, `check_schema_contract`, `load_schema_contract` | `SchemaContractReport` | — |
+| Profile and quality | `aidatasetkit.profiling` | `DataProfiler().profile`, `DataQualityInspector().inspect`, `profile_delimited_chunks` | `DatasetProfile`, `QualityReport` | `02_profiling.py` |
+| Clean and transform | `aidatasetkit.transform` | `*_operation` builders, `apply_transform`, `TransformPipeline().run`, `split_multi_value`, `multi_value_frequencies` | `TransformResult`, `TransformPipelineResult`, `MultiValueSplit`, `MultiValueFrequencies` | `03_cleaning.py` |
+| Statistics | `aidatasetkit.statistics` | `StatisticsEngine`, `correlation`, `ttest_independent`, `mann_whitney_u`, `categorical_association`, `multivariate_summary`, `build_eda_report` | typed result dataclasses | `04_statistics.py` |
+| Trends and forecasting | `aidatasetkit.trends` | `aggregate_by_period`, `period_over_period`, `detect_trend`, `seasonality_indicators`, `compare_segments`, `financial_trend`, `forecast`, `backtest_forecast` | `TemporalResult`, `TrendResult`, `FinancialTrendResult`, `ForecastResult` | `05_trends_forecast.py` |
+| Segments and scoring | `aidatasetkit.segmentation` | `assign_categorical_segments`, `assign_numeric_bins`, `assign_rule_segments`, `profile_segments`, `percentile_ranks`, `prepare_scoring_inputs`, `deterministic_score` | `SegmentAssignment`, `ScoringInputs`, `DataFrame` | — |
+| Several datasets | `aidatasetkit.contracts`, `aidatasetkit.transform`, `aidatasetkit.trends` | `RelationshipContract`, `validate_relationship`, `discover_relationships`, `apply_validated_join`, `cross_dataset_aggregate`, `cross_dataset_compare` | validation reports, `CrossDatasetAggregateResult` | `06_multi_dataset.py` |
+| Reports and charts | `aidatasetkit.evidence`, `aidatasetkit.visualization`, `aidatasetkit.visualization.exports`, `aidatasetkit.visualization.dashboard` | `AuditBuilder`, `render_report`, `VisualizationService`, `export_csv`/`export_excel`/`export_pdf_report`, `build_dashboard`, `export_dashboard_json` | `AuditArtifact`, `PreparedChart`, `Dashboard`, `ExportResult` | `07_reports_charts.py` |
+| Machine learning | `aidatasetkit` (facade), `aidatasetkit.training`, `aidatasetkit.evaluation` | `AIDataFacade` (`load`, `check_quality`, `prepare`, `compare_models`, `select_model`, `train`, `evaluate_final`, `predict_test`, `cluster`) | `ComparisonResult`, `FinalEvaluation`, `PredictionResult` | `08_machine_learning.py` |
+| AI-agent context | `aidatasetkit.evidence` | `build_analytical_context`, `result_payload`, `build_multi_dataset_context`, `validate_analytical_context` | `AnalyticalContext` (schema 1.0) | `09_ai_context.py` |
+| Command line | `aidatasetkit audit`, `aidatasetkit transform` | exit code gates CI | audit run directory | `10_cli.py` |
+
+`AIDataFacade` also delegates to most of the functions above (72 public
+members); the facade and the direct calls produce identical results.
+
+## Errors
+
+Every library error derives from `aidatasetkit.core.exceptions.AIDatasetKitError`.
+
+| Base | Meaning | Examples |
+|---|---|---|
+| `ValidationError` | the input or request is invalid | `EmptyDataError`, `NonNumericDataError` |
+| `LibraryResourceLimitError` | a configured budget was exceeded, refused before the work | `RowLimitError`, `CellLimitError`, `TransformResourceLimitError`, `TrendsResourceLimitError`, `ContextResourceLimitError` |
+| `IngestionError` | a source cannot be read as declared | `UnsupportedFormatError`, `EncodingError`, `MalformedInputError` |
+| `SchemaError` | wrong shape or column roles | `DuplicateHeadersError` |
+| `MissingDependencyError` | an optional extra is not installed | — |
+| `EvidenceError` | artifact or context assembly failed | `ContextSchemaError`, `PublicationError` |
+
+Resource-limit errors carry `limit_name` and the configured and observed values.
+
+## Configuration
+
+Behaviour is configured by explicit, immutable objects passed per call; there
+is no global state and no configuration file:
+`IngestionLimits`, `TransformLimits`, `TemporalLimits`, `DiscoveryLimits`,
+`ContextLimits`, `MultiValueLimits`, `MultiValuePolicy`, `FlattenLimits`,
+`MultiDatasetLimits`, `DashboardLimits`, `KitConfig`, `VisualizationConfig`.
+Raising a limit widens what the caller trusts; it is not multi-tenant isolation.
+
+## Versioned formats
+
+| Format | Version | Where |
+|---|---|---|
+| Audit artifact (`audit.json`) | 1.6 | `aidatasetkit.evidence.ARTIFACT_SCHEMA_VERSION` |
+| Analytical context | 1.0 | `CONTEXT_SCHEMA_VERSION` |
+| Run record | 1.0 | `aidatasetkit.evidence.run_record` |
+| Dashboard JSON | 1.0 | `aidatasetkit.visualization.dashboard.DASHBOARD_SCHEMA_VERSION` |
+
+## Compatibility guidance
+
+- Package version `0.1.0a1` is an unreleased alpha; interfaces may still move.
+- Additions since the alpha are additive: no certified signature was changed.
+- Stored artifacts carry their schema version; readers check it.
+
+## Security and privacy
+
+`SECURITY.md`, `docs/safety-model.md` and `docs/privacy.md`. In short: no
+network calls, no pickle/eval of input, literal delimiters only, finite limits
+on every input, artifacts and contexts omit cell values by default, dataset
+text is treated as data and never as instructions. JSON structure alone does
+not prevent prompt injection downstream; redaction is best effort.
+
+## Performance limitations
+
+Measured, not promised: see `docs/evidence/G11_*` and
+`docs/evidence/G12_W4_REPORT.md`. Examples at 1M rows on one 4-core Linux
+laptop: grouped multi-value frequencies 13.3 s (peak RSS 793 MB), monthly
+`financial_trend` 1.07 s (590 MB). Chunked processing does not mean
+out-of-core; deadlines are cooperative, not hard cancellation; there is no
+production SLA.
+
+## Known limitations
+
+`docs/limitations.md` is the canonical list.

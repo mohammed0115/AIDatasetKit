@@ -9,6 +9,48 @@ Versions before `1.0` may change public interfaces and the artifact schema; see
 First alpha, not yet released: nothing has been published to PyPI, TestPyPI or
 as a GitHub release, and no version is tagged. Everything below is new.
 
+### G2–G12 functional closure (summary)
+
+Evidence: `docs/evidence/` (one report per wave) and the seals
+`G11_FINAL_CERTIFICATION_SEAL.md`, `G12_FINAL_CERTIFICATION_SEAL.md`.
+Functional certification reached 232/232 on main `14b4003`; that is not a
+production-readiness claim. The package version stays `0.1.0a1`; nothing is
+published or tagged.
+
+- **Profiling (G2):** datetime and text summaries (artifact schema `1.5` → `1.6`).
+- **Transforms (G3):** declared operations (select, filter, cast, derive, fill,
+  normalize text, map categories, parse dates, group aggregate, pivot,
+  unpivot, join, scaling) with lineage records; inputs never modified.
+- **Statistics (G4):** moments, correlation, t-test, Mann–Whitney U,
+  categorical association, multivariate summary, EDA report.
+- **Temporal analytics (G5):** period aggregation, period-over-period,
+  rolling metrics, trend, anomaly candidates, seasonality indicators,
+  segment and dataset comparison, baseline forecasts and backtests.
+- **Segmentation and scoring (G6):** categorical, numeric-bin and rule
+  segments, profiles, percentile ranks, weighted and composite metrics.
+- **Several datasets (G7):** schema and relationship contracts, discovery of
+  candidate relationships, validated joins, cross-dataset aggregation and
+  comparison.
+- **Visualization and exports (G8):** line and time-series charts, CSV, Excel,
+  Markdown and PDF exports.
+- **AI-agent context (G9):** analytical context schema `1.0` with truth notes,
+  redaction and a byte budget; no network, no LLM.
+- **Security and evidence (G10):** run records (schema `1.0`), resource-limit
+  error family, offline and safe-deserialization checks.
+- **Performance and compatibility (G11):** benchmark suite, chunking,
+  cooperative timeouts, macOS and Python 3.13/3.14 in CI, warnings as errors,
+  ruff, mypy ratchet.
+- **Business scenarios (G12):** `flatten_records`, `split_multi_value`,
+  `multi_value_frequencies`, `financial_trend`, `prepare_scoring_inputs`,
+  dashboard JSON `1.0` (`build_dashboard`, `export_dashboard_json`),
+  `result_payload`, `build_multi_dataset_context`.
+- **Developer experience (P13):** `docs/api-guide.md` and ten runnable
+  examples in `examples/end_to_end/`, executed in CI.
+
+Known open findings (P14): `deterministic_score` treats missing or
+non-numeric inputs as 0, and a `sum` over an all-missing group returns 0. See
+`docs/limitations.md`.
+
 ### G1-W10 legacy .xls worksheets
 
 Evidence: `docs/evidence/G1_W10_XLS_READER_REPORT.md`. Status: PASS.

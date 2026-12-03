@@ -71,9 +71,11 @@ pip install -e .
 Optional extras:
 
 ```bash
-pip install -e ".[viz]"        # matplotlib, for chart rendering
+pip install -e ".[viz]"        # matplotlib, for chart rendering and PDF export
+pip install -e ".[excel]"      # .xlsx (openpyxl) and .xls (xlrd 2.x)
+pip install -e ".[parquet]"    # .parquet / .feather / .arrow (pyarrow >= 14.0.1)
 pip install -e ".[boosting]"   # reserved for future boosting backends; no model uses it yet
-pip install -e ".[dev]"        # pytest
+pip install -e ".[dev]"        # pytest, build, twine
 ```
 
 ## 60 seconds
@@ -294,15 +296,23 @@ and leakage diagnostics · capability-driven preprocessing plans · feature
 lineage · audit artifacts.
 
 Also merged, unreleased: model training, evaluation, model comparison, the
-`AIDataFacade` workflow above, and clustering.
+`AIDataFacade` workflow above, and clustering; declared transforms and
+cleaning with lineage; schema and relationship contracts across several
+datasets; statistical tests and EDA reports; period aggregation, trends,
+seasonality indicators and baseline forecasts with backtests; segmentation and
+deterministic scoring; revenue/cost/margin trends; multi-value text fields
+(for example skills lists); dashboard JSON export; and a bounded analytical
+context for AI agents (no network, no LLM). `docs/api-guide.md` maps each task
+to its public imports, and `examples/end_to_end/` holds one runnable script per
+area.
 
 `load_table` also accepts a synchronous iterable of mappings. It is read once,
 at most one record past `max_records`, and materialized as one DataFrame.
 Async iterables, a bare dictionary, sets, and ranges are refused.
 `AIDataFacade.load` still requires a DataFrame.
 
-Not supported yet: anomaly detection, dimensionality reduction, time series,
-text, images, hyperparameter tuning, cross-validation, model persistence,
+Not supported yet: anomaly detection models, dimensionality reduction, free-text
+NLP, images, hyperparameter tuning, cross-validation, model persistence,
 PostgreSQL, SQLAlchemy, `.db` files, database URLs, cloud storage, automatic encoding detection.
 A full audit can record strict ISO
 date or datetime text (`YYYY-MM-DD` or `YYYY-MM-DDTHH:MM:SS`, optional
@@ -387,6 +397,7 @@ The full documentation ships with the source distribution, under `docs/`:
 | File | What it covers |
 |---|---|
 | `docs/getting-started.md` | Install, first audit, every CLI argument, CI usage |
+| `docs/api-guide.md` | Every task mapped to its public imports, errors, limits and formats |
 | `docs/audit-artifact.md` | Every field of `audit.json`, and what each one means |
 | `docs/lineage.md` | What happened to each column, and how to read it |
 | `docs/safety-model.md` | What the verdict claims, and what it does not |
@@ -406,7 +417,7 @@ The repository includes a reproducible [comparative research lab](https://github
 ## Status
 
 An unreleased alpha (`0.1.0a1`): not published to PyPI, TestPyPI or as a GitHub release, and no version is tagged. Apache-2.0 licensed. The artifact schema is versioned independently of the
-package (currently `1.5`) so that stored artifacts stay readable as the library changes.
+package (currently `1.6`; the AI-agent context is `1.0`) so that stored artifacts stay readable as the library changes.
 Interfaces may still move. Feedback on the audit artifact — what is missing, what
 is unclear, what you would want to fail a build on — is the most useful thing you
 can send.
