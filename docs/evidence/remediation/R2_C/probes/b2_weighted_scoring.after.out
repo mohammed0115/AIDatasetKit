@@ -1,0 +1,21 @@
+# aidatasetkit loaded from: /home/mohammed/AIDatasetKit-r2c/aidatasetkit/__init__.py
+== weighted_metric vs np.average / exact Fraction
+mean 2.6201732868271588 2.6201732868271588 True
+sum 197.44393847853638 197.44393847853638 197.44393847853638
+Fraction exact mean 2.6201732868271583
+NaN pair drop: 2.3333333333333335 ref 2.3333333333333335 n 2
+NaN weight drop: 2.3333333333333335
+all weights zero: undefined | empty: undefined | single: 4.0
+len mismatch: ValidationError
+Traceback (most recent call last):
+  File "/home/mohammed/AIDatasetKit-r2c/docs/evidence/remediation/R2_C/probes/run_probe.py", line 19, in <module>
+    runpy.run_path(probe, run_name="__main__")
+  File "<frozen runpy>", line 287, in run_path
+  File "<frozen runpy>", line 98, in _run_module_code
+  File "<frozen runpy>", line 88, in _run_code
+  File "b2_weighted_scoring.py", line 24, in <module>
+    print("negative weight single positive sum -> ", S.weighted_metric([1,2],[-1,2]).value, "(=",(-1*1+2*2)/(1),")")
+                                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/mohammed/AIDatasetKit-r2c/aidatasetkit/segmentation/api.py", line 453, in weighted_metric
+    raise ValidationError(
+aidatasetkit.core.exceptions.ValidationError: weights must be non-negative; 1 negative weight(s) found.

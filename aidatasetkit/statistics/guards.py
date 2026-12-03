@@ -23,11 +23,15 @@ silently either.
 
 from __future__ import annotations
 
+import decimal
+import numbers
 import warnings
 from collections.abc import Iterator
 from contextlib import contextmanager
+from typing import Any
 
 import numpy as np
+import pandas as pd
 from scipy import stats
 
 from aidatasetkit.core.exceptions import DomainError, ValidationError
@@ -36,6 +40,8 @@ __all__ = [
     "require_minimum_size",
     "require_positive_values",
     "require_variation",
+    "is_effectively_constant",
+    "to_numeric_strict",
     "require_defined_result",
     "validate_order",
     "strict_numerics",
@@ -76,22 +82,95 @@ def require_positive_values(values: np.ndarray, operation: str) -> None:
         )
 
 
+def is_effectively_constant(values: Any) -> bool:
+    """Return whether the finite values vary only at floating-point noise level.
+
+    An exact ``ptp == 0`` test misses columns such as ``[0.3, 0.1 + 0.2]``, whose
+    range of 5.6e-17 is rounding noise; dividing by it turns noise into
+    ``+-1.22`` standard deviations (NUM-015). The test used here is the
+    scale-relative bound of scikit-learn's ``_is_constant_feature``
+    (``var <= n*eps*var + (n*mean*eps)**2``), applied to the values divided by
+    their largest magnitude so that it cannot overflow. It has no absolute
+    floor: ``[1e-20, 2e-20]`` is genuine variation and is not constant.
+
+    Non-finite values are ignored. An empty input is not constant.
+    """
+    arr = np.asarray(values, dtype=np.float64).ravel()
+    arr = arr[np.isfinite(arr)]
+    if arr.size == 0:
+        return False
+    low = float(arr.min())
+    high = float(arr.max())
+    if low == high:
+        return True
+    scaled = arr / max(abs(low), abs(high))
+    n = scaled.size
+    eps = float(np.finfo(np.float64).eps)
+    mean = float(scaled.mean())
+    var = float(scaled.var())
+    return var <= n * eps * var + (n * mean * eps) ** 2
+
+
 def require_variation(values: np.ndarray, operation: str) -> None:
     """Reject a constant sample where ``operation`` would divide by zero.
 
+    A sample whose spread is only floating-point noise (see
+    :func:`is_effectively_constant`) is treated as constant too.
+
     Raises:
-        DomainError: If every observation is identical.
+        DomainError: If every observation is identical, or identical up to
+            rounding noise.
     """
-    # ``ptp`` subtracts the extremes, which overflows for values near the float64
-    # ceiling; the overflowed answer is infinity, which is not zero, which is the
-    # right verdict -- so the warning is silenced rather than acted on.
-    with np.errstate(over="ignore"):
-        constant = bool(values.size) and float(np.ptp(values)) == 0.0
-    if constant:
+    if values.size and is_effectively_constant(values):
         raise DomainError(
             f"{operation} is undefined for a constant input; every one of the "
-            f"{values.size} observations equals {values.flat[0]!r}."
+            f"{values.size} observations equals {values.flat[0]!r} "
+            "(up to floating-point rounding noise)."
         )
+
+
+def to_numeric_strict(values: Any, name: str) -> pd.Series:
+    """Return ``values`` as a float64 Series without ever coercing text.
+
+    Missing values stay ``NaN``. A non-missing value that is not a real number
+    (text such as ``"1,000"`` or ``"2"``, bytes, dates, booleans inside an
+    object column) is refused rather than turned into ``NaN`` or a number,
+    because a silently coerced value is a silently wrong total.
+
+    Raises:
+        ValidationError: If any non-missing value is not a real number.
+    """
+    series = values if isinstance(values, pd.Series) else pd.Series(values)
+    dtype = series.dtype
+    if pd.api.types.is_bool_dtype(dtype):
+        raise ValidationError(f"{name} is boolean; booleans are not numeric measures.")
+    if pd.api.types.is_numeric_dtype(dtype) and not pd.api.types.is_complex_dtype(dtype):
+        # to_numpy(na_value=...) handles nullable Int64/Float64 on every
+        # supported pandas; ``astype("float64")`` does not on older ones.
+        return pd.Series(
+            series.to_numpy(dtype="float64", na_value=np.nan),
+            index=series.index,
+            name=series.name,
+        )
+    if not (pd.api.types.is_object_dtype(dtype) or pd.api.types.is_string_dtype(dtype)):
+        raise ValidationError(
+            f"{name} has non-numeric dtype {dtype!s}; it is not coerced to numbers."
+        )
+
+    def _is_real(item: Any) -> bool:
+        if item is None or item is pd.NA or item is pd.NaT:
+            return True
+        if isinstance(item, (bool, np.bool_)):
+            return False
+        return isinstance(item, (numbers.Real, decimal.Decimal))
+
+    bad = int((~series.map(_is_real).astype(bool)).sum())
+    if bad:
+        raise ValidationError(
+            f"{name} contains {bad} non-numeric value(s); text is never coerced to "
+            "a number or to missing."
+        )
+    return pd.to_numeric(series, errors="raise").astype("float64")
 
 
 def require_defined_result(result: float, operation: str) -> float:

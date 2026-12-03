@@ -6,11 +6,13 @@ segment metrics. Does not promote G6 segmentation APIs.
 
 from __future__ import annotations
 
+import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import Any
 
+import numpy as np
 import pandas as pd
 
 from aidatasetkit.core.exceptions import (
@@ -20,6 +22,7 @@ from aidatasetkit.core.exceptions import (
 )
 from aidatasetkit.evidence.fingerprint import dataset_fingerprint
 from aidatasetkit.statistics import StatisticsEngine
+from aidatasetkit.statistics.guards import to_numeric_strict
 from aidatasetkit.trends.compare import absolute_change, percentage_change
 from aidatasetkit.trends.types import TemporalLimits
 
@@ -77,6 +80,15 @@ def compare_segments(
     ``weighted=True`` requires ``weight_column`` and computes weighted means only
     (``statistic`` must be ``mean``). Unweighted is the default.
     Visualization preparation alone is not sufficient for this capability.
+
+    Values are never coerced from text: a non-numeric value column or weight
+    column raises :class:`ValidationError` (NEW-NUMOTHER-002). Missing values
+    are excluded. An infinite value (or weight) makes that segment's statistic
+    undefined (``None``, so the change statuses are not ``valid``) and adds the
+    warning ``non_finite_values:<column>:<a|b>=<n>``. Rows whose weight is zero
+    or negative, or missing, are excluded from a weighted mean and counted in
+    ``non_positive_weights_excluded:<column>:<a|b>=<n>`` /
+    ``missing_weights_excluded:<column>:<a|b>=<n>`` (NUM-021).
     """
     if not isinstance(frame, pd.DataFrame):
         raise ValidationError("compare_segments requires a pandas DataFrame.")
@@ -140,10 +152,12 @@ def compare_segments(
 
     for col in value_columns:
         a_val = _segment_stat(
-            seg_a, col, statistic=statistic, weighted=weighted, weight_column=weight_column
+            seg_a, col, statistic=statistic, weighted=weighted,
+            weight_column=weight_column, side="a", warnings=warnings,
         )
         b_val = _segment_stat(
-            seg_b, col, statistic=statistic, weighted=weighted, weight_column=weight_column
+            seg_b, col, statistic=statistic, weighted=weighted,
+            weight_column=weight_column, side="b", warnings=warnings,
         )
         pair = percentage_change(a_val, b_val)
         abs_pair = absolute_change(a_val, b_val)
@@ -207,27 +221,54 @@ def _segment_stat(
     statistic: str,
     weighted: bool,
     weight_column: str | None,
+    side: str,
+    warnings: list[str],
 ) -> float | None:
     if segment.empty:
         return None
-    values = pd.to_numeric(segment[column], errors="coerce")
+    values = to_numeric_strict(segment[column], f"Column {column!r}")
     if statistic == "count":
         return float(values.notna().sum())
-    if weighted:
-        weights = pd.to_numeric(segment[weight_column], errors="coerce")
+    non_finite = int(np.isinf(values.to_numpy(dtype=float)).sum())
+    weights: pd.Series | None = None
+    if weighted and weight_column is not None:
+        weights = to_numeric_strict(segment[weight_column], f"Weight column {weight_column!r}")
+        non_finite += int(np.isinf(weights.to_numpy(dtype=float)).sum())
+    if non_finite:
+        warnings.append(f"non_finite_values:{column}:{side}={non_finite}")
+        return None
+    if weights is not None:
+        missing_weights = int((values.notna() & weights.isna()).sum())
+        non_positive = int((weights <= 0).sum())
+        if missing_weights:
+            warnings.append(f"missing_weights_excluded:{column}:{side}={missing_weights}")
+        if non_positive:
+            warnings.append(f"non_positive_weights_excluded:{column}:{side}={non_positive}")
         mask = values.notna() & weights.notna() & (weights > 0)
         if not mask.any():
             return None
         v = values.loc[mask].to_numpy(dtype=float)
         w = weights.loc[mask].to_numpy(dtype=float)
-        return float((v * w).sum() / w.sum())
+        with np.errstate(over="ignore", invalid="ignore"):
+            result = float((v * w).sum() / w.sum())
+        if not math.isfinite(result):
+            warnings.append(f"non_finite_result:{column}:{side}")
+            return None
+        return result
     clean = values.dropna()
-    clean = clean[clean.apply(lambda x: float("-inf") < float(x) < float("inf"))]
     if clean.empty:
         return None
     if statistic == "sum":
-        return float(clean.sum())
-    return float(StatisticsEngine(clean.to_numpy(dtype=float), nan_policy="omit").mean())
+        total = float(clean.sum())
+        if not math.isfinite(total):
+            warnings.append(f"non_finite_result:{column}:{side}")
+            return None
+        return total
+    mean = float(StatisticsEngine(clean.to_numpy(dtype=float), nan_policy="omit").mean())
+    if not math.isfinite(mean):
+        warnings.append(f"non_finite_result:{column}:{side}")
+        return None
+    return mean
 
 
 def _jsonable(value: Any) -> Any:

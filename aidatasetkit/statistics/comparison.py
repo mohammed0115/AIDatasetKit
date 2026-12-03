@@ -2,16 +2,26 @@
 
 t-test and Mann-Whitney with explicit assumptions and limitations. Never
 fabricates significance claims beyond the classical test output.
+
+A degenerate input (NUM-011) -- for example two constant samples, whose
+standard error is zero, or two samples whose values are all tied -- has no
+defined test statistic or p-value. SciPy answers with ``inf`` or ``nan``; this
+module reports ``status="undefined"`` with the warning code
+``non_finite_test_result`` and never labels such a result ``ok``. Non-finite
+values are returned as ``None``.
 """
 
 from __future__ import annotations
 
+import math
+import warnings as _warnings
 from dataclasses import asdict, dataclass
 from typing import Any, Literal
 
 from scipy import stats
 
 from aidatasetkit.core.arrays import NanPolicy, to_float_array
+from aidatasetkit.statistics.guards import is_effectively_constant
 
 __all__ = ["ComparisonTestResult", "ttest_independent", "mann_whitney_u"]
 
@@ -29,9 +39,54 @@ class ComparisonTestResult:
     n_b: int
     assumptions: tuple[str, ...]
     limitations: tuple[str, ...]
+    warnings: tuple[str, ...] = ()
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
+
+
+_NON_FINITE = "non_finite_test_result"
+
+
+def _finished(
+    test: str,
+    statistic: float,
+    p_value: float,
+    n_a: int,
+    n_b: int,
+    assumptions: tuple[str, ...],
+) -> ComparisonTestResult:
+    """Build the result; a non-finite statistic or p-value is ``undefined``."""
+    stat_ok = math.isfinite(statistic)
+    p_ok = math.isfinite(p_value)
+    if stat_ok and p_ok:
+        return ComparisonTestResult(
+            kind="statistical_comparison",
+            status="ok",
+            test=test,
+            statistic=statistic,
+            p_value=p_value,
+            n_a=n_a,
+            n_b=n_b,
+            assumptions=assumptions,
+            limitations=(),
+        )
+    return ComparisonTestResult(
+        kind="statistical_comparison",
+        status="undefined",
+        test=test,
+        statistic=statistic if stat_ok else None,
+        p_value=p_value if p_ok else None,
+        n_a=n_a,
+        n_b=n_b,
+        assumptions=assumptions,
+        limitations=(
+            "The test is undefined for this input (for example zero variance in "
+            "both samples, or every value tied); no statistic or p-value is "
+            "reported as a measurement.",
+        ),
+        warnings=(_NON_FINITE,),
+    )
 
 
 def ttest_independent(
@@ -60,17 +115,28 @@ def ttest_independent(
             assumptions=assumptions,
             limitations=("Each sample needs at least two finite observations.",),
         )
-    result = stats.ttest_ind(x, y, equal_var=equal_var, nan_policy="propagate")
-    return ComparisonTestResult(
-        kind="statistical_comparison",
-        status="ok",
-        test="ttest_independent",
-        statistic=float(result.statistic),
-        p_value=float(result.pvalue),
-        n_a=int(x.size),
-        n_b=int(y.size),
-        assumptions=assumptions + (("Welch unequal-variance t-test.",) if not equal_var else ("Equal-variance Student t-test.",)),
-        limitations=(),
+    if is_effectively_constant(x) and is_effectively_constant(y):
+        # Both standard deviations are zero (or rounding noise): the standard
+        # error is zero and t is undefined, whatever SciPy returns.
+        return _finished(
+            "ttest_independent", math.nan, math.nan, int(x.size), int(y.size), assumptions
+        )
+    with _warnings.catch_warnings():
+        # Degeneracy is judged from the result below, not from SciPy's warnings.
+        _warnings.simplefilter("ignore", RuntimeWarning)
+        result = stats.ttest_ind(x, y, equal_var=equal_var, nan_policy="propagate")
+    return _finished(
+        "ttest_independent",
+        float(result.statistic),
+        float(result.pvalue),
+        int(x.size),
+        int(y.size),
+        assumptions
+        + (
+            ("Welch unequal-variance t-test.",)
+            if not equal_var
+            else ("Equal-variance Student t-test.",)
+        ),
     )
 
 
@@ -101,7 +167,9 @@ def mann_whitney_u(
             limitations=("Each sample needs at least one finite observation.",),
         )
     try:
-        result = stats.mannwhitneyu(x, y, alternative=alternative)
+        with _warnings.catch_warnings():
+            _warnings.simplefilter("ignore", RuntimeWarning)
+            result = stats.mannwhitneyu(x, y, alternative=alternative)
     except ValueError as error:
         return ComparisonTestResult(
             kind="statistical_comparison",
@@ -114,14 +182,11 @@ def mann_whitney_u(
             assumptions=assumptions,
             limitations=(str(error),),
         )
-    return ComparisonTestResult(
-        kind="statistical_comparison",
-        status="ok",
-        test="mann_whitney_u",
-        statistic=float(result.statistic),
-        p_value=float(result.pvalue),
-        n_a=int(x.size),
-        n_b=int(y.size),
-        assumptions=assumptions,
-        limitations=(),
+    return _finished(
+        "mann_whitney_u",
+        float(result.statistic),
+        float(result.pvalue),
+        int(x.size),
+        int(y.size),
+        assumptions,
     )

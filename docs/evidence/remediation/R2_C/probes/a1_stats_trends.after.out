@@ -1,0 +1,52 @@
+a1_stats_trends.py:64: RuntimeWarning: Precision loss occurred in moment calculation due to catastrophic cancellation. This occurs when the data are nearly identical. Results may be unreliable.
+  print("scipy zscore",stats.zscore(col,ddof=1))
+# aidatasetkit loaded from: /home/mohammed/AIDatasetKit-r2c/aidatasetkit/__init__.py
+aidatasetkit file: /home/mohammed/AIDatasetKit-r2c/aidatasetkit/__init__.py
+== NUM-010 percentage_change/absolute_change with inf
+(inf, 5.0) pct: nan valid | abs: -inf valid
+(inf, inf) pct: nan valid | abs: nan valid
+(5.0, inf) pct: inf valid | abs: inf valid
+(nan, 5.0) pct: None undefined_missing_baseline | abs: None undefined_missing_baseline
+(-inf, inf) pct: nan valid | abs: inf valid
+fields: ['baseline', 'comparison', 'absolute_change', 'percentage_change', 'absolute_status', 'percentage_status', 'warnings']
+== NUM-011 t-test / MWU degenerate
+t const diff undefined None None ('The test is undefined for this input (for example zero variance in both samples, or every value tied); no statistic or p-value is reported as a measurement.',)
+t const same undefined None None ('The test is undefined for this input (for example zero variance in both samples, or every value tied); no statistic or p-value is reported as a measurement.',)
+mwu all tied undefined 4.5 None ('The test is undefined for this input (for example zero variance in both samples, or every value tied); no statistic or p-value is reported as a measurement.',)
+scipy ttest const diff: TtestResult(statistic=np.float64(-inf), pvalue=np.float64(0.0), df=np.float64(1.0))
+scipy ttest const same: TtestResult(statistic=np.float64(nan), pvalue=np.float64(nan), df=np.float64(1.0))
+scipy mwu tied: MannwhitneyuResult(statistic=np.float64(4.5), pvalue=np.float64(nan))
+welch -1.7952291782380834 0.10113525252511668 -1.7952291782380834 0.10113525252511668
+mwu 11.0 0.18065268065268064 11.0 0.18065268065268064
+== NUM-012 anomaly bound
+8 cands 0 max|z| scipy 2.4749 bound 2.4749 warn ('anomaly_candidate_not_automatic_error',) statuses ['valid']
+9 cands 0 max|z| scipy 2.6667 bound 2.6667 warn ('anomaly_candidate_not_automatic_error',) statuses ['valid']
+10 cands 0 max|z| scipy 2.846 bound 2.846 warn ('anomaly_candidate_not_automatic_error',) statuses ['valid']
+11 cands 1 max|z| scipy 3.0151 bound 3.0151 warn ('anomaly_candidate_not_automatic_error',) statuses ['valid']
+12 cands 1 max|z| scipy 3.1754 bound 3.1754 warn ('anomaly_candidate_not_automatic_error',) statuses ['valid']
+sig (frame: 'pd.DataFrame', *, value_column: 'str', order_by: 'str', group_by: 'Sequence[str] | None' = None, method: 'str' = 'zscore', threshold: 'float' = 3.0, min_observations: 'int' = 8, limits: 'TemporalLimits | None' = None) -> 'AnomalyResult'
+== NUM-013 weekly anchors
+MON [{'period': '2023-12-26/2024-01-01', 's': 1}, {'period': '2024-01-02/2024-01-08', 's': 7}]
+SUN [{'period': '2024-01-01/2024-01-07', 's': 3}, {'period': '2024-01-08/2024-01-14', 's': 5}]
+isocalendar weeks: [(2024, 1), (2024, 1), (2024, 1), (2024, 2)]
+pandas Period W-MON: ['2023-12-26/2024-01-01', '2024-01-02/2024-01-08', '2024-01-02/2024-01-08', '2024-01-02/2024-01-08'] W-SUN: ['2024-01-01/2024-01-07', '2024-01-01/2024-01-07', '2024-01-01/2024-01-07', '2024-01-08/2024-01-14']
+Declared calendar period for temporal grouping.
+
+    ``frequency`` selects a calendar grain. ``week_anchor`` applies only to
+    ``week`` and must be a three-letter weekday (MON…SUN); default MON.
+    Labels are inclusive of the period start and exclusive of the next period
+    start (pandas Period semantics).
+    
+== NUM-014 VIF constant col
+fields dict_keys(['kind', 'status', 'columns', 'correlation_method', 'correlation_matrix', 'vif', 'assumptions', 'limitations', 'n_rows_used', 'warnings'])
+vif (('a', 2.978111665417995), ('b', 2.9781116654179947))
+limit ('VIF undefined for k: constant column (zero variance, R-squared is 0/0).',)
+sklearn VIF a 2.978111665417995
+sklearn VIF b 2.978111665417994
+== NUM-015 near-constant z-score
+ptp 5.551115123125783e-17 std 4.5324665183683945e-17
+sklearn [-5.55111512e-17  0.00000000e+00 -5.55111512e-17  0.00000000e+00]
+scipy zscore [nan nan nan nan]
+lib z_scores raises DomainError A z-score is undefined for a constant input; every one of the 4 observations equals np.float64(0.3) (up to floating-point rounding noise).
+(frame: 'pd.DataFrame', columns: 'Sequence[str]', *, method: 'str', missing: 'str' = 'keep', constant: 'str' = 'error', infinite: 'str' = 'error') -> 'FittedTableScaler'
+fit_table_scaler raises ValidationError scale_columns refuses constant/zero-span column 'x'.

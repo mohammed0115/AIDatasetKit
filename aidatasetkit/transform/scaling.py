@@ -1,4 +1,12 @@
-"""G3-05 general-purpose table scaling (not model preprocessing)."""
+"""G3-05 general-purpose table scaling (not model preprocessing).
+
+A column is *constant* when its finite values are identical or differ only by
+floating-point rounding noise (``statistics.guards.is_effectively_constant``,
+the scale-relative bound scikit-learn uses). Such a column goes to the
+``constant`` policy (``error`` by default) instead of being divided by a noise
+span, which would turn ``[0.3, 0.1 + 0.2]`` into ``+-1`` (NUM-015). A fitted
+constant column records ``"constant": 1.0`` in its stats and transforms to 0.
+"""
 
 from __future__ import annotations
 
@@ -11,6 +19,7 @@ import numpy as np
 import pandas as pd
 
 from aidatasetkit.core.exceptions import ValidationError
+from aidatasetkit.statistics.guards import is_effectively_constant
 from aidatasetkit.transform.output import HandlerOutput
 from aidatasetkit.transform.types import SCALE_COLUMNS, TransformOperation, _unique_names
 
@@ -197,7 +206,8 @@ def _fit_stats(
             )
         col_stats = _compute_stats(finite.astype("float64"), method=method)
         span = _scale_span(col_stats, method=method)
-        if span == 0.0 or not np.isfinite(span):
+        noise_only = is_effectively_constant(finite.to_numpy(dtype=np.float64))
+        if span == 0.0 or not np.isfinite(span) or noise_only:
             policy = parameters["constant"]
             if policy == "error":
                 raise ValidationError(
@@ -207,6 +217,7 @@ def _fit_stats(
                 skipped.append(column)
                 continue
             # zeros: still record stats; apply will emit zeros for finite inputs
+            col_stats["constant"] = 1.0
         stats[column] = col_stats
     return stats, skipped
 
@@ -252,7 +263,9 @@ def _apply_column(
 
     out = values.copy()
     mask = values.notna()
-    if method == "minmax":
+    if stats.get("constant", 0.0):
+        out.loc[mask] = 0.0
+    elif method == "minmax":
         span = stats["max"] - stats["min"]
         if span == 0.0:
             out.loc[mask] = 0.0

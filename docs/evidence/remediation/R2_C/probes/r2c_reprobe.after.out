@@ -1,0 +1,64 @@
+# aidatasetkit: /home/mohammed/AIDatasetKit-r2c/aidatasetkit/__init__.py
+== NUM-001 (oracle scipy association correction=False)
+  V [[5, 0], [0, 5]] oracle=1.0: (1.0, True)
+  V [[20, 10], [12, 18]] oracle=0.2672612419124244: (0.2672612419124244, True)
+  V [[10, 20, 30], [30, 20, 10]] oracle=0.408248290463863: (0.408248290463863, True)
+  categorical_association perfect 2x2: ok V 1.0 chi2 6.4 p 0.01141203638600166
+  assumptions: ['cramers_v_uncorrected_pearson_chi2', 'yates_continuity_correction_applied']
+  scipy corrected chi2/p: (np.float64(6.4), np.float64(0.01141203638600166))
+  correction=False chi2/p: 10.0 0.001565402258002549 scipy: (np.float64(10.0), np.float64(0.001565402258002549))
+== NUM-019
+  [[5, 5], [5, 100]] min expected (scipy) 0.87 warnings ('small_expected_counts',)
+  [[50, 50], [50, 50]] min expected (scipy) 50.0 warnings ()
+  missing categories: n_used 18 n_excluded_missing 2 of 20 ('rows_with_missing_category_excluded:2', 'small_expected_counts')
+== NUM-011
+  t const diff: ('undefined', None, None, ('non_finite_test_result',))
+  t const same: ('undefined', None, None, ('non_finite_test_result',))
+  mwu all tied: ('undefined', 4.5, None, ('non_finite_test_result',))
+  welch lib ok -1.7952291782380834 0.10113525252511668 scipy -1.7952291782380834 0.10113525252511668
+== NUM-014
+  vif (('a', 2.978111665417995), ('b', 2.9781116654179947)) oracle 1/(1-r^2) 2.978111665417996 limitations ('VIF undefined for k: constant column (zero variance, R-squared is 0/0).',) warnings ('vif_undefined_constant_column:k',)
+== NUM-015
+  z_scores(ddof=1): RAISES DomainError: A z-score is undefined for a constant input; every one of the 4 observations equals np.float64(0.3) (up to floating-point rounding noise).
+  fit_table_scaler standard: RAISES ValidationError: scale_columns refuses constant/zero-span column 'x'.
+  fit_table_scaler zeros policy: [0.0, 0.0, 0.0, 0.0]
+== NUM-016 (oracle np.average; Fraction)
+  metric=median: RAISES ValidationError: metric must be one of ['mean', 'sum'], got 'median'.
+  inf value: ('undefined', 'weighted_mean', None, 2, ('non_finite_input',))
+  inf sum: ('undefined', 'weighted_sum', None, 3, ('non_finite_input',))
+  inf weight: ('undefined', 'weighted_mean', None, 2, ('non_finite_input',))
+  signed w: RAISES ValidationError: weights must be non-negative; 1 negative weight(s) found.
+  text: RAISES ValidationError: values contains 2 non-numeric value(s); text is never coerced to a number or to missing.
+  control: ('ok', 'weighted_mean', 2.25, 3, ())
+  control oracle np.average 2.25
+== NUM-017
+  nan comp: ('undefined', None, ('non_finite_input',))
+  bogus reduce: RAISES ValidationError: reduce must be one of ['weighted_mean', 'weighted_sum'], got 'bogus'.
+  inf comp: ('undefined', None, ('non_finite_input',))
+  nan weight: ('undefined', None, ('non_finite_input',))
+  strict JSON of nan-comp result: {"kind": "composite_metric", "status": "undefined", "metric": "composite", "valu
+== NUM-018 / NEW-CAP-001
+  sizes {'(-0.001, 10.0]': 2, '<out_of_range>': 1, '<non_numeric>': 1, '<missing>': 1} warnings ('missing_rows:1', 'non_numeric_rows:1', 'out_of_range_rows:1')
+  decreasing edges: RAISES ValidationError: bins edges must be strictly increasing.
+  dup edges: RAISES ValidationError: bins edges must be strictly increasing.
+  label count: RAISES ValidationError: labels must have one entry per interval (2), got 1.
+  all-NaN int bins: RAISES ValidationError: Column 'x' has no finite numeric value to bin.
+  inf with int bins: {'(0.998, 1.5]': 1, '(1.5, 2.0]': 1, '<out_of_range>': 1}
+== NUM-029 / TD-MYPY-006
+  ranks [50.0, 25.0, 66.66666666666666, 25.0, 83.33333333333334, 100.0] oracle [np.float64(50.0), np.float64(25.0), np.float64(66.66666666666667), np.float64(25.0), np.float64(83.33333333333334), np.float64(100.0)]
+  method=ordinal: [50.0, 16.666666666666664, 66.66666666666666, 33.33333333333333, 83.33333333333334, 100.0]
+  method=bogus: RAISES ValidationError: method must be one of ['average', 'dense', 'max', 'min', 'ordinal'], got 'bogus'.
+  doc: G6-09: percentile ranks in ``(0, 100]``.
+== DEF-G12-001 (oracle NaN-propagating sum: [3, nan, nan, nan])
+  default: RAISES ValidationError: Column 'a' contains 1 non-numeric value(s); text is never coerced to a number or to missing.
+  a=[1,nan] default: RAISES ValidationError: Column 'a' has 1 missing value(s); a missing value is never scored as 0. Pass missing='zero' to opt in, or use prepare_scoring_inputs.
+  a=[1,nan] missing=zero: ([1.0, 0.0], {'missing_values_treated_as_zero': {'a': 1}})
+== NEW-NUMOTHER-002 / NUM-021
+  inf unweighted: (nan, 'undefined_missing_baseline', 'undefined_missing_baseline', ('non_finite_values:v:a=1',))
+  inf weighted: (nan, 'undefined_missing_baseline', 'undefined_missing_baseline', ('non_finite_values:v:a=1',))
+  text '1,000': RAISES ValidationError: Column 'v' contains 2 non-numeric value(s); text is never coerced to a number or to missing.
+  NUM-021 a 10.0 b 10.0 warnings ('non_positive_weights_excluded:v:a=1', 'non_positive_weights_excluded:v:b=1') oracle np.average([10],[1]) 10.0
+== NUM-020 (oracle math.fsum, Fraction)
+  p1 sum 1.0 mean 0.1 | fsum 1.0 Fraction 1.0 fsum/n 0.1
+  p2 sum 1.0 mean 0.3333333333333333 | fsum 1.0 Fraction 1.0 fsum/n 0.3333333333333333
+  p3 sum 16.5 mean 0.55 | fsum 16.5 Fraction 16.5 fsum/n 0.55

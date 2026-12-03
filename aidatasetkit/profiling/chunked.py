@@ -7,8 +7,11 @@ caller asks for it. The file is still refused when it exceeds
 audit, and nothing here is consulted by a readiness verdict.
 
 The scan reads the population in chunks. Counts, missing values, finite and
-infinite counts, and the numeric minimum, maximum, sum and mean are exact
-online accumulators. Distinct values and duplicate rows live in a scratch
+infinite counts, and the numeric minimum and maximum are exact online
+accumulators. The sum is accumulated without rounding error (Shewchuk partials,
+the algorithm of :func:`math.fsum`) and is the correctly rounded sum of the
+finite values; the mean is that sum divided by the finite count (NUM-020). If
+the true sum exceeds the float64 range, sum and mean are ``None``. Distinct values and duplicate rows live in a scratch
 database, not in a Python set. Quartiles are always a bounded deterministic
 sample and are labeled ``deterministic_approximation``. The fingerprint is the
 population fingerprint, the same digest
@@ -19,6 +22,7 @@ for the whole table. Hash bytes are folded in fixed-size blocks.
 from __future__ import annotations
 
 import hashlib
+import math
 import os
 import random
 import re
@@ -26,7 +30,7 @@ import shutil
 import sqlite3
 import struct
 import tempfile
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from io import BufferedWriter
 from pathlib import Path
 from typing import Any, TypedDict
@@ -568,6 +572,47 @@ class _Reservoir:
             self.values[index] = value
 
 
+class _ExactSum:
+    """Online exact summation (Shewchuk partials, as in :func:`math.fsum`).
+
+    The partials list stays short (bounded by the float64 exponent range), so
+    the memory cost is constant whatever the number of rows.
+    """
+
+    __slots__ = ("_partials", "overflow")
+
+    def __init__(self) -> None:
+        self._partials: list[float] = []
+        self.overflow = False
+
+    def add(self, x: float) -> None:
+        if self.overflow:
+            return
+        partials = self._partials
+        i = 0
+        for y in partials:
+            if abs(x) < abs(y):
+                x, y = y, x
+            hi = x + y
+            if math.isinf(hi):
+                self.overflow = True
+                return
+            lo = y - (hi - x)
+            if lo:
+                partials[i] = lo
+                i += 1
+            x = hi
+        partials[i:] = [x]
+
+    def value(self) -> float | None:
+        if self.overflow:
+            return None
+        try:
+            return math.fsum(self._partials)
+        except OverflowError:
+            return None
+
+
 @dataclass
 class _Running:
     count: int = 0
@@ -576,7 +621,7 @@ class _Running:
     infinite: int = 0
     minimum: float | None = None
     maximum: float | None = None
-    total: float = 0.0
+    total: _ExactSum = field(default_factory=_ExactSum)
 
 
 class _ColumnWindow:
@@ -684,7 +729,7 @@ def _observe_numeric(running: _Running, series: pd.Series, reservoir: _Reservoir
     running.count += int(finite.size) + int(infinite.sum())
     for item in finite:
         number = float(item)
-        running.total += number
+        running.total.add(number)
         if running.minimum is None or number < running.minimum:
             running.minimum = number
         if running.maximum is None or number > running.maximum:
@@ -827,8 +872,8 @@ def _scan(
         if label in reservoirs and state.finite:
             minimum = state.minimum
             maximum = state.maximum
-            total = state.total
-            mean = state.total / state.finite
+            total = state.total.value()
+            mean = None if total is None else total / state.finite
             quartiles = StatisticsEngine(
                 np.asarray(reservoirs[label].values, dtype=np.float64)
             ).quartiles()

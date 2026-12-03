@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Literal
@@ -12,6 +13,7 @@ import pandas as pd
 from aidatasetkit.core.exceptions import SchemaError, ValidationError
 from aidatasetkit.profiling.profiler import DataProfiler
 from aidatasetkit.statistics.engine import StatisticsEngine
+from aidatasetkit.statistics.guards import to_numeric_strict
 from aidatasetkit.trends.segment_compare import SegmentComparisonResult, compare_segments
 from aidatasetkit.transform.scaling import FittedTableScaler, fit_table_scaler
 
@@ -34,6 +36,23 @@ __all__ = [
 
 _MAX_SEGMENTS = 500
 _MAX_BINS = 100
+_WEIGHTED_METRICS = frozenset({"mean", "sum"})
+_COMPOSITE_REDUCERS = frozenset({"weighted_sum", "weighted_mean"})
+_SCORE_MISSING_POLICIES = frozenset({"refuse", "zero"})
+_RankMethod = Literal["average", "min", "max", "first", "dense"]
+_RANK_METHODS: dict[str, _RankMethod] = {
+    "average": "average",
+    "min": "min",
+    "max": "max",
+    "dense": "dense",
+    # scipy.stats.rankdata calls first-occurrence order "ordinal"; pandas calls
+    # it "first" (TD-MYPY-006).
+    "ordinal": "first",
+}
+#: Reserved labels of assign_numeric_bins for rows that fall in no interval.
+MISSING_BIN = "<missing>"
+NON_NUMERIC_BIN = "<non_numeric>"
+OUT_OF_RANGE_BIN = "<out_of_range>"
 
 
 @dataclass(frozen=True, slots=True)
@@ -45,6 +64,7 @@ class SegmentAssignment:
     segment_sizes: Mapping[str, int]
     assumptions: tuple[str, ...]
     limitations: tuple[str, ...]
+    warnings: tuple[str, ...] = ()
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -54,6 +74,7 @@ class SegmentAssignment:
             "segment_sizes": dict(self.segment_sizes),
             "assumptions": list(self.assumptions),
             "limitations": list(self.limitations),
+            "warnings": list(self.warnings),
             "row_count": int(len(self.frame)),
         }
 
@@ -89,6 +110,7 @@ class WeightedMetricResult:
     n: int
     assumptions: tuple[str, ...]
     limitations: tuple[str, ...]
+    warnings: tuple[str, ...] = ()
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -99,6 +121,7 @@ class WeightedMetricResult:
             "n": self.n,
             "assumptions": list(self.assumptions),
             "limitations": list(self.limitations),
+            "warnings": list(self.warnings),
         }
 
 
@@ -149,25 +172,97 @@ def assign_numeric_bins(
     labels: Sequence[str] | None = None,
     segment_column: str = "segment",
 ) -> SegmentAssignment:
-    """G6-02: deterministic numeric binning API."""
+    """G6-02: deterministic numeric binning API.
+
+    Intervals follow :func:`pandas.cut` with ``include_lowest=True``. An integer
+    ``bins`` spans the finite values of the column. Rows that fall in no
+    interval keep their cause in a reserved label (NUM-018): ``<missing>`` for
+    a missing value, ``<non_numeric>`` for text or another non-number, and
+    ``<out_of_range>`` for a number (including an infinity) outside the edges.
+    Each non-empty reserved label is counted in ``limitations`` and
+    ``warnings``.
+
+    Raises:
+        ValidationError: For invalid ``bins`` or ``labels`` (not increasing,
+            duplicated, non-finite inner edges, wrong label count), or when an
+            integer ``bins`` has no finite value to span. ``pandas.cut`` errors
+            never leak (NEW-CAP-001).
+    """
     _require_frame(frame)
     _require_column(frame, column)
     out = frame.copy()
-    series = pd.to_numeric(out[column], errors="coerce")
-    if isinstance(bins, int):
+    raw = out[column]
+    series = pd.to_numeric(raw, errors="coerce").astype("float64")
+    missing_mask = raw.isna()
+    non_numeric_mask = series.isna() & ~missing_mask
+    finite_mask = pd.Series(np.isfinite(series.to_numpy()), index=series.index)
+    if isinstance(bins, (bool, np.bool_)):
+        raise ValidationError("bins must be an integer count or a sequence of edges.")
+    if isinstance(bins, (int, np.integer)):
         if bins < 1 or bins > _MAX_BINS:
             raise ValidationError(f"bins must be in 1..{_MAX_BINS}.")
-        categorized = pd.cut(series, bins=bins, labels=labels, include_lowest=True)
+        if not bool(finite_mask.any()):
+            raise ValidationError(
+                f"Column {column!r} has no finite numeric value to bin."
+            )
+        cut_spec: int | list[float] = int(bins)
+        n_intervals = int(bins)
     else:
-        edges = list(bins)
+        try:
+            edges = [float(edge) for edge in bins]
+        except (TypeError, ValueError) as error:
+            raise ValidationError("bins edges must be numbers.") from error
         if len(edges) < 2 or len(edges) - 1 > _MAX_BINS:
             raise ValidationError("bins edges must define between 1 and 100 intervals.")
-        categorized = pd.cut(series, bins=edges, labels=labels, include_lowest=True)
-    out[segment_column] = categorized.astype("string").fillna("<empty>")
+        if any(np.isnan(edge) for edge in edges) or any(
+            np.isinf(edge) for edge in edges[1:-1]
+        ):
+            raise ValidationError("bins edges must be finite (only the outer edges may be infinite).")
+        if any(right <= left for left, right in zip(edges, edges[1:])):
+            raise ValidationError("bins edges must be strictly increasing.")
+        cut_spec = edges
+        n_intervals = len(edges) - 1
+    if labels is not None:
+        label_list = [str(label) for label in labels]
+        if len(label_list) != n_intervals:
+            raise ValidationError(
+                f"labels must have one entry per interval ({n_intervals}), got {len(label_list)}."
+            )
+        if len(set(label_list)) != len(label_list):
+            raise ValidationError("labels must be unique.")
+        reserved = {MISSING_BIN, NON_NUMERIC_BIN, OUT_OF_RANGE_BIN}.intersection(label_list)
+        if reserved:
+            raise ValidationError(f"labels must not use reserved names {sorted(reserved)}.")
+    try:
+        categorized = pd.cut(
+            series.where(finite_mask),
+            bins=cut_spec,
+            labels=labels,
+            include_lowest=True,
+        )
+    except (TypeError, ValueError) as error:
+        raise ValidationError(f"Numeric binning failed: {error}") from error
+    assigned = categorized.astype("string")
+    out_of_range_mask = ~missing_mask & ~non_numeric_mask & assigned.isna()
+    assigned = assigned.mask(missing_mask, MISSING_BIN)
+    assigned = assigned.mask(non_numeric_mask, NON_NUMERIC_BIN)
+    assigned = assigned.mask(out_of_range_mask, OUT_OF_RANGE_BIN)
+    out[segment_column] = assigned
     sizes = {
         str(k): int(v)
         for k, v in out[segment_column].value_counts(dropna=False).items()
     }
+    limitations: list[str] = []
+    warnings: list[str] = []
+    for label, mask, reason in (
+        (MISSING_BIN, missing_mask, "missing value"),
+        (NON_NUMERIC_BIN, non_numeric_mask, "non-numeric value"),
+        (OUT_OF_RANGE_BIN, out_of_range_mask, "value outside the bin edges"),
+    ):
+        count = int(mask.sum())
+        if count:
+            limitations.append(f"{count} row(s) with a {reason} are assigned {label}.")
+            warnings.append(f"{label.strip('<>')}_rows:{count}")
     return SegmentAssignment(
         kind="segment_assignment",
         status="ok",
@@ -175,7 +270,8 @@ def assign_numeric_bins(
         frame=out,
         segment_sizes=sizes,
         assumptions=("Bin edges are deterministic for the supplied bins argument.",),
-        limitations=("Rows with non-numeric values are assigned <empty>.",),
+        limitations=tuple(limitations),
+        warnings=tuple(warnings),
     )
 
 
@@ -235,7 +331,9 @@ def profile_segments(
     frame = assignment.frame
     column = assignment.segment_column
     profiles: list[SegmentProfile] = []
-    for segment, group in frame.groupby(column, dropna=False, sort=True):
+    # observed=True: identical on every supported pandas (NEW-CAP-003); an
+    # unused category of a categorical key is not a segment.
+    for segment, group in frame.groupby(column, dropna=False, sort=True, observed=True):
         profiler = DataProfiler()
         dataset_profile = profiler.profile(group.drop(columns=[column], errors="ignore"))
         metrics: dict[str, Any] = {
@@ -302,9 +400,25 @@ def percentile_ranks(
     *,
     method: Literal["average", "min", "max", "dense", "ordinal"] = "average",
 ) -> np.ndarray:
-    """G6-09: percentile ranks in ``[0, 100]``."""
+    """G6-09: percentile ranks in ``(0, 100]``.
+
+    The rank of a value divided by the number of non-missing values, times 100;
+    with the default ``average`` ties this equals
+    ``scipy.stats.percentileofscore(kind="rank")``. The smallest possible rank
+    is ``100 / n``, never 0 (NUM-029). Missing values rank as ``NaN``.
+    ``method`` follows :func:`scipy.stats.rankdata`; ``"ordinal"`` breaks ties
+    by order of appearance.
+
+    Raises:
+        ValidationError: For an unknown ``method``.
+    """
+    pandas_method = _RANK_METHODS.get(method) if isinstance(method, str) else None
+    if pandas_method is None:
+        raise ValidationError(
+            f"method must be one of {sorted(_RANK_METHODS)}, got {method!r}."
+        )
     series = pd.Series(values, dtype="float64")
-    ranks = series.rank(method=method, pct=True) * 100.0
+    ranks = series.rank(method=pandas_method, pct=True) * 100.0
     return ranks.to_numpy(dtype="float64")
 
 
@@ -314,37 +428,85 @@ def weighted_metric(
     *,
     metric: Literal["mean", "sum"] = "mean",
 ) -> WeightedMetricResult:
-    """G6-10: weighted mean/sum beyond frequency-table mean."""
-    x = pd.to_numeric(pd.Series(values), errors="coerce")
-    w = pd.to_numeric(pd.Series(weights), errors="coerce")
+    """G6-10: weighted mean/sum beyond frequency-table mean.
+
+    ``mean`` is ``sum(x * w) / sum(w)`` (equals :func:`numpy.average`); ``sum``
+    is ``sum(x * w)``. Pairs where either side is missing are excluded and
+    counted (warning ``missing_pairs_excluded:<n>``). An infinite value or
+    weight, or a non-finite result, gives ``status="undefined"`` with warning
+    ``non_finite_input`` / ``non_finite_result`` (NUM-016).
+
+    Raises:
+        ValidationError: For an unknown ``metric``, values and weights of
+            different lengths, text or other non-numbers (never coerced), or a
+            negative weight.
+    """
+    if metric not in _WEIGHTED_METRICS:
+        raise ValidationError(
+            f"metric must be one of {sorted(_WEIGHTED_METRICS)}, got {metric!r}."
+        )
+    x = to_numeric_strict(pd.Series(values), "values").reset_index(drop=True)
+    w = to_numeric_strict(pd.Series(weights), "weights").reset_index(drop=True)
     if len(x) != len(w):
         raise ValidationError("values and weights must have the same length.")
+    if bool((w < 0).any()):
+        raise ValidationError(
+            f"weights must be non-negative; {int((w < 0).sum())} negative weight(s) found."
+        )
+    label = f"weighted_{metric}"
+    assumptions = ("Weighted metrics use only jointly non-missing, finite pairs.",)
     mask = x.notna() & w.notna()
+    dropped = int(len(x) - int(mask.sum()))
+    warnings: list[str] = []
+    limitations: list[str] = []
+    if dropped:
+        warnings.append(f"missing_pairs_excluded:{dropped}")
+        limitations.append(f"{dropped} pair(s) with a missing value or weight were excluded.")
     x_m = x[mask].to_numpy(dtype="float64")
     w_m = w[mask].to_numpy(dtype="float64")
-    if x_m.size == 0 or float(w_m.sum()) == 0.0:
+
+    def _undefined(code: str, reason: str) -> WeightedMetricResult:
         return WeightedMetricResult(
             kind="weighted_metric",
             status="undefined",
-            metric=f"weighted_{metric}",
+            metric=label,
             value=None,
             n=int(x_m.size),
-            assumptions=("Weights must be finite and non-missing with values.",),
-            limitations=("No usable weighted observations.",),
+            assumptions=assumptions,
+            limitations=(*limitations, reason),
+            warnings=(*warnings, code),
         )
-    if metric == "sum":
-        value = float(np.sum(x_m * w_m))
-    else:
-        value = float(np.sum(x_m * w_m) / np.sum(w_m))
+
+    if not (np.all(np.isfinite(x_m)) and np.all(np.isfinite(w_m))):
+        return _undefined("non_finite_input", "An infinite value or weight was supplied.")
+    if x_m.size == 0 or float(w_m.sum()) == 0.0:
+        return _undefined("no_usable_observations", "No usable weighted observations.")
+    with np.errstate(over="ignore", invalid="ignore"):
+        if metric == "sum":
+            value = float(np.sum(x_m * w_m))
+        else:
+            value = float(np.sum(x_m * w_m) / np.sum(w_m))
+    if not np.isfinite(value):
+        return _undefined("non_finite_result", "The weighted result overflowed.")
     return WeightedMetricResult(
         kind="weighted_metric",
         status="ok",
-        metric=f"weighted_{metric}",
+        metric=label,
         value=value,
         n=int(x_m.size),
-        assumptions=("Weighted metrics use only jointly finite pairs.",),
-        limitations=(),
+        assumptions=assumptions,
+        limitations=tuple(limitations),
+        warnings=tuple(warnings),
     )
+
+
+def _finite_number(value: Any, name: str) -> float:
+    if isinstance(value, (bool, np.bool_)) or isinstance(value, (str, bytes)):
+        raise ValidationError(f"{name} must be a number, got {type(value).__name__}.")
+    try:
+        return float(value)
+    except (TypeError, ValueError) as error:
+        raise ValidationError(f"{name} must be a number, got {value!r}.") from error
 
 
 def composite_metric(
@@ -354,33 +516,69 @@ def composite_metric(
     name: str = "composite",
     reduce: Literal["weighted_sum", "weighted_mean"] = "weighted_sum",
 ) -> WeightedMetricResult:
-    """G6-11: explicit composite from named component values (no eval/exec)."""
+    """G6-11: explicit composite from named component values (no eval/exec).
+
+    A missing or infinite component or weight, or a non-finite result, gives
+    ``status="undefined"`` with a warning code (NUM-017).
+
+    Raises:
+        ValidationError: For an unknown ``reduce``, empty inputs, a weight
+            naming no component, or a non-numeric component or weight.
+    """
+    if reduce not in _COMPOSITE_REDUCERS:
+        raise ValidationError(
+            f"reduce must be one of {sorted(_COMPOSITE_REDUCERS)}, got {reduce!r}."
+        )
     if not components or not weights:
         raise ValidationError("components and weights must be non-empty.")
     missing = [key for key in weights if key not in components]
     if missing:
         raise ValidationError(f"Missing component values for {missing!r}.")
-    ordered = [(key, float(weights[key]), float(components[key])) for key in weights]
-    total_weight = sum(weight for _key, weight, _value in ordered)
-    if total_weight == 0:
+    ordered = [
+        (
+            key,
+            _finite_number(weights[key], f"weight {key!r}"),
+            _finite_number(components[key], f"component {key!r}"),
+        )
+        for key in weights
+    ]
+    assumptions = ("Composite formulas are explicit weighted combinations.",)
+
+    def _undefined(code: str, reason: str) -> WeightedMetricResult:
         return WeightedMetricResult(
             kind="composite_metric",
             status="undefined",
             metric=name,
             value=None,
             n=len(ordered),
-            assumptions=("Composite formulas are explicit weighted combinations.",),
-            limitations=("Total weight was zero.",),
+            assumptions=assumptions,
+            limitations=(reason,),
+            warnings=(code,),
         )
-    raw = sum(weight * value for _key, weight, value in ordered)
+
+    bad = [key for key, weight, value in ordered if not (np.isfinite(weight) and np.isfinite(value))]
+    if bad:
+        return _undefined(
+            "non_finite_input",
+            f"Missing or infinite component or weight for {bad!r}.",
+        )
+    total_weight = math.fsum(weight for _key, weight, _value in ordered)
+    if total_weight == 0:
+        return _undefined("zero_total_weight", "Total weight was zero.")
+    try:
+        raw = math.fsum(weight * value for _key, weight, value in ordered)
+    except OverflowError:
+        raw = math.inf
     value = raw if reduce == "weighted_sum" else raw / total_weight
+    if not math.isfinite(value):
+        return _undefined("non_finite_result", "The composite value overflowed.")
     return WeightedMetricResult(
         kind="composite_metric",
         status="ok",
         metric=name,
         value=float(value),
         n=len(ordered),
-        assumptions=("Composite formulas are explicit weighted combinations.",),
+        assumptions=assumptions,
         limitations=(),
     )
 
@@ -390,20 +588,55 @@ def deterministic_score(
     weights: Mapping[str, float],
     *,
     score_column: str = "score",
+    missing: Literal["refuse", "zero"] = "refuse",
 ) -> pd.DataFrame:
-    """G6-12: deterministic linear scoring primitive."""
+    """G6-12: deterministic linear scoring primitive.
+
+    ``score = sum(weight * column)``. A missing value is never silently zero
+    (DEF-G12-001): under the default ``missing="refuse"`` it raises. With the
+    explicit ``missing="zero"`` it counts as 0 and the per-column count is
+    recorded in ``result.attrs["missing_values_treated_as_zero"]``. Text and
+    infinities are refused under both policies.
+
+    Raises:
+        ValidationError: For empty or non-finite weights, an unknown policy,
+            text or infinite values, or a missing value under ``"refuse"``.
+    """
     _require_frame(frame)
     if not weights:
         raise ValidationError("weights must be non-empty.")
+    if missing not in _SCORE_MISSING_POLICIES:
+        raise ValidationError(
+            f"missing must be one of {sorted(_SCORE_MISSING_POLICIES)}, got {missing!r}."
+        )
     out = frame.copy()
     score = np.zeros(len(out), dtype="float64")
+    zero_filled: dict[str, int] = {}
     for column, weight in weights.items():
         _require_column(out, column)
-        values = pd.to_numeric(out[column], errors="coerce").fillna(0.0).to_numpy(
-            dtype="float64"
-        )
-        score = score + float(weight) * values
+        factor = _finite_number(weight, f"weight {column!r}")
+        if not np.isfinite(factor):
+            raise ValidationError(f"weight {column!r} must be finite, got {weight!r}.")
+        series = to_numeric_strict(out[column], f"Column {column!r}")
+        array = series.to_numpy(dtype="float64")
+        if bool(np.isinf(array).any()):
+            raise ValidationError(f"Column {column!r} contains infinite values.")
+        n_missing = int(np.isnan(array).sum())
+        if n_missing:
+            if missing == "refuse":
+                raise ValidationError(
+                    f"Column {column!r} has {n_missing} missing value(s); a missing "
+                    "value is never scored as 0. Pass missing='zero' to opt in, or "
+                    "use prepare_scoring_inputs."
+                )
+            zero_filled[str(column)] = n_missing
+            array = np.where(np.isnan(array), 0.0, array)
+        with np.errstate(over="ignore", invalid="ignore"):
+            score = score + factor * array
+    if not bool(np.all(np.isfinite(score))):
+        raise ValidationError("deterministic_score overflowed to a non-finite score.")
     out[score_column] = score
+    out.attrs["missing_values_treated_as_zero"] = zero_filled
     return out
 
 

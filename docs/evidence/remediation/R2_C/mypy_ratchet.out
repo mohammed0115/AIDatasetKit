@@ -1,0 +1,4 @@
+mypy: 101 errors in 27 files; baseline 102
+
+1 baseline error(s) no longer occur; run with --update:
+  aidatasetkit/segmentation/api.py: [arg-type] Argument "method" to "rank" of "Series" has incompatible type "Literal['average', 'min', 'max', 'dense', 'ordinal']"; expected "Literal['average', 'min', 'max', 'first', 'dense']"

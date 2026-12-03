@@ -1,0 +1,82 @@
+# Baseline run: R2-C regression tests (final versions) against untouched runtime 87b382c (git archive), PYTHONPATH=<archive>, pytest -rf. Result: 62 failed, 13 passed (75 collected: 74 new + the amended test_g12_w2 zero-fill test).
+# The 13 baseline passes are positive controls (oracle-equality checks that must keep holding).
+E       Failed: DID NOT RAISE <class 'aidatasetkit.core.exceptions.ValidationError'>
+tests/unit/test_r2c_segmentation_metrics.py:322: Failed
+_________________ test_num021_non_positive_weights_are_counted _________________
+>       assert "non_positive_weights_excluded:v:a=1" in result.warnings
+E       AssertionError: assert 'non_positive_weights_excluded:v:a=1' in ()
+E        +  where () = SegmentComparisonResult(frame=             metric statistic  ... weighted                  kind\n0  __segment_size__   ...nly', 'not_g6_segmentation_engine', 'explicit_segment_values', 'descriptive_not_causal', 'missing_never_zero_coerced')).warnings
+tests/unit/test_r2c_segmentation_metrics.py:337: AssertionError
+__________ test_raw_deterministic_score_zero_fill_is_why_inputs_exist __________
+candidates =   name  years  price  rating
+0    a    1.0  400.0     4.0
+1    b    4.0  300.0     NaN
+2    c    7.0  200.0     3.0
+3    d   10.0  100.0     5.0
+>       with pytest.raises(ValidationError, match="missing"):
+E       Failed: DID NOT RAISE <class 'aidatasetkit.core.exceptions.ValidationError'>
+tests/unit/test_g12_w2_business_analytics.py:162: Failed
+=========================== short test summary info ============================
+FAILED tests/unit/test_r2c_statistics.py::test_num001_perfect_2x2_cramers_v_is_one
+FAILED tests/unit/test_r2c_statistics.py::test_num001_cramers_v_equals_scipy_association[table0]
+FAILED tests/unit/test_r2c_statistics.py::test_num001_cramers_v_equals_scipy_association[table1]
+FAILED tests/unit/test_r2c_statistics.py::test_num001_hand_value_2x2 - assert...
+FAILED tests/unit/test_r2c_statistics.py::test_num001_categorical_association_v_and_recorded_convention
+FAILED tests/unit/test_r2c_statistics.py::test_num001_correction_is_an_explicit_parameter
+FAILED tests/unit/test_r2c_statistics.py::test_num001_zero_marginal_table_is_validation_error
+FAILED tests/unit/test_r2c_statistics.py::test_num019_small_expected_count_warns_even_when_observed_counts_are_large
+FAILED tests/unit/test_r2c_statistics.py::test_num019_no_warning_when_all_expected_counts_are_large
+FAILED tests/unit/test_r2c_statistics.py::test_num019_rows_with_missing_category_are_counted
+FAILED tests/unit/test_r2c_statistics.py::test_num011_degenerate_tests_are_undefined[ttest_independent-a0-b0]
+FAILED tests/unit/test_r2c_statistics.py::test_num011_degenerate_tests_are_undefined[ttest_independent-a1-b1]
+FAILED tests/unit/test_r2c_statistics.py::test_num011_degenerate_tests_are_undefined[mann_whitney_u-a2-b2]
+FAILED tests/unit/test_r2c_statistics.py::test_num011_equal_var_constant_samples_undefined
+FAILED tests/unit/test_r2c_statistics.py::test_num011_one_constant_sample_is_still_valid_welch
+FAILED tests/unit/test_r2c_statistics.py::test_num014_constant_column_has_no_vif_and_is_named_in_limitations
+FAILED tests/unit/test_r2c_statistics.py::test_num014_near_constant_float_noise_column_has_no_vif
+FAILED tests/unit/test_r2c_statistics.py::test_num015_z_scores_refuse_near_constant_noise
+FAILED tests/unit/test_r2c_statistics.py::test_num015_scaler_refuses_near_constant_noise_by_default[standard]
+FAILED tests/unit/test_r2c_statistics.py::test_num015_scaler_refuses_near_constant_noise_by_default[minmax]
+FAILED tests/unit/test_r2c_statistics.py::test_num015_scaler_refuses_near_constant_noise_by_default[robust]
+FAILED tests/unit/test_r2c_statistics.py::test_num015_scaler_zeros_policy_gives_zeros_for_noise
+FAILED tests/unit/test_r2c_statistics.py::test_num020_chunked_sum_equals_fsum[values0]
+FAILED tests/unit/test_r2c_statistics.py::test_num020_chunked_sum_equals_fsum[values1]
+FAILED tests/unit/test_r2c_segmentation_metrics.py::test_num016_unknown_metric_is_refused
+FAILED tests/unit/test_r2c_segmentation_metrics.py::test_num016_non_finite_input_is_undefined[values0-weights0-mean]
+FAILED tests/unit/test_r2c_segmentation_metrics.py::test_num016_non_finite_input_is_undefined[values1-weights1-sum]
+FAILED tests/unit/test_r2c_segmentation_metrics.py::test_num016_non_finite_input_is_undefined[values2-weights2-mean]
+FAILED tests/unit/test_r2c_segmentation_metrics.py::test_num016_negative_weights_are_refused
+FAILED tests/unit/test_r2c_segmentation_metrics.py::test_num016_text_is_refused_not_dropped
+FAILED tests/unit/test_r2c_segmentation_metrics.py::test_num016_missing_pairs_are_counted
+FAILED tests/unit/test_r2c_segmentation_metrics.py::test_num016_finite_cases_equal_numpy_and_fraction
+FAILED tests/unit/test_r2c_segmentation_metrics.py::test_num017_non_finite_is_undefined[components0-weights0]
+FAILED tests/unit/test_r2c_segmentation_metrics.py::test_num017_non_finite_is_undefined[components1-weights1]
+FAILED tests/unit/test_r2c_segmentation_metrics.py::test_num017_non_finite_is_undefined[components2-weights2]
+FAILED tests/unit/test_r2c_segmentation_metrics.py::test_num017_non_finite_is_undefined[components3-weights3]
+FAILED tests/unit/test_r2c_segmentation_metrics.py::test_num017_unknown_reduce_is_refused
+FAILED tests/unit/test_r2c_segmentation_metrics.py::test_num017_text_component_is_validation_error
+FAILED tests/unit/test_r2c_segmentation_metrics.py::test_num018_out_of_range_missing_and_text_are_separate
+FAILED tests/unit/test_r2c_segmentation_metrics.py::test_num018_bins_equal_pandas_cut_for_in_range_values
+FAILED tests/unit/test_r2c_segmentation_metrics.py::test_num018_infinity_with_integer_bins_is_out_of_range_not_a_crash
+FAILED tests/unit/test_r2c_segmentation_metrics.py::test_new_cap001_bad_bins_raise_validation_error[values0-kwargs0]
+FAILED tests/unit/test_r2c_segmentation_metrics.py::test_new_cap001_bad_bins_raise_validation_error[values1-kwargs1]
+FAILED tests/unit/test_r2c_segmentation_metrics.py::test_new_cap001_bad_bins_raise_validation_error[values2-kwargs2]
+FAILED tests/unit/test_r2c_segmentation_metrics.py::test_new_cap001_bad_bins_raise_validation_error[values3-kwargs3]
+FAILED tests/unit/test_r2c_segmentation_metrics.py::test_new_cap001_bad_bins_raise_validation_error[values4-kwargs4]
+FAILED tests/unit/test_r2c_segmentation_metrics.py::test_new_cap001_bad_bins_raise_validation_error[values5-kwargs5]
+FAILED tests/unit/test_r2c_segmentation_metrics.py::test_new_cap001_bad_bins_raise_validation_error[values6-kwargs6]
+FAILED tests/unit/test_r2c_segmentation_metrics.py::test_num029_docstring_states_half_open_interval
+FAILED tests/unit/test_r2c_segmentation_metrics.py::test_td_mypy006_every_advertised_method_works
+FAILED tests/unit/test_r2c_segmentation_metrics.py::test_td_mypy006_unknown_method_is_validation_error
+FAILED tests/unit/test_r2c_segmentation_metrics.py::test_def_g12_001_missing_value_refused_by_default
+FAILED tests/unit/test_r2c_segmentation_metrics.py::test_def_g12_001_text_refused_even_with_zero_policy
+FAILED tests/unit/test_r2c_segmentation_metrics.py::test_def_g12_001_infinity_refused
+FAILED tests/unit/test_r2c_segmentation_metrics.py::test_def_g12_001_explicit_zero_policy_records_count
+FAILED tests/unit/test_r2c_segmentation_metrics.py::test_def_g12_001_nullable_integer_missing_is_counted
+FAILED tests/unit/test_r2c_segmentation_metrics.py::test_def_g12_001_non_finite_weight_refused
+FAILED tests/unit/test_r2c_segmentation_metrics.py::test_new_numother002_infinite_value_is_undefined_with_warning[False]
+FAILED tests/unit/test_r2c_segmentation_metrics.py::test_new_numother002_infinite_value_is_undefined_with_warning[True]
+FAILED tests/unit/test_r2c_segmentation_metrics.py::test_new_numother002_text_is_refused
+FAILED tests/unit/test_r2c_segmentation_metrics.py::test_num021_non_positive_weights_are_counted
+FAILED tests/unit/test_g12_w2_business_analytics.py::test_raw_deterministic_score_zero_fill_is_why_inputs_exist
+62 failed, 13 passed in 10.22s
