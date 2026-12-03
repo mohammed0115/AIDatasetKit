@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from types import MappingProxyType
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 import pandas as pd
@@ -321,8 +321,10 @@ def pivot(
     # for categorical index levels. First-appearance order is restored below.
     table = cells.unstack(columns)
     check_deadline()
-    row_pos = table.index.get_indexer(cells.index.droplevel(columns).unique())
-    col_pos = table.columns.get_indexer(cells.index.get_level_values(columns).unique())
+    # Grouped by index levels plus the label column: always a MultiIndex.
+    cell_index = cast(pd.MultiIndex, cells.index)
+    row_pos = table.index.get_indexer(cell_index.droplevel(columns).unique())
+    col_pos = table.columns.get_indexer(cell_index.get_level_values(columns).unique())
     if (
         (row_pos < 0).any()
         or (col_pos < 0).any()
