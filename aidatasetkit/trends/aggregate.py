@@ -196,7 +196,8 @@ def aggregate_by_period(
         empty_groups="omit",
     )
     agg_result = apply_transform(working, operation, limits=transform_limits)
-    warnings.extend(agg_result.warnings)
+    # The engine repeats the missing-group-key count reported above.
+    warnings.extend(w for w in agg_result.warnings if w not in warnings)
 
     observed = agg_result.frame.copy()
     # Chronological order by period label (pandas period strings sort correctly

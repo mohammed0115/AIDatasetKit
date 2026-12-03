@@ -32,6 +32,13 @@ __all__ = [
 ]
 
 _AGG_FNS = frozenset({"count", "sum", "mean", "median", "min", "max", "std"})
+# Arithmetic reductions: defined only on numbers (NUM-006). count/min/max are
+# defined on any ordered type and stay available for text.
+_NUMERIC_ONLY_FNS = frozenset({"sum", "mean", "median", "std"})
+# Object columns whose non-null values are all numbers (incl. Decimal).
+_OBJECT_NUMBER_KINDS = frozenset(
+    {"integer", "floating", "mixed-integer-float", "decimal", "empty"}
+)
 _EMPTY_GROUP_POLICIES = frozenset({"omit"})  # observed groups only
 _MISSING_GROUP_POLICIES = frozenset({"keep", "drop"})
 
@@ -40,7 +47,7 @@ def group_aggregate_operation(
     group_by: Sequence[str],
     aggregations: Sequence[Mapping[str, str]],
     *,
-    missing_groups: str = "drop",
+    missing_groups: str = "keep",
     empty_groups: str = "omit",
 ) -> TransformOperation:
     """Aggregate rows by explicit group keys and named aggregation specs.
@@ -48,11 +55,35 @@ def group_aggregate_operation(
     Each aggregation mapping requires ``column``, ``fn``, and ``name`` (output
     column). ``fn`` is one of count/sum/mean/median/min/max/std.
 
-    ``missing_groups='drop'`` excludes rows with nulls in any group key before
-    aggregating. ``'keep'`` retains them as a null-keyed group (pandas NA group).
+    Semantics (shared by every consumer of this engine: ``aggregate_by_period``,
+    ``financial_trend``, ``cross_dataset_aggregate`` and ``pivot``):
 
-    ``empty_groups`` must be ``'omit'`` — only observed groups appear (no
-    categorical expansion).
+    * ``sum``/``mean``/``median``/``std`` require a numeric, non-boolean
+      column (timedelta, and object columns holding only numbers or
+      ``Decimal``, are accepted). Text and booleans are refused with
+      :class:`ValidationError`; cast explicitly first. ``count``/``min``/``max``
+      accept any column.
+    * Missing values are skipped, never treated as zero. A ``sum`` over a
+      group with no observed value is null (unknown), not ``0``; the number of
+      such groups is reported in ``metrics['sum_groups_without_observed_values']``
+      and a ``sum_no_observed_values:<name>:<groups>`` warning, and the number
+      of missing values a ``sum`` skipped in
+      ``metrics['sum_missing_values_skipped']`` and a
+      ``sum_skipped_missing_values:<name>:<rows>`` warning. ``count`` reports
+      the observed (non-null) count, so ``0`` for such a group.
+    * Non-finite inputs (``inf``) to a numeric reduction are counted in a
+      ``non_finite_values:<name>:<rows>`` warning.
+
+    ``missing_groups='keep'`` (default) retains rows with a null in any group
+    key as their own null-keyed group, so totals are conserved; the count is
+    reported in ``metrics['missing_group_key_rows']`` and a
+    ``missing_group_key_rows_kept:<n>`` warning. ``'drop'`` excludes those
+    rows; the count is reported in ``metrics['dropped_missing_group_rows']``
+    and a ``dropped_missing_group_rows:<n>`` warning (never silent).
+
+    ``empty_groups`` must be ``'omit'`` — only observed groups appear: unused
+    categories of a categorical key never become groups, on every supported
+    pandas version (``observed=True``).
     """
     keys = _unique_names(group_by, field="group_by", allow_empty=False)
     if missing_groups not in _MISSING_GROUP_POLICIES:
@@ -98,8 +129,11 @@ def pivot_operation(
     and checked against :class:`TransformLimits` before anything is allocated,
     and the cooperative deadline is checked between the reshaping steps.
     ``missing_groups='keep'`` keeps null index values / labels as their own
-    row / column; ``'drop'`` (default) removes those rows first and counts
-    them in ``dropped_missing_group_rows``.
+    row / column; ``'drop'`` (default) removes those rows first, counts them
+    in ``dropped_missing_group_rows`` and warns
+    ``dropped_missing_group_rows:<n>``. ``aggfunc`` follows the
+    :func:`group_aggregate_operation` semantics: numeric reductions refuse text
+    and booleans, and a ``sum`` cell with no observed value is null, not ``0``.
 
     Generated column labels are data-derived. Default evidence redacts those
     labels and records only structural counts (see :func:`operation_evidence`).
@@ -175,38 +209,43 @@ def group_aggregate(
 ) -> HandlerOutput:
     keys = parameters.get("group_by")
     aggregations = parameters.get("aggregations")
-    missing_groups = parameters.get("missing_groups", "drop")
+    missing_groups = parameters.get("missing_groups", "keep")
     if not isinstance(keys, tuple) or not keys:
         raise ValidationError("group_aggregate requires a non-empty group_by tuple.")
     if not isinstance(aggregations, tuple) or not aggregations:
         raise ValidationError("group_aggregate requires aggregations.")
+    if missing_groups not in _MISSING_GROUP_POLICIES:
+        raise ValidationError(
+            f"missing_groups must be one of {sorted(_MISSING_GROUP_POLICIES)}."
+        )
     _require_columns(frame, keys, context="group_by")
     for spec in aggregations:
         if spec["column"] not in frame.columns:
             raise ValidationError(
                 f"aggregation column {spec['column']!r} is missing."
             )
-        if spec["name"] in frame.columns and spec["name"] not in keys:
-            # Output may reuse a source name only when it is not a surviving key.
-            pass
         if spec["name"] in keys:
             raise ValidationError(
                 f"aggregation name {spec['name']!r} collides with a group key."
             )
+        _require_aggregable(frame[spec["column"]], spec["fn"], column=spec["column"])
 
-    working = frame.copy()
-    if missing_groups == "drop":
-        before = len(working)
-        working = working.dropna(subset=list(keys))
-        dropped = before - len(working)
-    else:
-        dropped = 0
-
-    grouped = working.groupby(list(keys), dropna=False, sort=False)
+    working, missing_key_rows, dropped, warnings = _apply_missing_groups(
+        frame, list(keys), missing_groups
+    )
+    grouped = working.groupby(list(keys), dropna=False, sort=False, observed=True)
     pieces: dict[str, pd.Series] = {}
+    unknown_sums = 0
+    skipped = 0
     for spec in aggregations:
-        series = grouped[spec["column"]].agg(_pandas_agg(spec["fn"]))
-        pieces[spec["name"]] = series
+        column = spec["column"]
+        pieces[spec["name"]] = _aggregate(grouped[column], spec["fn"])
+        notes, groups_unknown, rows_skipped = _reduction_notes(
+            working[column], grouped[column], spec
+        )
+        warnings.extend(notes)
+        unknown_sums += groups_unknown
+        skipped += rows_skipped
 
     out = pd.concat(pieces, axis=1).reset_index()
     # Stable column order: keys then aggregation names in declaration order.
@@ -219,11 +258,15 @@ def group_aggregate(
             {
                 "input_row_count": int(len(frame)),
                 "grouped_row_count": int(len(working)),
+                "missing_group_key_rows": int(missing_key_rows),
                 "dropped_missing_group_rows": int(dropped),
                 "group_count": int(len(out)),
                 "aggregation_count": int(len(aggregations)),
+                "sum_groups_without_observed_values": int(unknown_sums),
+                "sum_missing_values_skipped": int(skipped),
             }
         ),
+        warnings=tuple(warnings),
     )
 
 
@@ -243,15 +286,14 @@ def pivot(
     if not isinstance(columns, str) or not isinstance(values, str):
         raise ValidationError("pivot requires columns and values strings.")
     _require_columns(frame, (*index, columns, values), context="pivot")
+    if aggfunc not in _AGG_FNS:
+        raise ValidationError(f"Unsupported aggregation {aggfunc!r}.")
+    _require_aggregable(frame[values], aggfunc, column=values)
 
-    working = frame.copy()
     key_cols = list(index) + [columns]
-    if missing_groups == "drop":
-        before = len(working)
-        working = working.dropna(subset=key_cols)
-        dropped = before - len(working)
-    else:
-        dropped = 0
+    working, _, dropped, drop_warnings = _apply_missing_groups(
+        frame, key_cols, missing_groups
+    )
 
     # Projected output: one row per *observed* index combination and one
     # column per observed label. The allocation below produces exactly this
@@ -270,9 +312,10 @@ def pivot(
     )
     check_deadline()
 
-    cells = working.groupby(
-        key_cols, dropna=False, sort=False, observed=True
-    )[values].agg(_pandas_agg(aggfunc))
+    cells = _aggregate(
+        working.groupby(key_cols, dropna=False, sort=False, observed=True)[values],
+        aggfunc,
+    )
     check_deadline()
     # Default (sorted) unstack: pandas' ``sort=False`` variant mislabels rows
     # for categorical index levels. First-appearance order is restored below.
@@ -315,6 +358,7 @@ def pivot(
         # Generated labels are data-derived; never put them in warnings/metrics.
         warnings=(
             "pivot column labels are data-derived and omitted from default evidence",
+            *(w for w in drop_warnings if w.startswith("dropped_missing_group_rows")),
         ),
     )
 
@@ -392,22 +436,90 @@ def _freeze_aggregations(
     return tuple(frozen)
 
 
-def _pandas_agg(fn: str):
-    if fn == "count":
-        return "count"
+def _pandas_agg(fn: str) -> tuple[str, dict[str, Any]]:
+    """Map a declared aggregation to the pandas reduction and its options.
+
+    ``sum`` uses ``min_count=1``: a sum over no observed value is null
+    (unknown), never ``0`` (DEF-G12-002). Every reduction skips missing values.
+    """
     if fn == "sum":
-        return "sum"
-    if fn == "mean":
-        return "mean"
-    if fn == "median":
-        return "median"
-    if fn == "min":
-        return "min"
-    if fn == "max":
-        return "max"
-    if fn == "std":
-        return "std"
+        return "sum", {"min_count": 1}
+    if fn in _AGG_FNS:
+        return fn, {}
     raise ValidationError(f"Unsupported aggregation {fn!r}.")
+
+
+def _aggregate(grouped: Any, fn: str) -> pd.Series:
+    """Apply one declared reduction to a grouped column (the shared engine)."""
+    method, options = _pandas_agg(fn)
+    return getattr(grouped, method)(**options)
+
+
+def _require_aggregable(series: pd.Series, fn: str, *, column: str) -> None:
+    """Refuse arithmetic reductions on text and booleans (NUM-006).
+
+    pandas ``sum`` concatenates strings ('100' + '200' -> '100200') and counts
+    booleans; ``mean``/``median``/``std`` raise a raw ``TypeError`` on text.
+    """
+    if fn not in _NUMERIC_ONLY_FNS:
+        return
+    dtype = series.dtype
+    if pd.api.types.is_bool_dtype(dtype):
+        accepted = False
+    elif pd.api.types.is_timedelta64_dtype(dtype):
+        accepted = True
+    elif isinstance(dtype, pd.CategoricalDtype):
+        accepted = False
+    elif pd.api.types.is_numeric_dtype(dtype):
+        accepted = True
+    elif pd.api.types.is_object_dtype(dtype):
+        accepted = pd.api.types.infer_dtype(series, skipna=True) in _OBJECT_NUMBER_KINDS
+    else:
+        accepted = False
+    if not accepted:
+        raise ValidationError(
+            f"aggregation {fn!r} requires a numeric, non-boolean column; "
+            f"{column!r} has dtype {str(dtype)!r} (values omitted). Cast it "
+            "explicitly first."
+        )
+
+
+def _reduction_notes(
+    values: pd.Series, grouped: Any, spec: Mapping[str, str]
+) -> tuple[list[str], int, int]:
+    """Warnings and counts that disclose how missing / non-finite values were used."""
+    notes: list[str] = []
+    fn = spec["fn"]
+    name = spec["name"]
+    if fn not in _NUMERIC_ONLY_FNS:
+        return notes, 0, 0
+    if pd.api.types.is_float_dtype(values.dtype):
+        non_finite = int(np.isinf(values.to_numpy(dtype="float64", na_value=np.nan)).sum())
+        if non_finite:
+            notes.append(f"non_finite_values:{name}:{non_finite}")
+    if fn != "sum":
+        return notes, 0, 0
+    skipped = int(values.isna().sum())
+    if not skipped:
+        return notes, 0, 0
+    unknown = int((grouped.count() == 0).sum())
+    if unknown:
+        notes.append(f"sum_no_observed_values:{name}:{unknown}")
+    notes.append(f"sum_skipped_missing_values:{name}:{skipped}")
+    return notes, unknown, skipped
+
+
+def _apply_missing_groups(
+    frame: pd.DataFrame, keys: list[str], policy: str
+) -> tuple[pd.DataFrame, int, int, list[str]]:
+    """Apply the null-group-key policy; neither branch is silent."""
+    missing = int(frame[keys].isna().any(axis=1).sum())
+    if policy == "drop":
+        working = frame.dropna(subset=keys)
+        notes = [f"dropped_missing_group_rows:{missing}"] if missing else []
+        return working, missing, missing, notes
+    notes = [f"missing_group_key_rows_kept:{missing}"] if missing else []
+    return frame.copy(), missing, 0, notes
 
 
 def _require_columns(frame: pd.DataFrame, columns: Sequence[str], *, context: str) -> None:
