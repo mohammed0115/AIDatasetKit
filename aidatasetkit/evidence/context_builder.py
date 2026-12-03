@@ -7,10 +7,17 @@ mandatory schema fields are never silently truncated or dropped.
 
 from __future__ import annotations
 
+import hashlib
+import math
+import re
+import unicodedata
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from aidatasetkit.core.exceptions import ContextResourceLimitError
+import numpy as np
+import pandas as pd
+
+from aidatasetkit.core.exceptions import ContextResourceLimitError, ValidationError
 from aidatasetkit.evidence.context_types import (
     CONTEXT_SCHEMA_ID,
     CONTEXT_SCHEMA_VERSION,
@@ -37,8 +44,21 @@ _VIZ_RELATED_SECTIONS: tuple[str, ...] = (
 )
 
 __all__ = [
+    "COLUMN_ROLES",
     "DEFAULT_TRUTH_NOTES",
+    "LABEL_POLICIES",
+    "MAPPING_REDACTION_POLICY",
+    "REDACTED",
+    "RESULT_TABLE_POLICY",
+    "ResultTablePolicy",
     "build_analytical_context",
+    "derive_relationship_kind",
+    "export_result_table",
+    "is_identifier_key",
+    "is_personal_key",
+    "key_tokens",
+    "label_digest",
+    "looks_like_personal_value",
 ]
 
 DEFAULT_TRUTH_NOTES: tuple[str, ...] = (
@@ -56,7 +76,8 @@ _DEFAULT_KIND: dict[str, AnalyticalKind] = {
     "forecasts": AnalyticalKind.FORECAST_ESTIMATE,
     "segments": AnalyticalKind.CALCULATED_STATISTIC,
     "comparisons": AnalyticalKind.CALCULATED_STATISTIC,
-    "relationships": AnalyticalKind.VERIFIED_RELATIONSHIP,
+    # Never a fixed default: derived from the payload's evidence (AI-001).
+    "relationships": AnalyticalKind.INSUFFICIENT_EVIDENCE,
     "visualization_plan": AnalyticalKind.VISUALIZATION_SPECIFICATION,
 }
 
@@ -93,18 +114,30 @@ def build_analytical_context(
         relationships: G7 relationship / multi-dataset evidence payload.
         visualization_plan: G8 :class:`VisualizationPlan` or mapping (spec only).
         section_status: Explicit overrides (``unavailable``, ``failed``, …).
-        section_kind: Explicit truth-class overrides.
+        section_kind: Truth-class overrides. An override is applied only when the
+            section's evidence supports it: ``relationships`` is derived from its
+            payload (verified only from validated contracts) and no override can
+            upgrade it; ``forecasts`` cannot become an observed fact. A refused
+            override keeps the evidence-derived kind and is recorded in the
+            section's ``limitations``.
         section_errors: Failure messages for ``failed`` sections.
-        limitations: Extra analyst/system limitations to record.
-        warnings: Non-fatal warnings.
+        limitations: Extra analyst/system limitations to record (a sequence of
+            strings; a bare string is refused).
+        warnings: Non-fatal warnings (a sequence of strings).
         provenance: Optional provenance metadata (must not hold raw frames).
         limits: Declared serialized-size budget.
-        redact_values: When true (default), scrub string values that look like
-            raw record fields inside optional analytical payloads.
+        redact_values: When true (default), apply the privacy controls: producer
+            results that carry a table have their evidence scrubbed by the
+            default-deny table policy (see :func:`result_payload`), and every
+            payload passes best-effort key and value-pattern redaction.
+            Redactions are recorded in the section ``limitations`` and the policy
+            in ``provenance.redaction_policy``. Not perfect PII detection.
         created_at: Optional assembly timestamp metadata (excluded from size
             enforcement identity beyond being part of provenance when supplied).
     """
     budget = limits or ContextLimits()
+    extra_limitations = _string_sequence(limitations, name="limitations")
+    extra_warnings = _string_sequence(warnings, name="warnings")
     status_overrides = {
         key: SectionStatus(value) for key, value in (section_status or {}).items()
     }
@@ -113,23 +146,36 @@ def build_analytical_context(
     }
     errors = dict(section_errors or {})
 
-    raw_payloads: dict[str, Mapping[str, Any] | None] = {
-        "audit": _audit_payload(audit),
-        "statistics": _optional_payload(statistics, path="statistics"),
-        "temporal": _optional_payload(temporal, path="temporal"),
-        "forecasts": _optional_payload(forecasts, path="forecasts"),
-        "segments": _optional_payload(segments, path="segments"),
-        "comparisons": _optional_payload(comparisons, path="comparisons"),
-        "relationships": _optional_payload(relationships, path="relationships"),
-        "visualization_plan": _optional_payload(
-            visualization_plan, path="visualization_plan"
-        ),
+    supplied = {
+        "statistics": statistics,
+        "temporal": temporal,
+        "forecasts": forecasts,
+        "segments": segments,
+        "comparisons": comparisons,
+        "relationships": relationships,
+        "visualization_plan": visualization_plan,
     }
+    raw_payloads: dict[str, Mapping[str, Any] | None] = {"audit": _audit_payload(audit)}
+    for key, value in supplied.items():
+        raw_payloads[key] = _producer_payload(value, path=key, redact=redact_values)
+
+    # Truth classes come from evidence, before any redaction touches the payload.
+    evidence_kinds = dict(_DEFAULT_KIND)
+    evidence_kinds["relationships"] = derive_relationship_kind(raw_payloads["relationships"])
+    section_notes: dict[str, tuple[str, ...]] = {}
+    resolved_kinds: dict[str, AnalyticalKind] = {}
+    for key in SECTION_KEYS:
+        resolved_kinds[key], section_notes[key] = _resolve_kind(
+            key, evidence_kinds[key], kind_overrides.get(key)
+        )
+    kind_notes = dict(section_notes)
+
     if redact_values:
-        raw_payloads = {
-            key: _redact_mapping(payload) if payload is not None else None
-            for key, payload in raw_payloads.items()
-        }
+        for key, payload in raw_payloads.items():
+            if payload is None:
+                continue
+            raw_payloads[key], redaction_notes = _redact_mapping(payload)
+            section_notes[key] = section_notes[key] + redaction_notes
 
     # Drop optional payloads that alone exceed the declared budget before the
     # full document is assembled, so construction does not retain them only to
@@ -154,8 +200,10 @@ def build_analytical_context(
         key: _initial_section(
             key,
             raw_payloads[key],
+            kind=resolved_kinds[key],
+            notes=section_notes[key],
+            kind_notes=kind_notes[key],
             status_overrides=status_overrides,
-            kind_overrides=kind_overrides,
             errors=errors,
             forced_omit_note=early_notes.get(key),
         )
@@ -163,15 +211,18 @@ def build_analytical_context(
     }
 
     notes = list(DEFAULT_TRUTH_NOTES)
-    base_limitations = list(limitations)
+    base_limitations = list(extra_limitations)
     if early_omitted:
         base_limitations.append(f"omitted_sections:{','.join(early_omitted)}")
-    base_warnings = list(warnings)
+    base_warnings = list(extra_warnings)
     prov: dict[str, Any] = {
         "context_schema_id": CONTEXT_SCHEMA_ID,
         "context_schema_version": CONTEXT_SCHEMA_VERSION,
         "audit_schema_preserved": "1.6",
         "redact_values": redact_values,
+        "redaction_policy": (
+            f"{RESULT_TABLE_POLICY}+{MAPPING_REDACTION_POLICY}" if redact_values else "none"
+        ),
         "recomputed_analytics": False,
         "external_ai_calls": False,
         "limit_trust_boundary": (
@@ -209,7 +260,8 @@ def build_analytical_context(
             payload=None,
             limitations=(
                 f"Section {key!r} omitted to satisfy max_serialized_bytes="
-                f"{budget.max_serialized_bytes}."
+                f"{budget.max_serialized_bytes}.",
+                *kind_notes[key],
             ),
             error=None,
         )
@@ -293,29 +345,31 @@ def _initial_section(
     key: str,
     payload: Mapping[str, Any] | None,
     *,
+    kind: AnalyticalKind,
+    notes: tuple[str, ...],
+    kind_notes: tuple[str, ...],
     status_overrides: Mapping[str, SectionStatus],
-    kind_overrides: Mapping[str, AnalyticalKind],
     errors: Mapping[str, str],
     forced_omit_note: str | None = None,
 ) -> ContextSection:
-    kind = kind_overrides.get(key, _DEFAULT_KIND[key])
     if forced_omit_note is not None:
         return ContextSection(
             status=SectionStatus.OMITTED,
             kind=kind,
             payload=None,
-            limitations=(forced_omit_note,),
+            limitations=(forced_omit_note, *kind_notes),
             error=None,
         )
     if key in status_overrides:
         status = status_overrides[key]
         if status is SectionStatus.PRESENT and payload is None:
             raise ValueError(f"section {key!r} marked present but payload is missing")
+        present = status is SectionStatus.PRESENT
         return ContextSection(
             status=status,
             kind=kind,
-            payload=payload if status is SectionStatus.PRESENT else None,
-            limitations=(),
+            payload=payload if present else None,
+            limitations=notes if present else kind_notes,
             error=errors.get(key),
         )
     if key in errors:
@@ -323,7 +377,7 @@ def _initial_section(
             status=SectionStatus.FAILED,
             kind=kind,
             payload=None,
-            limitations=(),
+            limitations=kind_notes,
             error=errors[key],
         )
     if payload is None:
@@ -331,14 +385,14 @@ def _initial_section(
             status=SectionStatus.ABSENT,
             kind=kind,
             payload=None,
-            limitations=(),
+            limitations=kind_notes,
             error=None,
         )
     return ContextSection(
         status=SectionStatus.PRESENT,
         kind=kind,
         payload=payload,
-        limitations=(),
+        limitations=notes,
         error=None,
     )
 
@@ -414,51 +468,690 @@ def _audit_payload(
     return as_mapping(audit, path="audit")
 
 
-def _optional_payload(value: Any, *, path: str) -> Mapping[str, Any] | None:
-    if value is None:
+
+
+# =============================================================================
+# Privacy: default-deny export of result tables, defence-in-depth redaction
+# (AI-002 / SEC-008, AI-003, CTO-037 §13 and §15).
+#
+# Primary control: a result table reaches the AI context only through an
+# explicit per-column decision (``classify_result_columns``). Numeric measures
+# that are not identifier-like are kept; text, labels, identifiers and
+# identifier-like numbers are digested or redacted unless the caller allows
+# them. Every decision is recorded.
+#
+# Secondary control (defence in depth only, never the boundary): normalised
+# multilingual key matching and value patterns over any mapping payload.
+# Neither control is perfect PII detection, and neither is presented as such.
+# =============================================================================
+
+#: Marker that replaces a value which is not exported.
+REDACTED = "[redacted]"
+
+#: Identifier of the result-table policy recorded in every ``result_privacy``.
+RESULT_TABLE_POLICY = "default_deny_v1"
+
+#: Identifier of the best-effort mapping redaction recorded in provenance.
+MAPPING_REDACTION_POLICY = "best_effort_keys_patterns_v2"
+
+#: How declared group labels are exported.
+LABEL_POLICIES: tuple[str, ...] = ("digest", "redact", "clear")
+
+#: Roles a caller may declare for a result column.
+COLUMN_ROLES: tuple[str, ...] = ("measure", "period", "label", "identifier", "personal")
+
+_ARABIC_FOLD = str.maketrans(
+    {"أ": "ا", "إ": "ا", "آ": "ا", "ٱ": "ا", "ى": "ي", "ة": "ه", "ؤ": "و", "ئ": "ي", "ـ": None}
+)
+_CAMEL_BOUNDARY = re.compile(r"(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])")
+_TOKEN_SPLIT = re.compile(r"[^0-9a-zء-ي]+")
+
+#: A key holding any of these tokens names personal data wherever it appears.
+_PERSONAL_TOKENS = frozenset({
+    "email", "emails", "mail", "phone", "phones", "telephone", "tel", "mobile", "cellphone",
+    "msisdn", "fax", "whatsapp", "ssn", "nid", "nin", "iqama", "passport", "iban", "dob",
+    "birthdate", "birthday", "address", "addr", "street", "postcode", "zipcode",
+    "zip", "firstname", "lastname", "surname", "fullname", "username", "login", "contact",
+    "ipaddress", "password", "passwd", "secret", "credential", "credentials", "apikey",
+    # Arabic (after folding): mail, mobile, phone, identity, passport, residency,
+    # address, birth, name, secret.
+    "بريد", "جوال", "هاتف", "موبايل", "محمول", "تلفون", "تليفون", "هويه", "جواز", "اقامه",
+    "عنوان", "ميلاد", "اسم", "سري",
+})
+
+#: Glued spellings (``phonenumber``, ``customerid`` ...) found in the joined key.
+_PERSONAL_GLUED = (
+    "email", "phone", "mobile", "msisdn", "passport", "nationalid", "socialsecurity",
+    "firstname", "lastname", "fullname", "username", "dateofbirth", "birthdate", "zipcode",
+    "postcode", "ipaddress", "creditcard", "cardnumber", "accountnumber", "customerid",
+    "clientid", "userid", "memberid", "patientid", "employeeid", "studentid", "customername",
+    "clientname", "personname",
+)
+
+#: Exact (joined) keys that are credentials.
+_CREDENTIAL_KEYS = frozenset({
+    "token", "accesstoken", "authtoken", "apitoken", "refreshtoken", "sessiontoken",
+    "bearertoken", "apikey", "privatekey",
+})
+
+#: Words that make ``name`` or ``id`` / ``number`` refer to a person.
+_PERSON_WORDS = frozenset({
+    "customer", "client", "user", "person", "personal", "first", "last", "full", "given",
+    "family", "middle", "patient", "employee", "staff", "student", "member", "owner", "holder",
+    "guardian", "parent", "buyer", "seller", "sender", "recipient", "beneficiary", "account",
+    "national", "civil", "social", "security", "tax", "resident", "residence", "residency",
+    "identity", "license", "licence", "driver", "voter", "health", "insurance", "citizen",
+    "card", "subscriber", "contact",
+})
+_NAME_WORDS = frozenset({"name", "names"})
+_NUMBER_WORDS = frozenset({"id", "ids", "number", "no", "num", "nr", "code"})
+
+#: Tokens that make a numeric result column an identifier rather than a measure.
+_IDENTIFIER_TOKENS = frozenset({
+    "id", "ids", "uuid", "guid", "key", "code", "codes", "pk", "fk", "sku", "ref",
+    "reference", "serial", "account", "acct", "رقم", "معرف", "كود", "رمز", "مفتاح",
+})
+
+#: Keys whose contents are raw records or examples: every leaf is redacted.
+_RAW_KEYS = frozenset({
+    "raw", "record", "records", "example", "examples", "sample", "samples", "samplevalues",
+})
+
+#: Keys that may hold raw values: text is redacted, numbers survive (AI-003).
+_VALUE_KEYS = frozenset({"value", "values", "topvalue", "topvalues"})
+
+_EMAIL_PATTERN = re.compile(r"[^\s@]+@[^\s@]+\.[^\s@]+")
+_PHONE_LIKE = re.compile(r"\+?[\d\s().\-]{9,}")
+
+
+def key_tokens(name: object) -> tuple[str, ...]:
+    """Normalised tokens of a key: NFKC, invisible characters removed, camelCase
+    split, casefolded, Arabic letters folded and the article ``ال`` stripped."""
+    text = unicodedata.normalize("NFKC", str(name))
+    text = "".join(
+        ch for ch in text if unicodedata.category(ch) not in {"Cf", "Mn", "Me", "Cc"}
+    )
+    text = _CAMEL_BOUNDARY.sub(" ", text).casefold().translate(_ARABIC_FOLD)
+    tokens: list[str] = []
+    for token in _TOKEN_SPLIT.split(text):
+        if not token:
+            continue
+        tokens.append(token)
+        if token.startswith("ال") and len(token) > 3:
+            tokens.append(token[2:])
+    return tuple(tokens)
+
+
+def is_personal_key(name: object) -> bool:
+    """Best-effort: whether a key names personal or credential data."""
+    tokens = key_tokens(name)
+    if not tokens:
+        return False
+    token_set = set(tokens)
+    joined = "".join(t for t in tokens if t.isascii())
+    if token_set & _PERSONAL_TOKENS or joined in _CREDENTIAL_KEYS:
+        return True
+    if any(glued in joined for glued in _PERSONAL_GLUED):
+        return True
+    if token_set & _NAME_WORDS and token_set & _PERSON_WORDS:
+        return True
+    return bool(token_set & _NUMBER_WORDS and token_set & _PERSON_WORDS)
+
+
+def is_identifier_key(name: object) -> bool:
+    """Best-effort: whether a column name marks identifiers (codes, keys, ids)."""
+    return is_personal_key(name) or bool(set(key_tokens(name)) & _IDENTIFIER_TOKENS)
+
+
+def looks_like_personal_value(value: str) -> bool:
+    """Best-effort value pattern: an e-mail anywhere, or a phone/ID-like digit run."""
+    if _EMAIL_PATTERN.search(value):
+        return True
+    stripped = value.strip()
+    if _PHONE_LIKE.fullmatch(stripped):
+        return sum(ch.isdigit() for ch in stripped) >= 9
+    return False
+
+
+def label_digest(value: Any) -> str:
+    """Stable digest of a label (same form as the audit artifact's value digests).
+
+    A digest identifies a value; it does not hide one from guessing.
+    """
+    digest = hashlib.sha256(f"{type(value).__name__}:{value}".encode()).hexdigest()
+    return f"sha256:{digest[:32]}"
+
+
+def json_cell(value: Any) -> Any:
+    """One result-table cell as a JSON-safe scalar (non-finite numbers -> ``None``)."""
+    if value is None or value is pd.NA or value is pd.NaT:
         return None
-    return as_mapping(value, path=path)
+    if isinstance(value, (pd.Timestamp, pd.Period)):
+        return str(value)
+    if isinstance(value, (bool, np.bool_)):
+        return bool(value)
+    if isinstance(value, np.integer):
+        return int(value)
+    if isinstance(value, (float, np.floating)):
+        number = float(value)
+        return None if math.isnan(number) or math.isinf(number) else number
+    if isinstance(value, (int, str)):
+        return value
+    return str(value)
 
 
-def _redact_mapping(payload: Mapping[str, Any]) -> dict[str, Any]:
-    """Best-effort redaction of nested string fields that look like raw values."""
-    sensitive_keys = {
-        "value",
-        "values",
-        "example",
-        "examples",
-        "customer_id",
-        "email",
-        "password",
-        "secret",
-        "token",
-        "ssn",
-        "phone",
-        "raw",
-        "record",
-        "rows",
+def result_frame(result: Any) -> pd.DataFrame | None:
+    """The computed table of a producer result (``frame`` or ``table``), if any."""
+    if isinstance(result, Mapping):
+        return None
+    for name in ("frame", "table"):
+        frame = getattr(result, name, None)
+        if isinstance(frame, pd.DataFrame):
+            return frame
+    return None
+
+
+def _producer_roles(result: Any, evidence: Mapping[str, Any]) -> dict[str, str]:
+    """Column roles a producer declares through its own attributes (not guessed)."""
+    roles: dict[str, str] = {}
+    period = getattr(result, "period_column", None)
+    if period is None:
+        period = getattr(getattr(result, "aggregation", None), "period_column", None)
+    if isinstance(period, str):
+        roles[period] = "period"
+    groups = list(getattr(result, "group_columns", None) or ())
+    group_column = getattr(result, "group_column", None)
+    if isinstance(group_column, str):
+        groups.append(group_column)
+    for step in evidence.get("steps", ()) if isinstance(evidence.get("steps"), list) else ():
+        parameters = step.get("parameters") if isinstance(step, Mapping) else None
+        if isinstance(parameters, Mapping):
+            groups.extend(str(g) for g in parameters.get("group_by") or () if isinstance(g, str))
+    for name in groups:
+        roles[str(name)] = "label"
+    if getattr(result, "operation_id", None) == "compare_segments":
+        for name in ("metric", "statistic", "absolute_status", "percentage_status", "kind",
+                     "weighted"):
+            roles[name] = "structural"
+        roles["segment_a"] = roles["segment_b"] = "label"
+    if hasattr(result, "split") and hasattr(result, "denominators"):
+        roles["value"] = "label"  # multi-value frequencies: the categories themselves
+    return roles
+
+
+def _numeric_code_like(series: pd.Series) -> bool:
+    """Conservative rule: integral values that look like codes, not quantities.
+
+    * every value has eight or more digits (phone numbers, national IDs), or
+    * an integer column of ten or more rows whose values are all distinct and
+      all have the same number (four or more) of digits (customer codes).
+    """
+    if pd.api.types.is_bool_dtype(series):
+        return False
+    numbers = pd.to_numeric(series.dropna(), errors="coerce").dropna()
+    if numbers.empty:
+        return False
+    values = numbers.to_numpy(dtype=float)
+    values = values[np.isfinite(values)]
+    if values.size == 0 or not np.all(values == np.floor(values)):
+        return False
+    magnitude = np.abs(values)
+    if np.all(magnitude >= 1e7):
+        return True
+    if pd.api.types.is_integer_dtype(series) and values.size >= 10:
+        if np.unique(values).size == values.size:
+            digits = np.floor(np.log10(np.maximum(magnitude, 1.0))) + 1
+            return bool(np.all(digits == digits[0]) and digits[0] >= 4)
+    return False
+
+
+def _string_sequence(value: Any, *, name: str) -> tuple[str, ...]:
+    if isinstance(value, (str, bytes)) or not isinstance(value, Sequence):
+        raise ValidationError(f"{name} must be a sequence of strings, not {type(value).__name__}.")
+    items = tuple(value)
+    if not all(isinstance(item, str) for item in items):
+        raise ValidationError(f"{name} must contain only strings.")
+    return items
+
+
+class ResultTablePolicy:
+    """Per-column export decision for one result table (default deny).
+
+    Treatments are ``"<export>:<reason>"`` where export is ``clear``, ``digest``
+    or ``redacted``. Caller decisions (``allow_columns``, ``column_roles``) win
+    over producer declarations, which win over inference.
+    """
+
+    def __init__(
+        self,
+        frame: pd.DataFrame,
+        *,
+        result: Any = None,
+        evidence: Mapping[str, Any] | None = None,
+        allow_columns: Sequence[str] = (),
+        column_roles: Mapping[str, str] | None = None,
+        label_policy: str = "digest",
+    ) -> None:
+        if not isinstance(column_roles, (Mapping, type(None))):
+            raise ValidationError("column_roles must be a mapping of column name to role.")
+        columns = [str(c) for c in frame.columns]
+        allowed = _string_sequence(allow_columns, name="allow_columns")
+        unknown = [c for c in allowed if c not in columns]
+        if unknown:
+            raise ValidationError(f"allow_columns names columns not in the result: {unknown}.")
+        roles = dict(column_roles or {})
+        bad = {c: r for c, r in roles.items() if c not in columns or r not in COLUMN_ROLES}
+        if bad:
+            raise ValidationError(
+                f"column_roles must map result columns to one of {list(COLUMN_ROLES)}: {bad}."
+            )
+        if label_policy not in LABEL_POLICIES:
+            raise ValidationError(f"label_policy must be one of {list(LABEL_POLICIES)}.")
+        self.label_policy = label_policy
+        self.allowed = allowed
+        producer = _producer_roles(result, evidence or {}) if result is not None else {}
+        self.treatment: dict[str, str] = {}
+        for position, column in enumerate(columns):
+            self.treatment[column] = self._decide(
+                column, frame.iloc[:, position], set(allowed), roles.get(column),
+                producer.get(column),
+            )
+
+    def _label(self, reason: str) -> str:
+        if self.label_policy == "clear":
+            return f"clear:{reason}_label_policy_clear"
+        return f"{'digest' if self.label_policy == 'digest' else 'redacted'}:{reason}"
+
+    def _decide(
+        self, column: str, series: pd.Series, allowed: set[str], role: str | None,
+        producer: str | None,
+    ) -> str:
+        if column in allowed:
+            return "clear:caller_allowed"
+        if role in ("measure", "period"):
+            return f"clear:caller_role_{role}"
+        if role == "label":
+            return self._label("caller_label")
+        if role in ("identifier", "personal"):
+            return f"redacted:caller_role_{role}"
+        if producer == "period":
+            return "clear:period"
+        if producer == "structural":
+            return "clear:producer_structural"
+        if producer == "label":
+            return self._label("label")
+        if is_personal_key(column):
+            return "redacted:personal_name"
+        numeric = pd.api.types.is_numeric_dtype(series) or pd.api.types.is_bool_dtype(series)
+        if not numeric:
+            return "redacted:non_numeric"
+        if is_identifier_key(column):
+            return "redacted:identifier_name"
+        if _numeric_code_like(series):
+            return "redacted:numeric_code"
+        return "clear:measure"
+
+    def export(self, column: str, value: Any) -> Any:
+        """The exported form of one cell of ``column``."""
+        cell = json_cell(value)
+        treatment = self.treatment[column]
+        if cell is None or treatment.startswith("clear:"):
+            return cell
+        if treatment.startswith("digest:"):
+            return label_digest(cell)
+        return REDACTED
+
+    def hidden_values(self, frame: pd.DataFrame) -> dict[str, Any]:
+        """Text form of every non-exported cell value -> its replacement.
+
+        Used to scrub the same values wherever a producer repeats them in its
+        evidence (per-group rows, segment parameters, keyed denominators).
+        """
+        hidden: dict[str, Any] = {}
+        for position, column in enumerate(str(c) for c in frame.columns):
+            if self.treatment[column].startswith("clear:"):
+                continue
+            for value in frame.iloc[:, position].tolist():
+                cell = json_cell(value)
+                if cell is None or isinstance(cell, bool):
+                    continue
+                if isinstance(cell, (int, float)) and abs(cell) < 1e7:
+                    continue  # small numbers collide with counts; never match them
+                text = str(cell)
+                if text not in hidden:
+                    hidden[text] = self.export(column, value)
+        return hidden
+
+    def manifest(self, *, redacted_cells: int, digested_cells: int,
+                 evidence_values: int) -> dict[str, Any]:
+        return {
+            "policy": RESULT_TABLE_POLICY,
+            "column_treatment": dict(self.treatment),
+            "allowed_columns": list(self.allowed),
+            "label_policy": self.label_policy,
+            "redacted_columns": [c for c, t in self.treatment.items() if t.startswith("redacted:")],
+            "digested_columns": [c for c, t in self.treatment.items() if t.startswith("digest:")],
+            "redacted_cell_count": redacted_cells,
+            "digested_cell_count": digested_cells,
+            "evidence_values_replaced": evidence_values,
+            "note": (
+                "Default deny: only numeric non-identifier measures, producer-declared "
+                "periods/structural columns and caller-allowed columns are exported in clear. "
+                "Detection is best effort, not perfect PII detection."
+            ),
+        }
+
+
+def scrub_evidence(
+    evidence: Any,
+    hidden: Mapping[str, Any],
+    policy: ResultTablePolicy | None = None,
+) -> tuple[Any, int]:
+    """Replace every occurrence of a hidden table value inside producer evidence.
+
+    Values are matched by text (``hidden``) and, when ``policy`` is given, by
+    column: a scalar under a key that names a non-clear result column (a
+    per-group row repeated in the evidence) gets that column's treatment,
+    whatever its magnitude.
+    """
+    count = 0
+    by_column = {
+        column for column, how in (policy.treatment.items() if policy else ())
+        if not how.startswith("clear:")
     }
 
-    def walk(node: Any, *, key_hint: str | None = None) -> Any:
+    def walk(node: Any) -> Any:
+        nonlocal count
         if isinstance(node, Mapping):
             out: dict[str, Any] = {}
             for key, item in node.items():
                 name = str(key)
-                lowered = name.lower()
-                if lowered in sensitive_keys or lowered.endswith("_value"):
-                    if isinstance(item, str):
-                        out[name] = "[redacted]"
-                    elif isinstance(item, list):
-                        out[name] = ["[redacted]" for _ in item]
-                    else:
-                        out[name] = walk(item, key_hint=name)
-                else:
-                    out[name] = walk(item, key_hint=name)
+                if name in hidden:
+                    count += 1
+                    replacement = hidden[name]
+                    name = replacement if replacement not in out else f"{replacement}#{count}"
+                if (policy is not None and str(key) in by_column and item is not None
+                        and isinstance(item, (str, int, float, np.generic))):
+                    count += 1
+                    out[name] = policy.export(str(key), item)
+                    continue
+                out[name] = walk(item)
             return out
-        if isinstance(node, list):
-            if key_hint and key_hint.lower() in sensitive_keys:
-                return ["[redacted]" for _ in node]
-            return [walk(item, key_hint=key_hint) for item in node]
+        if isinstance(node, (list, tuple)):
+            return [walk(item) for item in node]
+        if isinstance(node, (str, int, float)) and not isinstance(node, bool):
+            text = str(node)
+            if text in hidden:
+                count += 1
+                return hidden[text]
+            if isinstance(node, str) and "|" in node:
+                # Producers key per-group notes as "<label>|<period>".
+                parts = node.split("|")
+                if any(part in hidden for part in parts):
+                    count += 1
+                    return "|".join(str(hidden.get(part, part)) for part in parts)
         return node
 
-    return walk(dict(payload))
+    return walk(evidence), count
+
+
+def export_result_table(
+    result: Any,
+    frame: pd.DataFrame,
+    evidence: Mapping[str, Any],
+    *,
+    max_rows: int | None = None,
+    allow_columns: Sequence[str] = (),
+    column_roles: Mapping[str, str] | None = None,
+    label_policy: str = "digest",
+) -> tuple[list[dict[str, Any]] | None, dict[str, Any], dict[str, Any], int]:
+    """Apply :class:`ResultTablePolicy` to a result's rows and evidence.
+
+    Returns ``(rows, scrubbed_evidence, manifest, non_finite_cells)``; ``rows`` is
+    ``None`` when ``max_rows`` is ``None`` (evidence-only export).
+    """
+    policy = ResultTablePolicy(
+        frame, result=result, evidence=evidence, allow_columns=allow_columns,
+        column_roles=column_roles, label_policy=label_policy,
+    )
+    rows: list[dict[str, Any]] | None = None
+    redacted = digested = non_finite = 0
+    if max_rows is not None:
+        head = frame.head(max_rows)
+        names = [str(c) for c in head.columns]
+        rows = []
+        for record in head.itertuples(index=False, name=None):
+            row: dict[str, Any] = {}
+            for column, value in zip(names, record):
+                if isinstance(value, (float, np.floating)) and not math.isfinite(float(value)):
+                    non_finite += 1
+                exported = policy.export(column, value)
+                if exported is not None and json_cell(value) is not None:
+                    if exported == REDACTED:
+                        redacted += 1
+                    elif policy.treatment[column].startswith("digest:"):
+                        digested += 1
+                row[column] = exported
+            rows.append(row)
+    scrubbed, replaced = scrub_evidence(evidence, policy.hidden_values(frame), policy)
+    manifest = policy.manifest(
+        redacted_cells=redacted, digested_cells=digested, evidence_values=replaced
+    )
+    return rows, dict(scrubbed), manifest, non_finite
+
+
+def _producer_payload(value: Any, *, path: str, redact: bool) -> Mapping[str, Any] | None:
+    """A producer result as a mapping; its evidence is scrubbed by the table policy."""
+    if value is None:
+        return None
+    mapping = as_mapping(value, path=path)
+    frame = result_frame(value)
+    if not redact or frame is None or mapping is None:
+        return mapping
+    _, scrubbed, manifest, _ = export_result_table(value, frame, mapping)
+    if manifest["evidence_values_replaced"]:
+        scrubbed["result_privacy"] = {
+            key: manifest[key]
+            for key in ("policy", "label_policy", "evidence_values_replaced", "note")
+        }
+    return scrubbed
+
+
+def _trusted_result_columns(node: Mapping[str, Any]) -> frozenset[str]:
+    """Columns a caller explicitly exported in clear through ``result_payload``."""
+    privacy = node.get("result_privacy")
+    if not isinstance(privacy, Mapping) or privacy.get("policy") != RESULT_TABLE_POLICY:
+        return frozenset()
+    treatment = privacy.get("column_treatment")
+    if not isinstance(treatment, Mapping):
+        return frozenset()
+    return frozenset(
+        str(column) for column, how in treatment.items()
+        if isinstance(how, str) and how.startswith("clear:caller_")
+    )
+
+
+_MAX_REDACTION_PATHS = 20
+
+
+def _redact_mapping(payload: Mapping[str, Any]) -> tuple[dict[str, Any], tuple[str, ...]]:
+    """Defence-in-depth redaction of one section payload; returns the payload and
+    a disclosure note (empty when nothing was redacted).
+
+    Keys are normalised (NFKC, invisible characters, camelCase, casefold, Arabic
+    folding) and matched on tokens. Under a personal key, or a raw-record key,
+    every leaf of any type is redacted. Under a value key, text is redacted and
+    numbers survive (AI-003). Anywhere, text that looks like an e-mail address or
+    a phone/ID digit run is redacted, and so is a mapping key that does. Tuples
+    and nested lists are walked.
+    """
+    tally: dict[str, int] = {}
+
+    def note(path: str) -> None:
+        tally[path] = tally.get(path, 0) + 1
+
+    def classify(name: str) -> str | None:
+        tokens = key_tokens(name)
+        joined = "".join(tokens)
+        if joined in _RAW_KEYS:
+            return "all"
+        if joined == "rows":
+            return "rows"
+        if is_personal_key(name):
+            return "all"
+        if joined in _VALUE_KEYS or (tokens and tokens[-1] in {"value", "values"}):
+            return "text"
+        return None
+
+    def leaf(node: Any, mode: str | None, path: str) -> Any:
+        if node is None:
+            return None
+        if mode == "all" and isinstance(node, (str, int, float)):
+            note(path)
+            return REDACTED
+        if isinstance(node, str) and (mode == "text" or looks_like_personal_value(node)):
+            note(path)
+            return REDACTED
+        return node
+
+    def walk(node: Any, mode: str | None, path: str, trusted: frozenset[str]) -> Any:
+        if isinstance(node, Mapping):
+            inner_trusted = _trusted_result_columns(node)
+            out: dict[str, Any] = {}
+            for index, (key, item) in enumerate(node.items()):
+                name = str(key)
+                shown = name
+                if looks_like_personal_value(name):
+                    shown = f"[redacted_key_{index}]"
+                    note(f"{path}.<key>")
+                child_path = f"{path}.{shown}" if path else shown
+                if name in trusted:
+                    out[shown] = item
+                    continue
+                kind = classify(name)
+                child_mode = mode
+                if kind == "rows":
+                    child_mode = mode if isinstance(item, (int, float)) else "all"
+                elif kind == "all" or mode == "all":
+                    child_mode = "all"
+                elif kind == "text":
+                    child_mode = "text"
+                if name == "results" and inner_trusted:
+                    out[shown] = walk(item, child_mode, child_path, inner_trusted)
+                else:
+                    out[shown] = walk(item, child_mode, child_path, frozenset())
+            return out
+        if isinstance(node, (list, tuple)):
+            child = f"{path}[]"
+            return [walk(item, mode, child, trusted) for item in node]
+        return leaf(node, mode, path)
+
+    redacted = walk(dict(payload), None, "", frozenset())
+    if not tally:
+        return redacted, ()
+    total = sum(tally.values())
+    paths = sorted(tally)
+    shown = ", ".join(f"{p} ({tally[p]})" for p in paths[:_MAX_REDACTION_PATHS])
+    if len(paths) > _MAX_REDACTION_PATHS:
+        shown += f", +{len(paths) - _MAX_REDACTION_PATHS} more path(s)"
+    return redacted, (
+        f"redacted_values: {total} value(s) replaced by {REDACTED!r} under "
+        f"{MAPPING_REDACTION_POLICY} (best effort, not complete PII detection): {shown}.",
+    )
+
+
+# =============================================================================
+# Truth classes (AI-001, AI-006, NEW-PRIV-001, CTO-037 §14)
+# =============================================================================
+
+_VALIDATION_KIND = "relationship_validation"
+_CANDIDATE_KIND = AnalyticalKind.CANDIDATE_RELATIONSHIP.value
+_MAX_EVIDENCE_DEPTH = 64
+
+
+def derive_relationship_kind(payload: Mapping[str, Any] | None) -> AnalyticalKind:
+    """The truth class a relationships payload actually supports.
+
+    * ``verified_relationship``: only validation reports with status
+      ``verified`` (a caller-declared contract that passed validation on data).
+    * ``candidate_relationship``: discovery candidates and nothing verified.
+    * ``mixed``: verified reports together with candidates, rejections or
+      vacuous (empty-input) validations.
+    * ``insufficient_evidence``: empty, rejected-only, vacuous-only, or a shape
+      that carries no recognisable evidence. Labels and flags in the payload
+      (``"status": "verified"``, ``"kind": "verified_relationship"``) are not
+      evidence by themselves.
+    """
+    verified = candidates = unresolved = 0
+
+    def visit(node: Any, hint: str | None, depth: int) -> None:
+        nonlocal verified, candidates, unresolved
+        if depth > _MAX_EVIDENCE_DEPTH:
+            return
+        if isinstance(node, Mapping):
+            kind = node.get("kind")
+            if kind == _VALIDATION_KIND:
+                if node.get("status") == "verified" and not node.get("violations"):
+                    verified += 1
+                else:
+                    unresolved += 1
+                return
+            if kind == _CANDIDATE_KIND or hint == "candidates":
+                candidates += 1
+                return
+            if hint == "rejected":
+                unresolved += 1
+                return
+            for key, item in node.items():
+                visit(item, str(key), depth + 1)
+        elif isinstance(node, (list, tuple)):
+            for item in node:
+                visit(item, hint, depth + 1)
+
+    if payload is not None:
+        visit(payload, None, 0)
+    if verified and (candidates or unresolved):
+        return AnalyticalKind.MIXED
+    if verified:
+        return AnalyticalKind.VERIFIED_RELATIONSHIP
+    if candidates:
+        return AnalyticalKind.CANDIDATE_RELATIONSHIP
+    return AnalyticalKind.INSUFFICIENT_EVIDENCE
+
+
+_K = AnalyticalKind
+_NON_RELATIONSHIP = frozenset(_K) - {_K.VERIFIED_RELATIONSHIP, _K.CANDIDATE_RELATIONSHIP}
+_WEAK_KINDS = frozenset({
+    _K.INSUFFICIENT_EVIDENCE, _K.UNDEFINED_METRIC, _K.UNSUPPORTED_INTERPRETATION,
+    _K.ANALYTICAL_ASSUMPTION,
+})
+
+#: Truth classes a caller may assign to each section. Anything else is refused.
+_ALLOWED_OVERRIDES: dict[str, frozenset[AnalyticalKind]] = {
+    "audit": _NON_RELATIONSHIP - {_K.FORECAST_ESTIMATE, _K.VISUALIZATION_SPECIFICATION},
+    "statistics": _NON_RELATIONSHIP - {_K.VISUALIZATION_SPECIFICATION},
+    "temporal": _NON_RELATIONSHIP - {_K.VISUALIZATION_SPECIFICATION},
+    "segments": _NON_RELATIONSHIP - {_K.VISUALIZATION_SPECIFICATION},
+    "comparisons": _NON_RELATIONSHIP - {_K.VISUALIZATION_SPECIFICATION},
+    "forecasts": _WEAK_KINDS | {_K.FORECAST_ESTIMATE, _K.CALCULATED_STATISTIC, _K.MIXED},
+    "relationships": _WEAK_KINDS | {_K.CANDIDATE_RELATIONSHIP},
+    "visualization_plan": _WEAK_KINDS | {_K.VISUALIZATION_SPECIFICATION},
+}
+
+
+def _resolve_kind(
+    key: str, evidence_kind: AnalyticalKind, requested: AnalyticalKind | None
+) -> tuple[AnalyticalKind, tuple[str, ...]]:
+    """Apply a caller override only when the evidence supports it (AI-006)."""
+    if requested is None or requested is evidence_kind:
+        return evidence_kind, ()
+    allowed = set(_ALLOWED_OVERRIDES[key])
+    if key == "relationships":
+        if evidence_kind in (_K.VERIFIED_RELATIONSHIP, _K.MIXED):
+            allowed.add(_K.MIXED)
+    if requested in allowed:
+        return requested, ()
+    return evidence_kind, (
+        f"truth_class_override_refused: requested {requested.value!r} for section {key!r} "
+        f"is not supported by the section's evidence; kept {evidence_kind.value!r}.",
+    )

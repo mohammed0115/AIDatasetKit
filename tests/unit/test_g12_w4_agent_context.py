@@ -155,7 +155,8 @@ def test_relationship_kinds_are_truthful(opportunities: pd.DataFrame, clients: p
                                  cardinality=Cardinality.ONE_TO_ONE)
     payload, kind = relationship_payload(datasets, [DeclaredRelationship("opportunities", "clients", wrong)],
                                          discover=False)
-    assert kind is AnalyticalKind.MIXED
+    # NEW-PRIV-001 (CTO-037 R1-B): rejected-only verifies nothing; it was 'mixed'.
+    assert kind is AnalyticalKind.INSUFFICIENT_EVIDENCE
     assert len(payload["rejected"]) == 1 and not payload["verified"]
 
     payload, kind = relationship_payload(datasets)

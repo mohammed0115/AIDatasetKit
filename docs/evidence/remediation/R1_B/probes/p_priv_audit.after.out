@@ -1,0 +1,12 @@
+default rc 2 files ['CURRENT', 'runs/20261203T145729962522Z-18b6a596bbb845119b146d5196e325e1/audit.json', 'runs/20261203T145729962522Z-18b6a596bbb845119b146d5196e325e1/lineage.json', 'runs/20261203T145729962522Z-18b6a596bbb845119b146d5196e325e1/manifest.json', 'runs/20261203T145729962522Z-18b6a596bbb845119b146d5196e325e1/report.html']
+  leaked canaries: {'987654': True}
+include_values rc 2 files ['CURRENT', 'runs/20261203T145733658930Z-2724016f0b894e89a5c972accbf91faf/audit.json', 'runs/20261203T145733658930Z-2724016f0b894e89a5c972accbf91faf/lineage.json', 'runs/20261203T145733658930Z-2724016f0b894e89a5c972accbf91faf/manifest.json', 'runs/20261203T145733658930Z-2724016f0b894e89a5c972accbf91faf/report.html']
+  leaked canaries: {'canary@example.test': True, 'NID-CANARY': True, 'gold-canary': True, 'note-': True, '987654': True, 'same.canary': True}
+default2 rc 2 files ['CURRENT', 'runs/20261203T145737820359Z-17fa11cf21dd4f60a001b9ab4e2f7391/audit.json', 'runs/20261203T145737820359Z-17fa11cf21dd4f60a001b9ab4e2f7391/lineage.json', 'runs/20261203T145737820359Z-17fa11cf21dd4f60a001b9ab4e2f7391/manifest.json', 'runs/20261203T145737820359Z-17fa11cf21dd4f60a001b9ab4e2f7391/report.html']
+  leaked canaries: {'987654': True}
+CONTEXT: '      "name": "salary"\n      },\n      "numeric": {\n        "iqr": 0.0,\n        "maximum": 987654.0,\n        "mean": 987654.0,\n        "median": 98'
+CONTEXT: '   },\n      "numeric": {\n        "iqr": 0.0,\n        "maximum": 987654.0,\n        "mean": 987654.0,\n        "median": 987654.0,\n        "minimum":'
+CONTEXT: '     "iqr": 0.0,\n        "maximum": 987654.0,\n        "mean": 987654.0,\n        "median": 987654.0,\n        "minimum": 987654.0,\n        "negative'
+CONTEXT: 'imum": 987654.0,\n        "mean": 987654.0,\n        "median": 987654.0,\n        "minimum": 987654.0,\n        "negative_count": 0,\n        "q25": 98'
+CONTEXT: 'dian": 987654.0,\n        "minimum": 987654.0,\n        "negative_count": 0,\n        "q25": 987654.0,\n        "q75": 987654.0,\n        "std": 0.0,\n '
+CONTEXT: '"minimum": 987654.0,\n        "negative_count": 0,\n        "q25": 987654.0,\n        "q75": 987654.0,\n        "std": 0.0,\n        "zero_count": 0\n  '

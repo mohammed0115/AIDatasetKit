@@ -1,0 +1,13 @@
+candidates: 1 ['candidate_relationship']
+generic builder default kind: candidate_relationship present
+candidate kind inside payload: {'candidate_relationship'}
+multi: candidate_relationship
+facade multi: candidate_relationship
+facade generic: candidate_relationship
+declared failing 1:1 -> insufficient_evidence
+override via section_kind in multi (owned by fn): candidate_relationship
+generic override: candidate_relationship
+promote returns: verified_relationship candidate kind afterwards: candidate_relationship
+promote w/ MANY_TO_MANY: ['MANY_TO_MANY', 'MANY_TO_ONE', 'ONE_TO_MANY', 'ONE_TO_ONE']
+verified_relationship
+mutate candidate: FrozenInstanceError

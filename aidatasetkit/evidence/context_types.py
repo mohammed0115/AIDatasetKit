@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import Any
 
+from aidatasetkit.core.exceptions import ValidationError
 from aidatasetkit.evidence.serialization import canonical, canonical_json
 
 __all__ = [
@@ -120,6 +121,9 @@ class ContextSection:
     limitations: tuple[str, ...] = ()
     error: str | None = None
 
+    def __post_init__(self) -> None:
+        _require_string_tuple(self, "limitations")
+
     def to_dict(self) -> dict[str, Any]:
         """Return the canonical mapping for this section."""
         return {
@@ -152,6 +156,10 @@ class AnalyticalContext:
     provenance: Mapping[str, Any] = field(default_factory=dict)
     truth_notes: tuple[str, ...] = ()
 
+    def __post_init__(self) -> None:
+        for name in ("limitations", "warnings", "truth_notes"):
+            _require_string_tuple(self, name)
+
     def to_dict(self) -> dict[str, Any]:
         """Return the canonical context mapping (JSON-safe)."""
         return {
@@ -180,6 +188,24 @@ class AnalyticalContext:
     def section(self, key: str) -> ContextSection:
         """Return one named section."""
         return self.sections[key]
+
+
+def _require_string_tuple(instance: Any, name: str) -> None:
+    """Refuse a bare string (or any non-sequence) where a tuple of strings belongs.
+
+    A bare ``str`` would otherwise serialise as one item per character
+    (TD-MYPY-004). Lists of strings are normalised to tuples.
+    """
+    value = getattr(instance, name)
+    if isinstance(value, (str, bytes)) or not isinstance(value, (tuple, list)):
+        raise ValidationError(
+            f"{type(instance).__name__}.{name} must be a sequence of strings, "
+            f"not {type(value).__name__}."
+        )
+    if not all(isinstance(item, str) for item in value):
+        raise ValidationError(f"{type(instance).__name__}.{name} must contain only strings.")
+    if isinstance(value, list):
+        object.__setattr__(instance, name, tuple(value))
 
 
 def as_mapping(value: Any, *, path: str) -> Mapping[str, Any] | None:
