@@ -404,8 +404,8 @@ def _score_pair(
 
     left_unique = not left_work.duplicated(subset=left_keys).any()
     right_unique = not right_work.duplicated(subset=right_keys).any()
-    left_index = left_work.groupby(left_keys, dropna=False, sort=False).size().index
-    right_index = right_work.groupby(right_keys, dropna=False, sort=False).size().index
+    left_index = left_work.groupby(left_keys, dropna=False, sort=False, observed=True).size().index
+    right_index = right_work.groupby(right_keys, dropna=False, sort=False, observed=True).size().index
     common = left_index.intersection(right_index)
     denom = max(min(len(left_index), len(right_index)), 1)
     overlap = len(common) / denom

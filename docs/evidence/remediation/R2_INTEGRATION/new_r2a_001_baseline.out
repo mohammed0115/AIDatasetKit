@@ -1,0 +1,11 @@
+== 3.0.5 BEFORE fix
+E       AssertionError: ['transform/cleaning.py:290', 'contracts/relationship.py:578', 'contracts/relationship.py:579', 'contracts/discovery.py:407', 'contracts/discovery.py:408']
+tests/unit/test_r2_integration_observed.py:80: AssertionError
+FAILED tests/unit/test_r2_integration_observed.py::test_every_groupby_in_the_package_states_observed
+1 failed, 2 passed in 2.02s
+== 2.1.4 BEFORE fix
+tests/unit/test_r2_integration_observed.py:80: AssertionError
+FAILED tests/unit/test_r2_integration_observed.py::test_relationship_key_counts_ignore_unused_categories
+FAILED tests/unit/test_r2_integration_observed.py::test_grouped_fill_on_a_categorical_key_matches_the_object_key
+FAILED tests/unit/test_r2_integration_observed.py::test_every_groupby_in_the_package_states_observed
+3 failed in 2.17s

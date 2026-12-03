@@ -287,7 +287,7 @@ def fill_missing(frame: pd.DataFrame, parameters: Mapping[str, Any]) -> HandlerO
                     raise ValidationError(
                         f"fill_missing group_by column {group_by!r} is missing."
                     )
-                grouped = series.groupby(out[group_by], sort=False)
+                grouped = series.groupby(out[group_by], sort=False, observed=True)
                 filled = grouped.ffill() if strategy == "ffill" else grouped.bfill()
             else:
                 filled = series.ffill() if strategy == "ffill" else series.bfill()

@@ -575,8 +575,8 @@ def validate_relationship(
                 )
             )
 
-    left_counts = left_work.groupby(left_keys, dropna=False, sort=False).size()
-    right_counts = right_work.groupby(right_keys, dropna=False, sort=False).size()
+    left_counts = left_work.groupby(left_keys, dropna=False, sort=False, observed=True).size()
+    right_counts = right_work.groupby(right_keys, dropna=False, sort=False, observed=True).size()
     common = left_counts.index.intersection(right_counts.index)
     matched_keys = int(len(common))
     left_orphans = int(left_counts.reindex(left_counts.index.difference(right_counts.index)).sum())
