@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 import pandas as pd
@@ -56,9 +56,11 @@ def apply_validated_join(
 ) -> ValidatedJoinResult:
     """Validate the declared relationship, then execute via :func:`apply_join`.
 
-    Does not implement a second join engine. Empty-valid relationships return an
-    empty output frame with the projected schema shape (keys + non-key columns)
-    without fabricating metrics.
+    Does not implement a second join engine. An empty-valid relationship (one
+    side empty, ``empty_input='allow'``) is executed by the same engine, so the
+    result follows ``how``: ``inner`` gives no rows, and ``left``/``right``/
+    ``outer`` keep every row of the non-empty side with null columns from the
+    empty side. The result carries an ``empty_valid_join_result`` warning.
     """
     report = validate_relationship(left, right, contract)
     if not report.is_valid:
@@ -78,67 +80,11 @@ def apply_validated_join(
         suffixes=contract.suffixes,
     )
 
-    if report.status is RelationshipStatus.EMPTY_VALID:
-        # Build empty output schema without materializing a cartesian product.
-        empty = _empty_join_frame(left, right, contract)
-        from aidatasetkit.evidence.fingerprint import dataset_fingerprint, schema_fingerprint
-        from types import MappingProxyType
-
-        join = JoinResult(
-            frame=empty,
-            operation=operation,
-            left_row_count=int(len(left)),
-            right_row_count=int(len(right)),
-            output_row_count=0,
-            output_column_count=int(empty.shape[1]),
-            left_fingerprint=dataset_fingerprint(left),
-            right_fingerprint=dataset_fingerprint(right),
-            output_fingerprint=dataset_fingerprint(empty),
-            left_schema_fingerprint=schema_fingerprint(left),
-            right_schema_fingerprint=schema_fingerprint(right),
-            output_schema_fingerprint=schema_fingerprint(empty),
-            matched_row_count=0,
-            left_unmatched_row_count=0,
-            right_unmatched_row_count=0,
-            warnings=("empty_valid_join_result",),
-            metrics=MappingProxyType(
-                {
-                    "projected_row_count": 0,
-                    "key_count": len(contract.left_on),
-                    "left_null_key_rows_dropped": 0,
-                    "right_null_key_rows_dropped": 0,
-                }
-            ),
-        )
-        return ValidatedJoinResult(join=join, relationship=report)
-
     join = apply_join(left, right, operation, limits=limits)
+    if report.status is RelationshipStatus.EMPTY_VALID:
+        # One side is empty. The join still follows ``how``: inner returns no
+        # rows, while left/right/outer keep every row of the non-empty side
+        # (NEW-R1C-001); the empty side contributes only its schema.
+        join = replace(join, warnings=(*join.warnings, "empty_valid_join_result"))
     return ValidatedJoinResult(join=join, relationship=report)
 
-
-def _empty_join_frame(
-    left: pd.DataFrame, right: pd.DataFrame, contract: RelationshipContract
-) -> pd.DataFrame:
-    left_on = list(contract.left_on)
-    right_on = list(contract.right_on)
-    cols: list[str] = list(left_on)
-    # Prefer left key names; include right-only key names when they differ.
-    for lcol, rcol in zip(left_on, right_on, strict=True):
-        if rcol != lcol and rcol not in cols:
-            cols.append(rcol)
-    for c in left.columns:
-        name = str(c)
-        if name not in left_on and name not in cols:
-            cols.append(name)
-    for c in right.columns:
-        name = str(c)
-        if name in right_on:
-            continue
-        if name in cols:
-            if contract.collisions == "suffix":
-                cols.append(f"{name}{contract.suffixes[1]}")
-            # error collisions would have failed validation earlier if both non-empty;
-            # for empty frames, skip duplicate name.
-        else:
-            cols.append(name)
-    return pd.DataFrame({c: pd.Series(dtype="object") for c in cols})

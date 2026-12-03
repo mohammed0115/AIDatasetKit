@@ -482,3 +482,16 @@ def test_new_r1c_001_cross_dataset_right_join_keeps_facts():
     assert out.frame["rev"].tolist() == [12.0]
     assert out.metrics["unmatched_fact_rows_retained"] == 2
     assert out.status == "fact_coverage_incomplete"
+
+
+@pytest.mark.parametrize("how", ["inner", "right"])
+def test_new_r1c_001_empty_valid_join_enforces_declared_key_policies(how):
+    """The empty-side join runs through the same engine, so the declared
+    duplicate_keys / null_keys policies apply to the non-empty side as for any
+    other join (the shortcut used to skip them)."""
+    empty = pd.DataFrame({"k": pd.Series([], dtype="int64")})
+    for other in (pd.DataFrame({"k": [1, 1]}), pd.DataFrame({"k": [1.0, None]})):
+        contract = RelationshipContract(left_on=("k",), right_on=("k",),
+                                        cardinality=Cardinality.ONE_TO_ONE, how=how)
+        with pytest.raises(ValidationError):
+            apply_validated_join(empty, other, contract)
