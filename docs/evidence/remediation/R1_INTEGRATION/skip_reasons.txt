@@ -1,0 +1,6 @@
+22  tests/unit/test_model_contracts.py — model does not claim both
+13  tests/unit/test_model_contracts.py — model accepts sparse
+4  tests/unit/test_model_contracts.py — model declares no native NaN support
+2  tests/unit/test_regression_targets.py — no signal to recover, or the documented backend cliff
+1  tests/unit/test_publication.py — Windows file-sharing semantics
+1  tests/unit/test_isolated_env.py — Windows-only requirement

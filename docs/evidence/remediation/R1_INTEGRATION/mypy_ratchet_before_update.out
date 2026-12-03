@@ -1,0 +1,13 @@
+mypy: 102 errors in 28 files; baseline 112
+
+10 baseline error(s) no longer occur; run with --update:
+  aidatasetkit/evidence/context_builder.py: [arg-type] Argument "limitations" to "ContextSection" has incompatible type "str"; expected "tuple[str, ...]"
+  aidatasetkit/ingestion/xml_table.py: [call-arg] Missing named argument "configured_limit" for "RecordLimitError"
+  aidatasetkit/ingestion/xml_table.py: [call-arg] Missing named argument "input_kind" for "RecordLimitError"
+  aidatasetkit/ingestion/xml_table.py: [call-arg] Missing named argument "limit_name" for "RecordLimitError"
+  aidatasetkit/ingestion/xml_table.py: [call-arg] Missing named argument "observed_value" for "RecordLimitError"
+  aidatasetkit/ingestion/yaml_table.py: [call-arg] Missing named argument "configured_limit" for "RecordLimitError"
+  aidatasetkit/ingestion/yaml_table.py: [call-arg] Missing named argument "input_kind" for "RecordLimitError"
+  aidatasetkit/ingestion/yaml_table.py: [call-arg] Missing named argument "limit_name" for "RecordLimitError"
+  aidatasetkit/ingestion/yaml_table.py: [call-arg] Missing named argument "observed_value" for "RecordLimitError"
+  aidatasetkit/transform/join.py: [arg-type] Argument "configured_limit" to "TransformResourceLimitError" has incompatible type "int | None"; expected "int"

@@ -1,5 +1,5 @@
 # Known mypy errors, compared by scripts/mypy_ratchet.py (file, code, message).
-# 112 errors in 31 files. Fix errors and run `python scripts/mypy_ratchet.py --update`; never add lines by hand.
+# 102 errors in 28 files. Fix errors and run `python scripts/mypy_ratchet.py --update`; never add lines by hand.
 aidatasetkit/contracts/loader.py: [arg-type] Argument 1 to "ExpectedType" has incompatible type "Any | None"; expected "str"
 aidatasetkit/contracts/relationship.py: [assignment] Incompatible types in assignment (expression has type "tuple[str, str, str]", variable has type "tuple[str, str]")
 aidatasetkit/evidence/builder.py: [arg-type] Argument 1 to "IngestionEvidence" has incompatible type "**dict[str, tuple[Any, ...] | Any]"; expected "bool | None"
@@ -9,7 +9,6 @@ aidatasetkit/evidence/builder.py: [arg-type] Argument 1 to "IngestionEvidence" h
 aidatasetkit/evidence/builder.py: [arg-type] Argument 1 to "IngestionEvidence" has incompatible type "**dict[str, tuple[Any, ...] | Any]"; expected "str"
 aidatasetkit/evidence/builder.py: [assignment] Incompatible types in assignment (expression has type "dict[Never, Never]", variable has type "list[Any]")
 aidatasetkit/evidence/builder.py: [list-item] List item 0 has incompatible type "tuple[str | int | float, str | None]"; expected "tuple[Any, str]"
-aidatasetkit/evidence/context_builder.py: [arg-type] Argument "limitations" to "ContextSection" has incompatible type "str"; expected "tuple[str, ...]"
 aidatasetkit/evidence/types.py: [index] Value of type "tuple[int, bool] | None" is not indexable
 aidatasetkit/evidence/types.py: [operator] No overload variant of "__gt__" of "Timedelta" matches argument type "None"
 aidatasetkit/evidence/types.py: [operator] Unsupported operand types for > ("tuple[int, bool]" and "None")
@@ -38,14 +37,6 @@ aidatasetkit/facade/facade.py: [index] Value of type "DataFrame | None" is not i
 aidatasetkit/facade/facade.py: [index] Value of type "DataFrame | None" is not indexable
 aidatasetkit/facade/facade.py: [index] Value of type "DataFrame | None" is not indexable
 aidatasetkit/ingestion/sqlite.py: [attr-defined] "Connection" has no attribute "setconfig"
-aidatasetkit/ingestion/xml_table.py: [call-arg] Missing named argument "configured_limit" for "RecordLimitError"
-aidatasetkit/ingestion/xml_table.py: [call-arg] Missing named argument "input_kind" for "RecordLimitError"
-aidatasetkit/ingestion/xml_table.py: [call-arg] Missing named argument "limit_name" for "RecordLimitError"
-aidatasetkit/ingestion/xml_table.py: [call-arg] Missing named argument "observed_value" for "RecordLimitError"
-aidatasetkit/ingestion/yaml_table.py: [call-arg] Missing named argument "configured_limit" for "RecordLimitError"
-aidatasetkit/ingestion/yaml_table.py: [call-arg] Missing named argument "input_kind" for "RecordLimitError"
-aidatasetkit/ingestion/yaml_table.py: [call-arg] Missing named argument "limit_name" for "RecordLimitError"
-aidatasetkit/ingestion/yaml_table.py: [call-arg] Missing named argument "observed_value" for "RecordLimitError"
 aidatasetkit/ingestion/yaml_table.py: [return-value] Incompatible return value type (got "tuple[list[dict[str, Any]], list[str]]", expected "tuple[list[Mapping[str, Any]], list[str]]")
 aidatasetkit/models/classification/forest.py: [arg-type] Argument 1 to "ModelCapabilities" has incompatible type "**dict[str, object]"; expected "Backend"
 aidatasetkit/models/classification/forest.py: [arg-type] Argument 1 to "ModelCapabilities" has incompatible type "**dict[str, object]"; expected "Backend"
@@ -70,7 +61,7 @@ aidatasetkit/preprocessing/target.py: [assignment] Incompatible types in assignm
 aidatasetkit/preprocessing/types.py: [attr-defined] "FrozenMapping" has no attribute "_data"
 aidatasetkit/preprocessing/types.py: [attr-defined] "FrozenMapping" has no attribute "_data"
 aidatasetkit/preprocessing/types.py: [attr-defined] "FrozenMapping" has no attribute "_data"
-aidatasetkit/profiling/datetime.py: [arg-type] Argument "unit" to "Timedelta" has incompatible type "str"; expected "Literal['W', 'w', 'D', 'd', 'days', 'day', 'hours', 'hour', 'hr', 'h', 'm', 'minute', 'min', 'minutes', 's', 'seconds', 'sec', 'second', 'ms', 'milliseconds', 'millisecond', 'milli', 'millis', 'us', 'microseconds', 'microsecond', 'µs', 'micro', 'micros', 'ns', 'nanoseconds', 'nano', 'nanos', 'nanosecond'] | None"
+aidatasetkit/profiling/datetime.py: [arg-type] Argument "unit" to "Timedelta" has incompatible type "str"; expected "Literal['W', 'w', 'D', 'd', 'days', 'day', 'hours', 'hour', 'hr', 'h', 'm', 'minute', 'min', 'minutes', 's', 'seconds', 'sec', 'second', 'ms', 'milliseconds', 'millisecond', 'milli', 'millis', 'us', 'microseconds', 'microsecond', 'us', 'micro', 'micros', 'ns', 'nanoseconds', 'nano', 'nanos', 'nanosecond'] | None"
 aidatasetkit/profiling/datetime.py: [arg-type] Argument 1 to "as_unit" of "Timedelta" has incompatible type "str"; expected "Literal['s', 'ms', 'us', 'ns']"
 aidatasetkit/profiling/datetime.py: [attr-defined] "DatetimeArray" has no attribute "asi8"
 aidatasetkit/segmentation/api.py: [arg-type] Argument "method" to "rank" of "Series" has incompatible type "Literal['average', 'min', 'max', 'dense', 'ordinal']"; expected "Literal['average', 'min', 'max', 'first', 'dense']"
@@ -79,7 +70,6 @@ aidatasetkit/training/clustering.py: [arg-type] Argument 1 to "validate_for" of 
 aidatasetkit/training/clustering.py: [attr-defined] "Fittable" has no attribute "predict"
 aidatasetkit/training/comparison.py: [operator] Unsupported operand type for unary - ("float | None")
 aidatasetkit/training/trainer.py: [arg-type] Argument "estimator" to "TrainingResult" has incompatible type "Fittable"; expected "Estimator"
-aidatasetkit/transform/join.py: [arg-type] Argument "configured_limit" to "TransformResourceLimitError" has incompatible type "int | None"; expected "int"
 aidatasetkit/transform/lineage.py: [arg-type] Argument 2 to "_from_transform" has incompatible type "JoinResult"; expected "TransformResult"
 aidatasetkit/transform/lineage.py: [assignment] Incompatible types in assignment (expression has type "TransformResult", variable has type "JoinResult")
 aidatasetkit/transform/operations.py: [assignment] Incompatible types in assignment (expression has type "DataFrame", variable has type "Series[bool]")
