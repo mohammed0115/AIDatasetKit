@@ -29,6 +29,7 @@ openpyxl = pytest.importorskip("openpyxl", reason="the excel extra is not instal
 from aidatasetkit.core.exceptions import (
     EmptyInputError,
     FieldLengthLimitError,
+    FileSizeLimitError,
     LibraryResourceLimitError,
     MalformedInputError,
     ResourceLimitError,
@@ -250,9 +251,11 @@ class TestArchiveBudget:
 
 _CHILD = """
 import json
+import tracemalloc
 from pathlib import Path
 from aidatasetkit.ingestion import load_table
 before = peak_mb()
+tracemalloc.start()
 try:
     load_table(Path(sys.argv[1]))
     outcome = "loaded"
@@ -260,7 +263,9 @@ try:
 except Exception as error:
     outcome = type(error).__name__
     fields = {k: getattr(error, k, None) for k in ("limit_name", "configured_limit", "observed_value")}
-print(json.dumps({"outcome": outcome, "fields": fields, "before": before, "after": peak_mb()}))
+allocated = tracemalloc.get_traced_memory()[1] // (1024 * 1024)
+print(json.dumps({"outcome": outcome, "fields": fields, "before": before, "after": peak_mb(),
+                  "allocated_peak": allocated}))
 """
 
 
@@ -276,6 +281,38 @@ def test_a_64_mib_cell_bomb_is_refused_in_bounded_memory(tmp_path):
     assert result["outcome"] == "ResourceLimitError", result
     assert result["fields"]["limit_name"] == "max_compression_ratio"
     assert result["after"] - result["before"] < 32, result  # MB: nothing was inflated
+    # Python-level allocation peak, platform independent: resident memory alone
+    # misses a large buffer that is allocated but never touched.
+    assert result["allocated_peak"] < 16, result
+
+
+def test_the_snapshot_does_not_allocate_the_whole_source_budget(tmp_path):
+    """A small file must not cost a buffer the size of ``max_source_bytes`` (64 MiB by default)."""
+    import tracemalloc
+
+    from aidatasetkit.ingestion.decoded import read_snapshot
+
+    path = tmp_path / "small.bin"
+    path.write_bytes(b"x" * 1000)
+    tracemalloc.start()
+    try:
+        data = read_snapshot(path, IngestionLimits())
+        peak = tracemalloc.get_traced_memory()[1]
+    finally:
+        tracemalloc.stop()
+    assert data == b"x" * 1000
+    assert peak < 4 * 1024 * 1024, peak
+
+
+def test_the_snapshot_still_refuses_a_file_over_the_byte_limit(tmp_path):
+    path = tmp_path / "big.bin"
+    path.write_bytes(b"x" * 5000)
+    from aidatasetkit.ingestion.decoded import read_snapshot
+
+    with pytest.raises(FileSizeLimitError) as caught:
+        read_snapshot(path, IngestionLimits(max_source_bytes=4096))
+    assert caught.value.configured_limit == 4096
+    assert caught.value.observed_value == 4097
 
 
 def test_the_archive_is_read_from_one_snapshot(honest, monkeypatch):

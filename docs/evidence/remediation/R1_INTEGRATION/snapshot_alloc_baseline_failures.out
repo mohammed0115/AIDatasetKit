@@ -1,0 +1,4 @@
+=========================== short test summary info ============================
+FAILED tests/unit/test_r1a_xlsx_security.py::test_a_64_mib_cell_bomb_is_refused_in_bounded_memory
+FAILED tests/unit/test_r1a_xlsx_security.py::test_the_snapshot_does_not_allocate_the_whole_source_budget
+2 failed, 20 passed in 2.38s

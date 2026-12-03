@@ -1,0 +1,2 @@
+wheel 4c3675da36faf7cc
+clean venv py3.12: import OK, load_table csv rows=2, CLI --version = aidatasetkit 0.1.0a1; arrow_ipc.py + decoded.py present in wheel

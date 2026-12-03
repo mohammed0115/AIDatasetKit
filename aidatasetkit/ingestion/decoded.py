@@ -104,6 +104,9 @@ def memory_limit_error(path: Path, budget: int | None, observed: int) -> Resourc
     )
 
 
+_SNAPSHOT_CHUNK = 1 << 20  # bytes per read in read_snapshot
+
+
 def read_snapshot(path: Path, limits: IngestionLimits) -> bytes:
     """The file's bytes, read once through one handle, within ``max_source_bytes``.
 
@@ -112,7 +115,21 @@ def read_snapshot(path: Path, limits: IngestionLimits) -> bytes:
     """
     cap = limits.max_source_bytes
     with open(path, "rb") as handle:
-        data = handle.read() if cap is None else handle.read(cap + 1)
+        if cap is None:
+            data = handle.read()
+        else:
+            # Read in bounded chunks: ``read(cap + 1)`` would have CPython
+            # allocate a cap-sized buffer up front (64 MiB by default) for
+            # every file, however small.
+            chunks: list[bytes] = []
+            total = 0
+            while total <= cap:
+                chunk = handle.read(min(_SNAPSHOT_CHUNK, cap + 1 - total))
+                if not chunk:
+                    break
+                chunks.append(chunk)
+                total += len(chunk)
+            data = b"".join(chunks)
     if cap is not None and len(data) > cap:
         raise FileSizeLimitError(
             f"{path.name} exceeds the source byte limit (more than {cap} bytes).",
