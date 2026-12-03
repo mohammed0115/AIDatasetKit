@@ -1,0 +1,90 @@
+FFFFFFFFFFFFFFFFFFFFFFFFF.FFFF..FFFFFF.FFFFFFFF                          [100%]
+=================================== FAILURES ===================================
+/home/mohammed/AIDatasetKit-r1b/tests/unit/test_r1b_privacy_truth.py:178: AssertionError: canaries leaked (labels only): ['E-Mail', 'Email Address', 'NationalID', 'customer_name', 'e_mail', 'mail', 'mobile', 'msisdn', 'national_id', 'nid', 'notes', 'phone_number', 'user_email', 'zz_field', 'البريد الإلكتروني', 'الجوال', 'رقم الهوية']
+/home/mohammed/AIDatasetKit-r1b/tests/unit/test_r1b_privacy_truth.py:178: AssertionError: canaries leaked (labels only): ['E-Mail', 'Email Address', 'NationalID', 'customer_name', 'e_mail', 'mail', 'mobile', 'msisdn', 'national_id', 'nid', 'notes', 'phone_number', 'user_email', 'zz_field', 'البريد الإلكتروني', 'الجوال', 'رقم الهوية']
+/home/mohammed/AIDatasetKit-r1b/tests/unit/test_r1b_privacy_truth.py:178: AssertionError: canaries leaked (labels only): ['E-Mail', 'Email Address', 'NationalID', 'customer_name', 'e_mail', 'mail', 'mobile', 'msisdn', 'national_id', 'nid', 'notes', 'phone_number', 'user_email', 'zz_field', 'البريد الإلكتروني', 'الجوال', 'رقم الهوية']
+/home/mohammed/AIDatasetKit-r1b/tests/unit/test_r1b_privacy_truth.py:178: AssertionError: canaries leaked (labels only): ['E-Mail', 'Email Address', 'NationalID', 'customer_name', 'e_mail', 'mail', 'mobile', 'msisdn', 'national_id', 'nid', 'notes', 'phone_number', 'user_email', 'zz_field', 'البريد الإلكتروني', 'الجوال', 'رقم الهوية']
+/home/mohammed/AIDatasetKit-r1b/tests/unit/test_r1b_privacy_truth.py:178: AssertionError: canaries leaked (labels only): ['E-Mail', 'Email Address', 'NationalID', 'customer_name', 'e_mail', 'mail', 'mobile', 'msisdn', 'national_id', 'nid', 'notes', 'phone_number', 'user_email', 'zz_field', 'البريد الإلكتروني', 'الجوال', 'رقم الهوية']
+/home/mohammed/AIDatasetKit-r1b/tests/unit/test_r1b_privacy_truth.py:178: AssertionError: canaries leaked (labels only): ['E-Mail', 'Email Address', 'NationalID', 'customer_name', 'e_mail', 'mail', 'mobile', 'msisdn', 'national_id', 'nid', 'notes', 'phone_number', 'user_email', 'zz_field', 'البريد الإلكتروني', 'الجوال', 'رقم الهوية']
+/home/mohammed/AIDatasetKit-r1b/tests/unit/test_r1b_privacy_truth.py:184: AssertionError: canaries leaked (labels only): ['E-Mail', 'Email Address', 'NationalID', 'customer_name', 'e_mail', 'mail', 'mobile', 'msisdn', 'national_id', 'nid', 'notes', 'phone_number', 'user_email', 'zz_field', 'البريد الإلكتروني', 'الجوال', 'رقم الهوية']
+/home/mohammed/AIDatasetKit-r1b/tests/unit/test_r1b_privacy_truth.py:193: AssertionError: canaries leaked (labels only): ['E-Mail', 'Email Address', 'NationalID', 'customer_name', 'e_mail', 'mail', 'mobile', 'msisdn', 'national_id', 'nid', 'notes', 'phone_number', 'user_email', 'zz_field', 'البريد الإلكتروني', 'الجوال', 'رقم الهوية']
+/home/mohammed/AIDatasetKit-r1b/tests/unit/test_r1b_privacy_truth.py:201: AssertionError: canaries leaked (labels only): ['nid_num', 'phone_num', 'ssn_num']
+/home/mohammed/AIDatasetKit-r1b/tests/unit/test_r1b_privacy_truth.py:213: AssertionError: canaries leaked (labels only): ['list_cell', 'nested_dict', 'tuple_cell']
+/home/mohammed/AIDatasetKit-r1b/tests/unit/test_r1b_privacy_truth.py:228: AssertionError: canaries leaked (labels only): ['Mail_in_list', 'arabic_mobile', 'phone_number_value', 'tuple_values']
+/home/mohammed/AIDatasetKit-r1b/tests/unit/test_r1b_privacy_truth.py:237: AssertionError: canaries leaked (labels only): ['mail_0', 'mail_1', 'mail_2', 'mail_3']
+/home/mohammed/AIDatasetKit-r1b/tests/unit/test_r1b_privacy_truth.py:250: AssertionError: canaries leaked (labels only): ['phone_0', 'phone_1', 'phone_2', 'phone_3']
+/home/mohammed/AIDatasetKit-r1b/tests/unit/test_r1b_privacy_truth.py:260: AssertionError: canaries leaked (labels only): ['mail_0', 'mail_1']
+/home/mohammed/AIDatasetKit-r1b/tests/unit/test_r1b_privacy_truth.py:273: AssertionError: canaries leaked (labels only): ['mail_0', 'mail_1', 'mail_2', 'mail_3']
+/home/mohammed/AIDatasetKit-r1b/tests/unit/test_r1b_privacy_truth.py:289: AssertionError: canaries leaked (labels only): ['Full Name', 'IBAN', 'cellphone', 'contact_addr', 'customer-email', 'customerEmail', 'date_of_birth', 'e\u200bmail', 'first_name', 'free_text', 'iqama_number', 'nationalId', 'na\u2060tional_id', 'passport_no', 'phoneNumber', 'ph\u200cone', 'telephone', 'userID', 'whatsapp', 'اسم العميل', 'الجـوال', 'العنوان', 'الهاتف', 'جواز السفر', 'رقم الإقامة', 'رقم الجوال', '\u200fالجوال', 'ｅｍａｉｌ']
+/home/mohammed/AIDatasetKit-r1b/tests/unit/test_r1b_privacy_truth.py:289: AssertionError: canaries leaked (labels only): ['Full Name', 'IBAN', 'cellphone', 'contact_addr', 'customer-email', 'customerEmail', 'date_of_birth', 'e\u200bmail', 'first_name', 'free_text', 'iqama_number', 'nationalId', 'na\u2060tional_id', 'passport_no', 'phoneNumber', 'ph\u200cone', 'telephone', 'userID', 'whatsapp', 'اسم العميل', 'الجـوال', 'العنوان', 'الهاتف', 'جواز السفر', 'رقم الإقامة', 'رقم الجوال', '\u200fالجوال', 'ｅｍａｉｌ']
+/home/mohammed/AIDatasetKit-r1b/tests/unit/test_r1b_privacy_truth.py:289: AssertionError: canaries leaked (labels only): ['Full Name', 'IBAN', 'cellphone', 'contact_addr', 'customer-email', 'customerEmail', 'date_of_birth', 'e\u200bmail', 'first_name', 'free_text', 'iqama_number', 'nationalId', 'na\u2060tional_id', 'passport_no', 'phoneNumber', 'ph\u200cone', 'telephone', 'userID', 'whatsapp', 'اسم العميل', 'الجـوال', 'العنوان', 'الهاتف', 'جواز السفر', 'رقم الإقامة', 'رقم الجوال', '\u200fالجوال', 'ｅｍａｉｌ']
+/home/mohammed/AIDatasetKit-r1b/tests/unit/test_r1b_privacy_truth.py:297: AssertionError: canaries leaked (labels only): ['Full Name', 'IBAN', 'cellphone', 'customer-email', 'customerEmail', 'date_of_birth', 'e\u200bmail', 'first_name', 'iqama_number', 'nationalId', 'na\u2060tional_id', 'passport_no', 'phoneNumber', 'ph\u200cone', 'telephone', 'userID', 'whatsapp', 'اسم العميل', 'الجـوال', 'العنوان', 'الهاتف', 'جواز السفر', 'رقم الإقامة', 'رقم الجوال', '\u200fالجوال', 'ｅｍａｉｌ']
+/home/mohammed/AIDatasetKit-r1b/tests/unit/test_r1b_privacy_truth.py:311: AssertionError: canaries leaked (labels only): ['code_a', 'code_b', 'neutral_long', 'obj_id']
+/home/mohammed/AIDatasetKit-r1b/tests/unit/test_r1b_privacy_truth.py:320: assert False
+/home/mohammed/AIDatasetKit-r1b/tests/unit/test_r1b_privacy_truth.py:335: AssertionError: canaries leaked (labels only): ['deep_mail', 'deep_phone', 'deep_tuple', 'list_of_lists']
+/home/mohammed/AIDatasetKit-r1b/tests/unit/test_r1b_privacy_truth.py:342: AssertionError: canaries leaked (labels only): ['key_mail', 'key_phone']
+/home/mohammed/AIDatasetKit-r1b/tests/unit/test_r1b_privacy_truth.py:369: KeyError: 'result_privacy'
+/home/mohammed/AIDatasetKit-r1b/tests/unit/test_r1b_privacy_truth.py:380: AssertionError: assert ['[redacted]'... '[redacted]'] == [1.0, 2.0, 3.0]
+/home/mohammed/AIDatasetKit-r1b/tests/unit/test_r1b_privacy_truth.py:396: KeyError: 'result_privacy'
+/home/mohammed/AIDatasetKit-r1b/tests/unit/test_r1b_privacy_truth.py:409: TypeError: result_payload() got an unexpected keyword argument 'allow_columns'
+/home/mohammed/AIDatasetKit-r1b/tests/unit/test_r1b_privacy_truth.py:420: TypeError: result_payload() got an unexpected keyword argument 'column_roles'
+/home/mohammed/AIDatasetKit-r1b/tests/unit/test_r1b_privacy_truth.py:436: assert (4, 0) == (4, 4)
+/home/mohammed/AIDatasetKit-r1b/tests/unit/test_r1b_privacy_truth.py:463: assert 2 == 3
+/home/mohammed/AIDatasetKit-r1b/tests/unit/test_r1b_privacy_truth.py:504: AssertionError: generic_discovery_report
+/home/mohammed/AIDatasetKit-r1b/tests/unit/test_r1b_privacy_truth.py:513: AssertionError: ('generic_discovery_report', 'verified_relationship')
+/home/mohammed/AIDatasetKit-r1b/tests/unit/test_r1b_privacy_truth.py:513: AssertionError: ('generic_discovery_report', 'mixed')
+/home/mohammed/AIDatasetKit-r1b/tests/unit/test_r1b_privacy_truth.py:513: AssertionError: ('generic_discovery_report', 'observed_fact')
+/home/mohammed/AIDatasetKit-r1b/tests/unit/test_r1b_privacy_truth.py:524: AssertionError: assert <AnalyticalKind.OBSERVED_FACT: 'observed_fact'> is <AnalyticalKind.FORECAST_ESTIMATE: 'forecast_estimate'>
+/home/mohammed/AIDatasetKit-r1b/tests/unit/test_r1b_privacy_truth.py:551: AssertionError: assert 'verified_relationship' == 'insufficient_evidence'
+/home/mohammed/AIDatasetKit-r1b/tests/unit/test_r1b_privacy_truth.py:564: AssertionError: assert 'verified_relationship' == 'mixed'
+/home/mohammed/AIDatasetKit-r1b/tests/unit/test_r1b_privacy_truth.py:580: AssertionError: assert <AnalyticalKind.MIXED: 'mixed'> is <AnalyticalKind.INSUFFICIENT_EVIDENCE: 'insufficient_evidence'>
+/home/mohammed/AIDatasetKit-r1b/tests/unit/test_r1b_privacy_truth.py:596: AssertionError: assert <AnalyticalKind.VERIFIED_RELATIONSHIP: 'verified_relationship'> is not <AnalyticalKind.VERIFIED_RELATIONSHIP: 'verified_relationship'>
+/home/mohammed/AIDatasetKit-r1b/tests/unit/test_r1b_privacy_truth.py:603: Failed: DID NOT RAISE <class 'aidatasetkit.core.exceptions.ValidationError'>
+/home/mohammed/AIDatasetKit-r1b/tests/unit/test_r1b_privacy_truth.py:625: AssertionError: statistics
+/home/mohammed/AIDatasetKit-r1b/tests/unit/test_r1b_privacy_truth.py:644: AssertionError: canaries leaked (labels only): ['phone_0', 'phone_1', 'phone_2', 'phone_3']
+/home/mohammed/AIDatasetKit-r1b/tests/unit/test_r1b_privacy_truth.py:662: AssertionError: canaries leaked (labels only): ['mail_0', 'mail_1', 'mail_2', 'mail_3']
+=========================== short test summary info ============================
+FAILED tests/unit/test_r1b_privacy_truth.py::test_a1_column_variants_never_reach_any_section[statistics]
+FAILED tests/unit/test_r1b_privacy_truth.py::test_a1_column_variants_never_reach_any_section[temporal]
+FAILED tests/unit/test_r1b_privacy_truth.py::test_a1_column_variants_never_reach_any_section[forecasts]
+FAILED tests/unit/test_r1b_privacy_truth.py::test_a1_column_variants_never_reach_any_section[segments]
+FAILED tests/unit/test_r1b_privacy_truth.py::test_a1_column_variants_never_reach_any_section[comparisons]
+FAILED tests/unit/test_r1b_privacy_truth.py::test_a1_column_variants_never_reach_any_section[relationships]
+FAILED tests/unit/test_r1b_privacy_truth.py::test_a2_facade_entry_point - Ass...
+FAILED tests/unit/test_r1b_privacy_truth.py::test_a3_multi_dataset_entry_point
+FAILED tests/unit/test_r1b_privacy_truth.py::test_a4_numeric_identifiers_under_exact_and_alternative_names
+FAILED tests/unit/test_r1b_privacy_truth.py::test_a5_nested_list_and_tuple_cells
+FAILED tests/unit/test_r1b_privacy_truth.py::test_b_direct_mapping_payload - ...
+FAILED tests/unit/test_r1b_privacy_truth.py::test_c1_group_aggregate_by_email
+FAILED tests/unit/test_r1b_privacy_truth.py::test_c2_period_aggregate_grouped_by_arabic_phone
+FAILED tests/unit/test_r1b_privacy_truth.py::test_c3_compare_segments_on_email
+FAILED tests/unit/test_r1b_privacy_truth.py::test_financial_trend_grouped_by_email_evidence_rows
+FAILED tests/unit/test_r1b_privacy_truth.py::test_fresh_name_variants_never_reach_context[generic]
+FAILED tests/unit/test_r1b_privacy_truth.py::test_fresh_name_variants_never_reach_context[facade]
+FAILED tests/unit/test_r1b_privacy_truth.py::test_fresh_name_variants_never_reach_context[multi]
+FAILED tests/unit/test_r1b_privacy_truth.py::test_fresh_name_variants_in_direct_mappings_are_redacted
+FAILED tests/unit/test_r1b_privacy_truth.py::test_numeric_identifiers_in_object_and_neutral_columns
+FAILED tests/unit/test_r1b_privacy_truth.py::test_high_cardinality_code_like_integers_are_not_measures
+FAILED tests/unit/test_r1b_privacy_truth.py::test_deeply_nested_structures_are_walked
+FAILED tests/unit/test_r1b_privacy_truth.py::test_identifier_like_mapping_keys_are_not_exported
+FAILED tests/unit/test_r1b_privacy_truth.py::test_safe_numeric_aggregates_survive_unchanged
+FAILED tests/unit/test_r1b_privacy_truth.py::test_ai003_values_and_value_suffix_numbers_survive_and_redactions_are_listed
+FAILED tests/unit/test_r1b_privacy_truth.py::test_redaction_is_disclosed_never_silent
+FAILED tests/unit/test_r1b_privacy_truth.py::test_allow_columns_admits_a_column_and_records_it
+FAILED tests/unit/test_r1b_privacy_truth.py::test_column_roles_declare_measures_and_identifiers
+FAILED tests/unit/test_r1b_privacy_truth.py::test_group_labels_are_digested_by_default_and_policy_is_explicit
+FAILED tests/unit/test_r1b_privacy_truth.py::test_non_finite_cells_counts_nan_and_inf
+FAILED tests/unit/test_r1b_privacy_truth.py::test_ai001_candidates_are_never_verified_on_any_entry_point
+FAILED tests/unit/test_r1b_privacy_truth.py::test_ai006_override_cannot_upgrade_candidates[verified_relationship]
+FAILED tests/unit/test_r1b_privacy_truth.py::test_ai006_override_cannot_upgrade_candidates[mixed]
+FAILED tests/unit/test_r1b_privacy_truth.py::test_ai006_override_cannot_upgrade_candidates[observed_fact]
+FAILED tests/unit/test_r1b_privacy_truth.py::test_ai006_forecasts_cannot_be_relabelled_observed_fact
+FAILED tests/unit/test_r1b_privacy_truth.py::test_verified_requires_validated_evidence
+FAILED tests/unit/test_r1b_privacy_truth.py::test_mixed_sections - AssertionE...
+FAILED tests/unit/test_r1b_privacy_truth.py::test_new_priv_001_vacuous_and_rejected_only
+FAILED tests/unit/test_r1b_privacy_truth.py::test_absent_relationships_section_is_not_labelled_verified
+FAILED tests/unit/test_r1b_privacy_truth.py::test_limitations_must_be_a_sequence_of_strings
+FAILED tests/unit/test_r1b_privacy_truth.py::test_late_omission_records_one_limitation_string
+FAILED tests/unit/test_r1b_privacy_truth.py::test_dashboard_series_labels_are_digested_by_default
+FAILED tests/unit/test_r1b_privacy_truth.py::test_dashboard_financial_and_frequency_labels
+43 failed, 4 passed in 3.02s
