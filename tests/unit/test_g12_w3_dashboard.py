@@ -56,7 +56,10 @@ def test_dashboard_matches_source_results_exactly(sales: pd.DataFrame, tmp_path)
             panel_from_temporal(by_region, panel_id="region", title="Revenue by region",
                                 value_columns=["revenue"], units={"revenue": "SAR"}),
             panel_from_comparison(cmp, panel_id="cmp", title="North vs south"),
-            panel_from_frequencies(freq, panel_id="products", title="Products per order"),
+            # NEW-PRIV-002 (CTO-037 R1-B): category labels are digested by default;
+            # this panel opts in to clear product names explicitly.
+            panel_from_frequencies(freq, panel_id="products", title="Products per order",
+                                   label_policy="clear"),
         ],
     )
     doc = json.loads(dash.to_json())

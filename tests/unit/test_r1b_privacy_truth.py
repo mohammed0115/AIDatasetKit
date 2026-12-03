@@ -273,6 +273,27 @@ def test_financial_trend_grouped_by_email_evidence_rows(people: pd.DataFrame) ->
         _assert_absent(text, PEOPLE_CANARIES)
 
 
+def test_grouped_labels_without_any_pattern_are_scrubbed_from_evidence() -> None:
+    """Names match no e-mail/phone pattern: only the table policy can catch them."""
+    names = {f"client_{i}": f"Canary Clientname-{i:04d}" for i in range(3)}
+    frame = pd.DataFrame({
+        "client": [names[f"client_{i % 3}"] for i in range(9)],
+        "date": pd.to_datetime(["2024-01-05"] * 3 + ["2024-02-05"] * 3 + ["2024-03-05"] * 3),
+        "amount": [0.0, 1.0, 2.0] * 3,
+        "cost": [1.0] * 9,
+    })
+    fin = financial_trend(frame, time_column="date", frequency="month", revenue_column="amount",
+                          cost_column="cost", group_by=["client"])
+    for payload in (result_payload(fin), fin):
+        _assert_absent(build_analytical_context(temporal=payload).to_json(), names)
+    _assert_absent(build_dashboard("d", [panel_from_financial(fin, panel_id="f", title="t")])
+                   .to_json(), names)
+    segments = compare_segments(frame, segment_column="client", segment_a=names["client_0"],
+                                segment_b=names["client_1"], value_columns=["amount"])
+    for payload in (result_payload(segments), segments):
+        _assert_absent(build_analytical_context(comparisons=payload).to_json(), names)
+
+
 # ----------------------------------------------------------------- fresh adversarial variants
 
 
@@ -666,3 +687,21 @@ def test_dashboard_financial_and_frequency_labels(people: pd.DataFrame) -> None:
     _assert_absent(text, {"freq_1": "fq1.canary", "freq_2": "fq2.canary"})
     with pytest.raises(ValidationError):
         panel_from_frequencies(freq, panel_id="f", title="f", label_policy="sometimes")
+
+
+def test_dashboard_text_columns_are_labels_unless_structural(people: pd.DataFrame) -> None:
+    from aidatasetkit.visualization.dashboard import _panel, panel_from_comparison
+
+    canaries = {"table_mail": "tp1.canary@example.test", "table_nid": "NID-CANARY-TP-2"}
+    frame = pd.DataFrame({"email": [canaries["table_mail"]], "national_id": [canaries["table_nid"]],
+                          "n": [1]})
+    panel = _panel(frame, panel_id="p", title="t", kind="table", x="email",
+                   y=("national_id", "n"), units=None, source={})
+    _assert_absent(build_dashboard("d", [panel]).to_json(), canaries)
+    assert panel.privacy["label_columns"] == ["email", "national_id"]
+    assert panel.rows[0]["n"] == 1
+    cmp = compare_segments(people, segment_column="mail", segment_a="c0.canary@example.test",
+                           segment_b="c1.canary@example.test", value_columns=["amount"])
+    rows = build_dashboard("c", [panel_from_comparison(cmp, panel_id="c", title="t")]).to_dict()
+    metrics = [row["metric"] for row in rows["panels"][0]["rows"]]
+    assert metrics == cmp.frame["metric"].tolist()
