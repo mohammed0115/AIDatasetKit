@@ -7,6 +7,11 @@ business definitions and the guards that a plain ``sum`` does not give:
 * ``margin = revenue - cost`` and ``margin_ratio = margin / revenue``.
 * A period whose revenue is zero has ``margin_ratio = None`` (zero denominator),
   never ``inf``; the period is listed in ``zero_revenue_periods``.
+* A period whose total revenue is negative (net refunds) also has
+  ``margin_ratio = None``: ``margin / revenue`` with a negative denominator
+  flips the sign and reads as a large positive margin (revenue -100, cost 50
+  would give 1.5). The margin itself is kept; the period is listed in
+  ``negative_revenue_periods`` (NUM-022).
 * A period total is ``None`` unless every row of the period carries that
   amount: pandas ``sum`` skips missing values (and returns ``0`` for none),
   which would overstate the margin. Such periods are flagged ``incomplete``
@@ -20,6 +25,13 @@ business definitions and the guards that a plain ``sum`` does not give:
 * With ``currency_column``, every row in scope must carry the same currency;
   mixed or missing currencies are refused. Grouping by the currency column
   makes each currency its own scope. No conversion is ever performed.
+
+Amounts are summed in IEEE-754 float64 (NUM-028). Realistic currency amounts
+(cents, totals well below 2**53) are exact to about 1e-15 relative error, but
+integers above 2**53 lose units (2**53 + 1 becomes 2**53) and a small margin
+between two very large amounts can cancel (1e15 + 0.01 - 1e15 gives 0.0).
+Use integer minor units or exact arithmetic outside the library when that
+matters; this is stated in every result's ``limitations``.
 
 Results are historical description, not forecasts or causal claims.
 """
@@ -43,6 +55,9 @@ _LIMITATIONS = (
     "Margin is revenue minus cost as recorded; no allocation, tax or accrual adjustments.",
     "Amounts are not converted between currencies.",
     "Historical description only: not a forecast and not evidence of causation.",
+    "Amounts are summed in float64: integers above 2**53 lose units and a small "
+    "margin between very large amounts can cancel; use integer minor units or "
+    "exact arithmetic when that matters.",
 )
 
 
@@ -57,7 +72,8 @@ class FinancialTrendResult:
 
     ``missing_group_key_rows`` counts input rows whose group key is missing;
     they are kept as a null-keyed group (never dropped). ``warnings`` repeats
-    the aggregation warnings.
+    the aggregation warnings. ``negative_revenue_periods`` lists the periods
+    whose total revenue is negative; their ``margin_ratio`` is ``None``.
     """
 
     table: pd.DataFrame
@@ -72,6 +88,7 @@ class FinancialTrendResult:
     limitations: tuple[str, ...] = field(default_factory=lambda: _LIMITATIONS)
     missing_group_key_rows: int = 0
     warnings: tuple[str, ...] = ()
+    negative_revenue_periods: tuple[str, ...] = ()
 
     def to_dict(self) -> dict[str, Any]:
         """Aggregates only (no row-level values)."""
@@ -84,6 +101,7 @@ class FinancialTrendResult:
                 for row in self.table.to_dict(orient="records")
             ],
             "zero_revenue_periods": list(self.zero_revenue_periods),
+            "negative_revenue_periods": list(self.negative_revenue_periods),
             "incomplete_periods": list(self.incomplete_periods),
             "negative_revenue_rows": self.negative_revenue_rows,
             "negative_cost_rows": self.negative_cost_rows,
@@ -185,7 +203,8 @@ def financial_trend(
     with np.errstate(divide="ignore", invalid="ignore"):
         ratio = margin / revenue
     zero_revenue = revenue.eq(0) & margin.notna()
-    ratio = ratio.where(~zero_revenue & np.isfinite(ratio))
+    negative_revenue = revenue.lt(0) & margin.notna()
+    ratio = ratio.where(~zero_revenue & ~negative_revenue & np.isfinite(ratio))
     table["revenue"] = revenue
     table["cost"] = cost
     table["margin"] = margin
@@ -209,6 +228,7 @@ def financial_trend(
         group_columns=groups,
         currency=currency,
         zero_revenue_periods=labels(zero_revenue),
+        negative_revenue_periods=labels(negative_revenue),
         incomplete_periods=labels(table["incomplete"]),
         negative_revenue_rows=int((frame[revenue_column] < 0).sum()),
         negative_cost_rows=int((frame[cost_column] < 0).sum()),

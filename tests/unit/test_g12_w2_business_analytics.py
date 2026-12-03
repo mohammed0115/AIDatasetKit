@@ -85,9 +85,12 @@ def test_financial_trend_by_group(ledger: pd.DataFrame) -> None:
     # Unit A Q1: revenue 100+0=100, cost 60+20=80, margin 20, ratio 0.2
     assert rows[("A", "2026Q1")]["margin"] == 20.0
     assert rows[("A", "2026Q1")]["margin_ratio"] == pytest.approx(0.2)
-    # Unit B Q2: revenue -10, cost 5, margin -15, ratio -15/-10 = 1.5 (reported as is)
+    # Unit B Q2: revenue -10, cost 5, margin -15. R2-A / NUM-022: -15/-10 = 1.5
+    # would read as a 150% margin, so the ratio is undefined (None) for a
+    # negative-revenue period and the period is listed instead.
     assert rows[("B", "2026Q2")]["margin"] == -15.0
-    assert rows[("B", "2026Q2")]["margin_ratio"] == pytest.approx(1.5)
+    assert rows[("B", "2026Q2")]["margin_ratio"] is None
+    assert "B|2026Q2" in result.to_dict()["negative_revenue_periods"]
 
 
 def test_financial_trend_refusals(ledger: pd.DataFrame) -> None:
