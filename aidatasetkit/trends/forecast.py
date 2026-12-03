@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from types import MappingProxyType
-from typing import Any, Literal
+from typing import Any, Literal, cast
 
 import numpy as np
 import pandas as pd
@@ -978,7 +978,7 @@ def _coerce_cutoff(series: pd.Series, train_cutoff: Any, *, order_by: str) -> An
         return stamp
     if isinstance(dtype, pd.PeriodDtype):
         try:
-            return pd.Period(train_cutoff, freq=dtype.freq)
+            return pd.Period(train_cutoff, freq=cast(Any, dtype.freq))
         except (TypeError, ValueError) as exc:
             raise _refuse_cutoff(train_cutoff, order_by, "not a period of the column") from exc
     non_null = series.dropna()

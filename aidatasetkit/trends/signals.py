@@ -647,8 +647,9 @@ def _time_axis_kind(order: pd.Series) -> str:
 def _time_unit(order: pd.Series, kind: str) -> str:
     if kind == _AXIS_DATETIME:
         return "day"
-    if kind == _AXIS_PERIOD:
-        return f"period:{order.dtype.freq.freqstr}"
+    dtype = order.dtype
+    if kind == _AXIS_PERIOD and isinstance(dtype, pd.PeriodDtype):
+        return str(dtype)
     if kind == _AXIS_NUMERIC:
         return "order_by_unit"
     return "row_position"

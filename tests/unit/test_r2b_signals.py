@@ -219,3 +219,12 @@ def test_anomaly_group_with_inf_is_never_valid():
     assert set(r.frame["anomaly_status"]) == {"undefined_nonfinite"}
     assert r.candidate_count == 0
     assert any(w.startswith("nonfinite_values_in_series:") for w in r.warnings)
+
+
+def test_trend_period_axis_uses_ordinals_with_gaps():
+    p = pd.PeriodIndex(["2024-01", "2024-02", "2024-05", "2024-06", "2024-09"], freq="M")
+    v = np.array([1.0, 2.0, 4.0, 3.0, 5.0])
+    r = detect_trend(pd.DataFrame({"t": p, "v": v}), value_column="v", order_by="t")
+    months = np.array([0, 1, 4, 5, 8])
+    assert _row(r)["trend_magnitude"] == pytest.approx(stats.linregress(months, v).slope, rel=1e-9)
+    assert r.parameters["time_unit"] == "period[M]"

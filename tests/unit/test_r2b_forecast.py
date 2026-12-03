@@ -142,3 +142,15 @@ def test_backtest_general_path_matches_by_period_too():
                           order_by="t", method="naive", horizon=1, frequency="month")
     assert r.valid_evaluation_count == 11
     assert r.mae == pytest.approx(_MAE, rel=1e-12, abs=0)
+
+
+def test_period_dtype_order_accepts_period_or_label_cutoff():
+    f = pd.DataFrame({"t": pd.period_range("2024-01", periods=5, freq="M"),
+                      "v": [1.0, 2.0, 4.0, 3.0, 5.0]})
+    for cutoff in ("2024-03", pd.Period("2024-03", freq="M")):
+        r = naive_forecast(f, value_column="v", order_by="t", horizon=1,
+                           train_cutoff=cutoff, frequency="month")
+        assert r.training_row_count == 3
+    with pytest.raises(ValidationError, match="train_cutoff"):
+        naive_forecast(f, value_column="v", order_by="t", horizon=1,
+                       train_cutoff="not a period", frequency="month")
