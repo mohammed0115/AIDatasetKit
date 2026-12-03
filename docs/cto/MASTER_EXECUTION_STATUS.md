@@ -4,7 +4,7 @@
 DOCUMENT                     = MASTER_EXECUTION_STATUS
 UPDATED                      = 2026-12-03
 PROGRAM                      = CTO-035
-CURRENT_WAVE                 = G12 FINAL CERTIFICATION (COMPLETE) → P13 → P14 audit package
+CURRENT_WAVE                 = P14 internal audit package complete — AWAITING_INDEPENDENT_AUDIT_REVIEW
 MODE                         = certified on main
 MAIN_MERGED                  = YES (fast-forward)
 INTEGRATION_OWNER            = Claude (CTO-034/035), Linux checkout
@@ -37,10 +37,15 @@ INTEGRATION_OWNER            = Claude (CTO-034/035), Linux checkout
 |---|---|
 | A. Implemented | 232/232 |
 | B. Certified | 232/232 = 100% — does not imply production readiness or zero defects |
-| C. Independent audit (P14) | internal evidence package in preparation; independent reviewer required |
+| C. Independent audit (P14) | internal pass complete (`docs/audit/`); independent reviewer NOT assigned — unresolved gate |
 | D. Real-world dataset validation | 0 datasets tested; manifest proposal only |
 | E. Remediation | not started (awaits audit reconciliation) |
 | F. Release readiness | not ready; `0.1.0a1`; PyPI / tags not authorized |
+
+## P13 / P14
+
+- P13 closed: `docs/evidence/P13_PUBLIC_API_CLOSURE_REPORT.md` (no runtime change).
+- P14 internal pass (frozen runtime `14b4003`): **P0 0 · P1 16 · P2 17 · P3 29** confirmed (proposed). Two P1 touch G12 certification (AI-002 → G12-10, NUM-009 → G12-06) — CTO decision required. See `docs/audit/FINAL_MASTER_AUDIT.md`.
 
 ## Open findings carried to P14
 

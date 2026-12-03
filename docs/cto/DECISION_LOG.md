@@ -50,6 +50,6 @@ UPDATED  = 2026-12-01
 | D-041 | 2026-12-03 | Implement G12 candidate waves W1–W4 (G12-01…10, 13, 14); stop at AWAITING_G12_MERGE_AUTHORIZATION | PO + CTO (CTO-033 / CTO-034) | **EXECUTED** — candidate `14b4003`, CI 47099004100 16/16 |
 | D-042 | 2026-12-03 | Legacy `g2-w2-text-summary` @ `25af97e`: no PR, no merge, no rebase; keep as historical competing implementation for P14 inspection | CTO (CTO-034) | **ACTIVE** — NO-GO for merge |
 | D-043 | 2026-12-03 | FF-merge G12 to main; promote G12-01…10, 13, 14; certify **232/232**; G12 14/14 | PO + CTO (CTO-035) | **ACTIVE** — main `14b4003`; main CI 47102610448 16/16 |
-| D-044 | 2026-12-03 | P13 public API / DX closure, then frozen P14 audit package + internal review; stop at AWAITING_INDEPENDENT_AUDIT_REVIEW | PO + CTO (CTO-035) | **IN PROGRESS** |
+| D-044 | 2026-12-03 | P13 public API / DX closure, then frozen P14 audit package + internal review; stop at AWAITING_INDEPENDENT_AUDIT_REVIEW | PO + CTO (CTO-035) | **EXECUTED** — P13 `350c9fe`; audit package branch `p14-audit-package` |
 | D-045 | 2026-12-03 | DEF-G12-001/002/003 triaged as pre-existing functional findings; not regressions; do not invalidate G12 acceptance; mandatory P14 inputs | CTO (CTO-035 §3) | **ACTIVE** |
 | D-046 | — | Release publication / PyPI / tags; full-corpus dataset downloads | PO + CTO | **NOT AUTHORIZED** |
