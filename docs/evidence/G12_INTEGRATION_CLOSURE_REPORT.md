@@ -8,7 +8,7 @@ INTEGRATION_OWNER        = Claude (CTO-034), Linux checkout (worktree of the sha
 STARTING_MAIN_SHA        = df0d43731989054fcbd3baa23d12fdb1caa1590d (G11 seal; main CI 47092672686 16/16)
 CANDIDATE_BRANCH         = g12-functional-closure
 IMPLEMENTATION_SHA       = ce3172f (runtime code; docs commits follow, no runtime change)
-CANDIDATE_SHA            = see "Candidate CI" below (final docs commit on the branch)
+CANDIDATE_SHA            = branch tip of g12-functional-closure (docs-only child of ce3172f; see Candidate CI)
 GLOBAL_CERTIFIED         = 220/232 = 94.83% (unchanged — no G12 promotion before merge authorization)
 CANDIDATE_TARGET         = 232/232 = 100% (after authorized merge + main CI + promotion of 12 IDs)
 UNAUTHORIZED_PROMOTIONS  = 0
@@ -57,7 +57,13 @@ Preserved: **G12-11, G12-12** VERIFIED_COMPLETE (no network code added; context 
 
 ## Candidate CI
 
-Recorded after push (see the commit that records it on this branch and the final report in the conversation).
+| SHA | Content | Run | Result |
+|---|---|---|---|
+| `ce3172fe3f96051dd9dc1a7a2b80ba5d8ff3ddbe` | runtime implementation | [47096452336](https://github.com/mohammed0115/AIDatasetKit/actions/runs/47096452336) | **success 16/16** |
+| `decc43d` | + wave reports / benchmark artifact (docs only) | [47097262385](https://github.com/mohammed0115/AIDatasetKit/actions/runs/47097262385) | **success 16/16** |
+| this commit (branch tip) | + this CI record (docs only) | verified after push; reported in the CTO-034 checkpoint report | — |
+
+Executable equivalence: `aidatasetkit/`, `tests/`, `scripts/` and `.github/` are identical from `ce3172f` to the branch tip; only `docs/` changes.
 
 ## Findings for P14 (not fixed here — certified behaviour preserved)
 
