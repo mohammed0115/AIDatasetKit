@@ -106,6 +106,15 @@ class RelationshipContract:
     """Declared relationship between two datasets (G7-W2).
 
     Declared cardinality is never treated as observed truth until validated.
+
+    ``duplicate_keys`` defaults to ``"auto"``, resolved from the declared
+    cardinality when the contract is built (NUM-024): ``"allow"`` for
+    ``one_to_many`` and ``many_to_one``, whose "many" side is expected to
+    repeat keys while the "one" side is still required to be unique by the
+    cardinality check; ``"error"`` for ``one_to_one`` and ``many_to_many``
+    (a many-to-many join stays an explicit opt-in). The attribute and
+    :meth:`to_dict` hold the resolved policy. An explicit ``"allow"`` /
+    ``"error"`` is kept as given.
     """
 
     left_on: tuple[str, ...]
@@ -113,7 +122,7 @@ class RelationshipContract:
     cardinality: Cardinality
     how: str = "inner"
     null_keys: str = "error"
-    duplicate_keys: str = "error"
+    duplicate_keys: str = "auto"
     collisions: str = "suffix"
     suffixes: tuple[str, str] = ("_x", "_y")
     empty_input: EmptyInputPolicy = EmptyInputPolicy.ALLOW
@@ -136,8 +145,15 @@ class RelationshipContract:
             raise ValueError("how must be one of inner/left/right/outer.")
         if self.null_keys not in {"drop", "error"}:
             raise ValueError("null_keys must be 'drop' or 'error'.")
+        if self.duplicate_keys == "auto":
+            resolved = (
+                "allow"
+                if self.cardinality in {Cardinality.ONE_TO_MANY, Cardinality.MANY_TO_ONE}
+                else "error"
+            )
+            object.__setattr__(self, "duplicate_keys", resolved)
         if self.duplicate_keys not in {"allow", "error"}:
-            raise ValueError("duplicate_keys must be 'allow' or 'error'.")
+            raise ValueError("duplicate_keys must be 'auto', 'allow' or 'error'.")
         if self.collisions not in {"error", "suffix"}:
             raise ValueError("collisions must be 'error' or 'suffix'.")
         if self.suffixes[0] == self.suffixes[1]:
