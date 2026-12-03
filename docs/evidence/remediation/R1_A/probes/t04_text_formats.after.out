@@ -1,0 +1,19 @@
+== SEC-005: 5,000,000-char field, max_field_length=1,000,000 ==
+csv   5M-char field                                     -> aidatasetkit.core.exceptions.FieldLengthLimitError: f.csv exceeds the field-length limit (5000000 > 1000000). | 0.14s peakRSS=173MB
+json  5M-char field                                     -> aidatasetkit.core.exceptions.FieldLengthLimitError: f.json exceeds the field length limit (5000000 > 1000000). | 0.02s peakRSS=173MB
+jsonl 5M-char field                                     -> aidatasetkit.core.exceptions.FieldLengthLimitError: f.jsonl exceeds the field length limit (5000000 > 1000000). | 0.02s peakRSS=173MB
+yaml  5M-char field                                     -> aidatasetkit.core.exceptions.FieldLengthLimitError: f.yaml exceeds the field length limit (5000000 > 1000000). | 0.09s peakRSS=173MB
+xml   5M-char field                                     -> aidatasetkit.core.exceptions.FieldLengthLimitError: f.xml exceeds the field length limit (5000000 > 1000000). | 0.03s peakRSS=173MB
+== default IngestionLimits ==
+{'max_source_bytes': 67108864, 'max_rows': 1000000, 'max_columns': 1000, 'max_cells': 10000000, 'max_field_length': 1000000, 'max_records': 1000000, 'max_keys_per_record': 1000, 'max_record_chars': 10000000}
+== record limits on XML / YAML / JSON (max_records=1000, 1001 records) ==
+xml.xml      1001 records, max_records=1000             -> aidatasetkit.core.exceptions.RecordLimitError: xml.xml exceeds the record limit (1001 > 1000). | 0.01s peakRSS=173MB
+yaml.yaml    1001 records, max_records=1000             -> aidatasetkit.core.exceptions.RecordLimitError: yaml.yaml exceeds the record limit (1001 > 1000). | 0.01s peakRSS=173MB
+json.json    1001 records, max_records=1000             -> aidatasetkit.core.exceptions.RecordLimitError: json.json exceeds the record limit (more than 1000 records). | 0.00s peakRSS=173MB
+jsonl.jsonl  1001 records, max_records=1000             -> aidatasetkit.core.exceptions.RecordLimitError: jsonl.jsonl exceeds the record limit (more than 1000 records). | 0.02s peakRSS=173MB
+yaml 3 records, max_records=2                           -> aidatasetkit.core.exceptions.RecordLimitError: y3.yaml exceeds the record limit (3 > 2). | 0.00s peakRSS=173MB
+yaml 3 records, max_records=3                           -> OK (3, 1) | 0.01s peakRSS=173MB
+== SEC-004: XML memory before any limit; RSS by size ==
+XML 500000 rows (5 MB), max_records=1000                -> aidatasetkit.core.exceptions.RecordLimitError: many.xml exceeds the record limit (1001 > 1000). | 0.01s peakRSS=173MB
+XML 2000000 rows (20 MB), max_records=1000              -> aidatasetkit.core.exceptions.RecordLimitError: many.xml exceeds the record limit (1001 > 1000). | 0.01s peakRSS=183MB
+exit=0

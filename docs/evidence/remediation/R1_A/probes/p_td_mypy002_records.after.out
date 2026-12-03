@@ -1,0 +1,8 @@
+t.xml aidatasetkit.core.exceptions.RecordLimitError is RecordLimitError: True is LibraryResourceLimitError: True | t.xml exceeds the record limit (3 > 2).
+t.yaml aidatasetkit.core.exceptions.RecordLimitError is RecordLimitError: True is LibraryResourceLimitError: True | t.yaml exceeds the record limit (3 > 2).
+t.json aidatasetkit.core.exceptions.RecordLimitError is RecordLimitError: True is LibraryResourceLimitError: True | t.json exceeds the record limit (more than 2 records).
+t.xml max_records=5 -> 5 rows
+t.yaml max_records=5 -> 5 rows
+CLI audit xml --max-records 2 rc 1 | usage: aidatasetkit [-h] [--version] {audit,transform} ...
+error: unrecognized arguments: --max-records 2
+exit=0
