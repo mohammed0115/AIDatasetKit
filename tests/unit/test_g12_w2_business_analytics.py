@@ -156,10 +156,14 @@ def test_missing_policy_refuse_and_exclude(candidates: pd.DataFrame) -> None:
 
 
 def test_raw_deterministic_score_zero_fill_is_why_inputs_exist(candidates: pd.DataFrame) -> None:
-    # Documents the pre-existing G6 behaviour recorded for P14: a missing value
-    # counts as zero in the raw score. prepare_scoring_inputs never does this.
-    raw = deterministic_score(candidates, {"rating": 1.0})
+    # P14 recorded that a missing value used to count as zero in the raw score
+    # (DEF-G12-001). R2-C: the default now refuses, and zero-filling is an
+    # explicit, counted opt-in. prepare_scoring_inputs never zero-fills.
+    with pytest.raises(ValidationError, match="missing"):
+        deterministic_score(candidates, {"rating": 1.0})
+    raw = deterministic_score(candidates, {"rating": 1.0}, missing="zero")
     assert raw["score"].tolist() == [4.0, 0.0, 3.0, 5.0]
+    assert raw.attrs["missing_values_treated_as_zero"] == {"rating": 1}
 
 
 @pytest.mark.parametrize(
