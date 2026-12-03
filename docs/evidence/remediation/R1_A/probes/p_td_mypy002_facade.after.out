@@ -1,0 +1,7 @@
+t.xml RecordLimitError | catchable as AIDatasetKitError: True
+   run_record: []
+t.yaml RecordLimitError | catchable as AIDatasetKitError: True
+   run_record: []
+t.json RecordLimitError | catchable as AIDatasetKitError: True
+   run_record: []
+exit=0

@@ -1,0 +1,3 @@
+swap after validation, max_source_bytes=1024, max_field_length=10 -> aidatasetkit.core.exceptions.MalformedInputError: race.csv changed while it was being read: the file that was validated is not provably the file that was parsed. Load it again once it is stable. | 0.28s peakRSS=172MB
+swap that changes the row count                         -> aidatasetkit.core.exceptions.MalformedInputError: race.csv changed while it was being read: the file that was validated is not provably the file that was parsed. Load it again once it is stable. | 0.00s peakRSS=172MB
+exit=0

@@ -1,0 +1,7 @@
+xml 2 rows, max=2 -> LOADED rows=2
+xml 3 rows, max=2 -> RecordLimitError limit_name=max_records
+yaml 2 rows, max=2 -> LOADED rows=2
+yaml 3 rows, max=2 -> RecordLimitError limit_name=max_records
+yaml 4 rows, max=2 -> RecordLimitError limit_name=max_records
+json 3 rows, max=2 -> RecordLimitError limit_name=max_records
+exit=0

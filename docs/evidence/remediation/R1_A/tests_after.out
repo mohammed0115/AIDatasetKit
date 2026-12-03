@@ -1,0 +1,13 @@
+# R1-A new tests (after)
+........................................................................ [ 90%]
+........                                                                 [100%]
+80 passed in 13.06s
+
+# Regression: every test file referencing load_table/ingestion + datetime_profiling + g11_timeout + architecture boundaries
+FAILED tests/unit/test_date_inference.py::TestEvidenceAndSchema::test_the_artifact_schema_is_1_4
+FAILED tests/unit/test_ingestion_excel.py::TestSheetSchema::test_schema_13_accepts_table_sheet_and_null_selectors
+2 failed, 1069 passed in 192.85s (0:03:12)
+
+# Re-run after the Parquet dictionary pre-pass (columnar.py _measure_dictionary_strings): new tests + every columnar/xlsx/text test file
+FAILED tests/unit/test_ingestion_excel.py::TestSheetSchema::test_schema_13_accepts_table_sheet_and_null_selectors
+1 failed, 550 passed in 26.77s

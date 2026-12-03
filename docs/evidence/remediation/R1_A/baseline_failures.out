@@ -1,0 +1,1532 @@
+# Final R1-A tests run against the frozen baseline 29a0f99 runtime (git archive copy, PYTHONPATH=baseline). Expected: FAIL rows below.
+FF.FFFFFFF.FFFF.E.FFFF..FFFF...FFFFF....FFF..............FF..FF..FFFF... [ 90%]
+.FFFF.FF                                                                 [100%]
+==================================== ERRORS ====================================
+_ ERROR at setup of TestArchiveBudget.test_duplicate_member_names_are_refused __
+
+cls = <class '_pytest.runner.CallInfo'>
+func = <function call_and_report.<locals>.<lambda> at 0x78915ef6ef20>
+when = 'setup'
+reraise = (<class '_pytest.outcomes.Exit'>, <class 'KeyboardInterrupt'>)
+
+    @classmethod
+    def from_call(
+        cls,
+        func: Callable[[], TResult],
+        when: Literal["collect", "setup", "call", "teardown"],
+        reraise: type[BaseException] | tuple[type[BaseException], ...] | None = None,
+    ) -> CallInfo[TResult]:
+        """Call func, wrapping the result in a CallInfo.
+    
+        :param func:
+            The function to call. Called without arguments.
+        :type func: Callable[[], _pytest.runner.TResult]
+        :param when:
+            The phase in which the function is called.
+        :param reraise:
+            Exception or exceptions that shall propagate if raised by the
+            function, instead of being wrapped in the CallInfo.
+        """
+        excinfo = None
+        start = timing.time()
+        precise_start = timing.perf_counter()
+        try:
+>           result: TResult | None = func()
+
+/home/mohammed/.venvs/aidk-r1/lib/python3.12/site-packages/_pytest/runner.py:341: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/home/mohammed/.venvs/aidk-r1/lib/python3.12/site-packages/_pytest/runner.py:242: in <lambda>
+    lambda: runtest_hook(item=item, **kwds), when=when, reraise=reraise
+/home/mohammed/.venvs/aidk-r1/lib/python3.12/site-packages/pluggy/_caller.py:197: in __call__
+    return self._hookexec(
+/home/mohammed/.venvs/aidk-r1/lib/python3.12/site-packages/pluggy/_manager.py:183: in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+/home/mohammed/.venvs/aidk-r1/lib/python3.12/site-packages/_pytest/unraisableexception.py:90: in pytest_runtest_setup
+    yield from unraisable_exception_runtest_hook()
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def unraisable_exception_runtest_hook() -> Generator[None]:
+        with catch_unraisable_exception() as cm:
+            try:
+                yield
+            finally:
+                if cm.unraisable:
+                    if cm.unraisable.err_msg is not None:
+                        err_msg = cm.unraisable.err_msg
+                    else:
+                        err_msg = "Exception ignored in"
+                    msg = f"{err_msg}: {cm.unraisable.object!r}\n\n"
+                    msg += "".join(
+                        traceback.format_exception(
+                            cm.unraisable.exc_type,
+                            cm.unraisable.exc_value,
+                            cm.unraisable.exc_traceback,
+                        )
+                    )
+>                   warnings.warn(pytest.PytestUnraisableExceptionWarning(msg))
+E                   pytest.PytestUnraisableExceptionWarning: Exception ignored in: <_io.FileIO [closed]>
+E                   
+E                   Traceback (most recent call last):
+E                     File "/home/mohammed/.venvs/aidk-r1/lib/python3.12/site-packages/openpyxl/styles/colors.py", line 143, in __init__
+E                       def __init__(self,
+E                       
+E                   ResourceWarning: unclosed file <_io.FileIO name='/home/mohammed/.cache/aidk-pytest/r1a-9/test_an_under_declared_member_0/short.xlsx' mode='rb' closefd=True>
+
+/home/mohammed/.venvs/aidk-r1/lib/python3.12/site-packages/_pytest/unraisableexception.py:85: PytestUnraisableExceptionWarning
+=================================== FAILURES ===================================
+_ TestForgedDimension.test_the_whole_sheet_is_read_whatever_the_dimension_says[rows-truncated] _
+
+self = <test_r1a_xlsx_security.TestForgedDimension object at 0x78915ff5c230>
+honest = PosixPath('/home/mohammed/.cache/aidk-pytest/r1a-9/test_the_whole_sheet_is_read_w0/data.xlsx')
+ref = 'A1:B2'
+
+    @pytest.mark.parametrize(
+        "ref",
+        ["A1:B2", "A1:A51", "A1:B51", "A1:XFD1048576", "A1", "C5:D9", None],
+        ids=["rows-truncated", "column-dropped", "honest", "huge", "single-cell", "offset", "missing"],
+    )
+    def test_the_whole_sheet_is_read_whatever_the_dimension_says(self, honest, ref):
+        forged = _forge_dimension(honest, ref)
+        assert _oracle_shape(forged) == (DATA_ROWS, 2)
+        frame = load_table(forged).frame
+>       assert frame.shape == (DATA_ROWS, 2)
+E       assert (1, 2) == (50, 2)
+E         
+E         At index 0 diff: 1 != 50
+E         Use -v to get more diff
+
+tests/unit/test_r1a_xlsx_security.py:108: AssertionError
+_ TestForgedDimension.test_the_whole_sheet_is_read_whatever_the_dimension_says[column-dropped] _
+
+self = <test_r1a_xlsx_security.TestForgedDimension object at 0x78915fe25130>
+honest = PosixPath('/home/mohammed/.cache/aidk-pytest/r1a-9/test_the_whole_sheet_is_read_w1/data.xlsx')
+ref = 'A1:A51'
+
+    @pytest.mark.parametrize(
+        "ref",
+        ["A1:B2", "A1:A51", "A1:B51", "A1:XFD1048576", "A1", "C5:D9", None],
+        ids=["rows-truncated", "column-dropped", "honest", "huge", "single-cell", "offset", "missing"],
+    )
+    def test_the_whole_sheet_is_read_whatever_the_dimension_says(self, honest, ref):
+        forged = _forge_dimension(honest, ref)
+        assert _oracle_shape(forged) == (DATA_ROWS, 2)
+        frame = load_table(forged).frame
+>       assert frame.shape == (DATA_ROWS, 2)
+E       assert (50, 1) == (50, 2)
+E         
+E         At index 1 diff: 1 != 2
+E         Use -v to get more diff
+
+tests/unit/test_r1a_xlsx_security.py:108: AssertionError
+_ TestForgedDimension.test_the_whole_sheet_is_read_whatever_the_dimension_says[huge] _
+
+self = <test_r1a_xlsx_security.TestForgedDimension object at 0x78915f3a6a50>
+honest = PosixPath('/home/mohammed/.cache/aidk-pytest/r1a-9/test_the_whole_sheet_is_read_w3/data.xlsx')
+ref = 'A1:XFD1048576'
+
+    @pytest.mark.parametrize(
+        "ref",
+        ["A1:B2", "A1:A51", "A1:B51", "A1:XFD1048576", "A1", "C5:D9", None],
+        ids=["rows-truncated", "column-dropped", "honest", "huge", "single-cell", "offset", "missing"],
+    )
+    def test_the_whole_sheet_is_read_whatever_the_dimension_says(self, honest, ref):
+        forged = _forge_dimension(honest, ref)
+        assert _oracle_shape(forged) == (DATA_ROWS, 2)
+>       frame = load_table(forged).frame
+
+tests/unit/test_r1a_xlsx_security.py:107: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+aidatasetkit/ingestion/loader.py:105: in load_table
+    return _from_file(Path(os.fspath(source)), options, limits, sheet, table)
+aidatasetkit/ingestion/loader.py:288: in _from_file
+    frame, selector = read_excel(path, fmt, options, limits, sheet=sheet)
+aidatasetkit/ingestion/excel.py:96: in read_excel
+    _check_dimensions(path, ws, limits)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+path = PosixPath('/home/mohammed/.cache/aidk-pytest/r1a-9/test_the_whole_sheet_is_read_w3/forged_data.xlsx')
+ws = <openpyxl.worksheet._read_only.ReadOnlyWorksheet object at 0x78915efabe30>
+limits = IngestionLimits(max_source_bytes=67108864, max_rows=1000000, max_columns=1000, max_cells=10000000, max_field_length=1000000, max_records=1000000, max_keys_per_record=1000, max_record_chars=10000000)
+
+    def _check_dimensions(path: Path, ws, limits: IngestionLimits) -> None:
+        """Empty, row, column and cell budgets from the declared dimensions."""
+        rows = ws.max_row or 0
+        columns = ws.max_column or 0
+        # A sheet with a header row but no data rows has one declared row; the data
+        # rows are rows - 1. An empty sheet declares 1x1 with no cells at all.
+        if rows == 0 or columns == 0 or (rows == 1 and columns == 1 and ws["A1"].value is None):
+            raise EmptyInputError(
+                f"{path.name} has no data; there is no table to load."
+            )
+        if limits.max_rows is not None and rows - 1 > limits.max_rows:
+>           raise RowLimitError(
+                f"{path.name} exceeds the row limit ({rows - 1} data rows > {limits.max_rows}).",
+                limit_name="max_rows", configured_limit=limits.max_rows,
+                observed_value=rows - 1, input_kind=SourceKind.FILE.value,
+            )
+E           aidatasetkit.core.exceptions.RowLimitError: forged_data.xlsx exceeds the row limit (1048575 data rows > 1000000).
+
+aidatasetkit/ingestion/excel.py:211: RowLimitError
+_ TestForgedDimension.test_the_whole_sheet_is_read_whatever_the_dimension_says[single-cell] _
+
+self = <test_r1a_xlsx_security.TestForgedDimension object at 0x78915f3a6ae0>
+honest = PosixPath('/home/mohammed/.cache/aidk-pytest/r1a-9/test_the_whole_sheet_is_read_w4/data.xlsx')
+ref = 'A1'
+
+    @pytest.mark.parametrize(
+        "ref",
+        ["A1:B2", "A1:A51", "A1:B51", "A1:XFD1048576", "A1", "C5:D9", None],
+        ids=["rows-truncated", "column-dropped", "honest", "huge", "single-cell", "offset", "missing"],
+    )
+    def test_the_whole_sheet_is_read_whatever_the_dimension_says(self, honest, ref):
+        forged = _forge_dimension(honest, ref)
+        assert _oracle_shape(forged) == (DATA_ROWS, 2)
+>       frame = load_table(forged).frame
+
+tests/unit/test_r1a_xlsx_security.py:107: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+aidatasetkit/ingestion/loader.py:105: in load_table
+    return _from_file(Path(os.fspath(source)), options, limits, sheet, table)
+aidatasetkit/ingestion/loader.py:288: in _from_file
+    frame, selector = read_excel(path, fmt, options, limits, sheet=sheet)
+aidatasetkit/ingestion/excel.py:101: in read_excel
+    return _frame(path, rows), _sheet_selector(sheet, ws)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+path = PosixPath('/home/mohammed/.cache/aidk-pytest/r1a-9/test_the_whole_sheet_is_read_w4/forged_data.xlsx')
+rows = [('a',)]
+
+    def _frame(path: Path, rows: list[tuple[Any, ...]]) -> pd.DataFrame:
+        """Header + data rows -> a frame. First row is the header."""
+        if not rows:
+            raise EmptyInputError(f"{path.name} has no rows; there is no table to load.")
+        header = list(rows[0])
+        data = list(rows[1:])
+        # A blank data row is a row of missing cells, not a row to drop: the
+        # dimension preflight already counted it, and omitting it would be a silent
+        # shorter table. A header with no data rows is the same empty input every
+        # other reader refuses.
+        if not data:
+>           raise EmptyInputError(
+                f"{path.name} has a header row and no data rows; there is nothing to audit."
+            )
+E           aidatasetkit.core.exceptions.EmptyInputError: forged_data.xlsx has a header row and no data rows; there is nothing to audit.
+
+aidatasetkit/ingestion/excel.py:275: EmptyInputError
+_ TestForgedDimension.test_the_whole_sheet_is_read_whatever_the_dimension_says[offset] _
+
+self = <test_r1a_xlsx_security.TestForgedDimension object at 0x78915f3a6b70>
+honest = PosixPath('/home/mohammed/.cache/aidk-pytest/r1a-9/test_the_whole_sheet_is_read_w5/data.xlsx')
+ref = 'C5:D9'
+
+    @pytest.mark.parametrize(
+        "ref",
+        ["A1:B2", "A1:A51", "A1:B51", "A1:XFD1048576", "A1", "C5:D9", None],
+        ids=["rows-truncated", "column-dropped", "honest", "huge", "single-cell", "offset", "missing"],
+    )
+    def test_the_whole_sheet_is_read_whatever_the_dimension_says(self, honest, ref):
+        forged = _forge_dimension(honest, ref)
+        assert _oracle_shape(forged) == (DATA_ROWS, 2)
+        frame = load_table(forged).frame
+>       assert frame.shape == (DATA_ROWS, 2)
+E       assert (8, 4) == (50, 2)
+E         
+E         At index 0 diff: 8 != 50
+E         Use -v to get more diff
+
+tests/unit/test_r1a_xlsx_security.py:108: AssertionError
+_ TestForgedDimension.test_the_whole_sheet_is_read_whatever_the_dimension_says[missing] _
+
+self = <test_r1a_xlsx_security.TestForgedDimension object at 0x78915f3a6c00>
+honest = PosixPath('/home/mohammed/.cache/aidk-pytest/r1a-9/test_the_whole_sheet_is_read_w6/data.xlsx')
+ref = None
+
+    @pytest.mark.parametrize(
+        "ref",
+        ["A1:B2", "A1:A51", "A1:B51", "A1:XFD1048576", "A1", "C5:D9", None],
+        ids=["rows-truncated", "column-dropped", "honest", "huge", "single-cell", "offset", "missing"],
+    )
+    def test_the_whole_sheet_is_read_whatever_the_dimension_says(self, honest, ref):
+        forged = _forge_dimension(honest, ref)
+        assert _oracle_shape(forged) == (DATA_ROWS, 2)
+>       frame = load_table(forged).frame
+
+tests/unit/test_r1a_xlsx_security.py:107: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+aidatasetkit/ingestion/loader.py:105: in load_table
+    return _from_file(Path(os.fspath(source)), options, limits, sheet, table)
+aidatasetkit/ingestion/loader.py:288: in _from_file
+    frame, selector = read_excel(path, fmt, options, limits, sheet=sheet)
+aidatasetkit/ingestion/excel.py:96: in read_excel
+    _check_dimensions(path, ws, limits)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+path = PosixPath('/home/mohammed/.cache/aidk-pytest/r1a-9/test_the_whole_sheet_is_read_w6/forged_data.xlsx')
+ws = <openpyxl.worksheet._read_only.ReadOnlyWorksheet object at 0x78915fe0dca0>
+limits = IngestionLimits(max_source_bytes=67108864, max_rows=1000000, max_columns=1000, max_cells=10000000, max_field_length=1000000, max_records=1000000, max_keys_per_record=1000, max_record_chars=10000000)
+
+    def _check_dimensions(path: Path, ws, limits: IngestionLimits) -> None:
+        """Empty, row, column and cell budgets from the declared dimensions."""
+        rows = ws.max_row or 0
+        columns = ws.max_column or 0
+        # A sheet with a header row but no data rows has one declared row; the data
+        # rows are rows - 1. An empty sheet declares 1x1 with no cells at all.
+        if rows == 0 or columns == 0 or (rows == 1 and columns == 1 and ws["A1"].value is None):
+>           raise EmptyInputError(
+                f"{path.name} has no data; there is no table to load."
+            )
+E           aidatasetkit.core.exceptions.EmptyInputError: forged_data.xlsx has no data; there is no table to load.
+
+aidatasetkit/ingestion/excel.py:207: EmptyInputError
+_ TestForgedDimension.test_a_truncating_dimension_does_not_hide_a_row_limit_breach _
+
+self = <test_r1a_xlsx_security.TestForgedDimension object at 0x78915f3a6cf0>
+honest = PosixPath('/home/mohammed/.cache/aidk-pytest/r1a-9/test_a_truncating_dimension_do0/data.xlsx')
+
+    def test_a_truncating_dimension_does_not_hide_a_row_limit_breach(self, honest):
+        forged = _forge_dimension(honest, "A1:B2")
+>       with pytest.raises(RowLimitError) as caught:
+E       Failed: DID NOT RAISE <class 'aidatasetkit.core.exceptions.RowLimitError'>
+
+tests/unit/test_r1a_xlsx_security.py:115: Failed
+_ TestForgedDimension.test_a_huge_dimension_does_not_invent_a_row_limit_breach _
+
+self = <test_r1a_xlsx_security.TestForgedDimension object at 0x78915f3a6d80>
+honest = PosixPath('/home/mohammed/.cache/aidk-pytest/r1a-9/test_a_huge_dimension_does_not0/data.xlsx')
+
+    def test_a_huge_dimension_does_not_invent_a_row_limit_breach(self, honest):
+        forged = _forge_dimension(honest, "A1:XFD1048576")
+>       assert load_table(forged, limits=IngestionLimits(max_rows=DATA_ROWS)).frame.shape == (DATA_ROWS, 2)
+
+tests/unit/test_r1a_xlsx_security.py:123: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+aidatasetkit/ingestion/loader.py:105: in load_table
+    return _from_file(Path(os.fspath(source)), options, limits, sheet, table)
+aidatasetkit/ingestion/loader.py:288: in _from_file
+    frame, selector = read_excel(path, fmt, options, limits, sheet=sheet)
+aidatasetkit/ingestion/excel.py:96: in read_excel
+    _check_dimensions(path, ws, limits)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+path = PosixPath('/home/mohammed/.cache/aidk-pytest/r1a-9/test_a_huge_dimension_does_not0/forged_data.xlsx')
+ws = <openpyxl.worksheet._read_only.ReadOnlyWorksheet object at 0x78915f094500>
+limits = IngestionLimits(max_source_bytes=67108864, max_rows=50, max_columns=1000, max_cells=10000000, max_field_length=1000000, max_records=1000000, max_keys_per_record=1000, max_record_chars=10000000)
+
+    def _check_dimensions(path: Path, ws, limits: IngestionLimits) -> None:
+        """Empty, row, column and cell budgets from the declared dimensions."""
+        rows = ws.max_row or 0
+        columns = ws.max_column or 0
+        # A sheet with a header row but no data rows has one declared row; the data
+        # rows are rows - 1. An empty sheet declares 1x1 with no cells at all.
+        if rows == 0 or columns == 0 or (rows == 1 and columns == 1 and ws["A1"].value is None):
+            raise EmptyInputError(
+                f"{path.name} has no data; there is no table to load."
+            )
+        if limits.max_rows is not None and rows - 1 > limits.max_rows:
+>           raise RowLimitError(
+                f"{path.name} exceeds the row limit ({rows - 1} data rows > {limits.max_rows}).",
+                limit_name="max_rows", configured_limit=limits.max_rows,
+                observed_value=rows - 1, input_kind=SourceKind.FILE.value,
+            )
+E           aidatasetkit.core.exceptions.RowLimitError: forged_data.xlsx exceeds the row limit (1048575 data rows > 50).
+
+aidatasetkit/ingestion/excel.py:211: RowLimitError
+________ TestForgedDimension.test_a_disagreeing_dimension_is_disclosed _________
+
+self = <test_r1a_xlsx_security.TestForgedDimension object at 0x78915f3a6f00>
+honest = PosixPath('/home/mohammed/.cache/aidk-pytest/r1a-9/test_a_disagreeing_dimension_i0/data.xlsx')
+
+    def test_a_disagreeing_dimension_is_disclosed(self, honest):
+        warnings = load_table(_forge_dimension(honest, "A1:B2")).metadata.warnings
+>       assert any("dimension" in note for note in warnings)
+E       assert False
+E        +  where False = any(<generator object TestForgedDimension.test_a_disagreeing_dimension_is_disclosed.<locals>.<genexpr> at 0x78915f08e330>)
+
+tests/unit/test_r1a_xlsx_security.py:127: AssertionError
+______ TestForgedDimension.test_rows_out_of_order_are_refused_not_dropped ______
+
+self = <test_r1a_xlsx_security.TestForgedDimension object at 0x78915f3a71d0>
+honest = PosixPath('/home/mohammed/.cache/aidk-pytest/r1a-9/test_rows_out_of_order_are_ref0/data.xlsx')
+
+    def test_rows_out_of_order_are_refused_not_dropped(self, honest):
+        def swap(xml: str) -> str:
+            return xml.replace('<row r="3">', '<row r="99">', 1)
+    
+>       with pytest.raises(MalformedInputError, match="row"):
+E       Failed: DID NOT RAISE <class 'aidatasetkit.core.exceptions.MalformedInputError'>
+
+tests/unit/test_r1a_xlsx_security.py:141: Failed
+_____ TestForgedDimension.test_a_repeated_cell_is_refused_not_overwritten ______
+
+self = <test_r1a_xlsx_security.TestForgedDimension object at 0x78915f3a7350>
+honest = PosixPath('/home/mohammed/.cache/aidk-pytest/r1a-9/test_a_repeated_cell_is_refuse0/data.xlsx')
+
+    def test_a_repeated_cell_is_refused_not_overwritten(self, honest):
+        def repeat(xml: str) -> str:
+            return xml.replace('<c r="B2"', '<c r="A2"', 1)
+    
+>       with pytest.raises(MalformedInputError):
+E       Failed: DID NOT RAISE <class 'aidatasetkit.core.exceptions.MalformedInputError'>
+
+tests/unit/test_r1a_xlsx_security.py:148: Failed
+____ TestArchiveBudget.test_a_high_ratio_member_is_refused_before_openpyxl _____
+
+self = <test_r1a_xlsx_security.TestArchiveBudget object at 0x78915f3a75f0>
+tmp_path = PosixPath('/home/mohammed/.cache/aidk-pytest/r1a-9/test_a_high_ratio_member_is_re0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x78915ef998e0>
+
+    def test_a_high_ratio_member_is_refused_before_openpyxl(self, tmp_path, monkeypatch):
+        path = _bomb_xlsx(tmp_path / "bomb.xlsx", 8 << 20)
+        with zipfile.ZipFile(path) as archive:
+            info = archive.getinfo(SHEET)
+        assert info.file_size / info.compress_size > 100  # independent ratio
+        _no_openpyxl(monkeypatch)
+        with pytest.raises(ResourceLimitError) as caught:
+>           load_table(path)
+
+tests/unit/test_r1a_xlsx_security.py:193: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+aidatasetkit/ingestion/loader.py:105: in load_table
+    return _from_file(Path(os.fspath(source)), options, limits, sheet, table)
+aidatasetkit/ingestion/loader.py:288: in _from_file
+    frame, selector = read_excel(path, fmt, options, limits, sheet=sheet)
+aidatasetkit/ingestion/excel.py:93: in read_excel
+    wb = _open(path)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+path = PosixPath('/home/mohammed/.cache/aidk-pytest/r1a-9/test_a_high_ratio_member_is_re0/bomb.xlsx')
+
+    def _open(path: Path):
+        """The workbook, after the archive itself is shown to be a macro-free xlsx."""
+        import openpyxl
+    
+        if not zipfile.is_zipfile(path):
+            raise MalformedInputError(
+                f"{path.name} is not a readable .xlsx file (not a ZIP archive)."
+            )
+        with zipfile.ZipFile(path) as archive:
+            names = set(archive.namelist())
+        if "xl/workbook.xml" not in names:
+            raise MalformedInputError(
+                f"{path.name} is not a readable .xlsx file (no workbook part)."
+            )
+        if "xl/vbaProject.bin" in names:
+            raise MalformedInputError(
+                f"{path.name} carries VBA macros. A .xlsx is a data container; "
+                "macro-enabled content is refused. Save the data as a plain .xlsx."
+            )
+        try:
+            return openpyxl.load_workbook(path, read_only=True, data_only=True)
+        except Exception as error:
+>           raise MalformedInputError(
+                f"{path.name} is not a readable .xlsx file ({type(error).__name__})."
+            ) from None
+E           aidatasetkit.core.exceptions.MalformedInputError: bomb.xlsx is not a readable .xlsx file (AssertionError).
+
+aidatasetkit/ingestion/excel.py:139: MalformedInputError
+_ TestArchiveBudget.test_the_decoded_budget_is_eight_times_the_source_byte_limit _
+
+self = <test_r1a_xlsx_security.TestArchiveBudget object at 0x78915f3a77d0>
+tmp_path = PosixPath('/home/mohammed/.cache/aidk-pytest/r1a-9/test_the_decoded_budget_is_eig0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x78915f0eaab0>
+
+    def test_the_decoded_budget_is_eight_times_the_source_byte_limit(self, tmp_path, monkeypatch):
+        honest = _write(tmp_path / "big.xlsx", [["a", "b"]] + [[0, 0]] * 5000)
+        with zipfile.ZipFile(honest) as archive:
+            declared = sum(info.file_size for info in archive.infolist())
+        size = honest.stat().st_size
+        tight = (declared - 1) // 8  # budget one byte short of the declared total
+        assert tight >= size
+        assert load_table(honest, limits=IngestionLimits(max_source_bytes=declared // 8 + 1)).frame.shape == (5000, 2)
+        _no_openpyxl(monkeypatch)
+        with pytest.raises(ResourceLimitError) as caught:
+>           load_table(honest, limits=IngestionLimits(max_source_bytes=tight))
+
+tests/unit/test_r1a_xlsx_security.py:210: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+aidatasetkit/ingestion/loader.py:105: in load_table
+    return _from_file(Path(os.fspath(source)), options, limits, sheet, table)
+aidatasetkit/ingestion/loader.py:288: in _from_file
+    frame, selector = read_excel(path, fmt, options, limits, sheet=sheet)
+aidatasetkit/ingestion/excel.py:93: in read_excel
+    wb = _open(path)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+path = PosixPath('/home/mohammed/.cache/aidk-pytest/r1a-9/test_the_decoded_budget_is_eig0/big.xlsx')
+
+    def _open(path: Path):
+        """The workbook, after the archive itself is shown to be a macro-free xlsx."""
+        import openpyxl
+    
+        if not zipfile.is_zipfile(path):
+            raise MalformedInputError(
+                f"{path.name} is not a readable .xlsx file (not a ZIP archive)."
+            )
+        with zipfile.ZipFile(path) as archive:
+            names = set(archive.namelist())
+        if "xl/workbook.xml" not in names:
+            raise MalformedInputError(
+                f"{path.name} is not a readable .xlsx file (no workbook part)."
+            )
+        if "xl/vbaProject.bin" in names:
+            raise MalformedInputError(
+                f"{path.name} carries VBA macros. A .xlsx is a data container; "
+                "macro-enabled content is refused. Save the data as a plain .xlsx."
+            )
+        try:
+            return openpyxl.load_workbook(path, read_only=True, data_only=True)
+        except Exception as error:
+>           raise MalformedInputError(
+                f"{path.name} is not a readable .xlsx file ({type(error).__name__})."
+            ) from None
+E           aidatasetkit.core.exceptions.MalformedInputError: big.xlsx is not a readable .xlsx file (AssertionError).
+
+aidatasetkit/ingestion/excel.py:139: MalformedInputError
+_____________ test_a_64_mib_cell_bomb_is_refused_in_bounded_memory _____________
+
+tmp_path = PosixPath('/home/mohammed/.cache/aidk-pytest/r1a-9/test_a_64_mib_cell_bomb_is_ref0')
+
+    def test_a_64_mib_cell_bomb_is_refused_in_bounded_memory(tmp_path):
+        """The audit's SEC-002 class, scaled down: ~64 KB on disk inflating to 64 MiB."""
+        path = _bomb_xlsx(tmp_path / "bomb64.xlsx", 64 << 20)
+        assert path.stat().st_size < 200_000
+        result = _child(path)
+>       assert result["outcome"] == "ResourceLimitError", result
+E       AssertionError: {'after': 185, 'before': 145, 'fields': {'configured_limit': None, 'limit_name': None, 'observed_value': None}, 'outcome': 'EmptyInputError'}
+E       assert 'EmptyInputError' == 'ResourceLimitError'
+E         
+E         - ResourceLimitError
+E         + EmptyInputError
+
+tests/unit/test_r1a_xlsx_security.py:291: AssertionError
+__________________ test_the_archive_is_read_from_one_snapshot __________________
+
+honest = PosixPath('/home/mohammed/.cache/aidk-pytest/r1a-9/test_the_archive_is_read_from_0/data.xlsx')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x78915efab500>
+
+    def test_the_archive_is_read_from_one_snapshot(honest, monkeypatch):
+        """The bytes measured are the bytes parsed: openpyxl receives the snapshot, not the path."""
+        seen: list[object] = []
+        real = openpyxl.load_workbook
+    
+        def spy(source, **kwargs):
+            seen.append(source)
+            return real(source, **kwargs)
+    
+        monkeypatch.setattr(openpyxl, "load_workbook", spy)
+        load_table(honest)
+>       assert seen and isinstance(seen[0], io.BytesIO)
+E       AssertionError: assert ([PosixPath('/home/mohammed/.cache/aidk-pytest/r1a-9/test_the_archive_is_read_from_0/data.xlsx')] and False)
+E        +  where False = isinstance(PosixPath('/home/mohammed/.cache/aidk-pytest/r1a-9/test_the_archive_is_read_from_0/data.xlsx'), <class '_io.BytesIO'>)
+E        +    where <class '_io.BytesIO'> = io.BytesIO
+
+tests/unit/test_r1a_xlsx_security.py:307: AssertionError
+_ TestParquetDecodedBudget.test_a_dictionary_bomb_is_refused_before_it_is_expanded _
+
+self = <test_r1a_columnar_security.TestParquetDecodedBudget object at 0x78915f058920>
+tmp_path = PosixPath('/home/mohammed/.cache/aidk-pytest/r1a-9/test_a_dictionary_bomb_is_refu0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7891761c0440>
+
+    def test_a_dictionary_bomb_is_refused_before_it_is_expanded(self, tmp_path, monkeypatch):
+        path = _parquet(tmp_path / "dict.parquet", _strings(), use_dictionary=True)
+        assert path.stat().st_size < 20_000
+        assert pq.read_metadata(path).row_group(0).column(0).total_uncompressed_size < 64 * 1024
+    
+        def expanded(*args, **kwargs):
+            raise AssertionError("a dictionary column was expanded past the budget")
+    
+>       monkeypatch.setattr(columnar, "_decode_dictionary", expanded)
+E       AttributeError: <module 'aidatasetkit.ingestion.columnar' from '/tmp/claude-1000/s/387349029494/scratchpad/r1a/base/aidatasetkit/ingestion/columnar.py'> has no attribute '_decode_dictionary'
+
+tests/unit/test_r1a_columnar_security.py:76: AttributeError
+_ TestParquetDecodedBudget.test_plain_pages_are_refused_from_the_footer_before_any_batch _
+
+self = <test_r1a_columnar_security.TestParquetDecodedBudget object at 0x78915f058b00>
+tmp_path = PosixPath('/home/mohammed/.cache/aidk-pytest/r1a-9/test_plain_pages_are_refused_f0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x78915efa9a60>
+
+    def test_plain_pages_are_refused_from_the_footer_before_any_batch(self, tmp_path, monkeypatch):
+        path = _parquet(tmp_path / "plain.parquet", _strings(), use_dictionary=False)
+        declared = sum(
+            pq.read_metadata(path).row_group(0).column(j).total_uncompressed_size for j in range(2)
+        )
+        assert declared > ROWS * CHARS
+    
+        def batches(*args, **kwargs):
+            raise AssertionError("data pages were read although the footer condemns the file")
+    
+        monkeypatch.setattr(pq.ParquetFile, "iter_batches", batches)
+>       with pytest.raises(ResourceLimitError) as caught:
+E       Failed: DID NOT RAISE <class 'aidatasetkit.core.exceptions.ResourceLimitError'>
+
+tests/unit/test_r1a_columnar_security.py:97: Failed
+_ TestParquetDecodedBudget.test_memory_exhaustion_is_a_typed_resource_refusal __
+
+self = <test_r1a_columnar_security.TestParquetDecodedBudget object at 0x78915f058890>
+tmp_path = PosixPath('/home/mohammed/.cache/aidk-pytest/r1a-9/test_memory_exhaustion_is_a_ty0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x78915ed69f70>
+
+    def test_memory_exhaustion_is_a_typed_resource_refusal(self, tmp_path, monkeypatch):
+        path = _parquet(tmp_path / "x.parquet", _strings(10, 10))
+    
+        def exhausted(*args, **kwargs):
+            raise pa.lib.ArrowMemoryError("malloc of size 1500000000 failed")
+    
+        monkeypatch.setattr(pq.ParquetFile, "iter_batches", exhausted)
+>       with pytest.raises(ResourceLimitError) as caught:
+E       Failed: DID NOT RAISE <class 'aidatasetkit.core.exceptions.ResourceLimitError'>
+
+tests/unit/test_r1a_columnar_security.py:116: Failed
+___ TestFeatherBounds.test_max_rows_applies_before_any_batch_is_decompressed ___
+
+self = <test_r1a_columnar_security.TestFeatherBounds object at 0x78915f059010>
+tmp_path = PosixPath('/home/mohammed/.cache/aidk-pytest/r1a-9/test_max_rows_applies_before_a0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x78915ed6bd10>
+
+    def test_max_rows_applies_before_any_batch_is_decompressed(self, tmp_path, monkeypatch):
+        path = _feather(tmp_path / "rows.feather", _strings(), chunk=100)
+    
+        def decoded(*args, **kwargs):
+            raise AssertionError("a record batch was decompressed before the row limit")
+    
+        monkeypatch.setattr(pa.ipc, "open_stream", decoded)
+        monkeypatch.setattr(pa.ipc.RecordBatchFileReader, "read_all", decoded)
+        monkeypatch.setattr(pa.ipc.RecordBatchFileReader, "get_batch", decoded)
+        with pytest.raises(RowLimitError) as caught:
+>           load_table(path, limits=IngestionLimits(max_rows=10))
+
+tests/unit/test_r1a_columnar_security.py:133: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+aidatasetkit/ingestion/loader.py:105: in load_table
+    return _from_file(Path(os.fspath(source)), options, limits, sheet, table)
+aidatasetkit/ingestion/loader.py:253: in _from_file
+    frame = read_columnar(path, fmt, options, limits)
+aidatasetkit/ingestion/columnar.py:68: in read_columnar
+    return _feather_frame(path, pa, limits)
+aidatasetkit/ingestion/columnar.py:140: in _feather_frame
+    table = reader.read_all()
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+args = (<pyarrow.ipc.RecordBatchFileReader object at 0x78915ed519d0>,)
+kwargs = {}
+
+    def decoded(*args, **kwargs):
+>       raise AssertionError("a record batch was decompressed before the row limit")
+E       AssertionError: a record batch was decompressed before the row limit
+
+tests/unit/test_r1a_columnar_security.py:127: AssertionError
+___ TestFeatherBounds.test_a_compressed_bomb_is_refused_before_decompression ___
+
+self = <test_r1a_columnar_security.TestFeatherBounds object at 0x78915f0591f0>
+tmp_path = PosixPath('/home/mohammed/.cache/aidk-pytest/r1a-9/test_a_compressed_bomb_is_refu0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x78915edaa990>
+
+    def test_a_compressed_bomb_is_refused_before_decompression(self, tmp_path, monkeypatch):
+        path = _feather(tmp_path / "bomb.feather", _strings(), chunk=100)
+        assert path.stat().st_size < 100_000
+    
+        def decoded(*args, **kwargs):
+            raise AssertionError("a record batch was decompressed past the budget")
+    
+        monkeypatch.setattr(pa.ipc, "open_stream", decoded)
+>       with pytest.raises(ResourceLimitError) as caught:
+E       Failed: DID NOT RAISE <class 'aidatasetkit.core.exceptions.ResourceLimitError'>
+
+tests/unit/test_r1a_columnar_security.py:145: Failed
+__ TestFeatherBounds.test_a_forged_uncompressed_length_is_counted_as_declared __
+
+self = <test_r1a_columnar_security.TestFeatherBounds object at 0x78915f0593a0>
+tmp_path = PosixPath('/home/mohammed/.cache/aidk-pytest/r1a-9/test_a_forged_uncompressed_len0')
+
+    def test_a_forged_uncompressed_length_is_counted_as_declared(self, tmp_path):
+        """The 8-byte length prefix of a compressed buffer is what Arrow allocates."""
+        small = pa.table({"s": pa.array(["xyz" * 100] * 50)})
+        path = _feather(tmp_path / "forged.feather", small)
+        data = bytearray(path.read_bytes())
+        reader = pa.ipc.MessageReader.open_stream(pa.BufferReader(pa.py_buffer(bytes(data))[8:]))
+        reader.read_next_message()  # schema
+        batch = reader.read_next_message()
+        body = batch.body.to_pybytes()
+        at = bytes(data).find(body)
+        assert at > 0
+        # The last buffer is the string data; patch every 8-byte prefix that matches its real length.
+        real = (300 * 50).to_bytes(8, "little", signed=True)
+        offset = body.find(real)
+        assert offset >= 0
+        data[at + offset : at + offset + 8] = (1 << 40).to_bytes(8, "little", signed=True)
+        forged = tmp_path / "forged2.feather"
+        forged.write_bytes(bytes(data))
+        with pytest.raises(ResourceLimitError) as caught:
+>           load_table(forged)
+
+tests/unit/test_r1a_columnar_security.py:169: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+aidatasetkit/ingestion/loader.py:105: in load_table
+    return _from_file(Path(os.fspath(source)), options, limits, sheet, table)
+aidatasetkit/ingestion/loader.py:253: in _from_file
+    frame = read_columnar(path, fmt, options, limits)
+aidatasetkit/ingestion/columnar.py:68: in read_columnar
+    return _feather_frame(path, pa, limits)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+path = PosixPath('/home/mohammed/.cache/aidk-pytest/r1a-9/test_a_forged_uncompressed_len0/forged2.feather')
+pa = <module 'pyarrow' from '/home/mohammed/.venvs/aidk-r1/lib/python3.12/site-packages/pyarrow/__init__.py'>
+limits = IngestionLimits(max_source_bytes=67108864, max_rows=1000000, max_columns=1000, max_cells=10000000, max_field_length=1000000, max_records=1000000, max_keys_per_record=1000, max_record_chars=10000000)
+
+    def _feather_frame(path: Path, pa, limits: IngestionLimits) -> pd.DataFrame:
+        try:
+            reader = pa.ipc.open_file(path)
+        except (pa.lib.ArrowException, OSError) as error:
+            raise MalformedInputError(
+                f"{path.name} is not a readable Feather file ({type(error).__name__})."
+            ) from None
+        names = reader.schema.names
+        _check_names(path, names)
+        if limits.max_columns is not None and len(names) > limits.max_columns:
+            raise ColumnLimitError(
+                f"Feather file exceeds the column limit ({len(names)} > {limits.max_columns}).",
+                limit_name="max_columns", configured_limit=limits.max_columns,
+                observed_value=len(names), input_kind=SourceKind.FILE.value,
+            )
+        try:
+            table = reader.read_all()
+        except (pa.lib.ArrowException, OSError) as error:
+>           raise MalformedInputError(
+                f"{path.name} is not a readable Feather file ({type(error).__name__})."
+            ) from None
+E           aidatasetkit.core.exceptions.MalformedInputError: forged2.feather is not a readable Feather file (ArrowMemoryError).
+
+aidatasetkit/ingestion/columnar.py:142: MalformedInputError
+_____ TestFeatherBounds.test_memory_exhaustion_is_a_typed_resource_refusal _____
+
+self = <test_r1a_columnar_security.TestFeatherBounds object at 0x78915f059a30>
+tmp_path = PosixPath('/home/mohammed/.cache/aidk-pytest/r1a-9/test_memory_exhaustion_is_a_ty1')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x78915ed6b140>
+
+    def test_memory_exhaustion_is_a_typed_resource_refusal(self, tmp_path, monkeypatch):
+        path = _feather(tmp_path / "x.feather", _strings(10, 10))
+    
+        def exhausted(*args, **kwargs):
+            raise pa.lib.ArrowMemoryError("malloc failed")
+    
+        monkeypatch.setattr(pa.ipc, "open_stream", exhausted)
+>       with pytest.raises(ResourceLimitError) as caught:
+E       Failed: DID NOT RAISE <class 'aidatasetkit.core.exceptions.ResourceLimitError'>
+
+tests/unit/test_r1a_columnar_security.py:195: Failed
+__ TestColumnarFieldLength.test_an_oversized_string_is_refused[parquet-dict] ___
+
+self = <test_r1a_columnar_security.TestColumnarFieldLength object at 0x78915f059d00>
+tmp_path = PosixPath('/home/mohammed/.cache/aidk-pytest/r1a-9/test_an_oversized_string_is_re0')
+kind = 'parquet-dict'
+
+    @pytest.mark.parametrize("kind", ["parquet-dict", "parquet-plain", "feather", "categorical"])
+    def test_an_oversized_string_is_refused(self, tmp_path, kind):
+        frame = pd.DataFrame({"s": ["ok", "x" * 50, "fine"]})
+        if kind == "categorical":
+            frame["s"] = frame["s"].astype("category")
+        if kind.startswith("parquet") or kind == "categorical":
+            path = tmp_path / "f.parquet"
+            frame.to_parquet(path, index=False, use_dictionary=kind != "parquet-plain")
+        else:
+            path = tmp_path / "f.feather"
+            frame.to_feather(path)
+>       with pytest.raises(FieldLengthLimitError) as caught:
+E       Failed: DID NOT RAISE <class 'aidatasetkit.core.exceptions.FieldLengthLimitError'>
+
+tests/unit/test_r1a_columnar_security.py:214: Failed
+__ TestColumnarFieldLength.test_an_oversized_string_is_refused[parquet-plain] __
+
+self = <test_r1a_columnar_security.TestColumnarFieldLength object at 0x78915f059eb0>
+tmp_path = PosixPath('/home/mohammed/.cache/aidk-pytest/r1a-9/test_an_oversized_string_is_re1')
+kind = 'parquet-plain'
+
+    @pytest.mark.parametrize("kind", ["parquet-dict", "parquet-plain", "feather", "categorical"])
+    def test_an_oversized_string_is_refused(self, tmp_path, kind):
+        frame = pd.DataFrame({"s": ["ok", "x" * 50, "fine"]})
+        if kind == "categorical":
+            frame["s"] = frame["s"].astype("category")
+        if kind.startswith("parquet") or kind == "categorical":
+            path = tmp_path / "f.parquet"
+            frame.to_parquet(path, index=False, use_dictionary=kind != "parquet-plain")
+        else:
+            path = tmp_path / "f.feather"
+            frame.to_feather(path)
+>       with pytest.raises(FieldLengthLimitError) as caught:
+E       Failed: DID NOT RAISE <class 'aidatasetkit.core.exceptions.FieldLengthLimitError'>
+
+tests/unit/test_r1a_columnar_security.py:214: Failed
+_____ TestColumnarFieldLength.test_an_oversized_string_is_refused[feather] _____
+
+self = <test_r1a_columnar_security.TestColumnarFieldLength object at 0x78915f059f70>
+tmp_path = PosixPath('/home/mohammed/.cache/aidk-pytest/r1a-9/test_an_oversized_string_is_re2')
+kind = 'feather'
+
+    @pytest.mark.parametrize("kind", ["parquet-dict", "parquet-plain", "feather", "categorical"])
+    def test_an_oversized_string_is_refused(self, tmp_path, kind):
+        frame = pd.DataFrame({"s": ["ok", "x" * 50, "fine"]})
+        if kind == "categorical":
+            frame["s"] = frame["s"].astype("category")
+        if kind.startswith("parquet") or kind == "categorical":
+            path = tmp_path / "f.parquet"
+            frame.to_parquet(path, index=False, use_dictionary=kind != "parquet-plain")
+        else:
+            path = tmp_path / "f.feather"
+            frame.to_feather(path)
+>       with pytest.raises(FieldLengthLimitError) as caught:
+E       Failed: DID NOT RAISE <class 'aidatasetkit.core.exceptions.FieldLengthLimitError'>
+
+tests/unit/test_r1a_columnar_security.py:214: Failed
+___ TestColumnarFieldLength.test_an_oversized_string_is_refused[categorical] ___
+
+self = <test_r1a_columnar_security.TestColumnarFieldLength object at 0x78915f05a030>
+tmp_path = PosixPath('/home/mohammed/.cache/aidk-pytest/r1a-9/test_an_oversized_string_is_re3')
+kind = 'categorical'
+
+    @pytest.mark.parametrize("kind", ["parquet-dict", "parquet-plain", "feather", "categorical"])
+    def test_an_oversized_string_is_refused(self, tmp_path, kind):
+        frame = pd.DataFrame({"s": ["ok", "x" * 50, "fine"]})
+        if kind == "categorical":
+            frame["s"] = frame["s"].astype("category")
+        if kind.startswith("parquet") or kind == "categorical":
+            path = tmp_path / "f.parquet"
+            frame.to_parquet(path, index=False, use_dictionary=kind != "parquet-plain")
+        else:
+            path = tmp_path / "f.feather"
+            frame.to_feather(path)
+>       with pytest.raises(FieldLengthLimitError) as caught:
+E       Failed: DID NOT RAISE <class 'aidatasetkit.core.exceptions.FieldLengthLimitError'>
+
+tests/unit/test_r1a_columnar_security.py:214: Failed
+_______ test_a_64_mb_amplification_is_refused_in_bounded_memory[parquet] _______
+
+tmp_path = PosixPath('/home/mohammed/.cache/aidk-pytest/r1a-9/test_a_64_mb_amplification_is_0')
+kind = 'parquet'
+
+    @pytest.mark.parametrize("kind", ["parquet", "feather"])
+    def test_a_64_mb_amplification_is_refused_in_bounded_memory(tmp_path, kind):
+        """The audit's SEC-018 class, scaled down: 64 rows x 1,000,000 chars, a few KB on disk."""
+        table = _strings(64, 1_000_000)
+        path = tmp_path / f"amp.{kind}"
+        if kind == "parquet":
+            _parquet(path, table, use_dictionary=True)
+        else:
+            _feather(path, table, chunk=16)
+        del table
+        root = Path(__file__).resolve().parents[2]
+        command = f"ulimit -v 1500000; exec {sys.executable} -c {shlex.quote(_CHILD)} {path} {4 << 20}"
+        done = subprocess.run(
+            ["bash", "-c", command], capture_output=True, text=True, timeout=120,
+            env={"PYTHONPATH": str(root), "PATH": "/usr/bin:/bin"},
+        )
+        assert done.returncode == 0, done.stderr[-2000:]
+        result = json.loads(done.stdout.strip().splitlines()[-1])
+>       assert result["outcome"] == "ResourceLimitError", result
+E       AssertionError: {'after': 282, 'before': 282, 'limit_name': None, 'outcome': 'loaded'}
+E       assert 'loaded' == 'ResourceLimitError'
+E         
+E         - ResourceLimitError
+E         + loaded
+
+tests/unit/test_r1a_columnar_security.py:294: AssertionError
+_______ test_a_64_mb_amplification_is_refused_in_bounded_memory[feather] _______
+
+tmp_path = PosixPath('/home/mohammed/.cache/aidk-pytest/r1a-9/test_a_64_mb_amplification_is_1')
+kind = 'feather'
+
+    @pytest.mark.parametrize("kind", ["parquet", "feather"])
+    def test_a_64_mb_amplification_is_refused_in_bounded_memory(tmp_path, kind):
+        """The audit's SEC-018 class, scaled down: 64 rows x 1,000,000 chars, a few KB on disk."""
+        table = _strings(64, 1_000_000)
+        path = tmp_path / f"amp.{kind}"
+        if kind == "parquet":
+            _parquet(path, table, use_dictionary=True)
+        else:
+            _feather(path, table, chunk=16)
+        del table
+        root = Path(__file__).resolve().parents[2]
+        command = f"ulimit -v 1500000; exec {sys.executable} -c {shlex.quote(_CHILD)} {path} {4 << 20}"
+        done = subprocess.run(
+            ["bash", "-c", command], capture_output=True, text=True, timeout=120,
+            env={"PYTHONPATH": str(root), "PATH": "/usr/bin:/bin"},
+        )
+        assert done.returncode == 0, done.stderr[-2000:]
+        result = json.loads(done.stdout.strip().splitlines()[-1])
+>       assert result["outcome"] == "ResourceLimitError", result
+E       AssertionError: {'after': 290, 'before': 290, 'limit_name': None, 'outcome': 'loaded'}
+E       assert 'loaded' == 'ResourceLimitError'
+E         
+E         - ResourceLimitError
+E         + loaded
+
+tests/unit/test_r1a_columnar_security.py:294: AssertionError
+___________________ test_the_file_is_read_from_one_snapshot ____________________
+
+tmp_path = PosixPath('/home/mohammed/.cache/aidk-pytest/r1a-9/test_the_file_is_read_from_one0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x78915ec19730>
+
+    def test_the_file_is_read_from_one_snapshot(tmp_path, monkeypatch):
+        """Footer, metadata and data come from the same immutable bytes."""
+        path = _parquet(tmp_path / "snap.parquet", _strings(5, 5))
+        opened: list[object] = []
+        real = pq.ParquetFile.__init__
+    
+        def spy(self, source, *args, **kwargs):
+            opened.append(source)
+            return real(self, source, *args, **kwargs)
+    
+        monkeypatch.setattr(pq.ParquetFile, "__init__", spy)
+        load_table(path)
+>       assert opened and all(isinstance(source, pa.BufferReader) for source in opened)
+E       assert ([<pyarrow.NativeFile closed=True own_file=False is_seekable=True is_writable=False is_readable=True>] and False)
+E        +  where False = all(<generator object test_the_file_is_read_from_one_snapshot.<locals>.<genexpr> at 0x78915ec9ac00>)
+
+tests/unit/test_r1a_columnar_security.py:311: AssertionError
+_ TestRecordLimitBoundary.test_one_over_the_limit_is_a_complete_record_limit_error[1-xml] _
+
+self = <test_r1a_text_limits.TestRecordLimitBoundary object at 0x78915f0961b0>
+tmp_path = PosixPath('/home/mohammed/.cache/aidk-pytest/r1a-9/test_one_over_the_limit_is_a_c2')
+suffix = 'xml', limit = 1
+
+    def test_one_over_the_limit_is_a_complete_record_limit_error(self, tmp_path, suffix, limit):
+        path = tmp_path / f"over.{suffix}"
+        path.write_text(WRITERS[suffix](limit + 1), encoding="utf-8")
+        with pytest.raises(RecordLimitError) as caught:
+>           load_table(path, limits=IngestionLimits(max_records=limit))
+
+tests/unit/test_r1a_text_limits.py:61: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+aidatasetkit/ingestion/loader.py:105: in load_table
+    return _from_file(Path(os.fspath(source)), options, limits, sheet, table)
+aidatasetkit/ingestion/loader.py:216: in _from_file
+    records, names, notes = read_xml_table(path, options, limits)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+path = PosixPath('/home/mohammed/.cache/aidk-pytest/r1a-9/test_one_over_the_limit_is_a_c2/over.xml')
+options = LoadOptions(encoding='utf-8', delimiter=None, header=True, detect_encoding=False)
+limits = IngestionLimits(max_source_bytes=67108864, max_rows=1000000, max_columns=1000, max_cells=10000000, max_field_length=1000000, max_records=1, max_keys_per_record=1000, max_record_chars=10000000)
+
+    def read_xml_table(
+        path: Path,
+        options: LoadOptions,
+        limits: IngestionLimits,
+    ) -> tuple[list[Mapping[str, Any]], list[str], tuple[str, ...]]:
+        """Parse a flat XML table into checked records."""
+        if not options.is_default and (
+            options.delimiter is not None or options.header is not True
+        ):
+            raise InvalidIngestionOptionsError(
+                "delimiter/header LoadOptions apply to delimited text, not XML."
+            )
+        try:
+            # ElementTree does not resolve external entities by default.
+            tree = ET.parse(path)
+        except ET.ParseError as error:
+            raise MalformedInputError(
+                f"{path.name} is not well-formed XML: {error}."
+            ) from None
+    
+        root = tree.getroot()
+        rows: list[Mapping[str, Any]] = []
+        names: list[str] = []
+        seen: set[str] = set()
+    
+        children = list(root)
+        if not children:
+            raise EmptyInputError(f"{path.name} has no row elements; there is no table.")
+    
+        max_records = limits.max_records
+        for index, element in enumerate(children):
+            if max_records is not None and index >= max_records:
+>               raise RecordLimitError(
+                    f"{path.name} exceeds max_records={max_records}."
+                )
+E               TypeError: ResourceLimitError.__init__() missing 4 required keyword-only arguments: 'limit_name', 'configured_limit', 'observed_value', and 'input_kind'
+
+aidatasetkit/ingestion/xml_table.py:60: TypeError
+_ TestRecordLimitBoundary.test_one_over_the_limit_is_a_complete_record_limit_error[1-yaml] _
+
+self = <test_r1a_text_limits.TestRecordLimitBoundary object at 0x78915f0962a0>
+tmp_path = PosixPath('/home/mohammed/.cache/aidk-pytest/r1a-9/test_one_over_the_limit_is_a_c3')
+suffix = 'yaml', limit = 1
+
+    def test_one_over_the_limit_is_a_complete_record_limit_error(self, tmp_path, suffix, limit):
+        path = tmp_path / f"over.{suffix}"
+        path.write_text(WRITERS[suffix](limit + 1), encoding="utf-8")
+>       with pytest.raises(RecordLimitError) as caught:
+E       Failed: DID NOT RAISE <class 'aidatasetkit.core.exceptions.RecordLimitError'>
+
+tests/unit/test_r1a_text_limits.py:60: Failed
+_ TestRecordLimitBoundary.test_one_over_the_limit_is_a_complete_record_limit_error[2-xml] _
+
+self = <test_r1a_text_limits.TestRecordLimitBoundary object at 0x78915f096600>
+tmp_path = PosixPath('/home/mohammed/.cache/aidk-pytest/r1a-9/test_one_over_the_limit_is_a_c6')
+suffix = 'xml', limit = 2
+
+    def test_one_over_the_limit_is_a_complete_record_limit_error(self, tmp_path, suffix, limit):
+        path = tmp_path / f"over.{suffix}"
+        path.write_text(WRITERS[suffix](limit + 1), encoding="utf-8")
+        with pytest.raises(RecordLimitError) as caught:
+>           load_table(path, limits=IngestionLimits(max_records=limit))
+
+tests/unit/test_r1a_text_limits.py:61: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+aidatasetkit/ingestion/loader.py:105: in load_table
+    return _from_file(Path(os.fspath(source)), options, limits, sheet, table)
+aidatasetkit/ingestion/loader.py:216: in _from_file
+    records, names, notes = read_xml_table(path, options, limits)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+path = PosixPath('/home/mohammed/.cache/aidk-pytest/r1a-9/test_one_over_the_limit_is_a_c6/over.xml')
+options = LoadOptions(encoding='utf-8', delimiter=None, header=True, detect_encoding=False)
+limits = IngestionLimits(max_source_bytes=67108864, max_rows=1000000, max_columns=1000, max_cells=10000000, max_field_length=1000000, max_records=2, max_keys_per_record=1000, max_record_chars=10000000)
+
+    def read_xml_table(
+        path: Path,
+        options: LoadOptions,
+        limits: IngestionLimits,
+    ) -> tuple[list[Mapping[str, Any]], list[str], tuple[str, ...]]:
+        """Parse a flat XML table into checked records."""
+        if not options.is_default and (
+            options.delimiter is not None or options.header is not True
+        ):
+            raise InvalidIngestionOptionsError(
+                "delimiter/header LoadOptions apply to delimited text, not XML."
+            )
+        try:
+            # ElementTree does not resolve external entities by default.
+            tree = ET.parse(path)
+        except ET.ParseError as error:
+            raise MalformedInputError(
+                f"{path.name} is not well-formed XML: {error}."
+            ) from None
+    
+        root = tree.getroot()
+        rows: list[Mapping[str, Any]] = []
+        names: list[str] = []
+        seen: set[str] = set()
+    
+        children = list(root)
+        if not children:
+            raise EmptyInputError(f"{path.name} has no row elements; there is no table.")
+    
+        max_records = limits.max_records
+        for index, element in enumerate(children):
+            if max_records is not None and index >= max_records:
+>               raise RecordLimitError(
+                    f"{path.name} exceeds max_records={max_records}."
+                )
+E               TypeError: ResourceLimitError.__init__() missing 4 required keyword-only arguments: 'limit_name', 'configured_limit', 'observed_value', and 'input_kind'
+
+aidatasetkit/ingestion/xml_table.py:60: TypeError
+_ TestRecordLimitBoundary.test_one_over_the_limit_is_a_complete_record_limit_error[2-yaml] _
+
+self = <test_r1a_text_limits.TestRecordLimitBoundary object at 0x78915f0966f0>
+tmp_path = PosixPath('/home/mohammed/.cache/aidk-pytest/r1a-9/test_one_over_the_limit_is_a_c7')
+suffix = 'yaml', limit = 2
+
+    def test_one_over_the_limit_is_a_complete_record_limit_error(self, tmp_path, suffix, limit):
+        path = tmp_path / f"over.{suffix}"
+        path.write_text(WRITERS[suffix](limit + 1), encoding="utf-8")
+>       with pytest.raises(RecordLimitError) as caught:
+E       Failed: DID NOT RAISE <class 'aidatasetkit.core.exceptions.RecordLimitError'>
+
+tests/unit/test_r1a_text_limits.py:60: Failed
+_ TestRecordLimitBoundary.test_one_over_the_limit_is_a_complete_record_limit_error[5-xml] _
+
+self = <test_r1a_text_limits.TestRecordLimitBoundary object at 0x78915f096a20>
+tmp_path = PosixPath('/home/mohammed/.cache/aidk-pytest/r1a-9/test_one_over_the_limit_is_a_c10')
+suffix = 'xml', limit = 5
+
+    def test_one_over_the_limit_is_a_complete_record_limit_error(self, tmp_path, suffix, limit):
+        path = tmp_path / f"over.{suffix}"
+        path.write_text(WRITERS[suffix](limit + 1), encoding="utf-8")
+        with pytest.raises(RecordLimitError) as caught:
+>           load_table(path, limits=IngestionLimits(max_records=limit))
+
+tests/unit/test_r1a_text_limits.py:61: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+aidatasetkit/ingestion/loader.py:105: in load_table
+    return _from_file(Path(os.fspath(source)), options, limits, sheet, table)
+aidatasetkit/ingestion/loader.py:216: in _from_file
+    records, names, notes = read_xml_table(path, options, limits)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+path = PosixPath('/home/mohammed/.cache/aidk-pytest/r1a-9/test_one_over_the_limit_is_a_c10/over.xml')
+options = LoadOptions(encoding='utf-8', delimiter=None, header=True, detect_encoding=False)
+limits = IngestionLimits(max_source_bytes=67108864, max_rows=1000000, max_columns=1000, max_cells=10000000, max_field_length=1000000, max_records=5, max_keys_per_record=1000, max_record_chars=10000000)
+
+    def read_xml_table(
+        path: Path,
+        options: LoadOptions,
+        limits: IngestionLimits,
+    ) -> tuple[list[Mapping[str, Any]], list[str], tuple[str, ...]]:
+        """Parse a flat XML table into checked records."""
+        if not options.is_default and (
+            options.delimiter is not None or options.header is not True
+        ):
+            raise InvalidIngestionOptionsError(
+                "delimiter/header LoadOptions apply to delimited text, not XML."
+            )
+        try:
+            # ElementTree does not resolve external entities by default.
+            tree = ET.parse(path)
+        except ET.ParseError as error:
+            raise MalformedInputError(
+                f"{path.name} is not well-formed XML: {error}."
+            ) from None
+    
+        root = tree.getroot()
+        rows: list[Mapping[str, Any]] = []
+        names: list[str] = []
+        seen: set[str] = set()
+    
+        children = list(root)
+        if not children:
+            raise EmptyInputError(f"{path.name} has no row elements; there is no table.")
+    
+        max_records = limits.max_records
+        for index, element in enumerate(children):
+            if max_records is not None and index >= max_records:
+>               raise RecordLimitError(
+                    f"{path.name} exceeds max_records={max_records}."
+                )
+E               TypeError: ResourceLimitError.__init__() missing 4 required keyword-only arguments: 'limit_name', 'configured_limit', 'observed_value', and 'input_kind'
+
+aidatasetkit/ingestion/xml_table.py:60: TypeError
+_ TestRecordLimitBoundary.test_one_over_the_limit_is_a_complete_record_limit_error[5-yaml] _
+
+self = <test_r1a_text_limits.TestRecordLimitBoundary object at 0x78915f096b70>
+tmp_path = PosixPath('/home/mohammed/.cache/aidk-pytest/r1a-9/test_one_over_the_limit_is_a_c11')
+suffix = 'yaml', limit = 5
+
+    def test_one_over_the_limit_is_a_complete_record_limit_error(self, tmp_path, suffix, limit):
+        path = tmp_path / f"over.{suffix}"
+        path.write_text(WRITERS[suffix](limit + 1), encoding="utf-8")
+>       with pytest.raises(RecordLimitError) as caught:
+E       Failed: DID NOT RAISE <class 'aidatasetkit.core.exceptions.RecordLimitError'>
+
+tests/unit/test_r1a_text_limits.py:60: Failed
+_ TestXmlStreaming.test_the_record_limit_fires_before_the_rest_of_the_document_is_parsed _
+
+self = <test_r1a_text_limits.TestXmlStreaming object at 0x78915f096d80>
+tmp_path = PosixPath('/home/mohammed/.cache/aidk-pytest/r1a-9/test_the_record_limit_fires_be0')
+
+    def test_the_record_limit_fires_before_the_rest_of_the_document_is_parsed(self, tmp_path):
+        """Three rows and then broken XML: a whole-document parse would report the
+        breakage; a streaming reader stops at the third row."""
+        path = tmp_path / "tail.xml"
+        path.write_text("<rows><row a='1'/><row a='2'/><row a='3'/><broken", encoding="utf-8")
+        with pytest.raises(RecordLimitError):
+>           load_table(path, limits=IngestionLimits(max_records=2))
+
+tests/unit/test_r1a_text_limits.py:77: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+aidatasetkit/ingestion/loader.py:105: in load_table
+    return _from_file(Path(os.fspath(source)), options, limits, sheet, table)
+aidatasetkit/ingestion/loader.py:216: in _from_file
+    records, names, notes = read_xml_table(path, options, limits)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+path = PosixPath('/home/mohammed/.cache/aidk-pytest/r1a-9/test_the_record_limit_fires_be0/tail.xml')
+options = LoadOptions(encoding='utf-8', delimiter=None, header=True, detect_encoding=False)
+limits = IngestionLimits(max_source_bytes=67108864, max_rows=1000000, max_columns=1000, max_cells=10000000, max_field_length=1000000, max_records=2, max_keys_per_record=1000, max_record_chars=10000000)
+
+    def read_xml_table(
+        path: Path,
+        options: LoadOptions,
+        limits: IngestionLimits,
+    ) -> tuple[list[Mapping[str, Any]], list[str], tuple[str, ...]]:
+        """Parse a flat XML table into checked records."""
+        if not options.is_default and (
+            options.delimiter is not None or options.header is not True
+        ):
+            raise InvalidIngestionOptionsError(
+                "delimiter/header LoadOptions apply to delimited text, not XML."
+            )
+        try:
+            # ElementTree does not resolve external entities by default.
+            tree = ET.parse(path)
+        except ET.ParseError as error:
+>           raise MalformedInputError(
+                f"{path.name} is not well-formed XML: {error}."
+            ) from None
+E           aidatasetkit.core.exceptions.MalformedInputError: tail.xml is not well-formed XML: unclosed token: line 1, column 42.
+
+aidatasetkit/ingestion/xml_table.py:44: MalformedInputError
+__________ TestXmlStreaming.test_rows_past_the_limit_are_never_built ___________
+
+self = <test_r1a_text_limits.TestXmlStreaming object at 0x78915f096f90>
+tmp_path = PosixPath('/home/mohammed/.cache/aidk-pytest/r1a-9/test_rows_past_the_limit_are_n0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x78915edab980>
+
+    def test_rows_past_the_limit_are_never_built(self, tmp_path, monkeypatch):
+        built: list[int] = []
+        real = xml_table._row_record
+    
+        def spy(element, source_name):
+            built.append(1)
+            return real(element, source_name)
+    
+        monkeypatch.setattr(xml_table, "_row_record", spy)
+        path = tmp_path / "many.xml"
+        path.write_text(_xml(1000), encoding="utf-8")
+        with pytest.raises(RecordLimitError):
+>           load_table(path, limits=IngestionLimits(max_records=10))
+
+tests/unit/test_r1a_text_limits.py:91: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+aidatasetkit/ingestion/loader.py:105: in load_table
+    return _from_file(Path(os.fspath(source)), options, limits, sheet, table)
+aidatasetkit/ingestion/loader.py:216: in _from_file
+    records, names, notes = read_xml_table(path, options, limits)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+path = PosixPath('/home/mohammed/.cache/aidk-pytest/r1a-9/test_rows_past_the_limit_are_n0/many.xml')
+options = LoadOptions(encoding='utf-8', delimiter=None, header=True, detect_encoding=False)
+limits = IngestionLimits(max_source_bytes=67108864, max_rows=1000000, max_columns=1000, max_cells=10000000, max_field_length=1000000, max_records=10, max_keys_per_record=1000, max_record_chars=10000000)
+
+    def read_xml_table(
+        path: Path,
+        options: LoadOptions,
+        limits: IngestionLimits,
+    ) -> tuple[list[Mapping[str, Any]], list[str], tuple[str, ...]]:
+        """Parse a flat XML table into checked records."""
+        if not options.is_default and (
+            options.delimiter is not None or options.header is not True
+        ):
+            raise InvalidIngestionOptionsError(
+                "delimiter/header LoadOptions apply to delimited text, not XML."
+            )
+        try:
+            # ElementTree does not resolve external entities by default.
+            tree = ET.parse(path)
+        except ET.ParseError as error:
+            raise MalformedInputError(
+                f"{path.name} is not well-formed XML: {error}."
+            ) from None
+    
+        root = tree.getroot()
+        rows: list[Mapping[str, Any]] = []
+        names: list[str] = []
+        seen: set[str] = set()
+    
+        children = list(root)
+        if not children:
+            raise EmptyInputError(f"{path.name} has no row elements; there is no table.")
+    
+        max_records = limits.max_records
+        for index, element in enumerate(children):
+            if max_records is not None and index >= max_records:
+>               raise RecordLimitError(
+                    f"{path.name} exceeds max_records={max_records}."
+                )
+E               TypeError: ResourceLimitError.__init__() missing 4 required keyword-only arguments: 'limit_name', 'configured_limit', 'observed_value', and 'input_kind'
+
+aidatasetkit/ingestion/xml_table.py:60: TypeError
+________ test_text_formats_enforce_max_field_length[json-[{"a": "%s"}]] ________
+
+tmp_path = PosixPath('/home/mohammed/.cache/aidk-pytest/r1a-9/test_text_formats_enforce_max_0')
+suffix = 'json', text = '[{"a": "%s"}]'
+
+    @pytest.mark.parametrize(
+        ("suffix", "text"),
+        [
+            ("json", '[{"a": "%s"}]'),
+            ("jsonl", '{"a": "%s"}\n'),
+            ("yaml", "- a: %s\n"),
+            ("xml", "<rows><row><a>%s</a></row></rows>"),
+        ],
+    )
+    def test_text_formats_enforce_max_field_length(tmp_path, suffix, text):
+        """SEC-005: the limit every reader shares, not only CSV and xlsx."""
+        path = tmp_path / f"long.{suffix}"
+        path.write_text(text % ("x" * 50), encoding="utf-8")
+>       with pytest.raises(FieldLengthLimitError) as caught:
+E       Failed: DID NOT RAISE <class 'aidatasetkit.core.exceptions.FieldLengthLimitError'>
+
+tests/unit/test_r1a_text_limits.py:145: Failed
+_______ test_text_formats_enforce_max_field_length[jsonl-{"a": "%s"}\n] ________
+
+tmp_path = PosixPath('/home/mohammed/.cache/aidk-pytest/r1a-9/test_text_formats_enforce_max_1')
+suffix = 'jsonl', text = '{"a": "%s"}\n'
+
+    @pytest.mark.parametrize(
+        ("suffix", "text"),
+        [
+            ("json", '[{"a": "%s"}]'),
+            ("jsonl", '{"a": "%s"}\n'),
+            ("yaml", "- a: %s\n"),
+            ("xml", "<rows><row><a>%s</a></row></rows>"),
+        ],
+    )
+    def test_text_formats_enforce_max_field_length(tmp_path, suffix, text):
+        """SEC-005: the limit every reader shares, not only CSV and xlsx."""
+        path = tmp_path / f"long.{suffix}"
+        path.write_text(text % ("x" * 50), encoding="utf-8")
+>       with pytest.raises(FieldLengthLimitError) as caught:
+E       Failed: DID NOT RAISE <class 'aidatasetkit.core.exceptions.FieldLengthLimitError'>
+
+tests/unit/test_r1a_text_limits.py:145: Failed
+__________ test_text_formats_enforce_max_field_length[yaml-- a: %s\n] __________
+
+tmp_path = PosixPath('/home/mohammed/.cache/aidk-pytest/r1a-9/test_text_formats_enforce_max_2')
+suffix = 'yaml', text = '- a: %s\n'
+
+    @pytest.mark.parametrize(
+        ("suffix", "text"),
+        [
+            ("json", '[{"a": "%s"}]'),
+            ("jsonl", '{"a": "%s"}\n'),
+            ("yaml", "- a: %s\n"),
+            ("xml", "<rows><row><a>%s</a></row></rows>"),
+        ],
+    )
+    def test_text_formats_enforce_max_field_length(tmp_path, suffix, text):
+        """SEC-005: the limit every reader shares, not only CSV and xlsx."""
+        path = tmp_path / f"long.{suffix}"
+        path.write_text(text % ("x" * 50), encoding="utf-8")
+>       with pytest.raises(FieldLengthLimitError) as caught:
+E       Failed: DID NOT RAISE <class 'aidatasetkit.core.exceptions.FieldLengthLimitError'>
+
+tests/unit/test_r1a_text_limits.py:145: Failed
+_ test_text_formats_enforce_max_field_length[xml-<rows><row><a>%s</a></row></rows>] _
+
+tmp_path = PosixPath('/home/mohammed/.cache/aidk-pytest/r1a-9/test_text_formats_enforce_max_3')
+suffix = 'xml', text = '<rows><row><a>%s</a></row></rows>'
+
+    @pytest.mark.parametrize(
+        ("suffix", "text"),
+        [
+            ("json", '[{"a": "%s"}]'),
+            ("jsonl", '{"a": "%s"}\n'),
+            ("yaml", "- a: %s\n"),
+            ("xml", "<rows><row><a>%s</a></row></rows>"),
+        ],
+    )
+    def test_text_formats_enforce_max_field_length(tmp_path, suffix, text):
+        """SEC-005: the limit every reader shares, not only CSV and xlsx."""
+        path = tmp_path / f"long.{suffix}"
+        path.write_text(text % ("x" * 50), encoding="utf-8")
+>       with pytest.raises(FieldLengthLimitError) as caught:
+E       Failed: DID NOT RAISE <class 'aidatasetkit.core.exceptions.FieldLengthLimitError'>
+
+tests/unit/test_r1a_text_limits.py:145: Failed
+_ TestCsvGlobalFieldLimit.test_concurrent_loads_enforce_their_own_limits_and_restore_the_global _
+
+self = <test_r1a_text_limits.TestCsvGlobalFieldLimit object at 0x78915f097830>
+tmp_path = PosixPath('/home/mohammed/.cache/aidk-pytest/r1a-9/test_concurrent_loads_enforce_0')
+
+    def test_concurrent_loads_enforce_their_own_limits_and_restore_the_global(self, tmp_path):
+        original = csv.field_size_limit()
+        big = tmp_path / "big.csv"
+        big.write_text("a,b\n" + "".join(f"r{i},{i}\n" for i in range(2000)) + "Z" * 20_000 + ",1\n")
+        mid = tmp_path / "mid.csv"
+        mid.write_text("a,b\n" + "".join(f"r{i},{i}\n" for i in range(2000)) + "Y" * 5000 + ",1\n")
+        tiny = tmp_path / "tiny.csv"
+        tiny.write_text("a,b\n" + "".join(f"{i},{i}\n" for i in range(500)))
+    
+        stop = threading.Event()
+        seen: set[int] = set()
+        failures: list[str] = []
+        counts = {"big_accepted": 0, "big_refused": 0, "mid_loaded": 0, "mid_refused": 0}
+    
+        def watch():
+            while not stop.is_set():
+                seen.add(csv.field_size_limit())
+    
+        def strict():
+            while not stop.is_set():
+                try:
+                    load_table(tiny, limits=IngestionLimits(max_field_length=10))
+                except Exception as error:  # pragma: no cover - reported below
+                    failures.append(type(error).__name__)
+    
+        def oversize():
+            while not stop.is_set():
+                try:
+                    load_table(big, limits=IngestionLimits(max_field_length=1000))
+                    counts["big_accepted"] += 1
+                except FieldLengthLimitError:
+                    counts["big_refused"] += 1
+    
+        def valid():
+            while not stop.is_set():
+                try:
+                    load_table(mid)
+                    counts["mid_loaded"] += 1
+                except FieldLengthLimitError:
+                    counts["mid_refused"] += 1
+    
+        threads = [threading.Thread(target=t) for t in (watch, strict, strict, oversize, valid)]
+        for thread in threads:
+            thread.start()
+        time.sleep(3.0)
+        stop.set()
+        for thread in threads:
+            thread.join()
+    
+        assert failures == []
+>       assert counts["big_accepted"] == 0 and counts["big_refused"] > 0, counts
+E       AssertionError: {'big_accepted': 0, 'big_refused': 0, 'mid_loaded': 3, 'mid_refused': 1}
+E       assert (0 == 0 and 0 > 0)
+
+tests/unit/test_r1a_text_limits.py:213: AssertionError
+
+During handling of the above exception, another exception occurred:
+
+cls = <class '_pytest.runner.CallInfo'>
+func = <function call_and_report.<locals>.<lambda> at 0x78915ee516c0>
+when = 'call'
+reraise = (<class '_pytest.outcomes.Exit'>, <class 'KeyboardInterrupt'>)
+
+    @classmethod
+    def from_call(
+        cls,
+        func: Callable[[], TResult],
+        when: Literal["collect", "setup", "call", "teardown"],
+        reraise: type[BaseException] | tuple[type[BaseException], ...] | None = None,
+    ) -> CallInfo[TResult]:
+        """Call func, wrapping the result in a CallInfo.
+    
+        :param func:
+            The function to call. Called without arguments.
+        :type func: Callable[[], _pytest.runner.TResult]
+        :param when:
+            The phase in which the function is called.
+        :param reraise:
+            Exception or exceptions that shall propagate if raised by the
+            function, instead of being wrapped in the CallInfo.
+        """
+        excinfo = None
+        start = timing.time()
+        precise_start = timing.perf_counter()
+        try:
+>           result: TResult | None = func()
+
+/home/mohammed/.venvs/aidk-r1/lib/python3.12/site-packages/_pytest/runner.py:341: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/home/mohammed/.venvs/aidk-r1/lib/python3.12/site-packages/_pytest/runner.py:242: in <lambda>
+    lambda: runtest_hook(item=item, **kwds), when=when, reraise=reraise
+/home/mohammed/.venvs/aidk-r1/lib/python3.12/site-packages/pluggy/_caller.py:197: in __call__
+    return self._hookexec(
+/home/mohammed/.venvs/aidk-r1/lib/python3.12/site-packages/pluggy/_manager.py:183: in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+/home/mohammed/.venvs/aidk-r1/lib/python3.12/site-packages/_pytest/threadexception.py:92: in pytest_runtest_call
+    yield from thread_exception_runtest_hook()
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def thread_exception_runtest_hook() -> Generator[None]:
+        with catch_threading_exception() as cm:
+            try:
+                yield
+            finally:
+                if cm.args:
+                    thread_name = (
+                        "<unknown>" if cm.args.thread is None else cm.args.thread.name
+                    )
+                    msg = f"Exception in thread {thread_name}\n\n"
+                    msg += "".join(
+                        traceback.format_exception(
+                            cm.args.exc_type,
+                            cm.args.exc_value,
+                            cm.args.exc_traceback,
+                        )
+                    )
+>                   warnings.warn(pytest.PytestUnhandledThreadExceptionWarning(msg))
+E                   pytest.PytestUnhandledThreadExceptionWarning: Exception in thread Thread-5 (valid)
+E                   
+E                   Traceback (most recent call last):
+E                     File "/home/mohammed/.local/share/uv/python/cpython-3.12.14-linux-x86_64-gnu/lib/python3.12/threading.py", line 1075, in _bootstrap_inner
+E                       self.run()
+E                     File "/home/mohammed/.local/share/uv/python/cpython-3.12.14-linux-x86_64-gnu/lib/python3.12/threading.py", line 1012, in run
+E                       self._target(*self._args, **self._kwargs)
+E                     File "/tmp/claude-1000/s/387349029494/scratchpad/r1a/base/tests/unit/test_r1a_text_limits.py", line 199, in valid
+E                       load_table(mid)
+E                     File "/tmp/claude-1000/s/387349029494/scratchpad/r1a/base/aidatasetkit/ingestion/loader.py", line 105, in load_table
+E                       return _from_file(Path(os.fspath(source)), options, limits, sheet, table)
+E                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E                     File "/tmp/claude-1000/s/387349029494/scratchpad/r1a/base/aidatasetkit/ingestion/loader.py", line 324, in _from_file
+E                       plan = plan_delimited(path, fmt, options, limits)
+E                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E                     File "/tmp/claude-1000/s/387349029494/scratchpad/r1a/base/aidatasetkit/ingestion/delimited.py", line 128, in plan_delimited
+E                       delimiter, source, single = _choose(path, sample, complete, fmt, options)
+E                                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E                     File "/tmp/claude-1000/s/387349029494/scratchpad/r1a/base/aidatasetkit/ingestion/delimited.py", line 216, in _choose
+E                       shapes = {delimiter: _shape(sample, complete, delimiter) for delimiter in SUPPORTED_DELIMITERS}
+E                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E                     File "/tmp/claude-1000/s/387349029494/scratchpad/r1a/base/aidatasetkit/ingestion/delimited.py", line 200, in _shape
+E                       for record in csv.reader(io.StringIO(sample), delimiter=delimiter, strict=True):
+E                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E                   _csv.Error: field larger than field limit (10)
+
+/home/mohammed/.venvs/aidk-r1/lib/python3.12/site-packages/_pytest/threadexception.py:82: PytestUnhandledThreadExceptionWarning
+_________ test_a_csv_rewritten_between_validation_and_parse_is_refused _________
+
+tmp_path = PosixPath('/home/mohammed/.cache/aidk-pytest/r1a-9/test_a_csv_rewritten_between_v0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x78915f0e9430>
+
+    def test_a_csv_rewritten_between_validation_and_parse_is_refused(tmp_path, monkeypatch):
+        """SEC-007: the validated file must be the parsed file."""
+        from aidatasetkit.ingestion import loader
+    
+        path = tmp_path / "swap.csv"
+        path.write_text("a,b\n1,2\n", encoding="utf-8")
+        real = loader.plan_delimited
+    
+        def plan_then_swap(*args, **kwargs):
+            plan = real(*args, **kwargs)
+            path.write_text("a,b\n" + "x" * 5000 + ",2\n", encoding="utf-8")
+            return plan
+    
+        monkeypatch.setattr(loader, "plan_delimited", plan_then_swap)
+>       with pytest.raises((MalformedInputError, FieldLengthLimitError)):
+E       Failed: DID NOT RAISE (<class 'aidatasetkit.core.exceptions.MalformedInputError'>, <class 'aidatasetkit.core.exceptions.FieldLengthLimitError'>)
+
+tests/unit/test_r1a_text_limits.py:234: Failed
+=========================== short test summary info ============================
+FAILED tests/unit/test_r1a_xlsx_security.py::TestForgedDimension::test_the_whole_sheet_is_read_whatever_the_dimension_says[rows-truncated]
+FAILED tests/unit/test_r1a_xlsx_security.py::TestForgedDimension::test_the_whole_sheet_is_read_whatever_the_dimension_says[column-dropped]
+FAILED tests/unit/test_r1a_xlsx_security.py::TestForgedDimension::test_the_whole_sheet_is_read_whatever_the_dimension_says[huge]
+FAILED tests/unit/test_r1a_xlsx_security.py::TestForgedDimension::test_the_whole_sheet_is_read_whatever_the_dimension_says[single-cell]
+FAILED tests/unit/test_r1a_xlsx_security.py::TestForgedDimension::test_the_whole_sheet_is_read_whatever_the_dimension_says[offset]
+FAILED tests/unit/test_r1a_xlsx_security.py::TestForgedDimension::test_the_whole_sheet_is_read_whatever_the_dimension_says[missing]
+FAILED tests/unit/test_r1a_xlsx_security.py::TestForgedDimension::test_a_truncating_dimension_does_not_hide_a_row_limit_breach
+FAILED tests/unit/test_r1a_xlsx_security.py::TestForgedDimension::test_a_huge_dimension_does_not_invent_a_row_limit_breach
+FAILED tests/unit/test_r1a_xlsx_security.py::TestForgedDimension::test_a_disagreeing_dimension_is_disclosed
+FAILED tests/unit/test_r1a_xlsx_security.py::TestForgedDimension::test_rows_out_of_order_are_refused_not_dropped
+FAILED tests/unit/test_r1a_xlsx_security.py::TestForgedDimension::test_a_repeated_cell_is_refused_not_overwritten
+FAILED tests/unit/test_r1a_xlsx_security.py::TestArchiveBudget::test_a_high_ratio_member_is_refused_before_openpyxl
+FAILED tests/unit/test_r1a_xlsx_security.py::TestArchiveBudget::test_the_decoded_budget_is_eight_times_the_source_byte_limit
+FAILED tests/unit/test_r1a_xlsx_security.py::test_a_64_mib_cell_bomb_is_refused_in_bounded_memory
+FAILED tests/unit/test_r1a_xlsx_security.py::test_the_archive_is_read_from_one_snapshot
+FAILED tests/unit/test_r1a_columnar_security.py::TestParquetDecodedBudget::test_a_dictionary_bomb_is_refused_before_it_is_expanded
+FAILED tests/unit/test_r1a_columnar_security.py::TestParquetDecodedBudget::test_plain_pages_are_refused_from_the_footer_before_any_batch
+FAILED tests/unit/test_r1a_columnar_security.py::TestParquetDecodedBudget::test_memory_exhaustion_is_a_typed_resource_refusal
+FAILED tests/unit/test_r1a_columnar_security.py::TestFeatherBounds::test_max_rows_applies_before_any_batch_is_decompressed
+FAILED tests/unit/test_r1a_columnar_security.py::TestFeatherBounds::test_a_compressed_bomb_is_refused_before_decompression
+FAILED tests/unit/test_r1a_columnar_security.py::TestFeatherBounds::test_a_forged_uncompressed_length_is_counted_as_declared
+FAILED tests/unit/test_r1a_columnar_security.py::TestFeatherBounds::test_memory_exhaustion_is_a_typed_resource_refusal
+FAILED tests/unit/test_r1a_columnar_security.py::TestColumnarFieldLength::test_an_oversized_string_is_refused[parquet-dict]
+FAILED tests/unit/test_r1a_columnar_security.py::TestColumnarFieldLength::test_an_oversized_string_is_refused[parquet-plain]
+FAILED tests/unit/test_r1a_columnar_security.py::TestColumnarFieldLength::test_an_oversized_string_is_refused[feather]
+FAILED tests/unit/test_r1a_columnar_security.py::TestColumnarFieldLength::test_an_oversized_string_is_refused[categorical]
+FAILED tests/unit/test_r1a_columnar_security.py::test_a_64_mb_amplification_is_refused_in_bounded_memory[parquet]
+FAILED tests/unit/test_r1a_columnar_security.py::test_a_64_mb_amplification_is_refused_in_bounded_memory[feather]
+FAILED tests/unit/test_r1a_columnar_security.py::test_the_file_is_read_from_one_snapshot
+FAILED tests/unit/test_r1a_text_limits.py::TestRecordLimitBoundary::test_one_over_the_limit_is_a_complete_record_limit_error[1-xml]
+FAILED tests/unit/test_r1a_text_limits.py::TestRecordLimitBoundary::test_one_over_the_limit_is_a_complete_record_limit_error[1-yaml]
+FAILED tests/unit/test_r1a_text_limits.py::TestRecordLimitBoundary::test_one_over_the_limit_is_a_complete_record_limit_error[2-xml]
+FAILED tests/unit/test_r1a_text_limits.py::TestRecordLimitBoundary::test_one_over_the_limit_is_a_complete_record_limit_error[2-yaml]
+FAILED tests/unit/test_r1a_text_limits.py::TestRecordLimitBoundary::test_one_over_the_limit_is_a_complete_record_limit_error[5-xml]
+FAILED tests/unit/test_r1a_text_limits.py::TestRecordLimitBoundary::test_one_over_the_limit_is_a_complete_record_limit_error[5-yaml]
+FAILED tests/unit/test_r1a_text_limits.py::TestXmlStreaming::test_the_record_limit_fires_before_the_rest_of_the_document_is_parsed
+FAILED tests/unit/test_r1a_text_limits.py::TestXmlStreaming::test_rows_past_the_limit_are_never_built
+FAILED tests/unit/test_r1a_text_limits.py::test_text_formats_enforce_max_field_length[json-[{"a": "%s"}]]
+FAILED tests/unit/test_r1a_text_limits.py::test_text_formats_enforce_max_field_length[jsonl-{"a": "%s"}\n]
+FAILED tests/unit/test_r1a_text_limits.py::test_text_formats_enforce_max_field_length[yaml-- a: %s\n]
+FAILED tests/unit/test_r1a_text_limits.py::test_text_formats_enforce_max_field_length[xml-<rows><row><a>%s</a></row></rows>]
+FAILED tests/unit/test_r1a_text_limits.py::TestCsvGlobalFieldLimit::test_concurrent_loads_enforce_their_own_limits_and_restore_the_global
+FAILED tests/unit/test_r1a_text_limits.py::test_a_csv_rewritten_between_validation_and_parse_is_refused
+ERROR tests/unit/test_r1a_xlsx_security.py::TestArchiveBudget::test_duplicate_member_names_are_refused
+43 failed, 36 passed, 1 error in 19.35s

@@ -28,15 +28,28 @@ here are strict where the delimited and JSON readers are:
 - Formulas are read as their cached values (``data_only=True``); a formula
   whose value was never computed reads as missing, which the profiling layer
   reports like any other missing cell. The formula text is never executed.
-- The row, column and cell budgets are enforced from the selected worksheet's
-  declared dimensions **before** its cells are materialized. ``max_field_length``
-  is enforced while those cells are scanned, before a DataFrame is built.
-  An unselected worksheet is not measured against those logical limits.
+- The file is read once into memory (within ``max_source_bytes``) and every
+  later step works on that snapshot. Before openpyxl inflates anything, the
+  archive is measured: duplicate member names are refused, the members'
+  declared uncompressed sizes must fit the archive budget, and a large member
+  may not declare a bomb-like compression ratio (:mod:`.decoded`). Python's
+  ``zipfile`` never inflates a member past its declared size and checks its
+  CRC, so the declaration is an upper bound, not a hint.
+- The worksheet's ``<dimension>`` element is never trusted for what is read: it
+  is the file's own claim about itself, and a forged one would truncate rows or
+  columns, invent a limit breach, or make a full sheet look empty. The cells
+  are streamed from the sheet XML, and the row, column, cell and field-length
+  budgets are enforced on what is actually streamed, row by row, before the
+  next row is parsed and before a DataFrame is built. Rows out of order, a row
+  repeated, or a cell repeated within a row are refused rather than resolved.
+  When a declared dimension disagrees with the cells, the load says so in its
+  warnings. An unselected worksheet is not measured against the logical limits.
 """
 
 from __future__ import annotations
 
 import importlib.util
+import io
 import zipfile
 from pathlib import Path
 from typing import Any
@@ -49,10 +62,20 @@ from aidatasetkit.core.exceptions import (
     DuplicateHeadersError,
     EmptyInputError,
     FieldLengthLimitError,
+    IngestionError,
     InvalidIngestionOptionsError,
     MalformedInputError,
     MissingDependencyError,
+    ResourceLimitError,
     RowLimitError,
+)
+from aidatasetkit.ingestion.decoded import (
+    MAX_COMPRESSION_RATIO,
+    RATIO_FLOOR_BYTES,
+    archive_budget,
+    decoded_limit_error,
+    memory_limit_error,
+    read_snapshot,
 )
 from aidatasetkit.ingestion.types import (
     IngestionLimits,
@@ -72,13 +95,15 @@ def read_excel(
     options: LoadOptions,
     limits: IngestionLimits,
     sheet: "str | None" = None,
-) -> tuple[pd.DataFrame, SourceSelector]:
-    """The frame held by one worksheet of an .xlsx file, and which worksheet.
+) -> tuple[pd.DataFrame, SourceSelector, tuple[str, ...]]:
+    """The frame held by one worksheet of an .xlsx file, which worksheet, and notes.
 
     Raises:
         InvalidIngestionOptionsError, MissingDependencyError, EmptyInputError,
         MalformedInputError, DuplicateHeadersError, RowLimitError,
-        ColumnLimitError, CellLimitError, FieldLengthLimitError.
+        ColumnLimitError, CellLimitError, FieldLengthLimitError,
+        FileSizeLimitError, ResourceLimitError (decoded-size budget,
+        compression ratio, memory).
     """
     if not isinstance(sheet, str) and sheet is not None:
         raise InvalidIngestionOptionsError(
@@ -90,15 +115,13 @@ def read_excel(
             f"{path.name} is an Excel file, which describes itself."
         )
     _openpyxl(path)
-    wb = _open(path)
+    wb = _open(path, read_snapshot(path, limits), limits)
     try:
         ws = _choose_sheet(path, wb, sheet)
-        _check_dimensions(path, ws, limits)
-        rows = _rows(ws, path)
-        _reject_long_fields(path, rows, limits)
+        rows, notes = _rows(path, wb, ws, limits)
     finally:
         wb.close()
-    return _frame(path, rows), _sheet_selector(sheet, ws)
+    return _frame(path, rows), _sheet_selector(sheet, ws), notes
 
 
 def _openpyxl(path: Path):
@@ -114,16 +137,27 @@ def _openpyxl(path: Path):
         )
 
 
-def _open(path: Path):
-    """The workbook, after the archive itself is shown to be a macro-free xlsx."""
+def _open(path: Path, data: bytes, limits: IngestionLimits):
+    """The workbook, after the archive is shown to be a macro-free xlsx within budget."""
     import openpyxl
 
-    if not zipfile.is_zipfile(path):
+    if not zipfile.is_zipfile(io.BytesIO(data)):
         raise MalformedInputError(
             f"{path.name} is not a readable .xlsx file (not a ZIP archive)."
         )
-    with zipfile.ZipFile(path) as archive:
-        names = set(archive.namelist())
+    try:
+        with zipfile.ZipFile(io.BytesIO(data)) as archive:
+            members = archive.infolist()
+    except (zipfile.BadZipFile, zipfile.LargeZipFile, OSError, ValueError, EOFError) as error:
+        raise MalformedInputError(
+            f"{path.name} is not a readable .xlsx file ({type(error).__name__})."
+        ) from None
+    names = [member.filename for member in members]
+    if len(set(names)) != len(names):
+        raise MalformedInputError(
+            f"{path.name} names an archive member more than once. Which copy a reader "
+            "uses is undefined, so the workbook cannot be read reliably."
+        )
     if "xl/workbook.xml" not in names:
         raise MalformedInputError(
             f"{path.name} is not a readable .xlsx file (no workbook part)."
@@ -133,12 +167,43 @@ def _open(path: Path):
             f"{path.name} carries VBA macros. A .xlsx is a data container; "
             "macro-enabled content is refused. Save the data as a plain .xlsx."
         )
+    _check_archive_budget(path, members, limits)
     try:
-        return openpyxl.load_workbook(path, read_only=True, data_only=True)
+        return openpyxl.load_workbook(io.BytesIO(data), read_only=True, data_only=True)
+    except MemoryError:
+        raise memory_limit_error(path, archive_budget(limits), 0) from None
     except Exception as error:
         raise MalformedInputError(
             f"{path.name} is not a readable .xlsx file ({type(error).__name__})."
         ) from None
+
+
+def _check_archive_budget(path: Path, members: list[zipfile.ZipInfo], limits: IngestionLimits) -> None:
+    """Declared uncompressed sizes against the archive budget, then each large member's ratio.
+
+    ``zipfile`` stops inflating a member at its declared ``file_size`` and then
+    checks the CRC, so these declarations bound what openpyxl can be handed.
+    """
+    budget = archive_budget(limits)
+    if budget is None:
+        return
+    declared = sum(member.file_size for member in members)
+    if declared > budget:
+        raise decoded_limit_error(path, budget, declared, "declares")
+    for member in members:
+        size = member.file_size
+        if size > RATIO_FLOOR_BYTES and size > MAX_COMPRESSION_RATIO * max(member.compress_size, 1):
+            ratio = size // max(member.compress_size, 1)
+            raise ResourceLimitError(
+                f"{path.name}: an archive member declares {size} bytes from "
+                f"{member.compress_size} compressed (ratio {ratio}, limit "
+                f"{MAX_COMPRESSION_RATIO}). That is the shape of a decompression bomb, "
+                "not of spreadsheet XML, so it is refused before being inflated.",
+                limit_name="max_compression_ratio",
+                configured_limit=MAX_COMPRESSION_RATIO,
+                observed_value=ratio,
+                input_kind=SourceKind.FILE.value,
+            )
 
 
 def _eligible_worksheets(wb) -> list:
@@ -197,22 +262,97 @@ def _sheet_selector(requested: "str | None", chosen) -> SourceSelector:
     return SourceSelector(kind="sheet", name=recorded)
 
 
-def _check_dimensions(path: Path, ws, limits: IngestionLimits) -> None:
-    """Empty, row, column and cell budgets from the declared dimensions."""
-    rows = ws.max_row or 0
-    columns = ws.max_column or 0
-    # A sheet with a header row but no data rows has one declared row; the data
-    # rows are rows - 1. An empty sheet declares 1x1 with no cells at all.
-    if rows == 0 or columns == 0 or (rows == 1 and columns == 1 and ws["A1"].value is None):
-        raise EmptyInputError(
-            f"{path.name} has no data; there is no table to load."
-        )
+#: The format's own maxima (ECMA-376): a row or column index past these is not a
+#: spreadsheet coordinate, whatever limits the caller has disabled.
+_SPEC_MAX_ROWS = 1_048_576
+_SPEC_MAX_COLUMNS = 16_384
+
+
+def _rows(
+    path: Path, wb, ws, limits: IngestionLimits
+) -> tuple[list[tuple[Any, ...]], tuple[str, ...]]:
+    """Every row of the worksheet, streamed from its XML and measured as it arrives.
+
+    The ``<dimension>`` element is not consulted for what to read. openpyxl's
+    read-only ``iter_rows`` stops at the declared extent and silently skips a
+    row whose index goes backwards, so the sheet XML is streamed through
+    openpyxl's own cell parser instead, keeping its handling of shared strings,
+    inline strings, booleans, numbers and dates.
+    """
+    from openpyxl.worksheet._reader import WorkSheetParser
+
+    rows: list[tuple[Any, ...]] = []
+    width = 0
+    expected = 1
+    try:
+        with ws._get_source() as source:
+            parser = WorkSheetParser(
+                source,
+                ws._shared_strings,
+                data_only=wb.data_only,
+                epoch=wb.epoch,
+                date_formats=wb._date_formats,
+                timedelta_formats=getattr(wb, "_timedelta_formats", set()),
+            )
+            for index, cells in parser.parse():
+                if index < expected or index > _SPEC_MAX_ROWS:
+                    raise MalformedInputError(
+                        f"{path.name}: sheet row {index} follows row {expected - 1}. Rows "
+                        "out of order, repeated, or outside the sheet cannot be read reliably."
+                    )
+                _check_rows(path, index, limits)
+                values = _row_values(path, index, cells, limits)
+                width = max(width, len(values))
+                _check_width(path, index, width, limits)
+                rows.extend(() for _ in range(expected, index))
+                rows.append(values)
+                expected = index + 1
+    except IngestionError:
+        raise
+    except MemoryError:
+        raise memory_limit_error(path, archive_budget(limits), 0) from None
+    except Exception as error:
+        raise MalformedInputError(
+            f"{path.name} is not a readable .xlsx file ({type(error).__name__} in the sheet data)."
+        ) from None
+
+    if not any(value is not None for row in rows for value in row):
+        raise EmptyInputError(f"{path.name} has no data; there is no table to load.")
+    padded = [row + (None,) * (width - len(row)) for row in rows]
+    return padded, _dimension_note(path, ws, len(rows), width)
+
+
+def _row_values(path: Path, index: int, cells: list[dict], limits: IngestionLimits) -> tuple[Any, ...]:
+    """One row's values by column position; gaps are missing cells."""
+    values: list[Any] = []
+    last = 0
+    for cell in cells:
+        column = cell["column"]
+        if cell["row"] != index or column <= last or column > _SPEC_MAX_COLUMNS:
+            raise MalformedInputError(
+                f"{path.name}: sheet row {index} holds a cell out of order, repeated, or "
+                "belonging to another row. Which value is meant cannot be decided."
+            )
+        value = cell["value"]
+        if limits.max_field_length is not None and _over_field_length(value, limits.max_field_length):
+            raise _field_length_error(path, len(value), limits.max_field_length)
+        values.extend([None] * (column - last - 1))
+        values.append(value)
+        last = column
+    return tuple(values)
+
+
+def _check_rows(path: Path, rows: int, limits: IngestionLimits) -> None:
+    """``rows`` counts the header, so the data rows are one fewer."""
     if limits.max_rows is not None and rows - 1 > limits.max_rows:
         raise RowLimitError(
             f"{path.name} exceeds the row limit ({rows - 1} data rows > {limits.max_rows}).",
             limit_name="max_rows", configured_limit=limits.max_rows,
             observed_value=rows - 1, input_kind=SourceKind.FILE.value,
         )
+
+
+def _check_width(path: Path, rows: int, columns: int, limits: IngestionLimits) -> None:
     if limits.max_columns is not None and columns > limits.max_columns:
         raise ColumnLimitError(
             f"{path.name} exceeds the column limit ({columns} > {limits.max_columns}).",
@@ -228,9 +368,28 @@ def _check_dimensions(path: Path, ws, limits: IngestionLimits) -> None:
         )
 
 
-def _rows(ws, path: Path) -> list[tuple[Any, ...]]:
-    """Every row's values, materialized only after the dimension budgets pass."""
-    return [tuple(row) for row in ws.iter_rows(values_only=True)]
+def _dimension_note(path: Path, ws, rows: int, columns: int) -> tuple[str, ...]:
+    """Disclose a declared extent that the cells contradict. Absence is valid and silent."""
+    declared_rows, declared_columns = ws.max_row, ws.max_column
+    if declared_rows is None or declared_columns is None:
+        return ()
+    if (declared_rows, declared_columns) == (rows, columns):
+        return ()
+    return (
+        f"The worksheet's declared dimension ({declared_rows} row(s) x {declared_columns} "
+        f"column(s)) disagrees with its cells ({rows} row(s) x {columns} column(s)). "
+        "Every cell was read; the declaration was ignored.",
+    )
+
+
+def _field_length_error(path: Path, length: int, limit: int) -> FieldLengthLimitError:
+    return FieldLengthLimitError(
+        f"{path.name} exceeds the field length limit ({length} > {limit}).",
+        limit_name="max_field_length",
+        configured_limit=limit,
+        observed_value=length,
+        input_kind=SourceKind.FILE.value,
+    )
 
 
 def _over_field_length(value: Any, limit: int) -> bool:
@@ -251,14 +410,7 @@ def _reject_long_fields(path: Path, rows: list[tuple[Any, ...]], limits: Ingesti
     for row in rows:
         for value in row:
             if _over_field_length(value, limit):
-                length = len(value)
-                raise FieldLengthLimitError(
-                    f"{path.name} exceeds the field length limit ({length} > {limit}).",
-                    limit_name="max_field_length",
-                    configured_limit=limit,
-                    observed_value=length,
-                    input_kind=SourceKind.FILE.value,
-                )
+                raise _field_length_error(path, len(value), limit)
 
 
 def _frame(path: Path, rows: list[tuple[Any, ...]]) -> pd.DataFrame:
@@ -268,9 +420,8 @@ def _frame(path: Path, rows: list[tuple[Any, ...]]) -> pd.DataFrame:
     header = list(rows[0])
     data = list(rows[1:])
     # A blank data row is a row of missing cells, not a row to drop: the
-    # dimension preflight already counted it, and omitting it would be a silent
-    # shorter table. A header with no data rows is the same empty input every
-    # other reader refuses.
+    # stream counted it, and omitting it would be a silent shorter table. A
+    # header with no data rows is the same empty input every other reader refuses.
     if not data:
         raise EmptyInputError(
             f"{path.name} has a header row and no data rows; there is nothing to audit."

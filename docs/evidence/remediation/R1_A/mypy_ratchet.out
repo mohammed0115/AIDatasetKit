@@ -1,0 +1,11 @@
+mypy: 104 errors in 30 files; baseline 112
+
+8 baseline error(s) no longer occur; run with --update:
+  aidatasetkit/ingestion/xml_table.py: [call-arg] Missing named argument "configured_limit" for "RecordLimitError"
+  aidatasetkit/ingestion/xml_table.py: [call-arg] Missing named argument "input_kind" for "RecordLimitError"
+  aidatasetkit/ingestion/xml_table.py: [call-arg] Missing named argument "limit_name" for "RecordLimitError"
+  aidatasetkit/ingestion/xml_table.py: [call-arg] Missing named argument "observed_value" for "RecordLimitError"
+  aidatasetkit/ingestion/yaml_table.py: [call-arg] Missing named argument "configured_limit" for "RecordLimitError"
+  aidatasetkit/ingestion/yaml_table.py: [call-arg] Missing named argument "input_kind" for "RecordLimitError"
+  aidatasetkit/ingestion/yaml_table.py: [call-arg] Missing named argument "limit_name" for "RecordLimitError"
+  aidatasetkit/ingestion/yaml_table.py: [call-arg] Missing named argument "observed_value" for "RecordLimitError"

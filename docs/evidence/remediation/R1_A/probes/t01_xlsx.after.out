@@ -1,0 +1,10 @@
+honest max_rows=10                                      -> aidatasetkit.core.exceptions.RowLimitError: honest.xlsx exceeds the row limit (11 data rows > 10). | 0.01s peakRSS=120MB
+forged dim A1:B2, 51 real rows, max_rows=10             -> aidatasetkit.core.exceptions.RowLimitError: forged_small.xlsx exceeds the row limit (11 data rows > 10). | 0.01s peakRSS=121MB
+forged dim A1:XFD1048576 on 51-row file (default limits) -> OK (50, 2) | 0.02s peakRSS=125MB
+no <dimension> element                                  -> OK (50, 2) | 0.02s peakRSS=125MB
+bomb file bytes 15103821 (default max_source_bytes 67108864)
+uncompressed sheet bytes 168778023 ratio 11.177861812511722
+forged dim A1:A2, 3M real rows (default limits)         -> aidatasetkit.core.exceptions.RowLimitError: bomb_rows.xlsx exceeds the row limit (1000001 data rows > 1000000). | 24.99s peakRSS=278MB
+bigcell file bytes 33896
+30M-char cell, max_field_length=1M                      -> aidatasetkit.core.exceptions.ResourceLimitError: bigcell.xlsx: an archive member declares 30000280 bytes from 29387 compressed (ratio 1020, limit 100). That is the shape of a decompression bomb, not of spreadsheet XML, so it is refused before being  | 0.00s peakRSS=327MB
+exit=0

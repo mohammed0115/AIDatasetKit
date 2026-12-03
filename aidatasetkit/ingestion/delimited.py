@@ -35,6 +35,7 @@ from __future__ import annotations
 
 import csv
 import io
+import threading
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
@@ -116,46 +117,83 @@ def plan_delimited(
         encoding = "utf-8-sig"
         notes.append("A UTF-8 byte-order mark was found, so the file was read as utf-8-sig.")
 
-    # Detection parses the sample under every candidate delimiter, and under a
-    # wrong one a whole line is a single field. The sample is already bounded by
-    # SAMPLE_CHARS, so it is parsed without a field cap; max_field_length is
-    # enforced once, by _validate, under the delimiter actually chosen.
-    with _field_size_limit(None):
-        sample, complete = _read_sample(path, encoding)
-        if not sample.strip() and complete:
-            raise EmptyInputError(f"{path.name} contains only whitespace; there is no table to read.")
-
-        delimiter, source, single = _choose(path, sample, complete, fmt, options)
-        if single:
-            notes.append(
-                "No supported delimiter (',', ';', tab, '|') separates the records, so "
-                "the file was read as a single column."
-            )
-        rows, columns = _validate(path, encoding, delimiter, options.header, limits)
-        return DelimitedPlan(
-            encoding=encoding,
-            delimiter=delimiter,
-            delimiter_source=source,
-            single_column=single,
-            data_rows=rows,
-            columns=columns,
-            warnings=tuple(notes),
+    # max_field_length is enforced by _validate itself, record by record, so the
+    # process-global csv.field_size_limit never carries this call's limit. The
+    # global only decides whether csv can hold a long field at all: the first
+    # attempt leaves it untouched, and only a field longer than the global
+    # (131072 characters by default) repeats the work with it raised.
+    try:
+        plan = _detect_and_validate(path, fmt, options, limits, encoding, raised=False)
+    except _GlobalFieldLimitTooLow:
+        with _unbounded_field_size_limit():
+            plan = _detect_and_validate(path, fmt, options, limits, encoding, raised=True)
+    delimiter, source, single, rows, columns = plan
+    if single:
+        notes.append(
+            "No supported delimiter (',', ';', tab, '|') separates the records, so "
+            "the file was read as a single column."
         )
+    return DelimitedPlan(
+        encoding=encoding,
+        delimiter=delimiter,
+        delimiter_source=source,
+        single_column=single,
+        data_rows=rows,
+        columns=columns,
+        warnings=tuple(notes),
+    )
+
+
+def _detect_and_validate(
+    path: Path,
+    fmt: TableFormat,
+    options: LoadOptions,
+    limits: IngestionLimits,
+    encoding: str,
+    *,
+    raised: bool,
+) -> tuple[str, DelimiterSource, bool, int, int]:
+    """Detection on the sample, then the validating pass. Pure: safe to repeat."""
+    sample, complete = _read_sample(path, encoding)
+    if not sample.strip() and complete:
+        raise EmptyInputError(f"{path.name} contains only whitespace; there is no table to read.")
+    delimiter, source, single = _choose(path, sample, complete, fmt, options, raised=raised)
+    rows, columns = _validate(path, encoding, delimiter, options.header, limits, raised=raised)
+    return delimiter, source, single, rows, columns
 
 
 #: The largest field cap :func:`csv.field_size_limit` accepts on every platform.
 #: It takes a C ``long``, which is 32 bits on Windows, so ``sys.maxsize`` overflows there.
 _UNBOUNDED_FIELD_CHARS = 2**31 - 1
 
+#: Serializes every change this module makes to the process-global csv limit, so
+#: two loads can never interleave a save and a restore and leak a value (SEC-006).
+_GLOBAL_FIELD_LIMIT_LOCK = threading.Lock()
+
+
+class _GlobalFieldLimitTooLow(Exception):
+    """csv refused a field longer than the process-global limit; retry with it raised."""
+
 
 @contextmanager
-def _field_size_limit(limit: int | None):
-    previous = csv.field_size_limit()
-    csv.field_size_limit(_UNBOUNDED_FIELD_CHARS if limit is None else limit)
-    try:
-        yield
-    finally:
-        csv.field_size_limit(previous)
+def _unbounded_field_size_limit():
+    """Raise the process-global csv limit for one pass, then restore the value found.
+
+    Residual, documented: while the lock is held, other code in this process
+    that uses :mod:`csv` sees the raised limit, and a change another library
+    makes to the global during that window is overwritten by the restore.
+    """
+    with _GLOBAL_FIELD_LIMIT_LOCK:
+        previous = csv.field_size_limit()
+        csv.field_size_limit(_UNBOUNDED_FIELD_CHARS)
+        try:
+            yield
+        finally:
+            csv.field_size_limit(previous)
+
+
+def _is_field_limit(error: csv.Error) -> bool:
+    return "field larger than field limit" in str(error)
 
 
 # --------------------------------------------------------------------------- #
@@ -188,7 +226,7 @@ class _Shape:
         return not self.broken and bool(self.widths) and set(self.widths) == {1}
 
 
-def _shape(sample: str, complete: bool, delimiter: str) -> _Shape:
+def _shape(sample: str, complete: bool, delimiter: str, *, raised: bool = True) -> _Shape:
     """Field counts of the sample's records under one delimiter.
 
     When the sample is not the whole file its last record may be cut short, so
@@ -201,7 +239,9 @@ def _shape(sample: str, complete: bool, delimiter: str) -> _Shape:
             if record:
                 widths.append(len(record))
     except csv.Error as error:
-        if "field larger than field limit" in str(error):
+        if _is_field_limit(error):
+            if not raised:
+                raise _GlobalFieldLimitTooLow from None
             raise
         broken = complete
     if not complete and widths:
@@ -210,10 +250,19 @@ def _shape(sample: str, complete: bool, delimiter: str) -> _Shape:
 
 
 def _choose(
-    path: Path, sample: str, complete: bool, fmt: TableFormat, options: LoadOptions
+    path: Path,
+    sample: str,
+    complete: bool,
+    fmt: TableFormat,
+    options: LoadOptions,
+    *,
+    raised: bool = True,
 ) -> tuple[str, DelimiterSource, bool]:
     """The delimiter to use, how it was chosen, and whether the table is one column."""
-    shapes = {delimiter: _shape(sample, complete, delimiter) for delimiter in SUPPORTED_DELIMITERS}
+    shapes = {
+        delimiter: _shape(sample, complete, delimiter, raised=raised)
+        for delimiter in SUPPORTED_DELIMITERS
+    }
 
     if options.delimiter is not None:
         # An explicit delimiter skips detection, not validation. Named ',' for a
@@ -284,8 +333,13 @@ def _validate(
     delimiter: str,
     header: bool,
     limits: IngestionLimits,
+    *,
+    raised: bool = True,
 ) -> tuple[int, int]:
-    """One streaming pass: every record's width, the header, the row count.
+    """One streaming pass: every record's width and longest field, the header, the row count.
+
+    ``max_field_length`` is checked here on each record, never by setting the
+    process-global :func:`csv.field_size_limit`.
 
     Returns:
         ``(data_rows, columns)``.
@@ -294,9 +348,7 @@ def _validate(
     records = 0
     names: list[str] = []
     anything = False
-    previous_field_limit = csv.field_size_limit()
-    if limits.max_field_length is not None:
-        csv.field_size_limit(limits.max_field_length)
+    field_limit = limits.max_field_length
     try:
         try:
             with open(path, encoding=encoding, newline="", errors="strict") as handle:
@@ -304,6 +356,14 @@ def _validate(
                 for record in reader:
                     if not record:
                         continue
+                    if field_limit is not None:
+                        longest = max(map(len, record))
+                        if longest > field_limit:
+                            raise FieldLengthLimitError(
+                                f"{path.name} exceeds the field-length limit ({longest} > {field_limit}).",
+                                limit_name="max_field_length", configured_limit=field_limit,
+                                observed_value=longest, input_kind="file",
+                            )
                     records += 1
                     if width is None:
                         width = len(record)
@@ -338,11 +398,13 @@ def _validate(
                     if not anything and any(value.strip() for value in record):
                         anything = True
         except csv.Error as error:
-            if limits.max_field_length is not None and "field larger than field limit" in str(error):
+            if _is_field_limit(error) and not raised:
+                raise _GlobalFieldLimitTooLow from None
+            if _is_field_limit(error) and field_limit is not None:
                 raise FieldLengthLimitError(
                     f"{path.name} exceeds the field-length limit.",
-                    limit_name="max_field_length", configured_limit=limits.max_field_length,
-                    observed_value=limits.max_field_length + 1, input_kind="file",
+                    limit_name="max_field_length", configured_limit=field_limit,
+                    observed_value=_UNBOUNDED_FIELD_CHARS, input_kind="file",
                 ) from None
             raise MalformedInputError(
                 f"{path.name}: malformed quoting near line {reader.line_num}. "
@@ -350,8 +412,6 @@ def _validate(
             ) from None
     except UnicodeDecodeError as error:
         raise _encoding_error(path, encoding, error) from None
-    finally:
-        csv.field_size_limit(previous_field_limit)
 
     if records == 0 or not anything:
         raise EmptyInputError(f"{path.name} contains no values; there is no table to read.")
