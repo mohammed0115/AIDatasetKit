@@ -3,7 +3,7 @@
 ```text
 DOCUMENT = MASTER_DEPENDENCY_GRAPH
 UPDATED  = 2026-12-01
-NOTE     = D-028 certified; G0–G8 complete; G9 residual next
+NOTE     = G0–G12 certified 232/232 (CTO-035); next P13 → P14
 ```
 
 ## Critical path (sequential)
@@ -16,7 +16,7 @@ P0 recover + G7-W1 seal
                 → D-028 G1/G2/G4/G6/G8 residual closure (CERTIFIED CTO-024)
                     → G9 residual AI context (CERTIFIED CTO-026)
                         → G10 security closure (PREP ONLY)
-                            → G11/G12 residual closure (NOT AUTHORIZED)
+                            → G11/G12 residual closure (CERTIFIED 2026-12-03)
                             → P14 full re-audit
                                 → P15 release certification
 ```

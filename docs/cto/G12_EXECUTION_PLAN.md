@@ -2,7 +2,7 @@
 
 ```text
 DOCUMENT              = G12_EXECUTION_PLAN
-STATUS                = CANDIDATE IMPLEMENTED — AWAITING_G12_MERGE_AUTHORIZATION
+STATUS                = CERTIFIED (CTO-035) — G12 14/14; main 14b4003
 AUTHORITY             = CTO-033 §8–13 / CTO-034 §6
 BASELINE_AFTER_G11    = 220/232 = 94.83% (certified, main df0d437)
 BRANCH                = g12-functional-closure
@@ -33,10 +33,10 @@ Already certified: **G12-11, G12-12**. Out of scope: **G12-15** (Masari/MWIE bou
 
 | Wave | Focus | IDs | Status | Evidence |
 |---|---|---|---|---|
-| G12-W1 | Tabular adapters + multi-value text | 01, 04, 07 | IMPLEMENTED_UNCERTIFIED | `docs/evidence/G12_W1_REPORT.md` |
-| G12-W2 | Trends / segments / scoring primitives | 02, 03, 05, 06, 08 | IMPLEMENTED_UNCERTIFIED | `docs/evidence/G12_W2_REPORT.md` |
-| G12-W3 | Visualization / dashboard exports | 09 | IMPLEMENTED_UNCERTIFIED | `docs/evidence/G12_W3_REPORT.md` |
-| G12-W4 | AI context completeness + multi-dataset agent boundary | 10, 13, 14 | IMPLEMENTED_UNCERTIFIED | `docs/evidence/G12_W4_REPORT.md` |
+| G12-W1 | Tabular adapters + multi-value text | 01, 04, 07 | CERTIFIED | `docs/evidence/G12_W1_REPORT.md` |
+| G12-W2 | Trends / segments / scoring primitives | 02, 03, 05, 06, 08 | CERTIFIED | `docs/evidence/G12_W2_REPORT.md` |
+| G12-W3 | Visualization / dashboard exports | 09 | CERTIFIED | `docs/evidence/G12_W3_REPORT.md` |
+| G12-W4 | AI context completeness + multi-dataset agent boundary | 10, 13, 14 | CERTIFIED | `docs/evidence/G12_W4_REPORT.md` |
 
 Integration: `docs/evidence/G12_INTEGRATION_CLOSURE_REPORT.md`.
 
