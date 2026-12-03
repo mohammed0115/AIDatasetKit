@@ -36,10 +36,10 @@ INTEGRATION_OWNER            = Claude (CTO-034/035), Linux checkout
 | Track | Status |
 |---|---|
 | A. Implemented | 232/232 |
-| B. Certified | 232/232 = 100% — does not imply production readiness or zero defects |
-| C. Independent audit (P14) | internal pass complete (`docs/audit/`); independent reviewer NOT assigned — unresolved gate |
+| B. Certified | **193/232 = 83.19%** (provisional; D-047). 38 capabilities SUSPENDED_PENDING_REMEDIATION, G0-0 INSUFFICIENT_EVIDENCE. Historical 232/232 certification (D-043) preserved in the decision log. Current state: `docs/cto/CERTIFICATION_STATUS_REGISTER.csv` |
+| C. Independent audit (P14) | internal pass + second-pass review (CTO-036, `docs/audit/independent/`) complete with an independence limitation (same model family). Different-family review by Cursor on a non-Claude model is required at R8 (D-049) |
 | D. Real-world dataset validation | 0 datasets tested; manifest proposal only |
-| E. Remediation | not started (awaits audit reconciliation) |
+| E. Remediation | R1 authorized (D-048), in progress. Open findings: `docs/cto/OPEN_FINDINGS_REGISTER.csv` (78 open: P1 14 · P2 23 · P3 41; 16 release-blocking) |
 | F. Release readiness | not ready; `0.1.0a1`; PyPI / tags not authorized |
 
 ## P13 / P14
