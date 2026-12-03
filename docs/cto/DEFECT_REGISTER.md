@@ -90,3 +90,11 @@ No open P0/P1 G11 certification blockers under CTO-032 conditional acceptance of
 |---|---|---|---|
 | CI-MACOS-001 | P3 / infra | Main CI attempt 1: `macos-latest / py3.12 compatibility` cancelled at 15 min (candidate run 8.5 min) | **CLOSED** — rerun passed; watch for recurrence |
 
+
+## G12 candidate findings (pre-existing behaviour; for P14 classification)
+
+| ID | Severity (proposed) | Affected | Description | Status |
+|---|---|---|---|---|
+| DEF-G12-001 | P1 (proposed) | G6-12 `segmentation.api.deterministic_score` | Coerces non-numeric values to NaN and fills NaN with 0 without disclosure; a missing criterion lowers the score silently. Reproduced in `tests/unit/test_g12_w2_business_analytics.py::test_raw_deterministic_score_zero_fill_is_why_inputs_exist`. | **OPEN — P14**; certified behaviour unchanged; G12-05 `prepare_scoring_inputs` avoids it |
+| DEF-G12-002 | P2 (proposed) | G3 `group_aggregate` `sum` / G5 `aggregate_by_period` | `sum` over a group whose values are all missing returns 0 rather than null; partial groups sum observed values without a flag. | **OPEN — P14**; `financial_trend` guards (period totals `None` unless fully observed) |
+| DEF-G12-003 | P3 (proposed) | G5 `compare_segments` and other results | `to_dict()` serialises evidence only (no result values), so a G9 context built from it carries no numbers. | **MITIGATED (G12-10)** — `result_payload` attaches the bounded result table; no schema change |

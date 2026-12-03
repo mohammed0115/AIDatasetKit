@@ -1,0 +1,1249 @@
+{
+  "cases": [
+    {
+      "cold_seconds": 0.017108455998823047,
+      "columns": 9,
+      "deterministic": true,
+      "digest": "c95f7857904dec39",
+      "domain": "g12",
+      "error_code": null,
+      "error_message": null,
+      "error_type": null,
+      "expectation_met": true,
+      "expected": "success",
+      "input_schema": {
+        "frame": {
+          "columns": {
+            "c0": {
+              "distinct": 8,
+              "dtype": "str",
+              "nulls": 0
+            },
+            "c1": {
+              "distinct": 100,
+              "dtype": "str",
+              "nulls": 0
+            },
+            "d0": {
+              "distinct": 857,
+              "dtype": "datetime64[us]",
+              "nulls": 14
+            },
+            "id": {
+              "distinct": 1000,
+              "dtype": "int64",
+              "nulls": 0
+            },
+            "n0": {
+              "distinct": 1000,
+              "dtype": "float64",
+              "nulls": 0
+            },
+            "n1": {
+              "distinct": 1000,
+              "dtype": "float64",
+              "nulls": 0
+            },
+            "n2": {
+              "distinct": 964,
+              "dtype": "float64",
+              "nulls": 36
+            },
+            "t0": {
+              "distinct": 10,
+              "dtype": "str",
+              "nulls": 19
+            },
+            "y": {
+              "distinct": 2,
+              "dtype": "int64",
+              "nulls": 0
+            }
+          },
+          "rows": 1000
+        }
+      },
+      "isolated_process": true,
+      "limit_name": null,
+      "max_seconds": 0.01567876397166401,
+      "median_seconds": 0.01535665092524141,
+      "min_seconds": 0.015181442024186254,
+      "name": "multi_value_frequencies",
+      "notes": [],
+      "output_summary": {
+        "output_type": "MultiValueFrequencies"
+      },
+      "parameters": {
+        "capability_ids": [
+          "G12-04",
+          "G12-14"
+        ],
+        "operation": "multi_value_frequencies"
+      },
+      "process_high_water_rss_bytes": 139866112,
+      "ram_available_at_start_bytes": 2726137856,
+      "repeats": 3,
+      "rows": 1000,
+      "rss_baseline_bytes": 139505664,
+      "rss_incremental_peak_bytes": 172032,
+      "rss_peak_bytes": 139677696,
+      "rss_sample_interval_seconds": 0.002,
+      "rss_samples": 3,
+      "seed": 20261202,
+      "status": "success",
+      "stdev_seconds": 0.0002522512283180118,
+      "tracemalloc_peak_bytes": 580768,
+      "warm_seconds": [
+        0.01535665092524141,
+        0.015181442024186254,
+        0.01567876397166401
+      ],
+      "warm_up": "one discarded call after the cold call"
+    },
+    {
+      "cold_seconds": 0.13170393195468932,
+      "columns": 9,
+      "deterministic": true,
+      "digest": "214f65736305712a",
+      "domain": "g12",
+      "error_code": null,
+      "error_message": null,
+      "error_type": null,
+      "expectation_met": true,
+      "expected": "success",
+      "input_schema": {
+        "frame": {
+          "columns": {
+            "c0": {
+              "distinct": 8,
+              "dtype": "str",
+              "nulls": 0
+            },
+            "c1": {
+              "distinct": 1000,
+              "dtype": "str",
+              "nulls": 0
+            },
+            "d0": {
+              "distinct": 3406,
+              "dtype": "datetime64[us]",
+              "nulls": 102
+            },
+            "id": {
+              "distinct": 10000,
+              "dtype": "int64",
+              "nulls": 0
+            },
+            "n0": {
+              "distinct": 10000,
+              "dtype": "float64",
+              "nulls": 0
+            },
+            "n1": {
+              "distinct": 10000,
+              "dtype": "float64",
+              "nulls": 0
+            },
+            "n2": {
+              "distinct": 9711,
+              "dtype": "float64",
+              "nulls": 289
+            },
+            "t0": {
+              "distinct": 10,
+              "dtype": "str",
+              "nulls": 220
+            },
+            "y": {
+              "distinct": 2,
+              "dtype": "int64",
+              "nulls": 0
+            }
+          },
+          "rows": 10000
+        }
+      },
+      "isolated_process": true,
+      "limit_name": null,
+      "max_seconds": 0.13359686394687742,
+      "median_seconds": 0.13011858600657433,
+      "min_seconds": 0.1280423100106418,
+      "name": "multi_value_frequencies",
+      "notes": [],
+      "output_summary": {
+        "output_type": "MultiValueFrequencies"
+      },
+      "parameters": {
+        "capability_ids": [
+          "G12-04",
+          "G12-14"
+        ],
+        "operation": "multi_value_frequencies"
+      },
+      "process_high_water_rss_bytes": 153235456,
+      "ram_available_at_start_bytes": 2720759808,
+      "repeats": 3,
+      "rows": 10000,
+      "rss_baseline_bytes": 145928192,
+      "rss_incremental_peak_bytes": 507904,
+      "rss_peak_bytes": 146436096,
+      "rss_sample_interval_seconds": 0.002,
+      "rss_samples": 7,
+      "seed": 20261202,
+      "status": "success",
+      "stdev_seconds": 0.0028066115059455334,
+      "tracemalloc_peak_bytes": 6170093,
+      "warm_seconds": [
+        0.1280423100106418,
+        0.13359686394687742,
+        0.13011858600657433
+      ],
+      "warm_up": "one discarded call after the cold call"
+    },
+    {
+      "cold_seconds": 1.382592992973514,
+      "columns": 9,
+      "deterministic": true,
+      "digest": "8554f8f0121c06ae",
+      "domain": "g12",
+      "error_code": null,
+      "error_message": null,
+      "error_type": null,
+      "expectation_met": true,
+      "expected": "success",
+      "input_schema": {
+        "frame": {
+          "columns": {
+            "c0": {
+              "distinct": 8,
+              "dtype": "str",
+              "nulls": 0
+            },
+            "c1": {
+              "distinct": 10000,
+              "dtype": "str",
+              "nulls": 0
+            },
+            "d0": {
+              "distinct": 3650,
+              "dtype": "datetime64[us]",
+              "nulls": 965
+            },
+            "id": {
+              "distinct": 100000,
+              "dtype": "int64",
+              "nulls": 0
+            },
+            "n0": {
+              "distinct": 100000,
+              "dtype": "float64",
+              "nulls": 0
+            },
+            "n1": {
+              "distinct": 100000,
+              "dtype": "float64",
+              "nulls": 0
+            },
+            "n2": {
+              "distinct": 96940,
+              "dtype": "float64",
+              "nulls": 3060
+            },
+            "t0": {
+              "distinct": 10,
+              "dtype": "str",
+              "nulls": 1980
+            },
+            "y": {
+              "distinct": 2,
+              "dtype": "int64",
+              "nulls": 0
+            }
+          },
+          "rows": 100000
+        }
+      },
+      "isolated_process": true,
+      "limit_name": null,
+      "max_seconds": 1.3247530760709196,
+      "median_seconds": 1.3147706189192832,
+      "min_seconds": 1.261609882931225,
+      "name": "multi_value_frequencies",
+      "notes": [],
+      "output_summary": {
+        "output_type": "MultiValueFrequencies"
+      },
+      "parameters": {
+        "capability_ids": [
+          "G12-04",
+          "G12-14"
+        ],
+        "operation": "multi_value_frequencies"
+      },
+      "process_high_water_rss_bytes": 270438400,
+      "ram_available_at_start_bytes": 2678603776,
+      "repeats": 3,
+      "rows": 100000,
+      "rss_baseline_bytes": 184205312,
+      "rss_incremental_peak_bytes": 24477696,
+      "rss_peak_bytes": 208683008,
+      "rss_sample_interval_seconds": 0.002,
+      "rss_samples": 47,
+      "seed": 20261202,
+      "status": "success",
+      "stdev_seconds": 0.033943031050700866,
+      "tracemalloc_peak_bytes": 48540731,
+      "warm_seconds": [
+        1.3147706189192832,
+        1.3247530760709196,
+        1.261609882931225
+      ],
+      "warm_up": "one discarded call after the cold call"
+    },
+    {
+      "cold_seconds": 13.338296164991334,
+      "columns": 9,
+      "deterministic": true,
+      "digest": "952e7621a240e449",
+      "domain": "g12",
+      "error_code": null,
+      "error_message": null,
+      "error_type": null,
+      "expectation_met": true,
+      "expected": "success",
+      "input_schema": {
+        "frame": {
+          "columns": {
+            "c0": {
+              "distinct": 8,
+              "dtype": "str",
+              "nulls": 0
+            },
+            "c1": {
+              "distinct": 99994,
+              "dtype": "str",
+              "nulls": 0
+            },
+            "d0": {
+              "distinct": 3650,
+              "dtype": "datetime64[us]",
+              "nulls": 10070
+            },
+            "id": {
+              "distinct": 1000000,
+              "dtype": "int64",
+              "nulls": 0
+            },
+            "n0": {
+              "distinct": 1000000,
+              "dtype": "float64",
+              "nulls": 0
+            },
+            "n1": {
+              "distinct": 1000000,
+              "dtype": "float64",
+              "nulls": 0
+            },
+            "n2": {
+              "distinct": 969771,
+              "dtype": "float64",
+              "nulls": 30229
+            },
+            "t0": {
+              "distinct": 10,
+              "dtype": "str",
+              "nulls": 20023
+            },
+            "y": {
+              "distinct": 2,
+              "dtype": "int64",
+              "nulls": 0
+            }
+          },
+          "rows": 1000000
+        }
+      },
+      "isolated_process": true,
+      "limit_name": null,
+      "max_seconds": 13.309440660988912,
+      "median_seconds": 13.262024533934891,
+      "min_seconds": 12.905238428036682,
+      "name": "multi_value_frequencies",
+      "notes": [],
+      "output_summary": {
+        "output_type": "MultiValueFrequencies"
+      },
+      "parameters": {
+        "capability_ids": [
+          "G12-04",
+          "G12-14"
+        ],
+        "operation": "multi_value_frequencies"
+      },
+      "process_high_water_rss_bytes": 1380212736,
+      "ram_available_at_start_bytes": 2498994176,
+      "repeats": 3,
+      "rows": 1000000,
+      "rss_baseline_bytes": 416997376,
+      "rss_incremental_peak_bytes": 375578624,
+      "rss_peak_bytes": 792576000,
+      "rss_sample_interval_seconds": 0.002,
+      "rss_samples": 392,
+      "seed": 20261202,
+      "status": "success",
+      "stdev_seconds": 0.22095401466910844,
+      "tracemalloc_peak_bytes": 447588705,
+      "warm_seconds": [
+        13.262024533934891,
+        12.905238428036682,
+        13.309440660988912
+      ],
+      "warm_up": "one discarded call after the cold call"
+    },
+    {
+      "cold_seconds": 0.026712481980212033,
+      "columns": 9,
+      "deterministic": true,
+      "digest": "27b021a02f80e82e",
+      "domain": "g12",
+      "error_code": null,
+      "error_message": null,
+      "error_type": null,
+      "expectation_met": true,
+      "expected": "success",
+      "input_schema": {
+        "frame": {
+          "columns": {
+            "c0": {
+              "distinct": 8,
+              "dtype": "str",
+              "nulls": 0
+            },
+            "c1": {
+              "distinct": 100,
+              "dtype": "str",
+              "nulls": 0
+            },
+            "d0": {
+              "distinct": 857,
+              "dtype": "datetime64[us]",
+              "nulls": 14
+            },
+            "id": {
+              "distinct": 1000,
+              "dtype": "int64",
+              "nulls": 0
+            },
+            "n0": {
+              "distinct": 1000,
+              "dtype": "float64",
+              "nulls": 0
+            },
+            "n1": {
+              "distinct": 1000,
+              "dtype": "float64",
+              "nulls": 0
+            },
+            "n2": {
+              "distinct": 964,
+              "dtype": "float64",
+              "nulls": 36
+            },
+            "t0": {
+              "distinct": 10,
+              "dtype": "str",
+              "nulls": 19
+            },
+            "y": {
+              "distinct": 2,
+              "dtype": "int64",
+              "nulls": 0
+            }
+          },
+          "rows": 1000
+        }
+      },
+      "isolated_process": true,
+      "limit_name": null,
+      "max_seconds": 0.024184552021324635,
+      "median_seconds": 0.024069441948086023,
+      "min_seconds": 0.023914277087897062,
+      "name": "financial_trend",
+      "notes": [],
+      "output_summary": {
+        "output_type": "FinancialTrendResult"
+      },
+      "parameters": {
+        "capability_ids": [
+          "G12-06",
+          "G12-14"
+        ],
+        "operation": "financial_trend"
+      },
+      "process_high_water_rss_bytes": 140840960,
+      "ram_available_at_start_bytes": 2871066624,
+      "repeats": 3,
+      "rows": 1000,
+      "rss_baseline_bytes": 140726272,
+      "rss_incremental_peak_bytes": 159744,
+      "rss_peak_bytes": 140886016,
+      "rss_sample_interval_seconds": 0.002,
+      "rss_samples": 6,
+      "seed": 20261202,
+      "status": "success",
+      "stdev_seconds": 0.00013563124175359752,
+      "tracemalloc_peak_bytes": 343429,
+      "warm_seconds": [
+        0.024184552021324635,
+        0.024069441948086023,
+        0.023914277087897062
+      ],
+      "warm_up": "one discarded call after the cold call"
+    },
+    {
+      "cold_seconds": 0.036472629057243466,
+      "columns": 9,
+      "deterministic": true,
+      "digest": "fa8d2a47e7c009e7",
+      "domain": "g12",
+      "error_code": null,
+      "error_message": null,
+      "error_type": null,
+      "expectation_met": true,
+      "expected": "success",
+      "input_schema": {
+        "frame": {
+          "columns": {
+            "c0": {
+              "distinct": 8,
+              "dtype": "str",
+              "nulls": 0
+            },
+            "c1": {
+              "distinct": 1000,
+              "dtype": "str",
+              "nulls": 0
+            },
+            "d0": {
+              "distinct": 3406,
+              "dtype": "datetime64[us]",
+              "nulls": 102
+            },
+            "id": {
+              "distinct": 10000,
+              "dtype": "int64",
+              "nulls": 0
+            },
+            "n0": {
+              "distinct": 10000,
+              "dtype": "float64",
+              "nulls": 0
+            },
+            "n1": {
+              "distinct": 10000,
+              "dtype": "float64",
+              "nulls": 0
+            },
+            "n2": {
+              "distinct": 9711,
+              "dtype": "float64",
+              "nulls": 289
+            },
+            "t0": {
+              "distinct": 10,
+              "dtype": "str",
+              "nulls": 220
+            },
+            "y": {
+              "distinct": 2,
+              "dtype": "int64",
+              "nulls": 0
+            }
+          },
+          "rows": 10000
+        }
+      },
+      "isolated_process": true,
+      "limit_name": null,
+      "max_seconds": 0.0389666089322418,
+      "median_seconds": 0.033241945900954306,
+      "min_seconds": 0.03275302902329713,
+      "name": "financial_trend",
+      "notes": [],
+      "output_summary": {
+        "output_type": "FinancialTrendResult"
+      },
+      "parameters": {
+        "capability_ids": [
+          "G12-06",
+          "G12-14"
+        ],
+        "operation": "financial_trend"
+      },
+      "process_high_water_rss_bytes": 145879040,
+      "ram_available_at_start_bytes": 2870308864,
+      "repeats": 3,
+      "rows": 10000,
+      "rss_baseline_bytes": 145227776,
+      "rss_incremental_peak_bytes": 155648,
+      "rss_peak_bytes": 145383424,
+      "rss_sample_interval_seconds": 0.002,
+      "rss_samples": 9,
+      "seed": 20261202,
+      "status": "success",
+      "stdev_seconds": 0.0034549332318654278,
+      "tracemalloc_peak_bytes": 2856028,
+      "warm_seconds": [
+        0.033241945900954306,
+        0.03275302902329713,
+        0.0389666089322418
+      ],
+      "warm_up": "one discarded call after the cold call"
+    },
+    {
+      "cold_seconds": 0.13608567998744547,
+      "columns": 9,
+      "deterministic": true,
+      "digest": "d657ebb0b9baf2b7",
+      "domain": "g12",
+      "error_code": null,
+      "error_message": null,
+      "error_type": null,
+      "expectation_met": true,
+      "expected": "success",
+      "input_schema": {
+        "frame": {
+          "columns": {
+            "c0": {
+              "distinct": 8,
+              "dtype": "str",
+              "nulls": 0
+            },
+            "c1": {
+              "distinct": 10000,
+              "dtype": "str",
+              "nulls": 0
+            },
+            "d0": {
+              "distinct": 3650,
+              "dtype": "datetime64[us]",
+              "nulls": 965
+            },
+            "id": {
+              "distinct": 100000,
+              "dtype": "int64",
+              "nulls": 0
+            },
+            "n0": {
+              "distinct": 100000,
+              "dtype": "float64",
+              "nulls": 0
+            },
+            "n1": {
+              "distinct": 100000,
+              "dtype": "float64",
+              "nulls": 0
+            },
+            "n2": {
+              "distinct": 96940,
+              "dtype": "float64",
+              "nulls": 3060
+            },
+            "t0": {
+              "distinct": 10,
+              "dtype": "str",
+              "nulls": 1980
+            },
+            "y": {
+              "distinct": 2,
+              "dtype": "int64",
+              "nulls": 0
+            }
+          },
+          "rows": 100000
+        }
+      },
+      "isolated_process": true,
+      "limit_name": null,
+      "max_seconds": 0.13381106907036155,
+      "median_seconds": 0.1310033940244466,
+      "min_seconds": 0.127712331013754,
+      "name": "financial_trend",
+      "notes": [],
+      "output_summary": {
+        "output_type": "FinancialTrendResult"
+      },
+      "parameters": {
+        "capability_ids": [
+          "G12-06",
+          "G12-14"
+        ],
+        "operation": "financial_trend"
+      },
+      "process_high_water_rss_bytes": 195944448,
+      "ram_available_at_start_bytes": 2844917760,
+      "repeats": 3,
+      "rows": 100000,
+      "rss_baseline_bytes": 176226304,
+      "rss_incremental_peak_bytes": 9568256,
+      "rss_peak_bytes": 185794560,
+      "rss_sample_interval_seconds": 0.002,
+      "rss_samples": 33,
+      "seed": 20261202,
+      "status": "success",
+      "stdev_seconds": 0.003052560149200331,
+      "tracemalloc_peak_bytes": 27524439,
+      "warm_seconds": [
+        0.13381106907036155,
+        0.127712331013754,
+        0.1310033940244466
+      ],
+      "warm_up": "one discarded call after the cold call"
+    },
+    {
+      "cold_seconds": 1.1656136709498242,
+      "columns": 9,
+      "deterministic": true,
+      "digest": "b12d743e937dbd3a",
+      "domain": "g12",
+      "error_code": null,
+      "error_message": null,
+      "error_type": null,
+      "expectation_met": true,
+      "expected": "success",
+      "input_schema": {
+        "frame": {
+          "columns": {
+            "c0": {
+              "distinct": 8,
+              "dtype": "str",
+              "nulls": 0
+            },
+            "c1": {
+              "distinct": 99994,
+              "dtype": "str",
+              "nulls": 0
+            },
+            "d0": {
+              "distinct": 3650,
+              "dtype": "datetime64[us]",
+              "nulls": 10070
+            },
+            "id": {
+              "distinct": 1000000,
+              "dtype": "int64",
+              "nulls": 0
+            },
+            "n0": {
+              "distinct": 1000000,
+              "dtype": "float64",
+              "nulls": 0
+            },
+            "n1": {
+              "distinct": 1000000,
+              "dtype": "float64",
+              "nulls": 0
+            },
+            "n2": {
+              "distinct": 969771,
+              "dtype": "float64",
+              "nulls": 30229
+            },
+            "t0": {
+              "distinct": 10,
+              "dtype": "str",
+              "nulls": 20023
+            },
+            "y": {
+              "distinct": 2,
+              "dtype": "int64",
+              "nulls": 0
+            }
+          },
+          "rows": 1000000
+        }
+      },
+      "isolated_process": true,
+      "limit_name": null,
+      "max_seconds": 1.2626970370765775,
+      "median_seconds": 1.0685153760714456,
+      "min_seconds": 1.063580241985619,
+      "name": "financial_trend",
+      "notes": [],
+      "output_summary": {
+        "output_type": "FinancialTrendResult"
+      },
+      "parameters": {
+        "capability_ids": [
+          "G12-06",
+          "G12-14"
+        ],
+        "operation": "financial_trend"
+      },
+      "process_high_water_rss_bytes": 683233280,
+      "ram_available_at_start_bytes": 2636943360,
+      "repeats": 3,
+      "rows": 1000000,
+      "rss_baseline_bytes": 453541888,
+      "rss_incremental_peak_bytes": 136454144,
+      "rss_peak_bytes": 589996032,
+      "rss_sample_interval_seconds": 0.002,
+      "rss_samples": 253,
+      "seed": 20261202,
+      "status": "success",
+      "stdev_seconds": 0.11356229649143519,
+      "tracemalloc_peak_bytes": 287312741,
+      "warm_seconds": [
+        1.2626970370765775,
+        1.0685153760714456,
+        1.063580241985619
+      ],
+      "warm_up": "one discarded call after the cold call"
+    },
+    {
+      "cold_seconds": 0.015102621982805431,
+      "columns": 7,
+      "deterministic": true,
+      "digest": "1d935ce69fbed425",
+      "domain": "g12",
+      "error_code": null,
+      "error_message": null,
+      "error_type": null,
+      "expectation_met": true,
+      "expected": "success",
+      "input_schema": {
+        "customers": {
+          "columns": {
+            "customer_id": {
+              "distinct": 100,
+              "dtype": "int64",
+              "nulls": 0
+            },
+            "region": {
+              "distinct": 8,
+              "dtype": "str",
+              "nulls": 0
+            },
+            "tier": {
+              "distinct": 3,
+              "dtype": "int64",
+              "nulls": 0
+            }
+          },
+          "rows": 100
+        },
+        "orders": {
+          "columns": {
+            "amount": {
+              "distinct": 974,
+              "dtype": "float64",
+              "nulls": 0
+            },
+            "customer_id": {
+              "distinct": 109,
+              "dtype": "int64",
+              "nulls": 0
+            },
+            "order_id": {
+              "distinct": 1000,
+              "dtype": "int64",
+              "nulls": 0
+            },
+            "quantity": {
+              "distinct": 9,
+              "dtype": "int64",
+              "nulls": 0
+            }
+          },
+          "rows": 1000
+        }
+      },
+      "isolated_process": true,
+      "limit_name": null,
+      "max_seconds": 0.01453866297379136,
+      "median_seconds": 0.01392823806963861,
+      "min_seconds": 0.013911055983044207,
+      "name": "multi_dataset_context",
+      "notes": [],
+      "output_summary": {
+        "relationships_kind": "verified_relationship",
+        "serialized_size_bytes": 3528
+      },
+      "parameters": {
+        "capability_ids": [
+          "G12-13",
+          "G12-14"
+        ],
+        "operation": "build_multi_dataset_context"
+      },
+      "process_high_water_rss_bytes": 138457088,
+      "ram_available_at_start_bytes": 2944212992,
+      "repeats": 3,
+      "rows": 1000,
+      "rss_baseline_bytes": 138649600,
+      "rss_incremental_peak_bytes": 159744,
+      "rss_peak_bytes": 138809344,
+      "rss_sample_interval_seconds": 0.002,
+      "rss_samples": 3,
+      "seed": 20261202,
+      "status": "success",
+      "stdev_seconds": 0.0003574922662436981,
+      "tracemalloc_peak_bytes": 76404,
+      "warm_seconds": [
+        0.01392823806963861,
+        0.013911055983044207,
+        0.01453866297379136
+      ],
+      "warm_up": "one discarded call after the cold call"
+    },
+    {
+      "cold_seconds": 0.015862594009377062,
+      "columns": 7,
+      "deterministic": true,
+      "digest": "0259ec11f74f1371",
+      "domain": "g12",
+      "error_code": null,
+      "error_message": null,
+      "error_type": null,
+      "expectation_met": true,
+      "expected": "success",
+      "input_schema": {
+        "customers": {
+          "columns": {
+            "customer_id": {
+              "distinct": 1000,
+              "dtype": "int64",
+              "nulls": 0
+            },
+            "region": {
+              "distinct": 8,
+              "dtype": "str",
+              "nulls": 0
+            },
+            "tier": {
+              "distinct": 3,
+              "dtype": "int64",
+              "nulls": 0
+            }
+          },
+          "rows": 1000
+        },
+        "orders": {
+          "columns": {
+            "amount": {
+              "distinct": 7476,
+              "dtype": "float64",
+              "nulls": 0
+            },
+            "customer_id": {
+              "distinct": 1091,
+              "dtype": "int64",
+              "nulls": 0
+            },
+            "order_id": {
+              "distinct": 10000,
+              "dtype": "int64",
+              "nulls": 0
+            },
+            "quantity": {
+              "distinct": 9,
+              "dtype": "int64",
+              "nulls": 0
+            }
+          },
+          "rows": 10000
+        }
+      },
+      "isolated_process": true,
+      "limit_name": null,
+      "max_seconds": 0.014998311991803348,
+      "median_seconds": 0.014885913929902017,
+      "min_seconds": 0.01467791001778096,
+      "name": "multi_dataset_context",
+      "notes": [],
+      "output_summary": {
+        "relationships_kind": "verified_relationship",
+        "serialized_size_bytes": 3538
+      },
+      "parameters": {
+        "capability_ids": [
+          "G12-13",
+          "G12-14"
+        ],
+        "operation": "build_multi_dataset_context"
+      },
+      "process_high_water_rss_bytes": 139276288,
+      "ram_available_at_start_bytes": 2935635968,
+      "repeats": 3,
+      "rows": 10000,
+      "rss_baseline_bytes": 139415552,
+      "rss_incremental_peak_bytes": 159744,
+      "rss_peak_bytes": 139575296,
+      "rss_sample_interval_seconds": 0.002,
+      "rss_samples": 5,
+      "seed": 20261202,
+      "status": "success",
+      "stdev_seconds": 0.0001625609509969944,
+      "tracemalloc_peak_bytes": 410156,
+      "warm_seconds": [
+        0.014998311991803348,
+        0.014885913929902017,
+        0.01467791001778096
+      ],
+      "warm_up": "one discarded call after the cold call"
+    },
+    {
+      "cold_seconds": 0.026463581947609782,
+      "columns": 7,
+      "deterministic": true,
+      "digest": "86f849980515c66e",
+      "domain": "g12",
+      "error_code": null,
+      "error_message": null,
+      "error_type": null,
+      "expectation_met": true,
+      "expected": "success",
+      "input_schema": {
+        "customers": {
+          "columns": {
+            "customer_id": {
+              "distinct": 10000,
+              "dtype": "int64",
+              "nulls": 0
+            },
+            "region": {
+              "distinct": 8,
+              "dtype": "str",
+              "nulls": 0
+            },
+            "tier": {
+              "distinct": 3,
+              "dtype": "int64",
+              "nulls": 0
+            }
+          },
+          "rows": 10000
+        },
+        "orders": {
+          "columns": {
+            "amount": {
+              "distinct": 21594,
+              "dtype": "float64",
+              "nulls": 0
+            },
+            "customer_id": {
+              "distinct": 10655,
+              "dtype": "int64",
+              "nulls": 0
+            },
+            "order_id": {
+              "distinct": 100000,
+              "dtype": "int64",
+              "nulls": 0
+            },
+            "quantity": {
+              "distinct": 9,
+              "dtype": "int64",
+              "nulls": 0
+            }
+          },
+          "rows": 100000
+        }
+      },
+      "isolated_process": true,
+      "limit_name": null,
+      "max_seconds": 0.0251967899966985,
+      "median_seconds": 0.025082041043788195,
+      "min_seconds": 0.02505311998538673,
+      "name": "multi_dataset_context",
+      "notes": [],
+      "output_summary": {
+        "relationships_kind": "verified_relationship",
+        "serialized_size_bytes": 3549
+      },
+      "parameters": {
+        "capability_ids": [
+          "G12-13",
+          "G12-14"
+        ],
+        "operation": "build_multi_dataset_context"
+      },
+      "process_high_water_rss_bytes": 148541440,
+      "ram_available_at_start_bytes": 2902847488,
+      "repeats": 3,
+      "rows": 100000,
+      "rss_baseline_bytes": 146681856,
+      "rss_incremental_peak_bytes": 159744,
+      "rss_peak_bytes": 146841600,
+      "rss_sample_interval_seconds": 0.002,
+      "rss_samples": 12,
+      "seed": 20261202,
+      "status": "success",
+      "stdev_seconds": 7.598774239243692e-05,
+      "tracemalloc_peak_bytes": 3390404,
+      "warm_seconds": [
+        0.02505311998538673,
+        0.025082041043788195,
+        0.0251967899966985
+      ],
+      "warm_up": "one discarded call after the cold call"
+    },
+    {
+      "cold_seconds": 0.194793481961824,
+      "columns": 7,
+      "deterministic": true,
+      "digest": "e189292c29f73fc2",
+      "domain": "g12",
+      "error_code": null,
+      "error_message": null,
+      "error_type": null,
+      "expectation_met": true,
+      "expected": "success",
+      "input_schema": {
+        "customers": {
+          "columns": {
+            "customer_id": {
+              "distinct": 100000,
+              "dtype": "int64",
+              "nulls": 0
+            },
+            "region": {
+              "distinct": 8,
+              "dtype": "str",
+              "nulls": 0
+            },
+            "tier": {
+              "distinct": 3,
+              "dtype": "int64",
+              "nulls": 0
+            }
+          },
+          "rows": 100000
+        },
+        "orders": {
+          "columns": {
+            "amount": {
+              "distinct": 32730,
+              "dtype": "float64",
+              "nulls": 0
+            },
+            "customer_id": {
+              "distinct": 100994,
+              "dtype": "int64",
+              "nulls": 0
+            },
+            "order_id": {
+              "distinct": 1000000,
+              "dtype": "int64",
+              "nulls": 0
+            },
+            "quantity": {
+              "distinct": 9,
+              "dtype": "int64",
+              "nulls": 0
+            }
+          },
+          "rows": 1000000
+        }
+      },
+      "isolated_process": true,
+      "limit_name": null,
+      "max_seconds": 0.18548221397213638,
+      "median_seconds": 0.17723203799687326,
+      "min_seconds": 0.176111517008394,
+      "name": "multi_dataset_context",
+      "notes": [],
+      "output_summary": {
+        "relationships_kind": "verified_relationship",
+        "serialized_size_bytes": 3557
+      },
+      "parameters": {
+        "capability_ids": [
+          "G12-13",
+          "G12-14"
+        ],
+        "operation": "build_multi_dataset_context"
+      },
+      "process_high_water_rss_bytes": 260534272,
+      "ram_available_at_start_bytes": 2782879744,
+      "repeats": 3,
+      "rows": 1000000,
+      "rss_baseline_bytes": 236351488,
+      "rss_incremental_peak_bytes": 163840,
+      "rss_peak_bytes": 236515328,
+      "rss_sample_interval_seconds": 0.002,
+      "rss_samples": 89,
+      "seed": 20261202,
+      "status": "success",
+      "stdev_seconds": 0.005117468978813678,
+      "tracemalloc_peak_bytes": 44792588,
+      "warm_seconds": [
+        0.176111517008394,
+        0.18548221397213638,
+        0.17723203799687326
+      ],
+      "warm_up": "one discarded call after the cold call"
+    }
+  ],
+  "counts": {
+    "failed": 0,
+    "refused": 0,
+    "success": 12,
+    "unexpected": 0,
+    "unsupported": 0
+  },
+  "environment": {
+    "cpu_count": 4,
+    "cpu_model": "Intel(R) Core(TM) i5-3210M CPU @ 2.50GHz",
+    "declared_source_sha": "df0d43731989054fcbd3baa23d12fdb1caa1590d+worktree",
+    "dependency_versions": {
+      "matplotlib": "3.11.2",
+      "numpy": "2.5.2",
+      "openpyxl": "3.1.5",
+      "pandas": "3.0.5",
+      "pyarrow": "not installed",
+      "scikit-learn": "1.9.0",
+      "scipy": "1.18.0"
+    },
+    "git_dirty": true,
+    "git_sha": "ce3172fe3f96051dd9dc1a7a2b80ba5d8ff3ddbe",
+    "library_version": "0.1.0a1",
+    "machine": "x86_64",
+    "os_name": "Linux",
+    "os_release": "7.0.0-43-generic",
+    "platform": "Linux-7.0.0-43-generic-x86_64-with-glibc2.43",
+    "python_implementation": "CPython",
+    "python_version": "3.12.14",
+    "ram_available_bytes": 2907754496,
+    "ram_total_bytes": 7686737920
+  },
+  "limitations": [
+    "Figures are measurements on the recorded machine; they are not service levels.",
+    "RSS is resident memory of the measuring process only; child processes are not counted.",
+    "Incremental RSS is sampled; a peak shorter than the sampling interval can be missed.",
+    "The process high-water mark includes input generation and is an upper bound only.",
+    "tracemalloc counts Python-tracked allocations only; it is not process memory.",
+    "Cold is the first call in the measuring process, not a cold operating-system cache."
+  ],
+  "run_parameters": {
+    "cases": [
+      "financial_trend",
+      "multi_dataset_context",
+      "multi_value_frequencies"
+    ],
+    "isolated_processes": true,
+    "python_hash_seed": "0",
+    "repeats": 3,
+    "seed": 20261202,
+    "single_call_cases": [],
+    "sizes": [
+      1000,
+      10000,
+      100000,
+      1000000
+    ],
+    "trace_python_allocations": true,
+    "worker_timeout_seconds": 1200.0
+  },
+  "schema_version": "aidatasetkit.benchmark.report.v2"
+}
