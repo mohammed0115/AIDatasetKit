@@ -17,16 +17,12 @@ in chunks and loaded in a child process under an address-space limit.
 from __future__ import annotations
 
 import io
-import json
 import re
-import shlex
-import subprocess
-import sys
-import textwrap
 import zipfile
 from pathlib import Path
 
 import pytest
+from _bounded_child import run_bounded
 
 openpyxl = pytest.importorskip("openpyxl", reason="the excel extra is not installed")
 
@@ -252,35 +248,24 @@ class TestArchiveBudget:
         assert caught.value.configured_limit == 1000
 
 
-_CHILD = textwrap.dedent(
-    """
-    import json, resource, sys
-    from pathlib import Path
-    from aidatasetkit.ingestion import load_table
-    def rss():
-        return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss // 1024
-    before = rss()
-    try:
-        load_table(Path(sys.argv[1]))
-        outcome = "loaded"
-        fields = {}
-    except Exception as error:
-        outcome = type(error).__name__
-        fields = {k: getattr(error, k, None) for k in ("limit_name", "configured_limit", "observed_value")}
-    print(json.dumps({"outcome": outcome, "fields": fields, "before": before, "after": rss()}))
-    """
-)
+_CHILD = """
+import json
+from pathlib import Path
+from aidatasetkit.ingestion import load_table
+before = peak_mb()
+try:
+    load_table(Path(sys.argv[1]))
+    outcome = "loaded"
+    fields = {}
+except Exception as error:
+    outcome = type(error).__name__
+    fields = {k: getattr(error, k, None) for k in ("limit_name", "configured_limit", "observed_value")}
+print(json.dumps({"outcome": outcome, "fields": fields, "before": before, "after": peak_mb()}))
+"""
 
 
 def _child(path: Path) -> dict:
-    root = Path(__file__).resolve().parents[2]
-    command = f"ulimit -v 1500000; exec {sys.executable} -c {shlex.quote(_CHILD)} {path}"
-    done = subprocess.run(
-        ["bash", "-c", command], capture_output=True, text=True, timeout=120,
-        env={"PYTHONPATH": str(root), "PATH": "/usr/bin:/bin"},
-    )
-    assert done.returncode == 0, done.stderr[-2000:]
-    return json.loads(done.stdout.strip().splitlines()[-1])
+    return run_bounded(_CHILD, str(path))
 
 
 def test_a_64_mib_cell_bomb_is_refused_in_bounded_memory(tmp_path):

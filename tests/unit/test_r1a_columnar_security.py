@@ -18,15 +18,11 @@ and values the test wrote, never this library's output.
 
 from __future__ import annotations
 
-import json
-import shlex
-import subprocess
-import sys
-import textwrap
 from pathlib import Path
 
 import pandas as pd
 import pytest
+from _bounded_child import run_bounded
 
 pa = pytest.importorskip("pyarrow", reason="the parquet extra is not installed")
 import pyarrow.parquet as pq  # noqa: E402
@@ -254,23 +250,19 @@ class TestColumnarEquivalence:
         pd.testing.assert_frame_equal(load_table(path).frame, pq.read_table(path).to_pandas())
 
 
-_CHILD = textwrap.dedent(
-    """
-    import json, resource, sys
-    from pathlib import Path
-    from aidatasetkit.ingestion import load_table, IngestionLimits
-    def rss():
-        return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss // 1024
-    import pyarrow, pyarrow.parquet, pyarrow.ipc
-    before = rss()
-    try:
-        load_table(Path(sys.argv[1]), limits=IngestionLimits(max_source_bytes=int(sys.argv[2])))
-        outcome, name = "loaded", None
-    except Exception as error:
-        outcome, name = type(error).__name__, getattr(error, "limit_name", None)
-    print(json.dumps({"outcome": outcome, "limit_name": name, "before": before, "after": rss()}))
-    """
-)
+_CHILD = """
+import json
+from pathlib import Path
+from aidatasetkit.ingestion import load_table, IngestionLimits
+import pyarrow, pyarrow.parquet, pyarrow.ipc
+before = peak_mb()
+try:
+    load_table(Path(sys.argv[1]), limits=IngestionLimits(max_source_bytes=int(sys.argv[2])))
+    outcome, name = "loaded", None
+except Exception as error:
+    outcome, name = type(error).__name__, getattr(error, "limit_name", None)
+print(json.dumps({"outcome": outcome, "limit_name": name, "before": before, "after": peak_mb()}))
+"""
 
 
 @pytest.mark.parametrize("kind", ["parquet", "feather"])
@@ -283,14 +275,7 @@ def test_a_64_mb_amplification_is_refused_in_bounded_memory(tmp_path, kind):
     else:
         _feather(path, table, chunk=16)
     del table
-    root = Path(__file__).resolve().parents[2]
-    command = f"ulimit -v 1500000; exec {sys.executable} -c {shlex.quote(_CHILD)} {path} {4 << 20}"
-    done = subprocess.run(
-        ["bash", "-c", command], capture_output=True, text=True, timeout=120,
-        env={"PYTHONPATH": str(root), "PATH": "/usr/bin:/bin"},
-    )
-    assert done.returncode == 0, done.stderr[-2000:]
-    result = json.loads(done.stdout.strip().splitlines()[-1])
+    result = run_bounded(_CHILD, str(path), str(4 << 20))
     assert result["outcome"] == "ResourceLimitError", result
     assert result["limit_name"] == "max_decoded_bytes", result
     assert result["after"] - result["before"] < 48, result  # MB, against 64 MB decoded
