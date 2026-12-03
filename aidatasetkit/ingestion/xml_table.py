@@ -2,7 +2,9 @@
 
 Reads a document whose root holds repeated row elements with either attributes
 or scalar child elements. External entities, DTD resolution, and nested object
-graphs are refused. Resource limits reuse :class:`IngestionLimits`.
+graphs are refused. Resource limits reuse :class:`IngestionLimits`; the
+document is streamed, so ``max_records`` stops the parse at the first row past
+the limit instead of after the whole tree is built (SEC-004).
 """
 
 from __future__ import annotations
@@ -18,7 +20,7 @@ from aidatasetkit.core.exceptions import (
     MalformedInputError,
     RecordLimitError,
 )
-from aidatasetkit.ingestion.types import IngestionLimits, LoadOptions
+from aidatasetkit.ingestion.types import IngestionLimits, LoadOptions, SourceKind
 
 __all__ = ["read_xml_table"]
 
@@ -37,35 +39,49 @@ def read_xml_table(
         raise InvalidIngestionOptionsError(
             "delimiter/header LoadOptions apply to delimited text, not XML."
         )
+    rows: list[Mapping[str, Any]] = []
+    names: list[str] = []
+    seen: set[str] = set()
+    max_records = limits.max_records
+    depth = 0
+    root: ET.Element | None = None
     try:
-        # ElementTree does not resolve external entities by default.
-        tree = ET.parse(path)
+        # ElementTree does not resolve external entities, and the expat it uses
+        # refuses entity-expansion bombs; iterparse keeps both. Streaming lets the
+        # record limit stop the parse at the first row past it, and each row is
+        # released once read.
+        for event, element in ET.iterparse(path, events=("start", "end")):
+            if event == "start":
+                depth += 1
+                if depth == 1:
+                    root = element
+                elif depth == 2 and max_records is not None and len(rows) >= max_records:
+                    raise RecordLimitError(
+                        f"{path.name} exceeds the record limit ({len(rows) + 1} > {max_records}).",
+                        limit_name="max_records",
+                        configured_limit=max_records,
+                        observed_value=len(rows) + 1,
+                        input_kind=SourceKind.FILE.value,
+                    )
+                elif depth > _MAX_DEPTH:
+                    raise MalformedInputError(
+                        f"{path.name} contains nested XML deeper than a flat table row."
+                    )
+                continue
+            depth -= 1
+            if depth == 1:
+                record = _row_record(element, path.name)
+                for key in record:
+                    if key not in seen:
+                        seen.add(key)
+                        names.append(key)
+                rows.append(record)
+                if root is not None:
+                    root.remove(element)
     except ET.ParseError as error:
         raise MalformedInputError(
             f"{path.name} is not well-formed XML: {error}."
         ) from None
-
-    root = tree.getroot()
-    rows: list[Mapping[str, Any]] = []
-    names: list[str] = []
-    seen: set[str] = set()
-
-    children = list(root)
-    if not children:
-        raise EmptyInputError(f"{path.name} has no row elements; there is no table.")
-
-    max_records = limits.max_records
-    for index, element in enumerate(children):
-        if max_records is not None and index >= max_records:
-            raise RecordLimitError(
-                f"{path.name} exceeds max_records={max_records}."
-            )
-        record = _row_record(element, path.name)
-        for key in record:
-            if key not in seen:
-                seen.add(key)
-                names.append(key)
-        rows.append(record)
 
     if not rows:
         raise EmptyInputError(f"{path.name} has no row elements; there is no table.")

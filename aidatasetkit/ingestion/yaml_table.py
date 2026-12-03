@@ -23,7 +23,7 @@ from aidatasetkit.core.exceptions import (
     MalformedInputError,
     RecordLimitError,
 )
-from aidatasetkit.ingestion.types import IngestionLimits, LoadOptions
+from aidatasetkit.ingestion.types import IngestionLimits, LoadOptions, SourceKind
 
 __all__ = ["read_yaml_table"]
 
@@ -73,9 +73,17 @@ def _parse_restricted_yaml(
                 "Only a flat list of scalar mappings is accepted."
             )
         if stripped.startswith("- "):
-            if limits.max_records is not None and len(records) >= limits.max_records:
+            # This item is record number len(records) + 2 when one is still open
+            # (``current``), else len(records) + 1. Counting only the closed ones
+            # let one record past the limit through (TD-MYPY-003).
+            starting = len(records) + (2 if current is not None else 1)
+            if limits.max_records is not None and starting > limits.max_records:
                 raise RecordLimitError(
-                    f"{source_name} exceeds max_records={limits.max_records}."
+                    f"{source_name} exceeds the record limit ({starting} > {limits.max_records}).",
+                    limit_name="max_records",
+                    configured_limit=limits.max_records,
+                    observed_value=starting,
+                    input_kind=SourceKind.FILE.value,
                 )
             if current is not None:
                 records.append(current)
