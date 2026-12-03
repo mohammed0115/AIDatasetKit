@@ -1,0 +1,60 @@
+{
+  "cases": [],
+  "counts": {
+    "failed": 0,
+    "refused": 0,
+    "success": 0,
+    "unexpected": 0,
+    "unsupported": 0
+  },
+  "environment": {
+    "cpu_count": 16,
+    "cpu_model": "13th Gen Intel(R) Core(TM) i7-13620H",
+    "declared_source_sha": "0afd36d1605fed8aea75f51271f96fdcbfffcbda",
+    "dependency_versions": {
+      "matplotlib": "3.11.2",
+      "numpy": "2.5.2",
+      "openpyxl": "3.1.5",
+      "pandas": "3.0.5",
+      "pyarrow": "not installed",
+      "scikit-learn": "1.9.0",
+      "scipy": "1.18.0"
+    },
+    "git_dirty": false,
+    "git_sha": "0afd36d1605fed8aea75f51271f96fdcbfffcbda",
+    "library_version": "0.1.0a1",
+    "machine": "AMD64",
+    "os_name": "Windows",
+    "os_release": "11",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "python_implementation": "CPython",
+    "python_version": "3.12.16",
+    "ram_available_bytes": 2605223936,
+    "ram_total_bytes": 16857817088
+  },
+  "limitations": [
+    "Figures are measurements on the recorded machine; they are not service levels.",
+    "RSS is resident memory of the measuring process only; child processes are not counted.",
+    "Incremental RSS is sampled; a peak shorter than the sampling interval can be missed.",
+    "The process high-water mark includes input generation and is an upper bound only.",
+    "tracemalloc counts Python-tracked allocations only; it is not process memory.",
+    "Cold is the first call in the measuring process, not a cold operating-system cache."
+  ],
+  "run_parameters": {
+    "cases": [
+      "profile_file_chunked",
+      "profile_file_loaded"
+    ],
+    "isolated_processes": true,
+    "python_hash_seed": "0",
+    "repeats": 2,
+    "seed": 20261202,
+    "single_call_cases": [],
+    "sizes": [
+      500000
+    ],
+    "trace_python_allocations": true,
+    "worker_timeout_seconds": 3600.0
+  },
+  "schema_version": "aidatasetkit.benchmark.report.v2"
+}

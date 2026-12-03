@@ -1,0 +1,109 @@
+{
+  "cases": [
+    {
+      "cold_seconds": 353.1533764999476,
+      "columns": 9,
+      "deterministic": true,
+      "digest": "b348351564f29d8a",
+      "domain": "profiling",
+      "error_code": null,
+      "error_message": null,
+      "error_type": null,
+      "expectation_met": true,
+      "expected": "success",
+      "input_schema": {},
+      "isolated_process": true,
+      "limit_name": null,
+      "max_seconds": 260.0979545000009,
+      "median_seconds": 260.0979545000009,
+      "min_seconds": 260.0979545000009,
+      "name": "profile_file_chunked",
+      "notes": [],
+      "output_summary": {
+        "output_type": "ChunkedProfile"
+      },
+      "parameters": {
+        "capability_ids": [
+          "G11-07"
+        ],
+        "chunk_rows": 100000,
+        "limits": "raised: max_source_bytes=512MiB, max_cells=20M",
+        "operation": "profile_delimited_chunks",
+        "source_bytes": 98446674
+      },
+      "process_high_water_rss_bytes": 377815040,
+      "ram_available_at_start_bytes": 2060894208,
+      "repeats": 1,
+      "rows": 1000000,
+      "rss_baseline_bytes": 189321216,
+      "rss_incremental_peak_bytes": 83591168,
+      "rss_peak_bytes": 272912384,
+      "rss_sample_interval_seconds": 0.002,
+      "rss_samples": 5679,
+      "seed": 20261202,
+      "status": "success",
+      "stdev_seconds": 0.0,
+      "tracemalloc_peak_bytes": 68171842,
+      "warm_seconds": [
+        260.0979545000009
+      ],
+      "warm_up": "one discarded call after the cold call"
+    }
+  ],
+  "counts": {
+    "failed": 0,
+    "refused": 0,
+    "success": 1,
+    "unexpected": 0,
+    "unsupported": 0
+  },
+  "environment": {
+    "cpu_count": 16,
+    "cpu_model": "13th Gen Intel(R) Core(TM) i7-13620H",
+    "declared_source_sha": "0afd36d1605fed8aea75f51271f96fdcbfffcbda",
+    "dependency_versions": {
+      "matplotlib": "3.11.2",
+      "numpy": "2.5.2",
+      "openpyxl": "3.1.5",
+      "pandas": "3.0.5",
+      "pyarrow": "not installed",
+      "scikit-learn": "1.9.0",
+      "scipy": "1.18.0"
+    },
+    "git_dirty": true,
+    "git_sha": "0afd36d1605fed8aea75f51271f96fdcbfffcbda",
+    "library_version": "0.1.0a1",
+    "machine": "AMD64",
+    "os_name": "Windows",
+    "os_release": "11",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "python_implementation": "CPython",
+    "python_version": "3.12.16",
+    "ram_available_bytes": 2817019904,
+    "ram_total_bytes": 16857817088
+  },
+  "limitations": [
+    "Figures are measurements on the recorded machine; they are not service levels.",
+    "RSS is resident memory of the measuring process only; child processes are not counted.",
+    "Incremental RSS is sampled; a peak shorter than the sampling interval can be missed.",
+    "The process high-water mark includes input generation and is an upper bound only.",
+    "tracemalloc counts Python-tracked allocations only; it is not process memory.",
+    "Cold is the first call in the measuring process, not a cold operating-system cache."
+  ],
+  "run_parameters": {
+    "cases": [
+      "profile_file_chunked"
+    ],
+    "isolated_processes": true,
+    "python_hash_seed": "0",
+    "repeats": 1,
+    "seed": 20261202,
+    "single_call_cases": [],
+    "sizes": [
+      1000000
+    ],
+    "trace_python_allocations": true,
+    "worker_timeout_seconds": 3600.0
+  },
+  "schema_version": "aidatasetkit.benchmark.report.v2"
+}

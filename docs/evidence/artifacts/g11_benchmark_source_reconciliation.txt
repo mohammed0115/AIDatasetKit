@@ -1,0 +1,35 @@
+G11 BENCHMARK SOURCE RECONCILIATION (CTO-032 Gate A)
+
+MEASURED_EXECUTABLE_SHA (historical CTO-030 artifacts) = 4fd2fb8f44df2eb9d8c934569dc75a6f2cf7d0d4
+FINAL_CANDIDATE_SHA = 0afd36d1605fed8aea75f51271f96fdcbfffcbda
+CERTIFIED_STARTING_MAIN = 922cb648067e7f16411f3de346523b73654d57c2
+
+HISTORICAL ARTIFACTS (g11_cto030_*.json):
+  environment.git_sha = 4fd2fb8...
+  environment.git_dirty = true
+  environment.declared_source_sha = null
+
+DIRTY FILES DURING MEASUREMENT (reconstructed):
+  Harness captures dirty via: git status --porcelain --untracked-files=no
+  So only tracked modifications counted (untracked artifacts did not set dirty).
+  Diff 4fd2fb8..0afd36d contains ONLY:
+    docs/evidence/** (reports + newly written JSON/txt artifacts)
+    scripts/g11_backtest_before_after.py (new)
+    scripts/g11_cto030_evidence.py (Scenario M calendar fix)
+    scripts/g11_forecast_equivalence.py
+    scripts/mypy_ratchet.py (Unicode normalize)
+  Diff aidatasetkit/ 4fd2fb8..0afd36d: EMPTY (zero runtime package changes).
+
+RUNTIME EQUIVALENCE:
+  Sampled blob equality 4fd2fb8 == 0afd36d for:
+    trends/forecast.py, profiling/chunked.py, profiling/profiler.py,
+    transform/chunked.py, core/timeout.py, benchmark/harness.py
+  Conclusion: imported runtime at measurement matched measured executable SHA;
+  final candidate runtime blobs are identical. Dirty tree was documentation/scripts only.
+
+PRESERVED MEASURED SOURCE SHA: 4fd2fb8f44df2eb9d8c934569dc75a6f2cf7d0d4
+Do not rewrite historical JSON to clear git_dirty.
+
+CLEAN-TREE CONFIRMATION (Gate B file-profile run):
+  g11_file_profile_memory.json recorded git_sha=0afd36d, git_dirty=false,
+  declared_source_sha=0afd36d on a clean tracked tree.

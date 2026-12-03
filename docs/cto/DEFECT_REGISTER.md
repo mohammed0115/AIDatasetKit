@@ -2,8 +2,8 @@
 
 ```text
 DOCUMENT = DEFECT_REGISTER
-UPDATED  = 2026-12-01
-SOURCE   = CTO-001 … CTO-026 (G9 final certification)
+UPDATED  = 2026-12-03
+SOURCE   = CTO-001 … CTO-032 (G11 final certification)
 ```
 
 ## Severity legend
@@ -72,4 +72,15 @@ No open P0/P1/P2 G9 certification blockers after CTO-026. Context size/trust-bou
 ## G10 closure
 
 No open P0/P1/P2 G10 certification blockers after CTO-028. Runtime security gates A–E **PASS**. Performance residuals remain **PERF-G3-001 / PERF-G5-001 / PERF-G7-001 → G11**.
+
+## G11 closure / technical debt
+
+| ID | Severity | Description | Status |
+|---|---|---|---|
+| PERF-G3-001 | P3 / residual | normalize_text / profiling wall-clock at large sizes | **MITIGATED (G11)** — measured; not an SLA |
+| PERF-G5-001 | P3 / residual | Large-history walk-forward backtest cost | **MITIGATED (G11)** — prefix-walk + counted-work guard + 4680 equiv |
+| PERF-G7-001 | P3 / residual | Large discovery/join under raised limits | **MITIGATED (G11)** — limits preserved; Scenario M measured |
+| TD-MYPY-001 | P2 / debt | Whole-package mypy: **112 errors across 31 files** inherited from certified main; recorded in `scripts/mypy_baseline.txt` | **ACCEPTED (CTO-032 Gate C)** — ratchet enforced; G11-touched modules have **0** baseline rows; no blanket first-party ignores; full classification scheduled for post-G12 independent audit. Do **not** claim zero-error type safety. |
+
+No open P0/P1 G11 certification blockers under CTO-032 conditional acceptance of the mypy ratchet.
 

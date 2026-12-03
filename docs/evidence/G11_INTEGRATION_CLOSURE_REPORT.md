@@ -2,52 +2,54 @@
 
 ```text
 DOCUMENT                 = G11_INTEGRATION_CLOSURE_REPORT
-STATUS                   = IN_PROGRESS → AWAITING_MERGE_AUTH only after unified CI
-WORKING_BRANCH           = g11-closure-claude (integrating into g11-performance-compatibility-closure)
+STATUS                   = GATES_A_D_PASS → conditional main merge authorized
+WORKING_BRANCH           = g11-performance-compatibility-closure
 CERTIFIED_STARTING_MAIN  = 922cb648067e7f16411f3de346523b73654d57c2
-MEASURED_EVIDENCE_SHA    = 4fd2fb8f44df2eb9d8c934569dc75a6f2cf7d0d4
+MEASURED_EXECUTABLE_SHA  = 4fd2fb8f44df2eb9d8c934569dc75a6f2cf7d0d4
+FINAL_CANDIDATE_SHA      = 0afd36d1605fed8aea75f51271f96fdcbfffcbda
+UNIFIED_CI_VERIFIED_SHA  = 0afd36d1605fed8aea75f51271f96fdcbfffcbda
+CANDIDATE_CI_RUN         = https://github.com/mohammed0115/AIDatasetKit/actions/runs/46922634918
+CANDIDATE_CI_RESULT      = success 16/16
 FORECAST_BLOB            = 0a0947d0163868a7a5002fc8229801f959c590ca
-PRIOR_CI_SHA_NOT_FINAL   = a35c5c34ba291b3b9a5742eb831afc4d95c6d1dd (historical 16/16 only; do not reuse)
-UNIFIED_CI_VERIFIED_SHA  = PENDING
-GLOBAL_CERTIFIED         = 204/232 = 87.93% (unchanged — no promotion)
+GLOBAL_CERTIFIED         = 204/232 = 87.93% (pre-promotion on this tip)
 CANDIDATE_TARGET         = 220/232 = 94.83%
-MAIN_MERGED              = NO
+MAIN_MERGED              = PENDING (CTO-032 conditional)
 UNAUTHORIZED_PROMOTIONS  = 0
 AUDIT_SCHEMA             = 1.6
 CONTEXT_SCHEMA           = 1.0
 RUN_RECORD_SCHEMA        = 1.0
-FINAL_GATE               = NOT DECLARED
+FINAL_GATE               = CONDITIONAL PASS (pending main CI + promotion seal)
 G12                      = NOT AUTHORIZED
 ```
 
-## Implemented residual IDs (candidate — not promoted)
+## CTO-032 Gates A–D
 
-G11-01,02,03,04,05,06,07,09,11,15,16,17,18,19,20,21
+| Gate | Result | Evidence |
+|---|---|---|
+| A Benchmark source reconciliation | PASS | `artifacts/g11_benchmark_source_reconciliation.txt` — historical `git_dirty=true` was docs/scripts only; `aidatasetkit/` identical `4fd2fb8`↔`0afd36d` |
+| B File-profiling memory | PASS (disclosed) | `artifacts/g11_file_profile_memory_gate_b.md` — 1M chunked RSS peak 272.9M vs loaded 388.9M; 100k no peak benefit; prior 1800s timeout recorded |
+| C Typecheck debt | PASS | `artifacts/g11_typecheck_debt_gate_c.md`; R-027; TD-MYPY-001; 112 errors / 31 files |
+| D Evidence seal | PASS on this report + `G11_FINAL_CERTIFICATION_SEAL.md` (final SHAs after main CI) | |
 
-Previously certified (untouched): G11-08,10,12,13,14
-
-## CTO-031-A forecast closure
+## Forecast / regressions (preserved)
 
 | Check | Result |
 |---|---|
-| Preserved pre-e4f776a equivalence | `artifacts/g11_forecast_equivalence_pre_e4f776a.txt` (4680/0) — not final |
-| Final equivalence on forecast blob `0a0947d0` | 4680 comparisons, 0 mismatches (results + error type/message); outcome mix ok=33, ValidationError=9, DateParseError=3 |
-| Forecast/backtest pytest | 423 passed (`-k forecast or backtest`) on tip with identical forecast blob |
-| Import path verified | `AIDatasetKit-g11-claude/aidatasetkit/trends/forecast.py` |
+| Equivalence | 4680 / 0 mismatches; blob `0a0947d0` |
+| Forecast/backtest pytest | 423 passed |
+| Focused G11 | 864 passed |
+| Hung local warngate | **not** used as pass evidence |
 
-## CTO-030 gates A–H
+## Promotion candidates (16)
 
-See `G11_CTO030_GATES_REPORT.md` (measured artifacts under `docs/evidence/artifacts/`).
+G11-01,02,03,04,05,06,07,09,11,15,16,17,18,19,20,21
 
-## Typecheck debt (honest)
+Preserve certified: G11-08,10,12,13,14
 
-- Whole-package mypy with imports followed.
-- Baseline debt: **112 errors in 31 files** (`scripts/mypy_baseline.txt`).
-- G11-touched modules: **0** baseline entries.
-- Ratchet fails on new errors and on silently disappeared baseline rows.
-- Do **not** claim whole-package zero-error type safety. If G11-20 is interpreted as zero whole-package errors, that remains a **CTO blocker** under the ratified baseline approach.
+## Limitations (must remain disclosed)
 
-## Stop condition
-
-Unified candidate commit → push → full remote CI on that exact SHA → Cursor/CTO review.
-No main merge. No promotions. No G12. No PyPI. No FINAL_GATE PASS until CTO review after unified CI.
+- No production SLA; no universal million-row support claim.
+- Cooperative timeouts are not hard cancellation.
+- Whole-package mypy is **not** zero-error; ratchet accepts 112 inherited errors.
+- Chunked file profiling at 1M is much slower than load+profile; memory benefit is size-dependent.
+- In-memory transform chunking is not out-of-core.

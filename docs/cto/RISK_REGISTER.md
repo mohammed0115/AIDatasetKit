@@ -2,7 +2,7 @@
 
 ```text
 DOCUMENT = RISK_REGISTER
-UPDATED  = 2026-12-01
+UPDATED  = 2026-12-03
 ```
 
 | ID | Risk | Likelihood | Impact | Mitigation | Owner |
@@ -33,3 +33,5 @@ UPDATED  = 2026-12-01
 | R-024 | G9 artifact growth unbounded / PII leakage in new sections | Low | High | **MITIGATED** — ContextLimits + early omit + redaction + viz integrity notes | Eng + Sec |
 | R-025 | G10 weakens gates to close residuals quickly | Medium | Critical | Controlled waves + freeze shared contracts; no gate weakening | CTO |
 | R-026 | Treating library ContextLimits as multi-tenant SaaS guarantee | Medium | High | Document trust boundary; app-level isolation remains outside library | Arch + Sec |
+| R-027 | Whole-package mypy baseline debt (112 errors / 31 files) treated as zero-error type safety | Medium | High | **ACCEPTED DEBT (CTO-032)** — ratchet (`scripts/mypy_ratchet.py` + `scripts/mypy_baseline.txt`); G11 modules carry 0 baseline debt; full classification deferred to post-G12 independent audit; no blanket first-party ignores | CTO + Eng |
+| R-028 | Over-claiming chunked profiling / transform memory reduction from small RSS deltas | Medium | Medium | **DISCLOSED (CTO-032 Gate B)** — file-profile and in-memory transform comparisons recorded honestly; no out-of-core claim for already-materialized frames; no invented SLA | QA + Eng |

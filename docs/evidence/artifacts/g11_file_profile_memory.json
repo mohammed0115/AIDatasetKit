@@ -1,0 +1,252 @@
+{
+  "cases": [
+    {
+      "cold_seconds": 16.438322399975732,
+      "columns": 9,
+      "deterministic": true,
+      "digest": "a75c828ebd051a4c",
+      "domain": "profiling",
+      "error_code": null,
+      "error_message": null,
+      "error_type": null,
+      "expectation_met": true,
+      "expected": "success",
+      "input_schema": {},
+      "isolated_process": true,
+      "limit_name": null,
+      "max_seconds": 10.182335899968166,
+      "median_seconds": 8.849351799988654,
+      "min_seconds": 8.341754199995194,
+      "name": "profile_file_chunked",
+      "notes": [],
+      "output_summary": {
+        "output_type": "ChunkedProfile"
+      },
+      "parameters": {
+        "capability_ids": [
+          "G11-07"
+        ],
+        "chunk_rows": 100000,
+        "limits": "raised: max_source_bytes=512MiB, max_cells=20M",
+        "operation": "profile_delimited_chunks",
+        "source_bytes": 9744068
+      },
+      "process_high_water_rss_bytes": 247541760,
+      "ram_available_at_start_bytes": 667557888,
+      "repeats": 3,
+      "rows": 100000,
+      "rss_baseline_bytes": 159346688,
+      "rss_incremental_peak_bytes": 27590656,
+      "rss_peak_bytes": 186937344,
+      "rss_sample_interval_seconds": 0.002,
+      "rss_samples": 435,
+      "seed": 20261202,
+      "status": "success",
+      "stdev_seconds": 0.9506351323012691,
+      "tracemalloc_peak_bytes": 41571592,
+      "warm_seconds": [
+        10.182335899968166,
+        8.341754199995194,
+        8.849351799988654
+      ],
+      "warm_up": "one discarded call after the cold call"
+    },
+    {
+      "cold_seconds": null,
+      "columns": null,
+      "deterministic": null,
+      "digest": null,
+      "domain": "profiling",
+      "error_code": null,
+      "error_message": "the worker did not finish within 1800 s",
+      "error_type": "WorkerTimeout",
+      "expectation_met": false,
+      "expected": "success",
+      "input_schema": {},
+      "isolated_process": true,
+      "limit_name": null,
+      "max_seconds": null,
+      "median_seconds": null,
+      "min_seconds": null,
+      "name": "profile_file_chunked",
+      "notes": [],
+      "output_summary": {},
+      "parameters": {
+        "single_call": false
+      },
+      "process_high_water_rss_bytes": null,
+      "ram_available_at_start_bytes": null,
+      "repeats": 0,
+      "rows": 1000000,
+      "rss_baseline_bytes": null,
+      "rss_incremental_peak_bytes": null,
+      "rss_peak_bytes": null,
+      "rss_sample_interval_seconds": null,
+      "rss_samples": 0,
+      "seed": 20261202,
+      "status": "failed",
+      "stdev_seconds": null,
+      "tracemalloc_peak_bytes": null,
+      "warm_seconds": [],
+      "warm_up": "one discarded call after the cold call"
+    },
+    {
+      "cold_seconds": 2.9436488000210375,
+      "columns": 9,
+      "deterministic": true,
+      "digest": "0c98771e35f5f6cd",
+      "domain": "profiling",
+      "error_code": null,
+      "error_message": null,
+      "error_type": null,
+      "expectation_met": true,
+      "expected": "success",
+      "input_schema": {},
+      "isolated_process": true,
+      "limit_name": null,
+      "max_seconds": 4.265925400017295,
+      "median_seconds": 3.276070600026287,
+      "min_seconds": 3.2755901999771595,
+      "name": "profile_file_loaded",
+      "notes": [],
+      "output_summary": {
+        "output_type": "DatasetProfile"
+      },
+      "parameters": {
+        "capability_ids": [
+          "G11-07"
+        ],
+        "limits": "raised: max_source_bytes=512MiB, max_cells=20M",
+        "operation": "load_table + DataProfiler.profile",
+        "source_bytes": 9744068
+      },
+      "process_high_water_rss_bytes": 166567936,
+      "ram_available_at_start_bytes": 2544353280,
+      "repeats": 3,
+      "rows": 100000,
+      "rss_baseline_bytes": 134291456,
+      "rss_incremental_peak_bytes": 28987392,
+      "rss_peak_bytes": 163278848,
+      "rss_sample_interval_seconds": 0.002,
+      "rss_samples": 201,
+      "seed": 20261202,
+      "status": "success",
+      "stdev_seconds": 0.571631665248404,
+      "tracemalloc_peak_bytes": 22298928,
+      "warm_seconds": [
+        3.276070600026287,
+        4.265925400017295,
+        3.2755901999771595
+      ],
+      "warm_up": "one discarded call after the cold call"
+    },
+    {
+      "cold_seconds": 16.841889599978458,
+      "columns": 9,
+      "deterministic": true,
+      "digest": "f18c3a0eb9d7ea6b",
+      "domain": "profiling",
+      "error_code": null,
+      "error_message": null,
+      "error_type": null,
+      "expectation_met": true,
+      "expected": "success",
+      "input_schema": {},
+      "isolated_process": true,
+      "limit_name": null,
+      "max_seconds": 13.941749099991284,
+      "median_seconds": 13.133214899979066,
+      "min_seconds": 12.888843299995642,
+      "name": "profile_file_loaded",
+      "notes": [],
+      "output_summary": {
+        "output_type": "DatasetProfile"
+      },
+      "parameters": {
+        "capability_ids": [
+          "G11-07"
+        ],
+        "limits": "raised: max_source_bytes=512MiB, max_cells=20M",
+        "operation": "load_table + DataProfiler.profile",
+        "source_bytes": 98446674
+      },
+      "process_high_water_rss_bytes": 485822464,
+      "ram_available_at_start_bytes": 2382417920,
+      "repeats": 3,
+      "rows": 1000000,
+      "rss_baseline_bytes": 173608960,
+      "rss_incremental_peak_bytes": 215330816,
+      "rss_peak_bytes": 388939776,
+      "rss_sample_interval_seconds": 0.002,
+      "rss_samples": 695,
+      "seed": 20261202,
+      "status": "success",
+      "stdev_seconds": 0.5510680017221589,
+      "tracemalloc_peak_bytes": 248149905,
+      "warm_seconds": [
+        13.941749099991284,
+        12.888843299995642,
+        13.133214899979066
+      ],
+      "warm_up": "one discarded call after the cold call"
+    }
+  ],
+  "counts": {
+    "failed": 1,
+    "refused": 0,
+    "success": 3,
+    "unexpected": 1,
+    "unsupported": 0
+  },
+  "environment": {
+    "cpu_count": 16,
+    "cpu_model": "13th Gen Intel(R) Core(TM) i7-13620H",
+    "declared_source_sha": "0afd36d1605fed8aea75f51271f96fdcbfffcbda",
+    "dependency_versions": {
+      "matplotlib": "3.11.2",
+      "numpy": "2.5.2",
+      "openpyxl": "3.1.5",
+      "pandas": "3.0.5",
+      "pyarrow": "not installed",
+      "scikit-learn": "1.9.0",
+      "scipy": "1.18.0"
+    },
+    "git_dirty": false,
+    "git_sha": "0afd36d1605fed8aea75f51271f96fdcbfffcbda",
+    "library_version": "0.1.0a1",
+    "machine": "AMD64",
+    "os_name": "Windows",
+    "os_release": "11",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "python_implementation": "CPython",
+    "python_version": "3.12.16",
+    "ram_available_bytes": 2696110080,
+    "ram_total_bytes": 16857817088
+  },
+  "limitations": [
+    "Figures are measurements on the recorded machine; they are not service levels.",
+    "RSS is resident memory of the measuring process only; child processes are not counted.",
+    "Incremental RSS is sampled; a peak shorter than the sampling interval can be missed.",
+    "The process high-water mark includes input generation and is an upper bound only.",
+    "tracemalloc counts Python-tracked allocations only; it is not process memory.",
+    "Cold is the first call in the measuring process, not a cold operating-system cache."
+  ],
+  "run_parameters": {
+    "cases": [
+      "profile_file_chunked",
+      "profile_file_loaded"
+    ],
+    "isolated_processes": true,
+    "python_hash_seed": "0",
+    "repeats": 3,
+    "seed": 20261202,
+    "single_call_cases": [],
+    "sizes": [
+      100000,
+      1000000
+    ],
+    "trace_python_allocations": true,
+    "worker_timeout_seconds": 1800.0
+  },
+  "schema_version": "aidatasetkit.benchmark.report.v2"
+}
