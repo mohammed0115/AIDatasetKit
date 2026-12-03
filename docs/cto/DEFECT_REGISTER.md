@@ -84,3 +84,9 @@ No open P0/P1/P2 G10 certification blockers after CTO-028. Runtime security gate
 
 No open P0/P1 G11 certification blockers under CTO-032 conditional acceptance of the mypy ratchet.
 
+**G11 certified 2026-12-03** (main `d869408`, main CI 47075000034 16/16). Residuals carried forward, not concealed: TD-MYPY-001 (P14 classification), cooperative deadlines only, chunking ≠ out-of-core, measured-workload-only scale evidence, single-repetition benchmarks, no SLA (R-029).
+
+| ID | Severity | Description | Status |
+|---|---|---|---|
+| CI-MACOS-001 | P3 / infra | Main CI attempt 1: `macos-latest / py3.12 compatibility` cancelled at 15 min (candidate run 8.5 min) | **CLOSED** — rerun passed; watch for recurrence |
+

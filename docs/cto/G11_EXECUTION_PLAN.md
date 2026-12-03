@@ -2,7 +2,7 @@
 
 ```text
 DOCUMENT                 = G11_EXECUTION_PLAN
-STATUS                   = IMPLEMENTATION COMPLETE / AWAITING_MERGE_AUTH
+STATUS                   = CERTIFIED (CTO-032/033/034) — G11 21/21
 AUTHORITY                = CTO-029
 BRANCH                   = g11-performance-compatibility-closure
 BASELINE_AFTER_G10       = 204/232 = 87.93%
@@ -11,8 +11,8 @@ DENOMINATOR              = 232 (unchanged)
 G11_TOTAL_IDS            = 21
 G11_ALREADY_CERTIFIED    = 5 (G11-08,10,12,13,14)
 G11_LOCAL_COMPLETE       = 16 residual IDs
-MAIN_MERGED              = NO
-PROMOTIONS               = NOT AUTHORIZED
+MAIN_MERGED              = YES (d869408)
+PROMOTIONS               = 16 promoted; main CI 47075000034
 ```
 
 ## Waves
@@ -32,4 +32,4 @@ See `docs/evidence/G11_INTEGRATION_CLOSURE_REPORT.md`.
 
 ## Next
 
-G12 preparation only: `docs/cto/G12_EXECUTION_PLAN.md`. Implementation not authorized.
+G12 candidate implementation authorized by CTO-033/034: `docs/cto/G12_EXECUTION_PLAN.md`. Merge requires separate authorization.

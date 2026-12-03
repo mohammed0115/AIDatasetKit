@@ -2,7 +2,7 @@
 
 ```text
 DOCUMENT                 = G11_INTEGRATION_CLOSURE_REPORT
-STATUS                   = GATES_A_D_PASS → conditional main merge authorized
+STATUS                   = CERTIFIED — merged FF to main; main CI 16/16; 16 IDs promoted
 WORKING_BRANCH           = g11-performance-compatibility-closure
 CERTIFIED_STARTING_MAIN  = 922cb648067e7f16411f3de346523b73654d57c2
 MEASURED_EXECUTABLE_SHA  = 4fd2fb8f44df2eb9d8c934569dc75a6f2cf7d0d4
@@ -11,15 +11,15 @@ UNIFIED_CI_VERIFIED_SHA  = 0afd36d1605fed8aea75f51271f96fdcbfffcbda
 CANDIDATE_CI_RUN         = https://github.com/mohammed0115/AIDatasetKit/actions/runs/46922634918
 CANDIDATE_CI_RESULT      = success 16/16
 FORECAST_BLOB            = 0a0947d0163868a7a5002fc8229801f959c590ca
-GLOBAL_CERTIFIED         = 204/232 = 87.93% (pre-promotion on this tip)
+GLOBAL_CERTIFIED         = 220/232 = 94.83% (after promotion)
 CANDIDATE_TARGET         = 220/232 = 94.83%
-MAIN_MERGED              = PENDING (CTO-032 conditional)
+MAIN_MERGED              = YES — FF to d869408912e5a407ddaa5320d260889601722292
 UNAUTHORIZED_PROMOTIONS  = 0
 AUDIT_SCHEMA             = 1.6
 CONTEXT_SCHEMA           = 1.0
 RUN_RECORD_SCHEMA        = 1.0
-FINAL_GATE               = CONDITIONAL PASS (pending main CI + promotion seal)
-G12                      = NOT AUTHORIZED
+FINAL_GATE               = PASS (see G11_FINAL_CERTIFICATION_SEAL.md)
+G12                      = AUTHORIZED (CTO-033/034), candidate only
 ```
 
 ## CTO-032 Gates A–D

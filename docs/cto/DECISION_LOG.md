@@ -45,4 +45,7 @@ UPDATED  = 2026-12-01
 | D-036 | 2026-12-02 | Merge `g10-security-closure` → `main` after CTO-028 Gates A–E | PO + CTO (CTO-028) | **EXECUTED** — FF to `cc291d3` |
 | D-037 | — | Publish / tag / PyPI | PO + CTO | **NOT AUTHORIZED** |
 | D-038 | 2026-12-02 | Promote G10-04/05/10/14/16/18/23/25/28/29; certify **204/232**; G10 28/28 | PO + CTO (CTO-028) | **ACTIVE** — FINAL_GATE PASS |
-| D-039 | — | Start G11 performance implementation | PO + CTO | **NOT AUTHORIZED** — preparation only (`G11_EXECUTION_PLAN.md`) |
+| D-039 | 2026-12-02 | Start G11 performance implementation | PO + CTO (CTO-029) | **EXECUTED** |
+| D-040 | 2026-12-03 | Merge G11 candidate FF to main; promote G11-01,02,03,04,05,06,07,09,11,15,16,17,18,19,20,21; certify **220/232**; G11 21/21 | PO + CTO (CTO-032-A / CTO-033 / CTO-034) | **ACTIVE** — main `d869408`; main CI 47075000034 16/16 |
+| D-041 | 2026-12-03 | Implement G12 candidate waves W1–W4 (G12-01…10, 13, 14); stop at AWAITING_G12_MERGE_AUTHORIZATION | PO + CTO (CTO-033 / CTO-034) | **IN PROGRESS** |
+| D-042 | 2026-12-03 | Legacy `g2-w2-text-summary` @ `25af97e`: no PR, no merge, no rebase; keep as historical competing implementation for P14 inspection | CTO (CTO-034) | **ACTIVE** — NO-GO for merge |
