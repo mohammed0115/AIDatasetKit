@@ -145,7 +145,13 @@ def to_numeric_strict(values: Any, name: str) -> pd.Series:
     if pd.api.types.is_bool_dtype(dtype):
         raise ValidationError(f"{name} is boolean; booleans are not numeric measures.")
     if pd.api.types.is_numeric_dtype(dtype) and not pd.api.types.is_complex_dtype(dtype):
-        return series.astype("float64")
+        # to_numpy(na_value=...) handles nullable Int64/Float64 on every
+        # supported pandas; ``astype("float64")`` does not on older ones.
+        return pd.Series(
+            series.to_numpy(dtype="float64", na_value=np.nan),
+            index=series.index,
+            name=series.name,
+        )
     if not (pd.api.types.is_object_dtype(dtype) or pd.api.types.is_string_dtype(dtype)):
         raise ValidationError(
             f"{name} has non-numeric dtype {dtype!s}; it is not coerced to numbers."

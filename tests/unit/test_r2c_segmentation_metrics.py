@@ -238,6 +238,15 @@ def test_def_g12_001_explicit_zero_policy_records_count() -> None:
     assert out.attrs["missing_values_treated_as_zero"] == {"a": 1}
 
 
+def test_def_g12_001_nullable_integer_missing_is_counted() -> None:
+    frame = pd.DataFrame({"a": pd.array([2, None, 5], dtype="Int64")})
+    with pytest.raises(ValidationError):
+        S.deterministic_score(frame, {"a": 1.0})
+    out = S.deterministic_score(frame, {"a": 1.0}, missing="zero")
+    assert out["score"].tolist() == [2.0, 0.0, 5.0]
+    assert out.attrs["missing_values_treated_as_zero"] == {"a": 1}
+
+
 def test_def_g12_001_complete_numeric_matches_numpy() -> None:
     frame = pd.DataFrame({"a": [1.0, 2.0, 3.0], "b": [0.5, 0.25, 4.0]})
     out = S.deterministic_score(frame, {"a": 2.0, "b": -1.0})
