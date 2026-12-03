@@ -93,7 +93,10 @@ while JSONL is checked as it streams.
   `profile_delimited_chunks` (and `aidatasetkit audit --chunked-profile`) scans
   the whole population in chunks and does not load that population as one
   table. Counts, missing values, finite and infinite counts, minimum, maximum,
-  sum, mean, distinct values and duplicate rows are exact. Distinct values and
+  distinct values and duplicate rows are exact. The sum is the correctly
+  rounded sum of the finite values (equal to `math.fsum`) and the mean is that
+  sum divided by the finite count; if the sum exceeds the float64 range both
+  are reported as missing (NUM-020). Distinct values and
   row identity are kept on disk. Quartiles are a bounded deterministic sample
   (`quantile_sample_size`, default 4096), labeled `deterministic_approximation`,
   and are not a verdict input. The chunked command publishes a profile-only
@@ -199,8 +202,9 @@ does not get it. That direction is the quieter of the two.
   `missing_group_key_rows` metric and named in a warning.
 - `"refuse"` raises with counts only.
 - There is no silent exclusion policy.
-- `group_aggregate` keeps its documented `missing_groups` parameter; its
-  default is reviewed in R2.
+- `group_aggregate` and `pivot` take `missing_groups`. `group_aggregate`
+  defaults to `"keep"`; `pivot` defaults to `"drop"`. An explicit drop is
+  counted and named in a `dropped_missing_group_rows:<n>` warning.
 
 **Unmatched fact rows** (`cross_dataset_aggregate`):
 - With `unmatched_facts="report"` (the default), the result counts the
@@ -226,19 +230,73 @@ does not get it. That direction is the quieter of the two.
 - While a CSV field exceeds the current global limit, the raised global is
   briefly visible to other code in the process.
 
+## Numerical conventions and policies (R2)
+
+**Aggregation:**
+- **Aggregations skip missing values.** A `sum` over a group with no observed
+  value is missing, not 0. It is counted in `sum_no_observed_values:<name>:<n>`.
+  A partly observed group sums its observed values only, and the skipped
+  values are counted in `sum_skipped_missing_values:<name>:<n>`. Use `count`
+  for the observed count, or `financial_trend`, which reports a period total
+  only when every row carries it.
+- **`sum`, `mean`, `median` and `std` refuse text, bool and categorical
+  columns.** Cast explicitly, for example to compute a proportion of true.
+- **Amounts are float64.** Integers above 2**53 lose units, and a small
+  difference between very large amounts can cancel (NUM-028). When that
+  matters, use integer minor units or exact arithmetic outside the library.
+  `Decimal` object columns are summed exactly by `group_aggregate`, but
+  `financial_trend` converts them to float64.
+- **Cross-dataset aggregation** reduces dimension-side columns only with
+  `min`/`max` under one-to-many and many-to-one. Aggregate dimension measures
+  on the dimension table.
+- **inf in an aggregation** is reported (`non_finite_values:<name>:<n>`), not
+  refused.
+
+**Time series:**
+- **Trend time axis.** `detect_trend` fits the slope against the real time
+  axis: order units, days for datetimes, periods for `Period`.
+  - When `order_by` is text (for example `"2024-01"` labels), the slope is per
+    sorted row, and a period absent from the rows cannot be seen. The result
+    then carries `trend_time_axis_row_position`.
+  - Convert the labels to `Period` or datetime to make gaps count.
+- **Positional lag in `seasonality_indicators`.** `seasonal_period` counts row
+  positions; absent rows are not inserted. Irregular spacing is warned about,
+  not corrected. Complete the calendar first, for example with
+  `aggregate_by_period(missing_periods="complete")`.
+- **Text in signal value columns.** `detect_trend`, `seasonality_indicators`
+  and `temporal_anomaly_candidates` coerce non-numeric values to missing and
+  count them in `missing_observations_in_series`; they do not refuse them.
+- **Forecast cutoffs.** `train_cutoff` must have the order column's type.
+  - On a text `order_by`, the cutoff is compared as text, the same order the
+    series is sorted in, so labels must sort chronologically as text (ISO
+    `YYYY-MM…` does).
+  - A cutoff that cannot be compared is refused.
+- **`PeriodSpec.week_anchor`** is the last day of the week. Use `SUN` for ISO
+  weeks.
+
+**Statistics and scoring:**
+- **Chi-square on a 2x2 table uses the Yates continuity correction by
+  default.** That is `correction=True`, the scipy and R convention, and the
+  result says so in `assumptions`. Cramér's V never uses the correction. The
+  small-sample warning fires when any expected count is below 5.
+- **Near-constant columns are constant.** z-scores, moments, correlation and
+  table scaling treat a column whose values differ only by floating-point
+  rounding noise (scikit-learn's relative bound) as constant.
+- **`deterministic_score` refuses missing values by default.**
+  - `missing="zero"` is an explicit opt-in that counts a missing value as 0
+    and records the count in `result.attrs["missing_values_treated_as_zero"]`.
+  - Text and infinite values are always refused.
+  - For 0–100 scoring with a direction, use `prepare_scoring_inputs` and
+    `ScoringInputs.score`.
+- **Weighted metrics refuse negative weights and text.**
+  `compare_segments(weighted=True)` excludes zero, negative and missing weights
+  and counts them in `warnings`.
+
 ## Analytics (open findings, awaiting remediation)
 
 These are confirmed defects recorded for the P14 audit, not accepted
 behaviour. They are listed here so nobody relies on them unknowingly.
 
-- **`deterministic_score` counts a missing or non-numeric input as 0.** A row
-  with a missing criterion scores lower without any warning (DEF-G12-001).
-  Use `prepare_scoring_inputs`, which refuses or excludes missing values and
-  refuses non-numeric columns, then call `ScoringInputs.score`.
-- **A `sum` over a group whose values are all missing returns 0, not
-  missing** (`group_aggregate`, `aggregate_by_period`; DEF-G12-002). Count the
-  observed values alongside the sum, or use `financial_trend`, which reports a
-  period total only when every row of the period carries it.
 - **Several results serialise evidence only.** `to_dict()` on, for example,
   `compare_segments` carries fingerprints and parameters but no values. Use
   `result_payload` to give an AI context the numbers (DEF-G12-003). It exports

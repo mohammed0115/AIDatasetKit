@@ -1,0 +1,12 @@
+Traceback (most recent call last):
+  File "/home/mohammed/AIDatasetKit-r1/docs/evidence/remediation/R2_B/probes/run_probe.py", line 25, in <module>
+    runpy.run_path(PROBE, run_name="__main__")
+  File "<frozen runpy>", line 287, in run_path
+  File "<frozen runpy>", line 98, in _run_module_code
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/mohammed/.cache/aidk-r2probe/p1_numeric/v01_def_g12_001.py", line 4, in <module>
+    out = deterministic_score(df, {"a":1.0,"b":1.0})
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/mohammed/AIDatasetKit-r1/aidatasetkit/segmentation/api.py", line 627, in deterministic_score
+    raise ValidationError(
+aidatasetkit.core.exceptions.ValidationError: Column 'a' has 2 missing value(s); a missing value is never scored as 0. Pass missing='zero' to opt in, or use prepare_scoring_inputs.

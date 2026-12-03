@@ -1,0 +1,12 @@
+# aidatasetkit imported from: /home/mohammed/AIDatasetKit-r1/aidatasetkit/__init__.py
+split sizes train 240 eval 60 disjoint True cover True
+ fitted numeric.imputer.statistics_ (['x', 'z'], [3.7609660376222953, 0.02338494581656634])
+ fitted numeric.scaler.mean_ (['x', 'z'], [2147.1132518775835, 0.05697706218690193])
+ fitted numeric.scaler.scale_ (['x', 'z'], [2473.629859314769, 0.9704876887463731])
+oracle train median x 3.7609660376222953 | full-data median x 2501.245318524122
+oracle train mean of imputed x 2147.1132518775826 | full-data equivalent 2501.036510785393
+oracle train mean z 0.05697706218690198 | full 0.04912863307241005
+PV-28 True True
+PV-29 same_split True unchanged True
+determinism runs: [(6419, '5efe72e75090e188d9bcf0327c304d3a7376ed4dd91413637f1186081f9c3a74'), (6419, '5efe72e75090e188d9bcf0327c304d3a7376ed4dd91413637f1186081f9c3a74')]
+appended ['PV-28:MATCH', 'PV-29:MATCH', 'PV-30:MATCH']

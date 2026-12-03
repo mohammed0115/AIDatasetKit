@@ -1,0 +1,12 @@
+Traceback (most recent call last):
+  File "/home/mohammed/AIDatasetKit-r1/docs/evidence/remediation/R2_B/probes/run_probe.py", line 25, in <module>
+    runpy.run_path(PROBE, run_name="__main__")
+  File "<frozen runpy>", line 287, in run_path
+  File "<frozen runpy>", line 98, in _run_module_code
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/mohammed/.cache/aidk-r2probe/p1_numeric/v06_num005.py", line 4, in <module>
+    r=period_over_period(f,value_column="v",frequency="month")
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/mohammed/AIDatasetKit-r1/aidatasetkit/trends/compare.py", line 199, in period_over_period
+    raise ValidationError(
+aidatasetkit.core.exceptions.ValidationError: period_over_period found 6 rows with a duplicate (period, group) key on ['period']; aggregate to one row per period first (aggregate_by_period) or pass the missing group_by.

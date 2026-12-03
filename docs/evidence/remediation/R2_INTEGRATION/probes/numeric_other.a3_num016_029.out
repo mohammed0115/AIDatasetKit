@@ -1,0 +1,13 @@
+== NUM-016 weighted_metric
+Traceback (most recent call last):
+  File "/home/mohammed/AIDatasetKit-r1/docs/evidence/remediation/R2_B/probes/run_probe.py", line 25, in <module>
+    runpy.run_path(PROBE, run_name="__main__")
+  File "<frozen runpy>", line 287, in run_path
+  File "<frozen runpy>", line 98, in _run_module_code
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/mohammed/.cache/aidk-r2probe/numeric_other/a3_num016_029.py", line 16, in <module>
+    r=S.weighted_metric(*args,**kw); print(desc, r.status, r.metric, r.value, r.n, r.limitations)
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/mohammed/AIDatasetKit-r1/aidatasetkit/segmentation/api.py", line 445, in weighted_metric
+    raise ValidationError(
+aidatasetkit.core.exceptions.ValidationError: metric must be one of ['mean', 'sum'], got 'median'.

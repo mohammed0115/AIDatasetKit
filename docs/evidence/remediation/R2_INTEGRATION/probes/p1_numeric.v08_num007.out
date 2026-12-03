@@ -1,0 +1,12 @@
+Traceback (most recent call last):
+  File "/home/mohammed/AIDatasetKit-r1/docs/evidence/remediation/R2_B/probes/run_probe.py", line 25, in <module>
+    runpy.run_path(PROBE, run_name="__main__")
+  File "<frozen runpy>", line 287, in run_path
+  File "<frozen runpy>", line 98, in _run_module_code
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/mohammed/.cache/aidk-r2probe/p1_numeric/v08_num007.py", line 7, in <module>
+    r=cross_dataset_aggregate(cust,orders,c,group_by=["region"],aggregations=[{"column":"amount","fn":"sum","name":"rev"},{"column":"credit_limit","fn":"sum","name":"credit"}],fact_side="right")
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/mohammed/AIDatasetKit-r1/aidatasetkit/transform/cross_dataset.py", line 240, in cross_dataset_aggregate
+    raise ValidationError(
+aidatasetkit.core.exceptions.ValidationError: analytical_grain violation: 'credit_limit' comes from the dimension side; 'sum' over it would count each dimension row once per matching fact row. Only min/max are allowed on dimension columns; aggregate dimension measures on the dimension table.

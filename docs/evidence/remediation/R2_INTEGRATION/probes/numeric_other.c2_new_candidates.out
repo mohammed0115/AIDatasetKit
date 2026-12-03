@@ -1,0 +1,28 @@
+== X1 cross_dataset_aggregate: fact rows with no dimension row vanish from totals (default how=inner)
+validate_relationship: verified right_orphan_rows 2 violations []
+lib [{'region': 'N', 'rev': 30.0}, {'region': 'S', 'rev': 40.0}] warnings ('unmatched_fact_rows:2', 'unmatched_fact_rows_excluded_by_join:2', 'unmatched_fact_rows_in_missing_key_group:0') metrics {'group_count': 2, 'aggregation_count': 1, 'joined_row_count': 3, 'fact_input_rows': 5, 'fact_rows_aggregated': 3, 'unmatched_fact_rows': 2, 'unmatched_fact_rows_retained': 0, 'unmatched_fact_rows_excluded': 2, 'missing_group_key_rows': 0, 'sum_groups_without_observed_values': 0} limitations ('no_automatic_currency_or_unit_conversion', 'caller_must_declare_fact_side_grain')
+oracle input fact total 1070.0 | lib output total 70.0 | orphan total 1000.0
+oracle pandas left-from-fact groupby(dropna=False): {'N': 30.0, 'S': 40.0, nan: 1000.0}
+opt-in require_referential_integrity=True -> ValidationError cross_dataset_aggregate refused invalid relationship (key values omitted).
+how=right: [{'region': 'N', 'rev': 30.0}, {'region': 'S', 'rev': 40.0}, {'region': nan, 'rev': 1000.0}] (null region group dropped too?) 1070.0
+== X2 compare_segments: inf and text in values
+unweighted a_value nan undefined_missing_baseline undefined_missing_baseline warnings ('non_finite_values:v:a=1',)
+weighted a_value nan undefined_missing_baseline undefined_missing_baseline warnings ('non_finite_values:v:a=1',)
+Traceback (most recent call last):
+  File "/home/mohammed/AIDatasetKit-r1/docs/evidence/remediation/R2_B/probes/run_probe.py", line 25, in <module>
+    runpy.run_path(PROBE, run_name="__main__")
+  File "<frozen runpy>", line 287, in run_path
+  File "<frozen runpy>", line 98, in _run_module_code
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/mohammed/.cache/aidk-r2probe/numeric_other/c2_new_candidates.py", line 36, in <module>
+    r = compare_segments(dt, segment_column="s", segment_a="a", segment_b="b", value_columns=["v"])
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/mohammed/AIDatasetKit-r1/aidatasetkit/trends/segment_compare.py", line 154, in compare_segments
+    a_val = _segment_stat(
+            ^^^^^^^^^^^^^^
+  File "/home/mohammed/AIDatasetKit-r1/aidatasetkit/trends/segment_compare.py", line 229, in _segment_stat
+    values = to_numeric_strict(segment[column], f"Column {column!r}")
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/mohammed/AIDatasetKit-r1/aidatasetkit/statistics/guards.py", line 169, in to_numeric_strict
+    raise ValidationError(
+aidatasetkit.core.exceptions.ValidationError: Column 'v' contains 2 non-numeric value(s); text is never coerced to a number or to missing.

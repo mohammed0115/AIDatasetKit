@@ -1,0 +1,23 @@
+# aidatasetkit imported from: /home/mohammed/AIDatasetKit-r1/aidatasetkit/__init__.py
+reference: sum of [nan] with min_count=0 -> 0.0 ; min_count=1 -> nan ; fsum([])-> 0.0
+-- P1 group_aggregate (apply_transform)
+[{'g': 'a', 's': 1.0, 'm': 1.0, 'n': 1}, {'g': 'b', 's': nan, 'm': nan, 'n': 0}, {'g': 'c', 's': 3.0, 'm': 3.0, 'n': 1}]
+-- P1b via facade transform?
+['_record_transform_success', 'aggregate_by_period', 'cross_dataset_aggregate', 'deterministic_score', 'financial_trend', 'transform', 'transform_pipeline']
+-- P2 aggregate_by_period
+[{'period': '2024-01', 's': nan, 'm': nan, 'n': 0}, {'period': '2024-02', 's': 5.0, 'm': 5.0, 'n': 1}, {'period': '2024-03', 's': nan, 'm': nan, 'n': 0}] ('sum_no_observed_values:s:2', 'sum_skipped_missing_values:s:3')
+complete: [{'period': '2024-01', 's': nan}, {'period': '2024-02', 's': 5.0}]
+-- P3 pivot sum
+[{'i': 'r1', 'x': nan, 'y': nan}, {'i': 'r2', 'x': nan, 'y': 2.0}]
+mean [{'i': 'r1', 'x': nan, 'y': nan}, {'i': 'r2', 'x': nan, 'y': 2.0}]
+min [{'i': 'r1', 'x': nan, 'y': nan}, {'i': 'r2', 'x': nan, 'y': 2.0}]
+max [{'i': 'r1', 'x': nan, 'y': nan}, {'i': 'r2', 'x': nan, 'y': 2.0}]
+count [{'i': 'r1', 'x': 0.0, 'y': nan}, {'i': 'r2', 'x': nan, 'y': 1.0}]
+-- P4 cross_dataset_aggregate left join, orphan + all-NaN fact
+[{'cid': 'A', 'rev': 15.0, 'n': 2}, {'cid': 'B', 'rev': nan, 'n': 0}, {'cid': 'E', 'rev': nan, 'n': 0}] ('sum_no_observed_values:rev:2', 'sum_skipped_missing_values:rev:2')
+by seg [{'seg': 's1', 'rev': 15.0}, {'seg': 's2', 'rev': nan}]
+-- P5 financial_trend (claimed not affected)
+[{'period': '2024-01', 'revenue': nan, 'cost': nan, 'margin': nan, 'margin_ratio': nan, 'rows': 1, 'revenue_observed': 0, 'cost_observed': 0, 'incomplete': True, 'missing_period': False}, {'period': '2024-02', 'revenue': nan, 'cost': 70.0, 'margin': nan, 'margin_ratio': nan, 'rows': 2, 'revenue_observed': 1, 'cost_observed': 2, 'incomplete': True, 'missing_period': False}] incomplete_periods ('2024-01', '2024-02')
+-- P6 rolling sum no observed
+{'rolling_sum_2': [nan, nan, 1.0, 4.0], 'rolling_mean_2': [nan, nan, 1.0, 2.0], 'rolling_count_2': [0.0, 0.0, 1.0, 2.0]} pandas ref min_count-like: [nan, nan, 1.0, 4.0]
+-- P7 groupby sum min_count oracle for P1 fixture: {'a': 1.0, 'b': nan, 'c': 3.0}

@@ -1,0 +1,11 @@
+PASS NUM-001 cramers_v (2, 2)  [1.0 vs scipy 1.0]
+PASS NUM-001 cramers_v (2, 2)  [0.4629100498862757 vs scipy 0.4629100498862757]
+PASS NUM-001 cramers_v (3, 4)  [0.3951114858620856 vs scipy 0.3951114858620856]
+PASS NUM-003 slope vs linregress (gapped axis)  [2.0352941176470587 vs 2.0352941176470583]
+PASS NUM-005 period_over_period duplicate keys refused
+PASS NUM-006 sum over text refused
+PASS DEF-G12-002 all-missing sum is missing  [{'a': nan, 'b': 4.0}]
+PASS NUM-008 partial side not valid (baseline 10+NaN is unknown, not 10)  [['undefined_missing_baseline', 'undefined_missing_baseline']]
+PASS NEW-CAP-002 string cutoff on int order refused
+PASS NEW-CAP-002 int cutoff trains on 9 rows  [training_rows=9]
+PASS NEW-CAP-002 naive cutoff on tz-aware refused

@@ -1,0 +1,56 @@
+/home/mohammed/.venvs/aidk-r1/lib/python3.12/site-packages/scipy/stats/_axis_nan_policy.py:601: RuntimeWarning: Precision loss occurred in moment calculation due to catastrophic cancellation. This occurs when the data are nearly identical. Results may be unreliable.
+  res = hypotest_fun_out(*samples, **kwds)
+# aidatasetkit imported from: /home/mohammed/AIDatasetKit-r1/aidatasetkit/__init__.py
+== C1 intraday timestamps into day/month periods (oracle: pandas to_period groupby)
+day lib {'2024-01-31': 1.0, '2024-02-01': 6.0, '2024-02-29': 8.0, '2024-03-01': 16.0} ref {'2024-01-31': 1.0, '2024-02-01': 6.0, '2024-02-29': 8.0, '2024-03-01': 16.0} MATCH
+month lib {'2024-01': 1.0, '2024-02': 14.0, '2024-03': 16.0} ref {'2024-01': 1.0, '2024-02': 14.0, '2024-03': 16.0} MATCH
+== C2 month-end dates into month periods (leap Feb)
+[{'period': '2024-01', 's': 1.0}, {'period': '2024-02', 's': 2.0}, {'period': '2024-03', 's': 3.0}, {'period': '2024-04', 's': 4.0}] ref ['2024-01', '2024-02', '2024-03', '2024-04']
+quarter [{'period': '2024Q1', 's': 6.0}, {'period': '2024Q2', 's': 4.0}] ref {Period('2024Q1', 'Q-DEC'): 6.0, Period('2024Q2', 'Q-DEC'): 4.0}
+== C3 weekly, default anchor vs ISO (NUM-013 context) and year boundary
+lib default [{'period': '2024-12-24/2024-12-30', 's': 3.0}, {'period': '2024-12-31/2025-01-06', 's': 12.0}] | ISO {1: 6.0, 2: 8.0, 52: 1.0} | W-SUN pandas {Period('2024-12-23/2024-12-29', 'W-SUN'): 1.0, Period('2024-12-30/2025-01-05', 'W-SUN'): 6.0, Period('2025-01-06/2025-01-12', 'W-SUN'): 8.0}
+== C4 timezone policy
+tz-aware default require_naive -> RAISES ValidationError Column 't' is timezone-aware; timezone_policy='require_naive' rejects aware timestamps. Pass timezone_policy='
+== C5 missing periods: omit vs complete; PoP across gap; rolling across gap
+omit [{'period': '2024-01', 'v': 10.0}, {'period': '2024-03', 'v': 30.0}, {'period': '2024-04', 'v': 40.0}] ()
+PoP omit-frame [('2024-01', '2023-12', nan, 'undefined_missing_baseline'), ('2024-03', '2024-02', nan, 'undefined_missing_baseline'), ('2024-04', '2024-03', 33.333333333333336, 'valid')]
+complete [{'period': '2024-01', 'v': 10.0}, {'period': '2024-02', 'v': nan}, {'period': '2024-03', 'v': 30.0}, {'period': '2024-04', 'v': 40.0}] ('missing_periods_completed_with_nulls:1',)
+rolling window=2 obs across Feb gap [nan, 40.0, 70.0] warnings () | calendar ref (2 months: Feb missing) [10.0, 40.0, 70.0]
+== C6 revenue/cost/margin totals vs exact Fraction (decimal-like cents)
+2024-01 rev 9273619.66 exact 9273619.66 margin 792120.1099999994 exact 792120.11 ratio 0.08541649744561547 exact 0.08541649744561554
+2024-02 rev 7604553.37 exact 7604553.37 margin 1276735.4299999997 exact 1276735.43 ratio 0.16789091586058522 exact 0.16789091586058524
+2024-03 rev 7899274.25 exact 7899274.25 margin 635838.0200000005 exact 635838.02 ratio 0.08049321999422927 exact 0.08049321999422922
+max relative error vs Fraction: 7.638757902569868e-16 OK(<1e-14)
+grand total lib 24777447.28 exact 24777447.28
+conservation: rows per period sum 500 == input 500
+-- cancellation: revenue 1e15+0.01 vs cost 1e15
+margin lib 0.0 exact 0.01 Decimal 0.01
+== C7 fact-table grain
+declared 1:m, left dup: status invalid many_to_many [<RelationshipViolationCode.CARDINALITY_VIOLATION: 'cardinality_violation'>]
+cross_dataset_aggregate on it -> RAISES ValidationError cross_dataset_aggregate refused invalid relationship (key values omitted).
+ oracle fact total 70.0
+1:m clean lib [{'region': 'N', 'rev': 30.0}, {'region': 'S', 'rev': 40.0}] ref {'N': 30.0, 'S': 40.0} conservation True
+1:m fact_side=left -> RAISES ValidationError analytical_grain violation: one_to_many facts must use fact_side='right'.
+m:m refused -> RAISES ValidationError cross_dataset_aggregate refuses many_to_many relationships (double-counting risk).
+inner join orphan fact (cid 3) total -> ([{'region': 'N', 'rev': 30.0}], ('unmatched_fact_rows:1', 'unmatched_fact_rows_excluded_by_join:1', 'unmatched_fact_rows_in_missing_key_group:0'), {'group_count': 1, 'aggregation_count': 1, 'joined_row_count': 2, 'fact_input_rows': 3, 'fact_rows_aggregated': 2, 'unmatched_fact_rows': 1, 'unmatched_fact_rows_retained': 0, 'unmatched_fact_rows_excluded': 1, 'missing_group_key_rows': 0, 'sum_groups_without_observed_values': 0})
+ oracle fact total incl orphan 129.0
+== C8 DEF-G12-003 to_dict carries no values; result_payload does
+to_dict has a_value? False | has 2.0 (mean a)? False
+result_payload a_value 2.0 ref 2.0 b_value 20.0 ref 20.0
+payload non_finite_cells 3
+== C9 degenerate tests
+chi2 single row category -> ('undefined', None, None, None, ('Need at least a 2x2 contingency table.',))
+chi2 n=2 diagonal -> ('ok', 0.0, 1.0, 1.0, ('The smallest expected cell count is 0.5 (< 5); the chi-square approximation may be unreliable.',))
+ scipy chi2 [[1,0],[0,1]] corrected (np.float64(0.0), np.float64(1.0)) uncorrected (np.float64(2.0), np.float64(0.15729920705028105))
+pearson n=2 -> 1.0
+spearman all ties in y -> RAISES DomainError Spearman correlation (second sample) is undefined for a constant input; every one of the 3 observations equals
+kendall n=2 -> -1.0
+ttest n=2 each -> ('ok', -2.23606797749979, 0.19872738893452602)
+ scipy welch n=2 TtestResult(statistic=np.float64(-2.23606797749979), pvalue=np.float64(0.19872738893452602), df=np.float64(1.4705882352941178))
+mwu n=1 each -> ('ok', 0.0, 1.0, ())
+ scipy mwu n=1 MannwhitneyuResult(statistic=np.float64(0.0), pvalue=np.float64(1.0))
+ttest one sample constant other varying -> ('ok', 5.196152422706632, 0.03509871864598465)
+ scipy TtestResult(statistic=np.float64(5.196152422706632), pvalue=np.float64(0.03509871864598465), df=np.float64(2.0))
+multivariate single column -> ('ok', (), ())
+multivariate 2 rows 2 cols -> ('ok', ((1.0, -1.0), (-1.0, 1.0)), (), ('VIF undefined for a: insufficient rows.', 'VIF undefined for b: insufficient rows.'))
+detect_trend n=2 -> [{'trend_status': 'insufficient_data', 'trend_direction': 'insufficient_data', 'trend_magnitude': None, 'observation_count': 2, 'kind': 'calculated_statistic'}]

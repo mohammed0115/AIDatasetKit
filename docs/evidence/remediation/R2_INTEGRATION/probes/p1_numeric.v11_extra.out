@@ -1,0 +1,6 @@
+# aidatasetkit imported from: /home/mohammed/AIDatasetKit-r1/aidatasetkit/__init__.py
+relative spread 0.0001 -> valid
+relative spread 1e-05 -> valid
+relative spread 1e-06 -> valid
+relative spread 1e-07 -> valid
+pop 5e7 +100/step: up

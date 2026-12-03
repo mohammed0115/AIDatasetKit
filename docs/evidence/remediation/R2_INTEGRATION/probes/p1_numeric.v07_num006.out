@@ -1,0 +1,20 @@
+Traceback (most recent call last):
+  File "/home/mohammed/AIDatasetKit-r1/docs/evidence/remediation/R2_B/probes/run_probe.py", line 25, in <module>
+    runpy.run_path(PROBE, run_name="__main__")
+  File "<frozen runpy>", line 287, in run_path
+  File "<frozen runpy>", line 98, in _run_module_code
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/mohammed/.cache/aidk-r2probe/p1_numeric/v07_num006.py", line 6, in <module>
+    r=apply_transform(f,group_aggregate_operation(["k"],[{"column":"amt","fn":"sum","name":"s"}]))
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/mohammed/AIDatasetKit-r1/aidatasetkit/transform/executor.py", line 75, in apply_transform
+    return _apply_transform_body(frame, operation, limits=limits)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/mohammed/AIDatasetKit-r1/aidatasetkit/transform/executor.py", line 103, in _apply_transform_body
+    output = handler(frame, operation.parameters, limits=policy)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/mohammed/AIDatasetKit-r1/aidatasetkit/transform/reshape.py", line 231, in group_aggregate
+    _require_aggregable(frame[spec["column"]], spec["fn"], column=spec["column"])
+  File "/home/mohammed/AIDatasetKit-r1/aidatasetkit/transform/reshape.py", line 482, in _require_aggregable
+    raise ValidationError(
+aidatasetkit.core.exceptions.ValidationError: aggregation 'sum' requires a numeric, non-boolean column; 'amt' has dtype 'object' (values omitted). Cast it explicitly first.

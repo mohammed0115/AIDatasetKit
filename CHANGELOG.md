@@ -9,6 +9,100 @@ Versions before `1.0` may change public interfaces and the artifact schema; see
 First alpha, not yet released: nothing has been published to PyPI, TestPyPI or
 as a GitHub release, and no version is tagged. Everything below is new.
 
+### R2 remediation: scientific, statistical and financial correctness (CTO-038)
+
+The candidate branch is `r2-candidate`, stacked on `r1-candidate`. It is not
+merged into main or released. Numerical results change only where the old
+result was wrong or the convention was undisclosed.
+
+**Aggregation (`group_aggregate`, `pivot`, `aggregate_by_period`, `financial_trend`, `cross_dataset_aggregate`):**
+- `sum`, `mean`, `median` and `std` refuse text, bool and categorical columns
+  with `ValidationError`. Previously text was concatenated, a raw `TypeError`
+  escaped, or `True` values were counted.
+- A `sum` with no observed value is null, not 0.
+  - New metrics: `sum_groups_without_observed_values`,
+    `sum_missing_values_skipped`.
+  - New warnings: `sum_no_observed_values:<name>:<n>`,
+    `sum_skipped_missing_values:<name>:<n>`, `non_finite_values:<name>:<n>`.
+- `group_aggregate(missing_groups=...)` defaults to `"keep"`, not `"drop"`. An
+  explicit `"drop"` is reported as `dropped_missing_group_rows:<n>`.
+- Categorical keys never produce groups for unused categories, on every
+  supported pandas version. Previously pandas < 3 produced phantom rows. This
+  also covers `validate_relationship` key counts, relationship discovery and
+  grouped `fill_missing`.
+- `cross_dataset_aggregate` refuses reductions other than `min`/`max` on
+  dimension-side columns under one-to-many and many-to-one.
+- `RelationshipContract.duplicate_keys` defaults to `"auto"`: `"allow"` for
+  1:m and m:1, `"error"` otherwise.
+- `apply_validated_join` with one empty side follows `how` and enforces key
+  policies on the other side. It previously always returned 0 rows.
+- `aggregate_by_period(missing_periods="complete")`: the `count` of an inserted
+  period is `0`.
+- `financial_trend`: `margin_ratio` is `None` for negative-revenue periods; a
+  new `negative_revenue_periods` field; a float64 precision limitation.
+- `panel_from_financial` notes now carry the result's warnings.
+
+**Time series:**
+- `detect_trend`:
+  - The magnitude is the OLS slope against the real time axis: per order
+    unit, **per day** for datetime `order_by`, per period for `Period`.
+    Previously it was per observation.
+  - Text order labels keep a per-row slope and carry
+    `trend_time_axis_row_position`.
+  - A series is `constant_series` only when every value is exactly equal.
+- `seasonality_indicators` drops lag pairs that touch a missing value.
+- `temporal_anomaly_candidates`:
+  - Groups that can never reach the threshold are `insufficient_data`.
+  - Groups holding ±inf are `undefined_nonfinite`.
+- `forecast`, `naive_forecast` and `seasonal_naive_forecast`: a `train_cutoff`
+  that cannot be compared in the order column's own type raises
+  `ValidationError`, with no string fallback. This closes a future-data leak
+  (NEW-CAP-002).
+- `backtest_forecast` matches actuals by calendar period, so month-end, weekly
+  and intraday series now evaluate.
+- `period_over_period` refuses duplicate (period, group) keys instead of
+  cross-joining them.
+- `compare_periods`, `before_after` and grouped `actual_vs_target`:
+  - A side with a missing value is unknown (`undefined_missing_*`, warning
+    `partial_coverage_missing_values:<k>`).
+  - New `missing_value_rows` metric.
+- `percentage_change` and `absolute_change`:
+  - str, bytes and bool are refused.
+  - inf, NaN and overflow give `undefined_nonfinite`.
+  - Text or bool value columns are refused across the compare functions.
+
+**Statistics and scoring:**
+- `cramers_v` and `categorical_association`: Cramér's V on a 2x2 table is the
+  standard uncorrected value. A perfect association read 0.8; it now reads 1.0.
+- `chi_square_independence` and `categorical_association` take a new
+  `correction=True` keyword; the default output is unchanged, and the
+  convention is recorded in `assumptions`.
+- Invalid tables raise `ValidationError`.
+- `ttest_independent` and `mann_whitney_u`: degenerate inputs give
+  `status="undefined"` with `non_finite_test_result` and `None` values.
+  Previously they returned `ok` with inf or NaN.
+- `multivariate_summary`: a constant column has no VIF entry. Previously it
+  reported 1.0.
+- Columns whose spread is only float rounding noise are constant for z-scores,
+  moments, correlation and table scaling.
+- `weighted_metric` and `composite_metric`:
+  - Unknown methods, negative weights and text are refused.
+  - inf, NaN and overflow give `undefined`.
+- **Breaking:** `deterministic_score` refuses missing values by default. Pass
+  `missing="zero"` for the old fill; the count is recorded in `attrs`.
+- `assign_numeric_bins`:
+  - Separate `<missing>`, `<non_numeric>` and `<out_of_range>` labels.
+  - Invalid bins are refused.
+  - inf no longer crashes.
+- `percentile_ranks(method="ordinal")` works.
+- `compare_segments`: text value and weight columns are refused; inf gives a
+  `None` statistic with a warning.
+- `profile_delimited_chunks`: the column `sum` equals `math.fsum`, and the mean
+  is derived from it.
+
+No schema version moved: audit 1.6, context 1.0, run-record 1.0. No new
+dependency.
+
 ### R1 remediation: security, privacy and silent data loss (CTO-037)
 
 Fixes from the CTO-036 audit (`docs/audit/independent/`). The candidate branch
