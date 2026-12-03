@@ -35,6 +35,10 @@ UNMATCHED_FACTS_REPORT = "report"
 UNMATCHED_FACTS_REFUSE = "refuse"
 _UNMATCHED_FACTS_POLICIES = frozenset({UNMATCHED_FACTS_REPORT, UNMATCHED_FACTS_REFUSE})
 STATUS_FACT_COVERAGE_INCOMPLETE = "fact_coverage_incomplete"
+# Reductions that stay correct when a dimension row is repeated once per fact
+# row (fan-out). Every other reduction of a dimension-side column would weight
+# the dimension value by its number of facts (NUM-007).
+_FANOUT_SAFE_FNS = frozenset({"min", "max"})
 
 
 def _empty_metrics() -> Mapping[str, int]:
@@ -105,9 +109,20 @@ def cross_dataset_aggregate(
     """Join via validated relationship, then aggregate at the declared grain (G7-09).
 
     ``fact_side`` identifies which dataset holds the measures to aggregate.
-    For one-to-many (left unique → right many), facts should be on ``right`` to
-    avoid double-counting left attributes as if they were facts.
-    Many-to-many relationships are refused for aggregation.
+    For one-to-many (left unique → right many), facts must be on ``right``;
+    for many-to-one, on ``left``. Many-to-many relationships are refused for
+    aggregation.
+
+    Grain. Under one-to-many / many-to-one each dimension row is repeated once
+    per matching fact row, so a dimension-side column is refused
+    (:class:`ValidationError`) for every reduction except ``min``/``max``
+    (``sum``/``count``/``mean``/``median``/``std`` would weight it by its fact
+    count, e.g. a credit limit summed three times). Aggregate dimension
+    measures on the dimension table itself. Join keys shared by name count as
+    fact-side columns. Aggregation semantics are those of
+    :func:`~aidatasetkit.transform.group_aggregate_operation`: numeric
+    reductions refuse text and booleans, and a ``sum`` with no observed value
+    is null, not ``0`` (its warnings are repeated here).
 
     Fact coverage. A fact row whose key has no row on the dimension side
     (an orphan, or a null key dropped by ``null_keys='drop'``) is never lost
@@ -198,6 +213,7 @@ def cross_dataset_aggregate(
             f"{coverage['unmatched_fact_rows_retained']} kept with missing dimension "
             "attributes); key values omitted."
         )
+    dimension_columns = _dimension_columns(left, right, contract, fact_side)
     # Drop duplicate fact-side identity columns when join suffixes create ambiguity.
     agg_specs = []
     for spec in aggregations:
@@ -215,6 +231,19 @@ def cross_dataset_aggregate(
                 warnings.append(f"aggregation_column_resolved_via_suffix:{spec['column']}")
             else:
                 raise ValidationError(f"aggregation column {spec['column']!r} missing after join.")
+        if (
+            col in dimension_columns
+            and spec["fn"] not in _FANOUT_SAFE_FNS
+            and contract.cardinality
+            in {Cardinality.ONE_TO_MANY, Cardinality.MANY_TO_ONE}
+        ):
+            raise ValidationError(
+                f"analytical_grain violation: {spec['column']!r} comes from the "
+                f"dimension side; {spec['fn']!r} over it would count each "
+                "dimension row once per matching fact row. Only min/max are "
+                "allowed on dimension columns; aggregate dimension measures "
+                "on the dimension table."
+            )
         agg_specs.append({"column": col, "fn": spec["fn"], "name": spec["name"]})
 
     missing_group = [g for g in group_by if g not in work.columns]
@@ -242,6 +271,9 @@ def cross_dataset_aggregate(
     )
     policy = limits if limits is not None else TransformLimits()
     result = apply_transform(work, op, limits=policy)
+    # Engine warnings (unknown sums, skipped missing values); the missing-key
+    # count is already reported above.
+    warnings.extend(w for w in result.warnings if w not in warnings)
     out = result.frame.sort_values(list(group_by), kind="mergesort").reset_index(drop=True)
     reconciliation = _reconcile_sums(
         aggregations, fact_frame, work[fact_marker], exclude=set(contract.left_on)
@@ -257,6 +289,7 @@ def cross_dataset_aggregate(
         "aggregation_reuses_group_aggregate",
         "relationship_validated_before_aggregation",
         "many_to_many_refused_for_aggregation",
+        "dimension_columns_limited_to_min_max_under_fanout",
         "each_fact_row_aggregated_at_most_once",
         f"unmatched_facts_policy={unmatched_facts}",
     )
@@ -271,6 +304,9 @@ def cross_dataset_aggregate(
             "joined_row_count": int(len(work)),
             **coverage,
             "missing_group_key_rows": missing_key_rows,
+            "sum_groups_without_observed_values": int(
+                result.metrics.get("sum_groups_without_observed_values", 0)
+            ),
         }
     )
     return CrossDatasetAggregateResult(
@@ -301,6 +337,32 @@ def _fresh_name(base: str, taken: set[str]) -> str:
         counter += 1
         name = f"{base}{counter}"
     return name
+
+
+def _dimension_columns(
+    left: pd.DataFrame,
+    right: pd.DataFrame,
+    contract: RelationshipContract,
+    fact_side: str,
+) -> frozenset[str]:
+    """Names, after the join, of the columns that come only from the dimension side."""
+    if fact_side == "right":
+        dim, fact, dim_keys, fact_keys = left, right, contract.left_on, contract.right_on
+        dim_suffix = contract.suffixes[0]
+    else:
+        dim, fact, dim_keys, fact_keys = right, left, contract.right_on, contract.left_on
+        dim_suffix = contract.suffixes[1]
+    shared_keys = {
+        d for d, f in zip(dim_keys, fact_keys, strict=True) if d == f
+    }
+    fact_names = {str(c) for c in fact.columns}
+    out: set[str] = set()
+    for column in dim.columns:
+        name = str(column)
+        if name in shared_keys:
+            continue
+        out.add(f"{name}{dim_suffix}" if name in fact_names else name)
+    return frozenset(out)
 
 
 def _fact_coverage(
