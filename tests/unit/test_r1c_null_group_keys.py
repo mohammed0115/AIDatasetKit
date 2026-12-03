@@ -135,10 +135,8 @@ def test_composite_group_keys_conserve_every_amount(missing_periods):
     assert got == pytest.approx(expected)
 
 
-@pytest.mark.skipif(
-    int(pd.__version__.split(".")[0]) < 3,
-    reason="pandas<3 groupby observed=False default: NEW-CAP-003 (group_aggregate, owned by R2)",
-)
+# R2-A: the pandas<3 skip was removed once NEW-CAP-003 was fixed
+# (group_aggregate passes observed=True), so this now runs on the floor stack.
 def test_categorical_group_with_missing_key_is_kept():
     frame = _v10().assign(region=pd.Categorical(["N", None, "N"], categories=["N", "S"]))
     result = aggregate_by_period(

@@ -296,6 +296,10 @@ def panel_from_financial(
     period_notes += tuple(
         period_note("zero_revenue_period", p) for p in result.zero_revenue_periods
     )
+    period_notes += tuple(
+        period_note("negative_revenue_period", p)
+        for p in getattr(result, "negative_revenue_periods", ())
+    )
     return _panel(
         result.table, panel_id=panel_id, title=title, kind="line",
         x=result.aggregation.period_column, y=value_columns, units=units,
@@ -303,7 +307,10 @@ def panel_from_financial(
         source={"operation": "financial_trend",
                 "output_fingerprint": result.aggregation.output_fingerprint,
                 "frequency": result.frequency},
-        notes=tuple(result.limitations) + period_notes,
+        # Aggregation warnings (e.g. missing_group_key_rows_kept:<n>) carry
+        # counts and declared names only, as in panel_from_temporal.
+        notes=tuple(result.limitations) + period_notes
+        + tuple(getattr(result, "warnings", ())),
         label_policy=label_policy, structural_columns=(result.aggregation.period_column,),
     )
 

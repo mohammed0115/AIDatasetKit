@@ -69,7 +69,17 @@ def aggregate_by_period(
 
     ``missing_periods='omit'`` keeps observed periods only.
     ``missing_periods='complete'`` inserts calendar gaps with null metrics and a
-    warning — never zero-fills missing periods.
+    warning — never zero-fills missing periods. The one exception is a
+    ``count`` aggregation, which is ``0`` for an inserted period (a count of no
+    observed values).
+
+    Aggregation semantics are those of the G3 engine
+    (:func:`~aidatasetkit.transform.group_aggregate_operation`): numeric
+    reductions refuse text and booleans, unused categories of a categorical
+    ``group_by`` column never become groups, and a ``sum`` over a period with
+    no observed value is null, not ``0`` (reported in the
+    ``sum_no_observed_values:<name>:<n>`` warning and
+    ``metrics['sum_groups_without_observed_values']``).
 
     ``missing_groups`` decides what happens to rows whose ``group_by`` key is
     missing (null in any group column). Such rows are never dropped silently:
@@ -196,7 +206,8 @@ def aggregate_by_period(
         empty_groups="omit",
     )
     agg_result = apply_transform(working, operation, limits=transform_limits)
-    warnings.extend(agg_result.warnings)
+    # The engine repeats the missing-group-key count reported above.
+    warnings.extend(w for w in agg_result.warnings if w not in warnings)
 
     observed = agg_result.frame.copy()
     # Chronological order by period label (pandas period strings sort correctly
@@ -232,6 +243,11 @@ def aggregate_by_period(
                 metric_columns=[
                     str(spec["name"])
                     for spec in operation.parameters["aggregations"]
+                ],
+                count_columns=[
+                    str(spec["name"])
+                    for spec in operation.parameters["aggregations"]
+                    if spec["fn"] == "count"
                 ],
                 limits=policy,
             )
@@ -277,6 +293,9 @@ def aggregate_by_period(
         "rows_after_time_filter": int(len(working)),
         "dropped_invalid_timestamps": int(dropped),
         "missing_group_key_rows": missing_key_rows,
+        "sum_groups_without_observed_values": int(
+            agg_result.metrics.get("sum_groups_without_observed_values", 0)
+        ),
         "observed_period_count": observed_period_count,
         "missing_period_count": missing_period_count,
         "output_rows": int(len(out)),
@@ -310,9 +329,15 @@ def _complete_periods(
     group_columns: tuple[str, ...],
     full_labels: Sequence[str],
     metric_columns: Sequence[str],
+    count_columns: Sequence[str] = (),
     limits: TemporalLimits,
 ) -> pd.DataFrame:
-    """Cartesian-complete period × group keys with null metrics (not zeros)."""
+    """Cartesian-complete period × group keys with null metrics (not zeros).
+
+    A ``count`` over an inserted (empty) period is ``0`` by definition: it
+    counts observed values, and there are none (NUM-025). Every other metric
+    of an inserted period stays null, never zero.
+    """
     if group_columns:
         groups = (
             observed[list(group_columns)]
@@ -357,6 +382,8 @@ def _complete_periods(
     for col in metric_columns:
         if col not in merged.columns:
             merged[col] = pd.NA
+    for col in count_columns:
+        merged[col] = merged[col].fillna(0).astype("int64")
     return merged
 
 

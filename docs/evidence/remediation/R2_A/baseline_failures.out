@@ -1,0 +1,54 @@
+# R2-A baseline: tests/unit/test_r2a_aggregation.py (final 61 tests) run against an export of the untouched baseline 87b382c (git archive), pandas 3.0.5, -W error.
+# pandas 2.1.4 NEW-CAP-003 baseline: see baseline_failures_pandas214_new_cap_003.out (4 of 4 fail).
+            msg = f"agg function failed [how->{how},dtype->{ser.dtype}]"
+E           TypeError: agg function failed [how->mean,dtype->str]
+            msg = f"agg function failed [how->{how},dtype->{ser.dtype}]"
+E           TypeError: agg function failed [how->median,dtype->str]
+FAILED test_r2a_aggregation_baseline_copy.py::test_num006_group_aggregate_refuses_text_for_numeric_fns[sum-object]
+FAILED test_r2a_aggregation_baseline_copy.py::test_num006_group_aggregate_refuses_text_for_numeric_fns[sum-string]
+FAILED test_r2a_aggregation_baseline_copy.py::test_num006_group_aggregate_refuses_text_for_numeric_fns[mean-object]
+FAILED test_r2a_aggregation_baseline_copy.py::test_num006_group_aggregate_refuses_text_for_numeric_fns[mean-string]
+FAILED test_r2a_aggregation_baseline_copy.py::test_num006_group_aggregate_refuses_text_for_numeric_fns[median-object]
+FAILED test_r2a_aggregation_baseline_copy.py::test_num006_group_aggregate_refuses_text_for_numeric_fns[median-string]
+FAILED test_r2a_aggregation_baseline_copy.py::test_num006_group_aggregate_refuses_text_for_numeric_fns[std-object]
+FAILED test_r2a_aggregation_baseline_copy.py::test_num006_group_aggregate_refuses_text_for_numeric_fns[std-string]
+FAILED test_r2a_aggregation_baseline_copy.py::test_num006_aggregate_by_period_refuses_text[sum]
+FAILED test_r2a_aggregation_baseline_copy.py::test_num006_aggregate_by_period_refuses_text[mean]
+FAILED test_r2a_aggregation_baseline_copy.py::test_num006_aggregate_by_period_refuses_text[median]
+FAILED test_r2a_aggregation_baseline_copy.py::test_num006_aggregate_by_period_refuses_text[std]
+FAILED test_r2a_aggregation_baseline_copy.py::test_num006_pivot_refuses_text[sum]
+FAILED test_r2a_aggregation_baseline_copy.py::test_num006_pivot_refuses_text[mean]
+FAILED test_r2a_aggregation_baseline_copy.py::test_num006_pivot_refuses_text[median]
+FAILED test_r2a_aggregation_baseline_copy.py::test_num006_pivot_refuses_text[std]
+FAILED test_r2a_aggregation_baseline_copy.py::test_num006_bool_is_not_summed_silently
+FAILED test_r2a_aggregation_baseline_copy.py::test_def_g12_002_group_aggregate_all_missing_sum_is_unknown
+FAILED test_r2a_aggregation_baseline_copy.py::test_def_g12_002_fully_observed_sum_has_no_warning
+FAILED test_r2a_aggregation_baseline_copy.py::test_def_g12_002_aggregate_by_period
+FAILED test_r2a_aggregation_baseline_copy.py::test_def_g12_002_pivot_sum_cell_without_observed_values
+FAILED test_r2a_aggregation_baseline_copy.py::test_def_g12_002_cross_dataset_left_join
+FAILED test_r2a_aggregation_baseline_copy.py::test_group_aggregate_default_keeps_missing_group_keys
+FAILED test_r2a_aggregation_baseline_copy.py::test_group_aggregate_explicit_drop_is_reported
+FAILED test_r2a_aggregation_baseline_copy.py::test_pivot_drop_is_reported - A...
+FAILED test_r2a_aggregation_baseline_copy.py::test_new_cap_003_categorical_with_missing_key_is_kept
+FAILED test_r2a_aggregation_baseline_copy.py::test_new_cap_003_cross_dataset_categorical_group
+FAILED test_r2a_aggregation_baseline_copy.py::test_num007_dimension_measure_refused[sum]
+FAILED test_r2a_aggregation_baseline_copy.py::test_num007_dimension_measure_refused[count]
+FAILED test_r2a_aggregation_baseline_copy.py::test_num007_dimension_measure_refused[mean]
+FAILED test_r2a_aggregation_baseline_copy.py::test_num007_dimension_measure_refused[median]
+FAILED test_r2a_aggregation_baseline_copy.py::test_num007_dimension_measure_refused[std]
+FAILED test_r2a_aggregation_baseline_copy.py::test_num007_dimension_measure_refused_many_to_one_and_suffixed
+FAILED test_r2a_aggregation_baseline_copy.py::test_num024_one_to_many_default_is_valid_on_one_to_many_data
+FAILED test_r2a_aggregation_baseline_copy.py::test_num024_many_to_one_default_and_explicit_error_kept
+FAILED test_r2a_aggregation_baseline_copy.py::test_num024_resolved_policy_is_recorded
+FAILED test_r2a_aggregation_baseline_copy.py::test_num025_completed_period_count_is_zero_and_sum_unknown
+FAILED test_r2a_aggregation_baseline_copy.py::test_num022_margin_ratio_undefined_for_negative_revenue
+FAILED test_r2a_aggregation_baseline_copy.py::test_num028_float_precision_is_disclosed
+FAILED test_r2a_aggregation_baseline_copy.py::test_panel_from_financial_propagates_warnings
+FAILED test_r2a_aggregation_baseline_copy.py::test_new_r1c_001_empty_valid_join_follows_how[left-right]
+FAILED test_r2a_aggregation_baseline_copy.py::test_new_r1c_001_empty_valid_join_follows_how[left-outer]
+FAILED test_r2a_aggregation_baseline_copy.py::test_new_r1c_001_empty_valid_join_follows_how[right-left]
+FAILED test_r2a_aggregation_baseline_copy.py::test_new_r1c_001_empty_valid_join_follows_how[right-outer]
+FAILED test_r2a_aggregation_baseline_copy.py::test_new_r1c_001_cross_dataset_right_join_keeps_facts
+FAILED test_r2a_aggregation_baseline_copy.py::test_new_r1c_001_empty_valid_join_enforces_declared_key_policies[inner]
+FAILED test_r2a_aggregation_baseline_copy.py::test_new_r1c_001_empty_valid_join_enforces_declared_key_policies[right]
+47 failed, 14 passed in 8.66s
