@@ -10,7 +10,8 @@ from typing import Any, Literal
 import numpy as np
 import pandas as pd
 
-from aidatasetkit.core.exceptions import SchemaError, ValidationError
+from aidatasetkit.core.arguments import is_option, require_iterable, require_label, require_mapping
+from aidatasetkit.core.exceptions import SchemaError, ValidationError, ValidationTypeError
 from aidatasetkit.profiling.profiler import DataProfiler
 from aidatasetkit.statistics.engine import StatisticsEngine
 from aidatasetkit.statistics.guards import to_numeric_strict
@@ -141,6 +142,7 @@ def assign_categorical_segments(
     """G6-01: group rows by an existing categorical column."""
     _require_frame(frame)
     _require_column(frame, column)
+    require_label(segment_column, name="segment_column")
     if segment_column in frame.columns and segment_column != column:
         raise ValidationError(
             f"segment_column {segment_column!r} already exists on the frame."
@@ -190,6 +192,7 @@ def assign_numeric_bins(
     """
     _require_frame(frame)
     _require_column(frame, column)
+    require_label(segment_column, name="segment_column")
     out = frame.copy()
     raw = out[column]
     series = pd.to_numeric(raw, errors="coerce").astype("float64")
@@ -223,7 +226,7 @@ def assign_numeric_bins(
         cut_spec = edges
         n_intervals = len(edges) - 1
     if labels is not None:
-        label_list = [str(label) for label in labels]
+        label_list = [str(label) for label in require_iterable(labels, name="labels")]
         if len(label_list) != n_intervals:
             raise ValidationError(
                 f"labels must have one entry per interval ({n_intervals}), got {len(label_list)}."
@@ -291,6 +294,7 @@ def assign_rule_segments(
     ``op`` is one of ``eq, ne, lt, le, gt, ge, in, not_in``.
     """
     _require_frame(frame)
+    require_label(segment_column, name="segment_column")
     if not rules:
         raise ValidationError("rules must be a non-empty sequence.")
     out = frame.copy()
@@ -420,7 +424,12 @@ def percentile_ranks(
         raise ValidationError(
             f"method must be one of {sorted(_RANK_METHODS)}, got {method!r}."
         )
-    series = pd.Series(values, dtype="float64")
+    try:
+        series = pd.Series(values, dtype="float64")
+    except (TypeError, ValueError) as error:
+        raise ValidationTypeError(
+            f"values must be a sequence of numbers, got {type(values).__name__}."
+        ) from error
     ranks = series.rank(method=pandas_method, pct=True) * 100.0
     return ranks.to_numpy(dtype="float64")
 
@@ -444,7 +453,7 @@ def weighted_metric(
             different lengths, text or other non-numbers (never coerced), or a
             negative weight.
     """
-    if metric not in _WEIGHTED_METRICS:
+    if not is_option(metric, _WEIGHTED_METRICS, name="metric"):
         raise ValidationError(
             f"metric must be one of {sorted(_WEIGHTED_METRICS)}, got {metric!r}."
         )
@@ -528,10 +537,12 @@ def composite_metric(
         ValidationError: For an unknown ``reduce``, empty inputs, a weight
             naming no component, or a non-numeric component or weight.
     """
-    if reduce not in _COMPOSITE_REDUCERS:
+    if not is_option(reduce, _COMPOSITE_REDUCERS, name="reduce"):
         raise ValidationError(
             f"reduce must be one of {sorted(_COMPOSITE_REDUCERS)}, got {reduce!r}."
         )
+    require_mapping(components, name="components")
+    require_mapping(weights, name="weights")
     if not components or not weights:
         raise ValidationError("components and weights must be non-empty.")
     missing = [key for key in weights if key not in components]
@@ -606,9 +617,11 @@ def deterministic_score(
             text or infinite values, or a missing value under ``"refuse"``.
     """
     _require_frame(frame)
+    require_mapping(weights, name="weights")
+    require_label(score_column, name="score_column")
     if not weights:
         raise ValidationError("weights must be non-empty.")
-    if missing not in _SCORE_MISSING_POLICIES:
+    if not is_option(missing, _SCORE_MISSING_POLICIES, name="missing"):
         raise ValidationError(
             f"missing must be one of {sorted(_SCORE_MISSING_POLICIES)}, got {missing!r}."
         )
@@ -649,6 +662,7 @@ def _require_frame(frame: pd.DataFrame) -> None:
 
 
 def _require_column(frame: pd.DataFrame, column: str) -> None:
+    require_label(column, name="column")
     if column not in frame.columns:
         raise SchemaError(f"Column {column!r} is not present.")
 

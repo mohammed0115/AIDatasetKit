@@ -13,6 +13,8 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any
 
+from aidatasetkit.core.exceptions import ValidationError
+
 __all__ = [
     "DEFAULT_MAX_EXAMPLE_ROWS",
     "AllowedValues",
@@ -135,21 +137,21 @@ class SchemaContract:
 
     def __post_init__(self) -> None:
         if self.max_example_rows < 1:
-            raise ValueError("max_example_rows must be a positive integer")
+            raise ValidationError("max_example_rows must be a positive integer")
         names = [column.name for column in self.columns]
         if len(names) != len(set(names)):
-            raise ValueError("contract column names must be unique")
+            raise ValidationError("contract column names must be unique")
         known = set(names)
         for part in self.key:
             if part not in known:
-                raise ValueError(f"key column {part!r} is not declared in columns")
+                raise ValidationError(f"key column {part!r} is not declared in columns")
         for rule in self.conditional_requirements:
             if rule.column not in known:
-                raise ValueError(
+                raise ValidationError(
                     f"conditional column {rule.column!r} is not declared in columns"
                 )
             if rule.when.column not in known:
-                raise ValueError(
+                raise ValidationError(
                     f"conditional when-column {rule.when.column!r} "
                     "is not declared in columns"
                 )

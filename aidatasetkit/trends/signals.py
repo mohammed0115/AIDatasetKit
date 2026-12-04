@@ -14,6 +14,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from aidatasetkit.core.arguments import missing_labels, require_instance
 from aidatasetkit.core.exceptions import (
     DomainError,
     SchemaError,
@@ -186,16 +187,20 @@ def detect_trend(
     insufficient_data. This is historical description, not a prediction.
     """
     if method != "ols_slope":
-        raise ValueError("method must be 'ols_slope'.")
+        raise ValidationError("method must be 'ols_slope'.")
     if not isinstance(min_observations, int) or min_observations < 2:
-        raise ValueError("min_observations must be an integer >= 2.")
+        raise ValidationError("min_observations must be an integer >= 2.")
     if not isinstance(flat_epsilon, (int, float)) or flat_epsilon < 0:
-        raise ValueError("flat_epsilon must be a non-negative number.")
+        raise ValidationError("flat_epsilon must be a non-negative number.")
 
     _require_frame(frame)
     groups = _unique_names(group_by or (), field="group_by", allow_empty=True)
     _require_columns(frame, [value_column, order_by, *groups])
-    policy = limits if limits is not None else TemporalLimits()
+    policy = (
+        TemporalLimits()
+        if limits is None
+        else require_instance(limits, TemporalLimits, name="limits")
+    )
     _enforce_input_limits(frame, policy)
 
     input_fp = dataset_fingerprint(frame)
@@ -331,16 +336,20 @@ def temporal_anomaly_candidates(
     +/-inf is ``undefined_nonfinite`` and yields no candidates.
     """
     if method != "zscore":
-        raise ValueError("method must be 'zscore'.")
+        raise ValidationError("method must be 'zscore'.")
     if not isinstance(threshold, (int, float)) or threshold <= 0:
-        raise ValueError("threshold must be a positive number.")
+        raise ValidationError("threshold must be a positive number.")
     if not isinstance(min_observations, int) or min_observations < 3:
-        raise ValueError("min_observations must be an integer >= 3.")
+        raise ValidationError("min_observations must be an integer >= 3.")
 
     _require_frame(frame)
     groups = _unique_names(group_by or (), field="group_by", allow_empty=True)
     _require_columns(frame, [value_column, order_by, *groups])
-    policy = limits if limits is not None else TemporalLimits()
+    policy = (
+        TemporalLimits()
+        if limits is None
+        else require_instance(limits, TemporalLimits, name="limits")
+    )
     _enforce_input_limits(frame, policy)
 
     input_fp = dataset_fingerprint(frame)
@@ -466,14 +475,18 @@ def seasonality_indicators(
     holding +/-inf is ``undefined_nonfinite``.
     """
     if not isinstance(seasonal_period, int) or isinstance(seasonal_period, bool) or seasonal_period < 2:
-        raise ValueError("seasonal_period must be an integer >= 2 (observation lag).")
+        raise ValidationError("seasonal_period must be an integer >= 2 (observation lag).")
     if not isinstance(min_cycles, int) or min_cycles < 2:
-        raise ValueError("min_cycles must be an integer >= 2.")
+        raise ValidationError("min_cycles must be an integer >= 2.")
 
     _require_frame(frame)
     groups = _unique_names(group_by or (), field="group_by", allow_empty=True)
     _require_columns(frame, [value_column, order_by, *groups])
-    policy = limits if limits is not None else TemporalLimits()
+    policy = (
+        TemporalLimits()
+        if limits is None
+        else require_instance(limits, TemporalLimits, name="limits")
+    )
     _enforce_input_limits(frame, policy)
 
     input_fp = dataset_fingerprint(frame)
@@ -702,7 +715,7 @@ def _require_frame(frame: pd.DataFrame) -> None:
 
 
 def _require_columns(frame: pd.DataFrame, columns: Sequence[str]) -> None:
-    missing = [name for name in columns if name not in frame.columns]
+    missing = missing_labels(frame.columns, columns, name="column")
     if missing:
         raise SchemaError(f"Missing required columns: {missing}.")
 
@@ -741,16 +754,16 @@ def _unique_names(
     allow_empty: bool,
 ) -> tuple[str, ...]:
     if not isinstance(names, Sequence) or isinstance(names, (str, bytes)):
-        raise ValueError(f"{field} must be a sequence of strings.")
+        raise ValidationError(f"{field} must be a sequence of strings.")
     cleaned: list[str] = []
     seen: set[str] = set()
     for name in names:
         if not isinstance(name, str) or not name:
-            raise ValueError(f"{field} entries must be non-empty strings.")
+            raise ValidationError(f"{field} entries must be non-empty strings.")
         if name in seen:
-            raise ValueError(f"Duplicate {field} entry {name!r}.")
+            raise ValidationError(f"Duplicate {field} entry {name!r}.")
         seen.add(name)
         cleaned.append(name)
     if not cleaned and not allow_empty:
-        raise ValueError(f"{field} must not be empty.")
+        raise ValidationError(f"{field} must not be empty.")
     return tuple(cleaned)

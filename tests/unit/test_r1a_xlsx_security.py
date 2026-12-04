@@ -278,7 +278,9 @@ def test_a_64_mib_cell_bomb_is_refused_in_bounded_memory(tmp_path):
     path = _bomb_xlsx(tmp_path / "bomb64.xlsx", 64 << 20)
     assert path.stat().st_size < 200_000
     result = _child(path)
-    assert result["outcome"] == "ResourceLimitError", result
+    # R3-B: the decoded-size refusal is now DecodedSizeLimitError, a subclass of
+    # ResourceLimitError (so ``except ResourceLimitError`` still catches it).
+    assert result["outcome"] == "DecodedSizeLimitError", result
     assert result["fields"]["limit_name"] == "max_compression_ratio"
     assert result["after"] - result["before"] < 32, result  # MB: nothing was inflated
     # Python-level allocation peak, platform independent: resident memory alone

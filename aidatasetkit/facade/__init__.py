@@ -11,7 +11,7 @@ path; it does not replace the architecture, and nothing in the library depends o
 it.
 """
 
-from aidatasetkit.facade.facade import AIDataFacade
+from aidatasetkit.facade.facade import RECORDED_OPERATIONS, AIDataFacade
 from aidatasetkit.facade.state import Stage
 
-__all__ = ["AIDataFacade", "Stage"]
+__all__ = ["AIDataFacade", "RECORDED_OPERATIONS", "Stage"]

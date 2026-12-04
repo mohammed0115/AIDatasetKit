@@ -19,6 +19,7 @@ import numpy as np
 import pandas as pd
 from pandas.api import types as pdt
 
+from aidatasetkit.core.arguments import is_option
 from aidatasetkit.core.exceptions import (
     EmptyDataError,
     MissingValueError,
@@ -73,7 +74,7 @@ def to_float_array(
         MissingValueError: If values are missing and ``nan_policy="raise"``.
         NonFiniteValueError: If values are infinite and ``allow_inf`` is false.
     """
-    if nan_policy not in _VALID_POLICIES:
+    if not is_option(nan_policy, _VALID_POLICIES, name="nan_policy"):
         raise ValidationError(
             f"nan_policy must be one of {list(_VALID_POLICIES)}, got {nan_policy!r}."
         )
@@ -145,7 +146,7 @@ def to_float_arrays(
         MissingValueError: If a pair is incomplete and ``nan_policy="raise"``.
         NonFiniteValueError: If values are infinite and ``allow_inf`` is false.
     """
-    if nan_policy not in _VALID_POLICIES:
+    if not is_option(nan_policy, _VALID_POLICIES, name="nan_policy"):
         raise ValidationError(
             f"nan_policy must be one of {list(_VALID_POLICIES)}, got {nan_policy!r}."
         )

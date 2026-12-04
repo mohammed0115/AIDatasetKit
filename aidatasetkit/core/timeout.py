@@ -23,7 +23,8 @@ Contract
 * Unit: seconds, measured with :func:`time.monotonic`.
 * Default: no deadline. ``operation_deadline(None)`` keeps any outer deadline.
 * Invalid values: ``bool``, non-numbers, NaN, infinities, zero and negative
-  numbers raise :class:`ValueError` before any work starts.
+  numbers raise :class:`~aidatasetkit.core.exceptions.ValidationError` (also a
+  ``ValueError``) before any work starts.
 * Nesting: an inner deadline can only shorten the effective deadline; it can
   never extend an outer one. Leaving a context restores the outer deadline.
 * Expiry: :class:`OperationTimeoutError`, a
@@ -62,7 +63,7 @@ from contextvars import ContextVar
 from dataclasses import dataclass
 from typing import TypeVar
 
-from aidatasetkit.core.exceptions import LibraryResourceLimitError
+from aidatasetkit.core.exceptions import LibraryResourceLimitError, ValidationError
 
 __all__ = [
     "OperationTimeoutError",
@@ -85,6 +86,8 @@ class OperationTimeoutError(LibraryResourceLimitError):
     another thread or process stopped.
     """
 
+    code = "OPERATION_TIMEOUT"
+
     def __init__(
         self,
         message: str = "The operation deadline expired before completion.",
@@ -92,7 +95,6 @@ class OperationTimeoutError(LibraryResourceLimitError):
         timeout_seconds: float | None = None,
         elapsed_seconds: float | None = None,
     ) -> None:
-        self.code = "OPERATION_TIMEOUT"
         self.limit_name = "timeout_seconds"
         self.timeout_seconds = timeout_seconds
         self.configured_limit = timeout_seconds
@@ -116,10 +118,10 @@ _CURRENT: ContextVar[TimeoutDeadline | None] = ContextVar(
 
 def _validate_timeout(timeout_seconds: object) -> float:
     if isinstance(timeout_seconds, bool) or not isinstance(timeout_seconds, (int, float)):
-        raise ValueError("timeout_seconds must be a positive finite number of seconds.")
+        raise ValidationError("timeout_seconds must be a positive finite number of seconds.")
     value = float(timeout_seconds)
     if not math.isfinite(value) or value <= 0:
-        raise ValueError("timeout_seconds must be a positive finite number of seconds.")
+        raise ValidationError("timeout_seconds must be a positive finite number of seconds.")
     return value
 
 

@@ -18,6 +18,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from aidatasetkit.core.arguments import is_option
 from aidatasetkit.core.exceptions import ValidationError
 from aidatasetkit.statistics.guards import is_effectively_constant
 from aidatasetkit.transform.output import HandlerOutput
@@ -49,14 +50,14 @@ def scale_columns_operation(
     For train/test without leakage, use :func:`fit_table_scaler` on training
     rows and :meth:`FittedTableScaler.transform` on holdout rows.
     """
-    if method not in _METHODS:
-        raise ValueError(f"method must be one of {sorted(_METHODS)}, got {method!r}.")
-    if missing not in _MISSING_POLICIES:
-        raise ValueError(f"missing must be one of {sorted(_MISSING_POLICIES)}.")
-    if constant not in _CONSTANT_POLICIES:
-        raise ValueError(f"constant must be one of {sorted(_CONSTANT_POLICIES)}.")
-    if infinite not in _INF_POLICIES:
-        raise ValueError(f"infinite must be one of {sorted(_INF_POLICIES)}.")
+    if not is_option(method, _METHODS, name="method"):
+        raise ValidationError(f"method must be one of {sorted(_METHODS)}, got {method!r}.")
+    if not is_option(missing, _MISSING_POLICIES, name="missing"):
+        raise ValidationError(f"missing must be one of {sorted(_MISSING_POLICIES)}.")
+    if not is_option(constant, _CONSTANT_POLICIES, name="constant"):
+        raise ValidationError(f"constant must be one of {sorted(_CONSTANT_POLICIES)}.")
+    if not is_option(infinite, _INF_POLICIES, name="infinite"):
+        raise ValidationError(f"infinite must be one of {sorted(_INF_POLICIES)}.")
     names = _unique_names(columns, field="columns", allow_empty=False)
     return TransformOperation(
         operation_id=SCALE_COLUMNS,

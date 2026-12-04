@@ -1003,6 +1003,9 @@ class TestTheFacadeDoesNotDoScienceOfItsOwn:
             # G10 run-record surface.
             "operation_records",
             "run_record",
+            # R3-B (ARCH-004). A target-free session for the delegates above;
+            # load() refuses on it, so the modelling path is unchanged.
+            "for_analytics",
         }
 
 

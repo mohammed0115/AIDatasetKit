@@ -1,0 +1,18 @@
+== test_r3b_error_contracts.py on base 8741f0b
+___________ ERROR collecting tests/unit/test_r3b_error_contracts.py ____________
+ImportError while importing test module '/home/mohammed/AIDatasetKit-r3b/tests/unit/test_r3b_error_contracts.py'.
+AIDatasetKit-r3b/tests/unit/test_r3b_error_contracts.py:24: in <module>
+E   ImportError: cannot import name 'ValidationTypeError' from 'aidatasetkit.core.exceptions' (/home/mohammed/.cache/aidk-r3b/base/aidatasetkit/core/exceptions.py)
+== test_r3b_facade.py on base 8741f0b
+E   ImportError: cannot import name 'RECORDED_OPERATIONS' from 'aidatasetkit.facade' (/home/mohammed/.cache/aidk-r3b/base/aidatasetkit/facade/__init__.py)
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+1 error in 2.40s
+== test_r3b_resource_limits.py on base 8741f0b
+E   ImportError: cannot import name 'DecodedSizeLimitError' from 'aidatasetkit.core.exceptions' (/home/mohammed/.cache/aidk-r3b/base/aidatasetkit/core/exceptions.py)
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+1 error in 0.33s
+== test_r3b_public_fuzz.py on base 8741f0b
+______________ test_no_builtin_error_escapes_the_facade_delegates ______________
+    def test_no_builtin_error_escapes_the_facade_delegates() -> None:
+>       assert not leaks, f"{len(leaks)} raw error(s) escaped:\n" + "\n".join(leaks)
+E       AssertionError: 963 raw error(s) escaped:

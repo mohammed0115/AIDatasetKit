@@ -9,6 +9,7 @@ from typing import Any, cast
 import numpy as np
 import pandas as pd
 
+from aidatasetkit.core.arguments import is_option
 from aidatasetkit.core.exceptions import (
     TransformResourceLimitError,
     ValidationError,
@@ -86,18 +87,18 @@ def group_aggregate_operation(
     pandas version (``observed=True``).
     """
     keys = _unique_names(group_by, field="group_by", allow_empty=False)
-    if missing_groups not in _MISSING_GROUP_POLICIES:
-        raise ValueError(
+    if not is_option(missing_groups, _MISSING_GROUP_POLICIES, name="missing_groups"):
+        raise ValidationError(
             f"missing_groups must be one of {sorted(_MISSING_GROUP_POLICIES)}."
         )
-    if empty_groups not in _EMPTY_GROUP_POLICIES:
-        raise ValueError(
+    if not is_option(empty_groups, _EMPTY_GROUP_POLICIES, name="empty_groups"):
+        raise ValidationError(
             f"empty_groups must be one of {sorted(_EMPTY_GROUP_POLICIES)}."
         )
     specs = _freeze_aggregations(aggregations)
     overlap = {spec["name"] for spec in specs} & set(keys)
     if overlap:
-        raise ValueError(
+        raise ValidationError(
             f"aggregation output names collide with group_by keys: {sorted(overlap)}."
         )
     return TransformOperation(
@@ -140,17 +141,17 @@ def pivot_operation(
     """
     index_cols = _unique_names(index, field="index", allow_empty=False)
     if not isinstance(columns, str) or not columns:
-        raise ValueError("columns must be a non-empty string.")
+        raise ValidationError("columns must be a non-empty string.")
     if not isinstance(values, str) or not values:
-        raise ValueError("values must be a non-empty string.")
+        raise ValidationError("values must be a non-empty string.")
     if columns in index_cols:
-        raise ValueError("columns must not appear in index.")
+        raise ValidationError("columns must not appear in index.")
     if values in index_cols or values == columns:
-        raise ValueError("values must be distinct from index and columns.")
-    if aggfunc not in _AGG_FNS:
-        raise ValueError(f"aggfunc must be one of {sorted(_AGG_FNS)}, got {aggfunc!r}.")
-    if missing_groups not in _MISSING_GROUP_POLICIES:
-        raise ValueError(
+        raise ValidationError("values must be distinct from index and columns.")
+    if not is_option(aggfunc, _AGG_FNS, name="aggfunc"):
+        raise ValidationError(f"aggfunc must be one of {sorted(_AGG_FNS)}, got {aggfunc!r}.")
+    if not is_option(missing_groups, _MISSING_GROUP_POLICIES, name="missing_groups"):
+        raise ValidationError(
             f"missing_groups must be one of {sorted(_MISSING_GROUP_POLICIES)}."
         )
     return TransformOperation(
@@ -180,16 +181,16 @@ def unpivot_operation(
     vals = _unique_names(value_vars, field="value_vars", allow_empty=False)
     overlap = set(ids) & set(vals)
     if overlap:
-        raise ValueError(f"id_vars and value_vars overlap: {sorted(overlap)}.")
+        raise ValidationError(f"id_vars and value_vars overlap: {sorted(overlap)}.")
     if not isinstance(var_name, str) or not var_name:
-        raise ValueError("var_name must be a non-empty string.")
+        raise ValidationError("var_name must be a non-empty string.")
     if not isinstance(value_name, str) or not value_name:
-        raise ValueError("value_name must be a non-empty string.")
+        raise ValidationError("value_name must be a non-empty string.")
     if var_name == value_name:
-        raise ValueError("var_name and value_name must differ.")
+        raise ValidationError("var_name and value_name must differ.")
     reserved = set(ids)
     if var_name in reserved or value_name in reserved:
-        raise ValueError("var_name/value_name must not collide with id_vars.")
+        raise ValidationError("var_name/value_name must not collide with id_vars.")
     return TransformOperation(
         operation_id=UNPIVOT,
         parameters={
@@ -214,7 +215,7 @@ def group_aggregate(
         raise ValidationError("group_aggregate requires a non-empty group_by tuple.")
     if not isinstance(aggregations, tuple) or not aggregations:
         raise ValidationError("group_aggregate requires aggregations.")
-    if missing_groups not in _MISSING_GROUP_POLICIES:
+    if not is_option(missing_groups, _MISSING_GROUP_POLICIES, name="missing_groups"):
         raise ValidationError(
             f"missing_groups must be one of {sorted(_MISSING_GROUP_POLICIES)}."
         )
@@ -286,7 +287,7 @@ def pivot(
     if not isinstance(columns, str) or not isinstance(values, str):
         raise ValidationError("pivot requires columns and values strings.")
     _require_columns(frame, (*index, columns, values), context="pivot")
-    if aggfunc not in _AGG_FNS:
+    if not is_option(aggfunc, _AGG_FNS, name="aggfunc"):
         raise ValidationError(f"Unsupported aggregation {aggfunc!r}.")
     _require_aggregable(frame[values], aggfunc, column=values)
 
@@ -412,29 +413,29 @@ def _freeze_aggregations(
     aggregations: Sequence[Mapping[str, str]],
 ) -> tuple[dict[str, str], ...]:
     if not isinstance(aggregations, Sequence) or isinstance(aggregations, (str, bytes)):
-        raise ValueError("aggregations must be a sequence of mappings.")
+        raise ValidationError("aggregations must be a sequence of mappings.")
     if not aggregations:
-        raise ValueError("aggregations must be non-empty.")
+        raise ValidationError("aggregations must be non-empty.")
     frozen: list[dict[str, str]] = []
     names: set[str] = set()
     for index, item in enumerate(aggregations):
         if not isinstance(item, Mapping):
-            raise ValueError(f"aggregations[{index}] must be a mapping.")
+            raise ValidationError(f"aggregations[{index}] must be a mapping.")
         column = item.get("column")
         fn = item.get("fn")
         name = item.get("name")
         if not isinstance(column, str) or not column:
-            raise ValueError(f"aggregations[{index}].column must be a non-empty string.")
-        if fn not in _AGG_FNS:
-            raise ValueError(
+            raise ValidationError(f"aggregations[{index}].column must be a non-empty string.")
+        if not is_option(fn, _AGG_FNS, name="fn"):
+            raise ValidationError(
                 f"aggregations[{index}].fn must be one of {sorted(_AGG_FNS)}, got {fn!r}."
             )
         if not isinstance(name, str) or not name:
-            raise ValueError(f"aggregations[{index}].name must be a non-empty string.")
+            raise ValidationError(f"aggregations[{index}].name must be a non-empty string.")
         if name in names:
-            raise ValueError(f"aggregation output name {name!r} is duplicated.")
+            raise ValidationError(f"aggregation output name {name!r} is duplicated.")
         names.add(name)
-        frozen.append({"column": column, "fn": fn, "name": name})
+        frozen.append({"column": column, "fn": cast(str, fn), "name": name})
     return tuple(frozen)
 
 
@@ -463,7 +464,7 @@ def _require_aggregable(series: pd.Series, fn: str, *, column: str) -> None:
     pandas ``sum`` concatenates strings ('100' + '200' -> '100200') and counts
     booleans; ``mean``/``median``/``std`` raise a raw ``TypeError`` on text.
     """
-    if fn not in _NUMERIC_ONLY_FNS:
+    if not is_option(fn, _NUMERIC_ONLY_FNS, name="fn"):
         return
     dtype = series.dtype
     if pd.api.types.is_bool_dtype(dtype):
@@ -493,7 +494,7 @@ def _reduction_notes(
     notes: list[str] = []
     fn = spec["fn"]
     name = spec["name"]
-    if fn not in _NUMERIC_ONLY_FNS:
+    if not is_option(fn, _NUMERIC_ONLY_FNS, name="fn"):
         return notes, 0, 0
     if pd.api.types.is_float_dtype(values.dtype):
         non_finite = int(np.isinf(values.to_numpy(dtype="float64", na_value=np.nan)).sum())

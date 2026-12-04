@@ -21,6 +21,7 @@ from typing import Any, Literal, cast
 
 import pandas as pd
 
+from aidatasetkit.core.arguments import is_option, require_instance, require_label
 from aidatasetkit.core.exceptions import TransformResourceLimitError, ValidationError
 
 __all__ = [
@@ -86,7 +87,7 @@ class MultiValuePolicy:
             or any(not isinstance(d, str) or d == "" for d in delimiters)
         ):
             raise ValidationError("MultiValuePolicy.delimiters must be non-empty literal strings.")
-        if self.unicode_form not in _UNICODE_FORMS:
+        if not is_option(self.unicode_form, _UNICODE_FORMS, name="unicode_form"):
             raise ValidationError(
                 f"MultiValuePolicy.unicode_form must be one of {sorted(_UNICODE_FORMS)}."
             )
@@ -288,14 +289,23 @@ def split_multi_value(
         ValidationError: unknown column, duplicate columns, non-text cells.
         TransformResourceLimitError: a configured limit is exceeded.
     """
-    policy = policy or MultiValuePolicy()
-    limits = limits or MultiValueLimits()
+    policy = (
+        MultiValuePolicy()
+        if policy is None
+        else require_instance(policy, MultiValuePolicy, name="policy")
+    )
+    limits = (
+        MultiValueLimits()
+        if limits is None
+        else require_instance(limits, MultiValueLimits, name="limits")
+    )
     if not isinstance(frame, pd.DataFrame):
         raise ValidationError("split_multi_value requires a pandas DataFrame.")
     if frame.columns.duplicated().any():
         raise ValidationError("split_multi_value requires unique column names.")
+    require_label(column, name="column")
     for name in (column, id_column):
-        if name is not None and name not in frame.columns:
+        if name is not None and require_label(name, name="column") not in frame.columns:
             raise ValidationError(f"Column {name!r} is not in the frame.")
     rows = len(frame)
     if rows > limits.max_rows:
@@ -402,7 +412,7 @@ def multi_value_frequencies(
     grouped counts and their number is reported in ``rows_missing_group``. ``top`` keeps the first ``top`` values per group
     after deterministic ordering.
     """
-    if by is not None and by not in frame.columns:
+    if by is not None and require_label(by, name="by") not in frame.columns:
         raise ValidationError(f"Column {by!r} is not in the frame.")
     if by is not None and by == column:
         raise ValidationError("The grouping column must differ from the value column.")

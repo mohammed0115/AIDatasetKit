@@ -59,6 +59,7 @@ import pandas as pd
 from aidatasetkit.core.exceptions import (
     CellLimitError,
     ColumnLimitError,
+    DecodedSizeLimitError,
     DuplicateHeadersError,
     EmptyInputError,
     FieldLengthLimitError,
@@ -66,7 +67,6 @@ from aidatasetkit.core.exceptions import (
     InvalidIngestionOptionsError,
     MalformedInputError,
     MissingDependencyError,
-    ResourceLimitError,
     RowLimitError,
 )
 from aidatasetkit.ingestion.decoded import (
@@ -170,8 +170,8 @@ def _open(path: Path, data: bytes, limits: IngestionLimits):
     _check_archive_budget(path, members, limits)
     try:
         return openpyxl.load_workbook(io.BytesIO(data), read_only=True, data_only=True)
-    except MemoryError:
-        raise memory_limit_error(path, archive_budget(limits), 0) from None
+    except MemoryError as error:
+        raise memory_limit_error(path, archive_budget(limits), 0) from error
     except Exception as error:
         raise MalformedInputError(
             f"{path.name} is not a readable .xlsx file ({type(error).__name__})."
@@ -194,7 +194,7 @@ def _check_archive_budget(path: Path, members: list[zipfile.ZipInfo], limits: In
         size = member.file_size
         if size > RATIO_FLOOR_BYTES and size > MAX_COMPRESSION_RATIO * max(member.compress_size, 1):
             ratio = size // max(member.compress_size, 1)
-            raise ResourceLimitError(
+            raise DecodedSizeLimitError(
                 f"{path.name}: an archive member declares {size} bytes from "
                 f"{member.compress_size} compressed (ratio {ratio}, limit "
                 f"{MAX_COMPRESSION_RATIO}). That is the shape of a decompression bomb, "
@@ -309,8 +309,8 @@ def _rows(
                 expected = index + 1
     except IngestionError:
         raise
-    except MemoryError:
-        raise memory_limit_error(path, archive_budget(limits), 0) from None
+    except MemoryError as error:
+        raise memory_limit_error(path, archive_budget(limits), 0) from error
     except Exception as error:
         raise MalformedInputError(
             f"{path.name} is not a readable .xlsx file ({type(error).__name__} in the sheet data)."

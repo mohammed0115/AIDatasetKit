@@ -7,10 +7,12 @@ from types import MappingProxyType
 
 import pandas as pd
 
+from aidatasetkit.core.arguments import is_option, require_instance
 from aidatasetkit.core.exceptions import (
     SchemaError,
     TrendsResourceLimitError,
     ValidationError,
+    ValidationTypeError,
 )
 from aidatasetkit.evidence.fingerprint import dataset_fingerprint
 from aidatasetkit.transform import (
@@ -101,26 +103,39 @@ def aggregate_by_period(
         raise ValidationError(
             f"A pandas DataFrame is required, got {type(frame).__name__}."
         )
-    if frequency not in PERIOD_FREQUENCIES:
-        raise ValueError(
+    if not is_option(frequency, PERIOD_FREQUENCIES, name="frequency"):
+        raise ValidationError(
             f"frequency must be one of {sorted(PERIOD_FREQUENCIES)}, got {frequency!r}."
         )
-    if missing_periods not in MISSING_PERIOD_POLICIES:
-        raise ValueError(
+    if as_of is not None:
+        try:
+            as_of_stamp = pd.Timestamp(as_of)
+        except (TypeError, ValueError, OverflowError) as error:
+            raise ValidationTypeError(
+                f"as_of must be a timestamp or None, got {type(as_of).__name__}."
+            ) from error
+        if pd.isna(as_of_stamp):
+            raise ValidationError("as_of must be a timestamp or None, got a missing value.")
+    if not is_option(missing_periods, MISSING_PERIOD_POLICIES, name="missing_periods"):
+        raise ValidationError(
             f"missing_periods must be one of {sorted(MISSING_PERIOD_POLICIES)}."
         )
-    if missing_groups not in MISSING_GROUPS_POLICIES:
-        raise ValueError(
+    if not is_option(missing_groups, MISSING_GROUPS_POLICIES, name="missing_groups"):
+        raise ValidationError(
             f"missing_groups must be one of {sorted(MISSING_GROUPS_POLICIES)}."
         )
     if not isinstance(time_column, str) or not time_column:
-        raise ValueError("time_column must be a non-empty string.")
+        raise ValidationError("time_column must be a non-empty string.")
     if time_column not in frame.columns:
         raise SchemaError(f"time_column {time_column!r} is not in the frame.")
     if not isinstance(period_column, str) or not period_column:
-        raise ValueError("period_column must be a non-empty string.")
+        raise ValidationError("period_column must be a non-empty string.")
 
-    policy = limits if limits is not None else TemporalLimits()
+    policy = (
+        TemporalLimits()
+        if limits is None
+        else require_instance(limits, TemporalLimits, name="limits")
+    )
     _enforce_input_limits(frame, policy)
 
     extra_groups = _unique_names(group_by or (), field="group_by", allow_empty=True)
@@ -128,9 +143,9 @@ def aggregate_by_period(
         if name not in frame.columns:
             raise SchemaError(f"group_by column {name!r} is not in the frame.")
         if name == time_column:
-            raise ValueError("group_by must not include time_column.")
+            raise ValidationError("group_by must not include time_column.")
         if name == period_column:
-            raise ValueError("group_by must not include period_column.")
+            raise ValidationError("group_by must not include period_column.")
     if period_column in frame.columns and period_column != time_column:
         raise SchemaError(
             f"period_column {period_column!r} already exists on the frame."
@@ -421,16 +436,16 @@ def _unique_names(
     allow_empty: bool,
 ) -> tuple[str, ...]:
     if not isinstance(names, Sequence) or isinstance(names, (str, bytes)):
-        raise ValueError(f"{field} must be a sequence of strings.")
+        raise ValidationError(f"{field} must be a sequence of strings.")
     cleaned: list[str] = []
     seen: set[str] = set()
     for name in names:
         if not isinstance(name, str) or not name:
-            raise ValueError(f"{field} entries must be non-empty strings.")
+            raise ValidationError(f"{field} entries must be non-empty strings.")
         if name in seen:
-            raise ValueError(f"Duplicate {field} entry {name!r}.")
+            raise ValidationError(f"Duplicate {field} entry {name!r}.")
         seen.add(name)
         cleaned.append(name)
     if not cleaned and not allow_empty:
-        raise ValueError(f"{field} must not be empty.")
+        raise ValidationError(f"{field} must not be empty.")
     return tuple(cleaned)

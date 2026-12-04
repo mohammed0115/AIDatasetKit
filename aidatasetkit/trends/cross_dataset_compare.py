@@ -12,6 +12,7 @@ from aidatasetkit.contracts.relationship import (
     SchemaCompatibilityPolicy,
     check_dataset_schema_compatibility,
 )
+from aidatasetkit.core.arguments import require_label_list
 from aidatasetkit.core.exceptions import ValidationError
 from aidatasetkit.trends.dataset_compare import DatasetComparisonResult, compare_datasets
 from aidatasetkit.trends.types import TemporalLimits
@@ -97,7 +98,7 @@ def cross_dataset_compare(
         )
 
     if unit_columns:
-        for col in unit_columns:
+        for col in require_label_list(unit_columns, name="unit_columns"):
             if col not in baseline.columns or col not in comparison.columns:
                 raise ValidationError(
                     f"unit column {col!r} missing from baseline or comparison."
@@ -110,7 +111,11 @@ def cross_dataset_compare(
                     "(no automatic currency/unit conversion)."
                 )
 
-    values = list(value_columns) if value_columns is not None else None
+    values = (
+        require_label_list(value_columns, name="value_columns")
+        if value_columns is not None
+        else None
+    )
     if values:
         missing_b = [c for c in values if c not in baseline.columns]
         missing_c = [c for c in values if c not in comparison.columns]

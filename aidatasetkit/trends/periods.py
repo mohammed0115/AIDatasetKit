@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import pandas as pd
 
+from aidatasetkit.core.arguments import is_option, require_instance
 from aidatasetkit.core.exceptions import (
     TrendsResourceLimitError,
     ValidationError,
@@ -39,12 +40,12 @@ def validate_time_column(
 
     Returns ``(normalized_series, warnings, dropped_invalid_count)``.
     """
-    if timezone_policy not in TIMEZONE_POLICIES:
-        raise ValueError(
+    if not is_option(timezone_policy, TIMEZONE_POLICIES, name="timezone_policy"):
+        raise ValidationError(
             f"timezone_policy must be one of {sorted(TIMEZONE_POLICIES)}."
         )
-    if invalid_time not in INVALID_TIME_POLICIES:
-        raise ValueError(
+    if not is_option(invalid_time, INVALID_TIME_POLICIES, name="invalid_time"):
+        raise ValidationError(
             f"invalid_time must be one of {sorted(INVALID_TIME_POLICIES)}."
         )
     working = _as_series(series, column=column)
@@ -126,7 +127,11 @@ def period_range_labels(
 
     Labels must be pandas period string forms matching ``spec.pandas_freq()``.
     """
-    policy = limits if limits is not None else TemporalLimits()
+    policy = (
+        TemporalLimits()
+        if limits is None
+        else require_instance(limits, TemporalLimits, name="limits")
+    )
     start = pd.Period(start_label, freq=spec.pandas_freq())
     end = pd.Period(end_label, freq=spec.pandas_freq())
     if end < start:

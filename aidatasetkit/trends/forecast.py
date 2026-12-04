@@ -14,6 +14,7 @@ from typing import Any, Literal, cast
 import numpy as np
 import pandas as pd
 
+from aidatasetkit.core.arguments import is_option, missing_labels, require_instance, require_int
 from aidatasetkit.core.exceptions import (
     SchemaError,
     TrendsResourceLimitError,
@@ -355,22 +356,26 @@ def _check_forecast_request(
     limits: TemporalLimits | None,
 ) -> TemporalLimits:
     """Request-level checks of :func:`forecast`, in the order it has always made them."""
-    if method not in {METHOD_NAIVE, METHOD_SEASONAL_NAIVE}:
-        raise ValueError(
+    if not is_option(method, {METHOD_NAIVE, METHOD_SEASONAL_NAIVE}, name="method"):
+        raise ValidationError(
             f"method must be {METHOD_NAIVE!r} or {METHOD_SEASONAL_NAIVE!r}."
         )
     if not isinstance(horizon, int) or isinstance(horizon, bool) or horizon < 1:
-        raise ValueError("horizon must be a positive integer.")
-    if missing_target not in {"raise", "drop"}:
-        raise ValueError("missing_target must be 'raise' or 'drop'.")
-    if frequency is not None and frequency not in PERIOD_FREQUENCIES:
-        raise ValueError(
+        raise ValidationError("horizon must be a positive integer.")
+    if not is_option(missing_target, {"raise", "drop"}, name="missing_target"):
+        raise ValidationError("missing_target must be 'raise' or 'drop'.")
+    if frequency is not None and not is_option(frequency, PERIOD_FREQUENCIES, name="frequency"):
+        raise ValidationError(
             f"frequency must be one of {sorted(PERIOD_FREQUENCIES)} or None."
         )
 
     _require_frame(frame)
     _require_columns(frame, [value_column, order_by])
-    policy = limits if limits is not None else TemporalLimits()
+    policy = (
+        TemporalLimits()
+        if limits is None
+        else require_instance(limits, TemporalLimits, name="limits")
+    )
     _enforce_input_limits(frame, policy)
     if policy.max_horizon is not None and horizon > policy.max_horizon:
         raise TrendsResourceLimitError(
@@ -403,15 +408,15 @@ def _baseline_predictions(
         )
         return naive, naive_assumptions, []
     if seasonal_period is None:
-        raise ValueError("seasonal_naive requires seasonal_period.")
+        raise ValidationError("seasonal_naive requires seasonal_period.")
     if (
         not isinstance(seasonal_period, int)
         or isinstance(seasonal_period, bool)
         or seasonal_period < 2
     ):
-        raise ValueError("seasonal_period must be an integer >= 2.")
+        raise ValidationError("seasonal_period must be an integer >= 2.")
     if not isinstance(min_cycles, int) or min_cycles < 2:
-        raise ValueError("min_cycles must be an integer >= 2.")
+        raise ValidationError("min_cycles must be an integer >= 2.")
     needed = seasonal_period * min_cycles
     if n < needed:
         raise ValidationError(
@@ -486,13 +491,19 @@ def backtest_forecast(
     history, train on observations ``[: i+1]`` (cutoff = stamp at ``i``) and
     evaluate horizon-1..h against actual future stamps when present.
     """
-    if step < 1:
-        raise ValueError("step must be a positive integer.")
+    if require_int(step, name="step") < 1:
+        raise ValidationError("step must be a positive integer.")
+    if min_train is not None:
+        require_int(min_train, name="min_train")
     if not isinstance(horizon, int) or isinstance(horizon, bool) or horizon < 1:
-        raise ValueError("horizon must be a positive integer.")
+        raise ValidationError("horizon must be a positive integer.")
     _require_frame(frame)
     _require_columns(frame, [value_column, order_by])
-    policy = limits if limits is not None else TemporalLimits()
+    policy = (
+        TemporalLimits()
+        if limits is None
+        else require_instance(limits, TemporalLimits, name="limits")
+    )
     # Horizon gate before series prep / walk-forward loop (CTO-019).
     if policy.max_horizon is not None and horizon > policy.max_horizon:
         raise TrendsResourceLimitError(
@@ -511,11 +522,11 @@ def backtest_forecast(
         default_min = 1
     else:
         if seasonal_period is None:
-            raise ValueError("seasonal_naive backtest requires seasonal_period.")
+            raise ValidationError("seasonal_naive backtest requires seasonal_period.")
         default_min = seasonal_period * min_cycles
     required = default_min if min_train is None else min_train
     if required < default_min:
-        raise ValueError(
+        raise ValidationError(
             f"min_train must be >= method minimum ({default_min})."
         )
 
@@ -946,10 +957,13 @@ def _coerce_cutoff(series: pd.Series, train_cutoff: Any, *, order_by: str) -> An
     if train_cutoff is None or isinstance(train_cutoff, (bytes, bytearray)):
         raise _refuse_cutoff(train_cutoff, order_by, "missing or binary value")
     try:
-        if pd.isna(train_cutoff):
-            raise _refuse_cutoff(train_cutoff, order_by, "missing value")
+        missing = bool(pd.isna(train_cutoff))
     except (TypeError, ValueError):
-        pass  # array-like: refused by the type checks below
+        missing = False  # array-like: refused by the type checks below
+    # Raised outside the ``try``: ValidationError is a ValueError (R3-B), so
+    # raising it inside would be swallowed by the handler above.
+    if missing:
+        raise _refuse_cutoff(train_cutoff, order_by, "missing value")
     dtype = series.dtype
     if pd.api.types.is_bool_dtype(dtype):
         raise _refuse_cutoff(train_cutoff, order_by, "boolean order column")
@@ -1011,7 +1025,7 @@ def _require_frame(frame: pd.DataFrame) -> None:
 
 
 def _require_columns(frame: pd.DataFrame, columns: Sequence[str]) -> None:
-    missing = [name for name in columns if name not in frame.columns]
+    missing = missing_labels(frame.columns, columns, name="column")
     if missing:
         raise SchemaError(f"Missing required columns: {missing}.")
 

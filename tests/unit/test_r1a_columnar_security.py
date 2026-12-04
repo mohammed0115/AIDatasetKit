@@ -276,7 +276,9 @@ def test_a_64_mb_amplification_is_refused_in_bounded_memory(tmp_path, kind):
         _feather(path, table, chunk=16)
     del table
     result = run_bounded(_CHILD, str(path), str(4 << 20))
-    assert result["outcome"] == "ResourceLimitError", result
+    # R3-B: the decoded-size refusal is now DecodedSizeLimitError, a subclass of
+    # ResourceLimitError (so ``except ResourceLimitError`` still catches it).
+    assert result["outcome"] == "DecodedSizeLimitError", result
     assert result["limit_name"] == "max_decoded_bytes", result
     assert result["after"] - result["before"] < 48, result  # MB, against 64 MB decoded
 

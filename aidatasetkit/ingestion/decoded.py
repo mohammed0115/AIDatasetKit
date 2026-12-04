@@ -31,7 +31,11 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from aidatasetkit.core.exceptions import FileSizeLimitError, ResourceLimitError
+from aidatasetkit.core.exceptions import (
+    DecodedSizeLimitError,
+    FileSizeLimitError,
+    ResourceLimitError,
+)
 from aidatasetkit.ingestion.types import IngestionLimits, SourceKind
 
 __all__ = [
@@ -74,9 +78,11 @@ def decoded_budget(limits: IngestionLimits) -> int | None:
     return DECODED_EXPANSION * limits.max_source_bytes
 
 
-def decoded_limit_error(path: Path, budget: int, observed: int, what: str) -> ResourceLimitError:
+def decoded_limit_error(
+    path: Path, budget: int, observed: int, what: str
+) -> DecodedSizeLimitError:
     """The refusal for a declared or measured decoded size over the budget."""
-    return ResourceLimitError(
+    return DecodedSizeLimitError(
         f"{path.name} {what} {observed} decoded bytes, over the budget of {budget} "
         "(a fixed multiple of max_source_bytes). It is refused before being "
         "inflated; raise max_source_bytes to accept larger decoded content.",

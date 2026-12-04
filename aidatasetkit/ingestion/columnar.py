@@ -130,8 +130,8 @@ def _parquet_frame(path: Path, pa, limits: IngestionLimits) -> pd.DataFrame:
     try:
         footer = pq.read_metadata(pa.BufferReader(data))
         target = pq.ParquetFile(pa.BufferReader(data)).schema_arrow
-    except MemoryError:
-        raise memory_limit_error(path, budget, 0) from None
+    except MemoryError as error:
+        raise memory_limit_error(path, budget, 0) from error
     except (pa.lib.ArrowException, OSError, ValueError) as error:
         raise MalformedInputError(
             f"{path.name} is not a readable Parquet file ({type(error).__name__})."
@@ -157,8 +157,8 @@ def _parquet_frame(path: Path, pa, limits: IngestionLimits) -> pd.DataFrame:
         table = pa.Table.from_batches(batches, schema=target.remove_metadata())
     except IngestionError:
         raise
-    except MemoryError:
-        raise memory_limit_error(path, budget, meter.decoded) from None
+    except MemoryError as error:
+        raise memory_limit_error(path, budget, meter.decoded) from error
     except (pa.lib.ArrowException, OSError, ValueError) as error:
         raise MalformedInputError(
             f"{path.name} is not a readable Parquet file ({type(error).__name__})."
@@ -336,8 +336,8 @@ def _decode_dictionary(array, target):
 def _to_pandas(path: Path, table, budget: int | None, decoded: int) -> pd.DataFrame:
     try:
         return table.to_pandas()
-    except MemoryError:
-        raise memory_limit_error(path, budget, decoded) from None
+    except MemoryError as error:
+        raise memory_limit_error(path, budget, decoded) from error
 
 
 # --------------------------------------------------------------------------- #
@@ -350,8 +350,8 @@ def _feather_frame(path: Path, pa, limits: IngestionLimits) -> pd.DataFrame:
     budget = decoded_budget(limits)
     try:
         reader = pa.ipc.open_file(pa.BufferReader(data))
-    except MemoryError:
-        raise memory_limit_error(path, budget, 0) from None
+    except MemoryError as error:
+        raise memory_limit_error(path, budget, 0) from error
     except (pa.lib.ArrowException, OSError, ValueError) as error:
         raise MalformedInputError(
             f"{path.name} is not a readable Feather file ({type(error).__name__})."
@@ -395,8 +395,8 @@ def _feather_frame(path: Path, pa, limits: IngestionLimits) -> pd.DataFrame:
         table = pa.Table.from_batches(batches, schema=reader.schema)
     except IngestionError:
         raise
-    except MemoryError:
-        raise memory_limit_error(path, budget, meter.decoded) from None
+    except MemoryError as error:
+        raise memory_limit_error(path, budget, meter.decoded) from error
     except (pa.lib.ArrowException, OSError, ValueError) as error:
         raise MalformedInputError(
             f"{path.name} is not a readable Feather file ({type(error).__name__})."

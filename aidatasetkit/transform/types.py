@@ -13,6 +13,9 @@ from typing import Any
 
 import pandas as pd
 
+from aidatasetkit.core.arguments import is_option
+from aidatasetkit.core.exceptions import ValidationError
+
 __all__ = [
     "SELECT_COLUMNS",
     "DROP_COLUMNS",
@@ -117,7 +120,7 @@ class TransformLimits:
             if value is None:
                 continue
             if not isinstance(value, int) or isinstance(value, bool) or value < 1:
-                raise ValueError(f"{name} must be a positive integer or None.")
+                raise ValidationError(f"{name} must be a positive integer or None.")
 
 
 @dataclass(frozen=True, slots=True)
@@ -132,9 +135,9 @@ class TransformOperation:
 
     def __post_init__(self) -> None:
         if not isinstance(self.operation_id, str) or not self.operation_id.strip():
-            raise ValueError("operation_id must be a non-empty string.")
+            raise ValidationError("operation_id must be a non-empty string.")
         if not isinstance(self.parameters, Mapping):
-            raise ValueError("parameters must be a mapping.")
+            raise ValidationError("parameters must be a mapping.")
         frozen = {str(key): _freeze(value) for key, value in self.parameters.items()}
         object.__setattr__(self, "parameters", MappingProxyType(frozen))
 
@@ -249,16 +252,16 @@ def drop_columns_operation(columns: Sequence[str]) -> TransformOperation:
 def rename_columns_operation(mapping: Mapping[str, str]) -> TransformOperation:
     """Rename columns via an explicit old→new mapping. Never silently overwrites."""
     if not isinstance(mapping, Mapping) or not mapping:
-        raise ValueError("mapping must be a non-empty mapping of column names.")
+        raise ValidationError("mapping must be a non-empty mapping of column names.")
     frozen: dict[str, str] = {}
     destinations: set[str] = set()
     for source, dest in mapping.items():
         if not isinstance(source, str) or not source:
-            raise ValueError("mapping keys must be non-empty strings.")
+            raise ValidationError("mapping keys must be non-empty strings.")
         if not isinstance(dest, str) or not dest:
-            raise ValueError("mapping values must be non-empty strings.")
+            raise ValidationError("mapping values must be non-empty strings.")
         if dest in destinations:
-            raise ValueError(f"rename destination {dest!r} is used more than once.")
+            raise ValidationError(f"rename destination {dest!r} is used more than once.")
         destinations.add(dest)
         frozen[source] = dest
     return TransformOperation(
@@ -277,8 +280,8 @@ def reorder_columns_operation(
     ``mode="complete"`` requires ``columns`` to be a permutation of all labels.
     ``mode="partial"`` places ``columns`` first; remaining labels keep relative order.
     """
-    if mode not in {"complete", "partial"}:
-        raise ValueError("mode must be 'complete' or 'partial'.")
+    if not is_option(mode, {"complete", "partial"}, name="mode"):
+        raise ValidationError("mode must be 'complete' or 'partial'.")
     names = _unique_names(columns, field="columns", allow_empty=False)
     return TransformOperation(
         operation_id=REORDER_COLUMNS,
@@ -289,35 +292,35 @@ def reorder_columns_operation(
 def filter_rows_operation(predicates: Sequence[Mapping[str, Any]]) -> TransformOperation:
     """Keep rows matching all predicates (AND). Empty predicates keep all rows."""
     if not isinstance(predicates, Sequence) or isinstance(predicates, (str, bytes)):
-        raise ValueError("predicates must be a sequence of predicate mappings.")
+        raise ValidationError("predicates must be a sequence of predicate mappings.")
     frozen: list[dict[str, Any]] = []
     for index, pred in enumerate(predicates):
         if not isinstance(pred, Mapping):
-            raise ValueError(f"predicates[{index}] must be a mapping.")
+            raise ValidationError(f"predicates[{index}] must be a mapping.")
         column = pred.get("column")
         if not isinstance(column, str) or not column:
-            raise ValueError(f"predicates[{index}].column must be a non-empty string.")
+            raise ValidationError(f"predicates[{index}].column must be a non-empty string.")
         op = pred.get("op")
-        if op not in _FILTER_OPS:
-            raise ValueError(
+        if not is_option(op, _FILTER_OPS, name="op"):
+            raise ValidationError(
                 f"predicates[{index}].op must be one of {sorted(_FILTER_OPS)}, got {op!r}."
             )
         item: dict[str, Any] = {"column": column, "op": op}
         if op in {"is_null", "is_not_null"}:
             if "value" in pred or "values" in pred:
-                raise ValueError(
+                raise ValidationError(
                     f"predicates[{index}] with op {op!r} must not include value/values."
                 )
         elif op in {"in", "not_in"}:
             values = pred.get("values")
             if not isinstance(values, Sequence) or isinstance(values, (str, bytes)):
-                raise ValueError(f"predicates[{index}].values must be a sequence.")
+                raise ValidationError(f"predicates[{index}].values must be a sequence.")
             if not values:
-                raise ValueError(f"predicates[{index}].values must be non-empty.")
+                raise ValidationError(f"predicates[{index}].values must be non-empty.")
             item["values"] = tuple(values)
         else:
             if "value" not in pred:
-                raise ValueError(f"predicates[{index}] requires 'value'.")
+                raise ValidationError(f"predicates[{index}] requires 'value'.")
             item["value"] = pred["value"]
         frozen.append(item)
     return TransformOperation(
@@ -334,18 +337,18 @@ def sort_rows_operation(
 ) -> TransformOperation:
     """Sort rows by one or more columns. Uses a stable sort."""
     names = _unique_names(columns, field="columns", allow_empty=False)
-    if na_position not in {"first", "last"}:
-        raise ValueError("na_position must be 'first' or 'last'.")
+    if not is_option(na_position, {"first", "last"}, name="na_position"):
+        raise ValidationError("na_position must be 'first' or 'last'.")
     if isinstance(ascending, bool):
         asc: Any = ascending
     else:
         if not isinstance(ascending, Sequence) or isinstance(ascending, (str, bytes)):
-            raise ValueError("ascending must be a bool or a sequence of bools.")
+            raise ValidationError("ascending must be a bool or a sequence of bools.")
         flags = tuple(ascending)
         if len(flags) != len(names):
-            raise ValueError("ascending sequence length must match columns.")
+            raise ValidationError("ascending sequence length must match columns.")
         if not all(isinstance(flag, bool) for flag in flags):
-            raise ValueError("ascending sequence must contain only bools.")
+            raise ValidationError("ascending sequence must contain only bools.")
         asc = flags
     return TransformOperation(
         operation_id=SORT_ROWS,
@@ -363,27 +366,27 @@ def cast_columns_operation(
     on_error: str = "raise",
 ) -> TransformOperation:
     """Cast columns to logical types: text, integer, number, boolean, date."""
-    if on_error not in {"raise", "null"}:
-        raise ValueError("on_error must be 'raise' or 'null'.")
+    if not is_option(on_error, {"raise", "null"}, name="on_error"):
+        raise ValidationError("on_error must be 'raise' or 'null'.")
     if not isinstance(casts, Sequence) or isinstance(casts, (str, bytes)) or not casts:
-        raise ValueError("casts must be a non-empty sequence of mappings.")
+        raise ValidationError("casts must be a non-empty sequence of mappings.")
     frozen: list[dict[str, str]] = []
     seen: set[str] = set()
     for index, item in enumerate(casts):
         if not isinstance(item, Mapping):
-            raise ValueError(f"casts[{index}] must be a mapping.")
+            raise ValidationError(f"casts[{index}] must be a mapping.")
         column = item.get("column")
         to_type = item.get("to")
         if not isinstance(column, str) or not column:
-            raise ValueError(f"casts[{index}].column must be a non-empty string.")
-        if to_type not in _CAST_TYPES:
-            raise ValueError(
+            raise ValidationError(f"casts[{index}].column must be a non-empty string.")
+        if not is_option(to_type, _CAST_TYPES, name="to_type"):
+            raise ValidationError(
                 f"casts[{index}].to must be one of {sorted(_CAST_TYPES)}, got {to_type!r}."
             )
         if column in seen:
-            raise ValueError(f"column {column!r} appears more than once in casts.")
+            raise ValidationError(f"column {column!r} appears more than once in casts.")
         seen.add(column)
-        frozen.append({"column": column, "to": to_type})
+        frozen.append({"column": column, "to": str(to_type)})
     return TransformOperation(
         operation_id=CAST_COLUMNS,
         parameters={"casts": tuple(frozen), "on_error": on_error},
@@ -396,8 +399,8 @@ def drop_duplicates_operation(
     keep: str | bool = "first",
 ) -> TransformOperation:
     """Drop duplicate rows. ``keep`` is 'first', 'last', or False (drop all dupes)."""
-    if keep not in {"first", "last", False}:
-        raise ValueError("keep must be 'first', 'last', or False.")
+    if not is_option(keep, {"first", "last", False}, name="keep"):
+        raise ValidationError("keep must be 'first', 'last', or False.")
     params: dict[str, Any] = {"keep": keep}
     if subset is None:
         params["subset"] = None
@@ -417,19 +420,19 @@ def derive_column_operation(
 ) -> TransformOperation:
     """Create a column from a constrained arithmetic op (add/sub/mul/div)."""
     if not isinstance(name, str) or not name:
-        raise ValueError("name must be a non-empty string.")
-    if op not in _DERIVE_OPS:
-        raise ValueError(f"op must be one of {sorted(_DERIVE_OPS)}, got {op!r}.")
+        raise ValidationError("name must be a non-empty string.")
+    if not is_option(op, _DERIVE_OPS, name="op"):
+        raise ValidationError(f"op must be one of {sorted(_DERIVE_OPS)}, got {op!r}.")
     if left_is_column:
         if not isinstance(left, str) or not left:
-            raise ValueError("left column name must be a non-empty string.")
+            raise ValidationError("left column name must be a non-empty string.")
     elif isinstance(left, bool) or not isinstance(left, (int, float)):
-        raise ValueError("left constant must be an int or float.")
+        raise ValidationError("left constant must be an int or float.")
     if right_is_column:
         if not isinstance(right, str) or not right:
-            raise ValueError("right column name must be a non-empty string.")
+            raise ValidationError("right column name must be a non-empty string.")
     elif isinstance(right, bool) or not isinstance(right, (int, float)):
-        raise ValueError("right constant must be an int or float.")
+        raise ValidationError("right constant must be an int or float.")
     return TransformOperation(
         operation_id=DERIVE_COLUMN,
         parameters={
@@ -450,15 +453,15 @@ def _unique_names(  # noqa: PLW0603 — shared helper for transform builders
     allow_empty: bool,
 ) -> tuple[str, ...]:
     if not isinstance(columns, Sequence) or isinstance(columns, (str, bytes)):
-        raise ValueError(f"{field} must be a sequence of column names.")
+        raise ValidationError(f"{field} must be a sequence of column names.")
     names = tuple(columns)
     if not names and not allow_empty:
-        raise ValueError(f"{field} must contain at least one column name.")
+        raise ValidationError(f"{field} must contain at least one column name.")
     for index, name in enumerate(names):
         if not isinstance(name, str) or not name:
-            raise ValueError(f"{field}[{index}] must be a non-empty string.")
+            raise ValidationError(f"{field}[{index}] must be a non-empty string.")
     if len(set(names)) != len(names):
-        raise ValueError(f"{field} must contain unique names.")
+        raise ValidationError(f"{field} must contain unique names.")
     return names
 
 
@@ -472,9 +475,9 @@ def _freeze(value: Any) -> Any:
     if isinstance(value, tuple):
         return tuple(_freeze(item) for item in value)
     if isinstance(value, set):
-        raise ValueError("parameters must not contain set values.")
+        raise ValidationError("parameters must not contain set values.")
     if callable(value):
-        raise ValueError("parameters must not contain callables.")
+        raise ValidationError("parameters must not contain callables.")
     return value
 
 

@@ -9,6 +9,7 @@ from typing import Any
 
 import pandas as pd
 
+from aidatasetkit.core.arguments import is_option, require_instance
 from aidatasetkit.core.exceptions import (
     TransformResourceLimitError,
     ValidationError,
@@ -86,26 +87,26 @@ def join_tables_operation(
     suffixes: tuple[str, str] = ("_x", "_y"),
 ) -> TransformOperation:
     """Declare a two-table join. Execute with :func:`apply_join`."""
-    if how not in _JOIN_TYPES:
-        raise ValueError(f"how must be one of {sorted(_JOIN_TYPES)}, got {how!r}.")
-    if null_keys not in _NULL_KEY_POLICIES:
-        raise ValueError(f"null_keys must be one of {sorted(_NULL_KEY_POLICIES)}.")
-    if duplicate_keys not in _DUP_KEY_POLICIES:
-        raise ValueError(
+    if not is_option(how, _JOIN_TYPES, name="how"):
+        raise ValidationError(f"how must be one of {sorted(_JOIN_TYPES)}, got {how!r}.")
+    if not is_option(null_keys, _NULL_KEY_POLICIES, name="null_keys"):
+        raise ValidationError(f"null_keys must be one of {sorted(_NULL_KEY_POLICIES)}.")
+    if not is_option(duplicate_keys, _DUP_KEY_POLICIES, name="duplicate_keys"):
+        raise ValidationError(
             f"duplicate_keys must be one of {sorted(_DUP_KEY_POLICIES)}."
         )
-    if collisions not in _COLLISION_POLICIES:
-        raise ValueError(f"collisions must be one of {sorted(_COLLISION_POLICIES)}.")
+    if not is_option(collisions, _COLLISION_POLICIES, name="collisions"):
+        raise ValidationError(f"collisions must be one of {sorted(_COLLISION_POLICIES)}.")
     left_keys = _unique_names(left_on, field="left_on", allow_empty=False)
     right_keys = _unique_names(right_on, field="right_on", allow_empty=False)
     if len(left_keys) != len(right_keys):
-        raise ValueError("left_on and right_on must have the same length.")
+        raise ValidationError("left_on and right_on must have the same length.")
     if not isinstance(suffixes, tuple) or len(suffixes) != 2:
-        raise ValueError("suffixes must be a pair of strings.")
+        raise ValidationError("suffixes must be a pair of strings.")
     if not all(isinstance(item, str) and item for item in suffixes):
-        raise ValueError("suffixes must be non-empty strings.")
+        raise ValidationError("suffixes must be non-empty strings.")
     if suffixes[0] == suffixes[1]:
-        raise ValueError("suffixes must differ.")
+        raise ValidationError("suffixes must differ.")
     return TransformOperation(
         operation_id=JOIN_TABLES,
         parameters={
@@ -138,7 +139,11 @@ def apply_join(
             f"apply_join expects operation_id {JOIN_TABLES!r}, "
             f"got {operation.operation_id!r}."
         )
-    policy = limits if limits is not None else TransformLimits()
+    policy = (
+        TransformLimits()
+        if limits is None
+        else require_instance(limits, TransformLimits, name="limits")
+    )
     _reject_duplicate_columns(left, "left")
     _reject_duplicate_columns(right, "right")
 

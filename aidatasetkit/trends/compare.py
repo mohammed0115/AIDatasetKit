@@ -31,6 +31,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from aidatasetkit.core.arguments import is_option, missing_labels, require_instance, require_int
 from aidatasetkit.core.exceptions import (
     SchemaError,
     TrendsResourceLimitError,
@@ -171,16 +172,20 @@ def period_over_period(
     limits: TemporalLimits | None = None,
 ) -> ComparisonResult:
     """Compare each period to the calendar period ``lag`` steps earlier (G5-01)."""
-    if lag < 1:
-        raise ValueError("lag must be a positive integer.")
-    if frequency not in PERIOD_FREQUENCIES:
-        raise ValueError(
+    if require_int(lag, name="lag") < 1:
+        raise ValidationError("lag must be a positive integer.")
+    if not is_option(frequency, PERIOD_FREQUENCIES, name="frequency"):
+        raise ValidationError(
             f"frequency must be one of {sorted(PERIOD_FREQUENCIES)}, got {frequency!r}."
         )
     _require_frame(frame)
     groups = _unique_names(group_by or (), field="group_by", allow_empty=True)
     _require_columns(frame, [period_column, value_column, *groups])
-    policy = limits if limits is not None else TemporalLimits()
+    policy = (
+        TemporalLimits()
+        if limits is None
+        else require_instance(limits, TemporalLimits, name="limits")
+    )
     _enforce_input_limits(frame, policy)
 
     _require_numeric_values(frame[value_column], value_column)
@@ -279,14 +284,18 @@ def compare_periods(
     """Compare two explicit calendar period labels (G5-01 explicit baseline)."""
     _require_frame(frame)
     if not isinstance(baseline_period, str) or not baseline_period:
-        raise ValueError("baseline_period must be a non-empty string.")
+        raise ValidationError("baseline_period must be a non-empty string.")
     if not isinstance(comparison_period, str) or not comparison_period:
-        raise ValueError("comparison_period must be a non-empty string.")
+        raise ValidationError("comparison_period must be a non-empty string.")
     if baseline_period == comparison_period:
-        raise ValueError("baseline_period and comparison_period must differ.")
+        raise ValidationError("baseline_period and comparison_period must differ.")
     groups = _unique_names(group_by or (), field="group_by", allow_empty=True)
     _require_columns(frame, [period_column, value_column, *groups])
-    policy = limits if limits is not None else TemporalLimits()
+    policy = (
+        TemporalLimits()
+        if limits is None
+        else require_instance(limits, TemporalLimits, name="limits")
+    )
     _enforce_input_limits(frame, policy)
 
     _require_numeric_values(frame[value_column], value_column)
@@ -410,7 +419,11 @@ def actual_vs_target(
     _require_frame(frame)
     groups = _unique_names(group_by or (), field="group_by", allow_empty=True)
     _require_columns(frame, [actual_column, target_column, *groups])
-    policy = limits if limits is not None else TemporalLimits()
+    policy = (
+        TemporalLimits()
+        if limits is None
+        else require_instance(limits, TemporalLimits, name="limits")
+    )
     _enforce_input_limits(frame, policy)
 
     _require_numeric_values(frame[actual_column], actual_column)
@@ -754,7 +767,7 @@ def _require_frame(frame: pd.DataFrame) -> None:
 
 
 def _require_columns(frame: pd.DataFrame, columns: Sequence[str]) -> None:
-    missing = [name for name in columns if name not in frame.columns]
+    missing = missing_labels(frame.columns, columns, name="column")
     if missing:
         raise SchemaError(f"Missing required columns: {missing}.")
 
@@ -793,16 +806,16 @@ def _unique_names(
     allow_empty: bool,
 ) -> tuple[str, ...]:
     if not isinstance(names, Sequence) or isinstance(names, (str, bytes)):
-        raise ValueError(f"{field} must be a sequence of strings.")
+        raise ValidationError(f"{field} must be a sequence of strings.")
     cleaned: list[str] = []
     seen: set[str] = set()
     for name in names:
         if not isinstance(name, str) or not name:
-            raise ValueError(f"{field} entries must be non-empty strings.")
+            raise ValidationError(f"{field} entries must be non-empty strings.")
         if name in seen:
-            raise ValueError(f"Duplicate {field} entry {name!r}.")
+            raise ValidationError(f"Duplicate {field} entry {name!r}.")
         seen.add(name)
         cleaned.append(name)
     if not cleaned and not allow_empty:
-        raise ValueError(f"{field} must not be empty.")
+        raise ValidationError(f"{field} must not be empty.")
     return tuple(cleaned)

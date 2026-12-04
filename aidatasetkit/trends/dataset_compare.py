@@ -13,6 +13,7 @@ from typing import Any
 
 import pandas as pd
 
+from aidatasetkit.core.arguments import is_option, require_instance, require_label_list
 from aidatasetkit.core.exceptions import (
     TrendsResourceLimitError,
     ValidationError,
@@ -88,9 +89,13 @@ def compare_datasets(
     """
     if not isinstance(left, pd.DataFrame) or not isinstance(right, pd.DataFrame):
         raise ValidationError("compare_datasets requires two pandas DataFrames.")
-    if statistic not in {"mean", "sum", "count"}:
-        raise ValueError("statistic must be one of mean/sum/count.")
-    policy = limits if limits is not None else TemporalLimits()
+    if not is_option(statistic, {"mean", "sum", "count"}, name="statistic"):
+        raise ValidationError("statistic must be one of mean/sum/count.")
+    policy = (
+        TemporalLimits()
+        if limits is None
+        else require_instance(limits, TemporalLimits, name="limits")
+    )
     _enforce(left, policy, "left")
     _enforce(right, policy, "right")
 
@@ -108,7 +113,7 @@ def compare_datasets(
     if value_columns is None:
         candidates = shared
     else:
-        candidates = list(value_columns)
+        candidates = require_label_list(value_columns, name="value_columns")
         for name in candidates:
             if name not in left.columns or name not in right.columns:
                 raise ValidationError(

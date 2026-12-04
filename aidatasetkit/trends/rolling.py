@@ -14,10 +14,12 @@ from typing import Any
 
 import pandas as pd
 
+from aidatasetkit.core.arguments import is_option, missing_labels, require_instance
 from aidatasetkit.core.exceptions import (
     SchemaError,
     TrendsResourceLimitError,
     ValidationError,
+    ValidationTypeError,
 )
 from aidatasetkit.evidence.fingerprint import dataset_fingerprint
 from aidatasetkit.trends.types import TemporalLimits
@@ -87,8 +89,14 @@ def rolling_metrics(
     """
     _require_frame(frame)
     if not isinstance(window, int) or isinstance(window, bool) or window < 1:
-        raise ValueError("window must be a positive integer (observation count).")
-    policy = limits if limits is not None else TemporalLimits()
+        raise ValidationError("window must be a positive integer (observation count).")
+    if not isinstance(center, bool):
+        raise ValidationTypeError(f"center must be a bool, got {type(center).__name__}.")
+    policy = (
+        TemporalLimits()
+        if limits is None
+        else require_instance(limits, TemporalLimits, name="limits")
+    )
     if policy.max_window is not None and window > policy.max_window:
         raise TrendsResourceLimitError(
             f"window exceeds max_window ({window} > {policy.max_window}).",
@@ -98,9 +106,9 @@ def rolling_metrics(
         )
     min_obs = window if min_periods is None else min_periods
     if not isinstance(min_obs, int) or isinstance(min_obs, bool) or min_obs < 1:
-        raise ValueError("min_periods must be a positive integer.")
+        raise ValidationError("min_periods must be a positive integer.")
     if min_obs > window:
-        raise ValueError("min_periods cannot exceed window.")
+        raise ValidationError("min_periods cannot exceed window.")
 
     fns = _unique_metric_fns(metrics)
     groups = _unique_names(group_by or (), field="group_by", allow_empty=True)
@@ -222,14 +230,14 @@ def moving_average(
 
 def _unique_metric_fns(metrics: Sequence[str]) -> tuple[str, ...]:
     if not isinstance(metrics, Sequence) or isinstance(metrics, (str, bytes)):
-        raise ValueError("metrics must be a sequence of metric names.")
+        raise ValidationError("metrics must be a sequence of metric names.")
     if not metrics:
-        raise ValueError("metrics must not be empty.")
+        raise ValidationError("metrics must not be empty.")
     cleaned: list[str] = []
     seen: set[str] = set()
     for name in metrics:
-        if name not in ROLLING_METRIC_FNS:
-            raise ValueError(
+        if not is_option(name, ROLLING_METRIC_FNS, name="name"):
+            raise ValidationError(
                 f"Unsupported rolling metric {name!r}; "
                 f"allowed={sorted(ROLLING_METRIC_FNS)}."
             )
@@ -248,7 +256,7 @@ def _require_frame(frame: pd.DataFrame) -> None:
 
 
 def _require_columns(frame: pd.DataFrame, columns: Sequence[str]) -> None:
-    missing = [name for name in columns if name not in frame.columns]
+    missing = missing_labels(frame.columns, columns, name="column")
     if missing:
         raise SchemaError(f"Missing required columns: {missing}.")
 
@@ -287,16 +295,16 @@ def _unique_names(
     allow_empty: bool,
 ) -> tuple[str, ...]:
     if not isinstance(names, Sequence) or isinstance(names, (str, bytes)):
-        raise ValueError(f"{field} must be a sequence of strings.")
+        raise ValidationError(f"{field} must be a sequence of strings.")
     cleaned: list[str] = []
     seen: set[str] = set()
     for name in names:
         if not isinstance(name, str) or not name:
-            raise ValueError(f"{field} entries must be non-empty strings.")
+            raise ValidationError(f"{field} entries must be non-empty strings.")
         if name in seen:
-            raise ValueError(f"Duplicate {field} entry {name!r}.")
+            raise ValidationError(f"Duplicate {field} entry {name!r}.")
         seen.add(name)
         cleaned.append(name)
     if not cleaned and not allow_empty:
-        raise ValueError(f"{field} must not be empty.")
+        raise ValidationError(f"{field} must not be empty.")
     return tuple(cleaned)

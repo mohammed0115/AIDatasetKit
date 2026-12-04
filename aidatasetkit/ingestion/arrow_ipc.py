@@ -27,6 +27,8 @@ from __future__ import annotations
 import struct
 from dataclasses import dataclass
 
+from aidatasetkit.core.exceptions import MalformedInputError
+
 __all__ = ["IpcScan", "IpcFormatError", "scan_ipc_stream"]
 
 _SCHEMA = 1
@@ -34,8 +36,12 @@ _DICTIONARY_BATCH = 2
 _RECORD_BATCH = 3
 
 
-class IpcFormatError(ValueError):
-    """The stream's metadata cannot be read as the Arrow IPC format."""
+class IpcFormatError(MalformedInputError, ValueError):
+    """The stream's metadata cannot be read as the Arrow IPC format.
+
+    A :class:`~aidatasetkit.core.exceptions.MalformedInputError` (R3-B), and
+    still a ``ValueError`` for callers that caught it as one.
+    """
 
 
 @dataclass(frozen=True, slots=True)

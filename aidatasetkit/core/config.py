@@ -164,18 +164,19 @@ class KitConfig:
                 "expected_datetime_cadence must be a positive fixed-duration "
                 f"string or None, got {value!r}."
             )
+        message = (
+            "expected_datetime_cadence must be a positive, finite, fixed "
+            "duration representable by pandas."
+        )
         try:
             cadence = pd.Timedelta(value)
-            if pd.isna(cadence) or cadence <= pd.Timedelta(0):
-                raise ValueError
-            normalized = cadence.isoformat()
-            if pd.isna(pd.Timedelta(normalized)):
-                raise ValueError
+            positive = not pd.isna(cadence) and cadence > pd.Timedelta(0)
+            normalized = cadence.isoformat() if positive else None
+            representable = normalized is not None and not pd.isna(pd.Timedelta(normalized))
         except (TypeError, ValueError, OverflowError) as error:
-            raise ConfigurationError(
-                "expected_datetime_cadence must be a positive, finite, fixed "
-                "duration representable by pandas."
-            ) from error
+            raise ConfigurationError(message) from error
+        if not representable:
+            raise ConfigurationError(message)
         object.__setattr__(self, "expected_datetime_cadence", normalized)
 
     @staticmethod

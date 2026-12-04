@@ -38,6 +38,7 @@ from typing import Any, TypedDict
 import numpy as np
 import pandas as pd
 
+from aidatasetkit.core.arguments import require_instance
 from aidatasetkit.core.exceptions import (
     FileSizeLimitError,
     InputNotFoundError,
@@ -262,8 +263,16 @@ def profile_delimited_chunks(
         ResourceLimitError: The file exceeds ``limits``.
     """
     path = Path(source)
-    options = options if options is not None else LoadOptions()
-    limits = limits if limits is not None else IngestionLimits()
+    options = (
+        LoadOptions()
+        if options is None
+        else require_instance(options, LoadOptions, name="options")
+    )
+    limits = (
+        IngestionLimits()
+        if limits is None
+        else require_instance(limits, IngestionLimits, name="limits")
+    )
     _check_chunk_settings(chunk_rows, quantile_sample_size)
     if not path.exists():
         raise InputNotFoundError(f"No such file: {path.name}.")
