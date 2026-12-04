@@ -89,14 +89,7 @@ def compare_datasets(
 
     ``statistic`` is one of mean/sum/count applied per shared numeric column.
     Missing columns on either side are reported; values are never zero-filled.
-
-    Columns are matched by their text. Two distinct labels that read the same
-    (column ``0`` and column ``"0"``, on one side or across the two) would be
-    matched or reported as one column, so they are refused (NEW-R5B-003, R5-C);
-    a non-text label present on both sides (column ``0``) is compared.
-
-    Raises:
-        SchemaError: Two distinct column labels share a text form.
+    Columns are matched by text; see :func:`_match_columns` (``SchemaError``).
     """
     if not isinstance(left, pd.DataFrame) or not isinstance(right, pd.DataFrame):
         raise ValidationError("compare_datasets requires two pandas DataFrames.")
@@ -109,18 +102,13 @@ def compare_datasets(
     )
     _enforce(left, policy, "left")
     _enforce(right, policy, "right")
-    by_text = _labels_by_text(left, right)
 
     left_fp = dataset_fingerprint(left)
     right_fp = dataset_fingerprint(right)
     left_schema = schema_fingerprint(left)
     right_schema = schema_fingerprint(right)
 
-    left_cols = [str(c) for c in left.columns]
-    right_cols = [str(c) for c in right.columns]
-    shared = sorted(set(left_cols) & set(right_cols))
-    only_left = sorted(set(left_cols) - set(right_cols))
-    only_right = sorted(set(right_cols) - set(left_cols))
+    shared, only_left, only_right, by_text = _match_columns(left, right)
 
     if value_columns is None:
         candidates = shared
@@ -225,12 +213,20 @@ def compare_datasets(
     )
 
 
-def _labels_by_text(left: pd.DataFrame, right: pd.DataFrame) -> dict[str, Any]:
-    """Each column's text mapped to its label, refusing two labels with one text.
+def _match_columns(
+    left: pd.DataFrame, right: pd.DataFrame
+) -> tuple[list[str], list[str], list[str], dict[str, Any]]:
+    """Shared, left-only and right-only column texts, and each text's real label.
 
-    With no such pair, matching by text is matching by label, and the shared
-    text names are read back through this map (a column ``0`` on both sides is
-    compared, not a ``KeyError``). A repeated label is not a collision here.
+    Columns are matched by text. Two distinct labels that read the same
+    (``0`` and ``"0"``, on one side or across the two) would be matched or
+    reported as one column, so they are refused (NEW-R5B-003, R5-C). With no
+    such pair, matching by text is matching by label, and a shared text is read
+    back through the map (a column ``0`` on both sides is compared, not a
+    ``KeyError``). A repeated label is not a collision here.
+
+    Raises:
+        SchemaError: Two distinct column labels share a text form.
     """
     by_text: dict[str, Any] = {}
     for side, frame in (("left", left), ("right", right)):
@@ -243,7 +239,14 @@ def _labels_by_text(left: pd.DataFrame, right: pd.DataFrame) -> dict[str, Any]:
                     f"and {label!r} ({side}) both read {text!r}. Rename one so the "
                     "columns are not merged."
                 )
-    return by_text
+    left_cols = {str(c) for c in left.columns}
+    right_cols = {str(c) for c in right.columns}
+    return (
+        sorted(left_cols & right_cols),
+        sorted(left_cols - right_cols),
+        sorted(right_cols - left_cols),
+        by_text,
+    )
 
 
 def _same_label(a: Any, b: Any) -> bool:
