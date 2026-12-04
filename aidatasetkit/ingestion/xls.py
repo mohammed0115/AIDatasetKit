@@ -231,9 +231,12 @@ def _materialize(path: Path, book, sheet, limits: IngestionLimits) -> list[tuple
     for row_index in range(sheet.nrows):
         length = sheet.row_len(row_index)
         values = tuple(
-            _cached_value(path, book, sheet.cell(row_index, column_index), row_index, column_index)
-            for column_index in range(length)
-        ) + (None,) * (width - length)
+            [
+                _cached_value(path, book, sheet.cell(row_index, column_index), row_index, column_index)
+                for column_index in range(length)
+            ]
+            + [None] * (width - length)
+        )
         text += text_length(values)
         if text_budget is not None and text > text_budget:
             raise cell_text_limit_error(path, text_budget, text)
