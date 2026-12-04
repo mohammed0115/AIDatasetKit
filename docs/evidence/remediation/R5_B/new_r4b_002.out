@@ -1,0 +1,5 @@
+# before (465965a)
+int:0 -> ('from_str',)
+str:0 -> ('from_str',)
+# after (working tree)
+SchemaError: Column labels int:0 and str:0 in the plan are distinct but share a text form, so their lineage cannot be told apart. Rename one before preprocessing.

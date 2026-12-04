@@ -100,11 +100,20 @@ and recorded. Dashboard panels take `label_policy="digest"|"clear"`.
 ## Performance limitations
 
 Measured, not promised: see `docs/evidence/G11_*` and
-`docs/evidence/G12_W4_REPORT.md`. Examples at 1M rows on one 4-core Linux
-laptop: grouped multi-value frequencies 13.3 s (peak RSS 793 MB), monthly
-`financial_trend` 1.07 s (590 MB). Chunked processing does not mean
-out-of-core; deadlines are cooperative, not hard cancellation; there is no
-production SLA.
+`docs/evidence/G12_W4_REPORT.md`. Each figure belongs to the machine profile
+recorded in its artifact (PERF-007); figures from different machines are not
+compared. Examples at 1M rows from `g12_benchmark_sizes.json` (Linux, Intel
+i5-3210M x4, 7.2 GiB RAM, CPython 3.12.14, pandas 3.0.5, numpy 2.5.2): grouped
+multi-value frequencies 13.3 s (peak RSS 793 MB; measured before R5-B made it
+about 1.7–2.3 times faster, not re-measured at 1M), monthly `financial_trend`
+1.07 s (590 MB). Chunked file profiling (`profile_delimited_chunks`) is a
+memory measure for large files, not a speed-up, and its benefit depends on
+size (PERF-002): on the G11 Windows machine (i7-13620H x16) it used more memory
+than loading at 100k rows (187 vs 163 MB, 8.85 vs 3.28 s) and about 70% of the
+peak at 1M rows (273 vs 389 MB) while taking about 20 times longer (260 vs
+13.1 s). Chunked processing does not mean out-of-core; deadlines are
+cooperative, not hard cancellation; there is no production SLA. Details:
+`docs/limitations.md`, "Performance and residuals (R5-B)".
 
 ## Known limitations
 

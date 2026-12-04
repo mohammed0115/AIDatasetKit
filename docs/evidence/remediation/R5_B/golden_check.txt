@@ -1,0 +1,10 @@
+# golden_check.py (R4_B probe) regenerated in memory; base = 7fdb45f exported tree, after = r5b working tree
+## after, reference then minimum stack
+audit.json: identical=False sha256=043e42e888faf40c08917c0db0c50c1b7fea37aea8c6aba5139d8a7fd57ea992
+expected_audit_semantic.json: identical=True sha256=0b6150854a6989b506bee65b9aacbacb667201c40a8bf3ef277de0b5df914c52
+lineage.json: identical=True sha256=5cb679727f949174626f13035c13a05faa46ab6460e95b648260a393786940d6
+report.html: identical=False sha256=ad9c0d4b3b066ec38f221d4c3cb565e1727975b957835a5f32b76780b43c6f86
+semantic_fingerprint 1106373f250a6b2f8452d67dec70aac211e00057dd999408ec0247847a3656b3
+expected_audit_semantic.pandas2.json: identical=True sha256=ff85450df1aa368dd5607b99640c63e07b107bcd0a0bb8eb081f3ac59281a629
+semantic_fingerprint 43e4d07132b7d57a18f9247a11aec2fcd6dce7cefc1a9153c59f5c96b299c6be
+## base 7fdb45f, reference stack: identical sha256 values (audit.json/report.html differ from the committed files at base too: environment block, as in R4_B/golden_before.txt)

@@ -12,15 +12,19 @@ from __future__ import annotations
 from aidatasetkit.core.serialization import (
     canonical,
     canonical_json,
+    json_scalar,
     label_token,
     text_key,
+    text_keyed,
     type_name,
 )
 
 __all__ = [
     "canonical",
     "canonical_json",
+    "json_scalar",
     "label_token",
     "text_key",
+    "text_keyed",
     "type_name",
 ]

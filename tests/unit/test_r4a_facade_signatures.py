@@ -95,7 +95,8 @@ DELEGATES: dict[str, tuple[str, str, frozenset[str]]] = {
 #: parameter-for-parameter mirror of it. Each reason is part of the contract.
 NOT_MIRRORED: dict[str, str] = {
     "transform": "accepts any object as `operation` and refuses a non-TransformOperation "
-    "with SchemaError; does not expose apply_transform's timeout_seconds",
+    "with SchemaError; forwards limits and timeout_seconds unchanged (timeout_seconds "
+    "since R5-B, NEW-R4A-001; see tests/unit/test_r5b_facade_transform_timeout.py)",
     "join_tables": "accepts any object as `operation` and refuses a non-TransformOperation "
     "with SchemaError",
     "transform_pipeline": "builds a TransformPipeline (limits) and runs it (frame, "

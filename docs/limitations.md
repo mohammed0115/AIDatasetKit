@@ -545,7 +545,7 @@ behaviour. They are listed here so nobody relies on them unknowingly.
   check (reports the offending index) and the three module-private `_jsonable`
   helpers differ in behaviour and are documented, not merged. None of those
   three rejects non-finite floats; the inf policy of the evidence serializer,
-  the dashboard cell and the AI-context cell is R4-B scope.
+  the dashboard cell and the AI-context cell is now one documented policy (see R5-B).
 
 ## Dependencies and input amplification (R5-A)
 
@@ -589,6 +589,89 @@ behaviour. They are listed here so nobody relies on them unknowingly.
   (expat >= 2.4.0, bundled with every supported CPython build; a Linux distro
   Python links the system expat). The shared string part refuses any DTD by
   itself.
+
+## Performance and residuals (R5-B)
+
+- **Benchmark figures belong to one machine profile (PERF-007).** The
+  committed G11 artifacts (`docs/evidence/artifacts/g11_*.json`) were measured
+  on Windows 11, Intel i7-13620H x16, 15.7 GiB RAM, CPython 3.12.16; the G12
+  size sweep (`g12_benchmark_sizes.json`) on Linux, Intel i5-3210M x4, 7.2 GiB
+  RAM, CPython 3.12.14. Both used pandas 3.0.5 and numpy 2.5.2, so the two sets
+  differ by machine, not by pandas or numpy version. Figures from different
+  machines are not compared with each other. `scripts/benchmark_suite.py` now
+  writes `run_parameters.machine_profile` (OS, CPU model and count, total RAM,
+  Python, pandas and numpy versions, a profile `id` and an optional
+  `--machine-profile` label) and the 1-minute load average before and after
+  the run; `--table` and `--compare` print the profile of each report. No
+  figure is a service level, and none was measured on the minimum stack
+  (pandas 2.1.4).
+- **Chunked file profiling saves memory only at large sizes (PERF-002).**
+  Measured at `0afd36d` on the G11 Windows machine
+  (`g11_file_profile_memory.json`, `g11_file_profile_chunked_1m.json`,
+  `g11_file_profile_memory_gate_b.md`): at 100k rows `profile_delimited_chunks`
+  took 8.85 s with a 187 MB peak RSS against 3.28 s and 163 MB for loading and
+  profiling the table, so it is slower **and** uses more memory there. At 1M
+  rows its peak RSS was 273 MB against 389 MB (about 70%), but it took 260 s
+  against 13.1 s (about 20 times slower), and a 3-repetition run did not finish
+  within a 1800 s worker timeout (one repetition did, within 3600 s). Where the
+  crossover lies between those sizes, and on other machines, was not measured.
+  Use the chunked scan for files that do not fit in memory when loaded, not as
+  a faster profile.
+- **Multi-value frequencies are still pure Python per value (PERF-005).**
+  R5-B removed per-key row sets, repeated Unicode normalisation of identical
+  pieces and redundant missing-value checks; outputs are identical to the
+  previous implementation (verified against it on both stacks), except that
+  `to_dict()` now refuses groups sharing a text form (see the sweep below). On the R5-B
+  test machine (Linux, shared with other processes; indicative medians of 10
+  runs) the grouped workload of `t13_sqlite_context_perf.py` went from 3.8–4.2 s
+  to 2.3–2.5 s at 200k rows on pandas 3.0.5 (about 1.7x) and from 5.5 s to
+  2.4 s on pandas 2.1.4 (about 2.3x). It remains about 3.5–7.5 times slower than
+  a vectorised `str.split`/`explode`/`groupby` count, which does not apply the
+  library's policy (normalisation, de-duplication, missing-group accounting).
+  The 13.3 s at 1M rows in `g12_benchmark_sizes.json` predates R5-B and has
+  not been re-measured.
+- **One non-finite policy for JSON outputs (ARCH-005).** NaN, `pd.NA` and
+  `pd.NaT` are missing values and become `null` in every JSON output. An
+  infinity is never silently written as `null`: audit artifacts
+  (`canonical_json`) refuse it with `SerializationError`, dashboard panels
+  refuse it with `ValidationError` (a panel has no field that could declare a
+  replaced value), and agent-context result tables write `null` and count the
+  cell in `non_finite_cells` (NaN and infinities together; the sign of an
+  infinity is not kept). Dashboard and agent-context cells now share one
+  converter, `aidatasetkit.core.serialization.json_scalar`. The three
+  module-private `_jsonable` helpers of `transform` and `trends` (see R4-C)
+  return in-memory values, not JSON text, and still pass infinities through.
+- **`AIDataFacade.transform(..., timeout_seconds=)` (NEW-R4A-001).** The
+  facade now forwards a cooperative deadline to `apply_transform`, with the
+  same validation and the same `OperationTimeoutError` on expiry (recorded as
+  `refused` in the run record). The deadline is cooperative, not a hard
+  cancellation.
+- **Lineage refuses labels that share a text form (NEW-R4B-002).**
+  `AuditBuilder.build` matches lineage outputs to features by text form. A plan
+  or lineage mapping handed to it with two distinct labels of the same text
+  (`0` and `"0"`) is refused with `SchemaError`; it used to give both features
+  the outputs of one of them. The planner already refused such frames, so the
+  standard audit path is unchanged.
+
+- **Labels that share a text form are never merged silently (R5-B sweep,
+  RV4-001..003).** `AIDataFacade.statistics()` is keyed by the real column
+  label: columns `0` and `"0"` get two summaries, and a non-string label is
+  its own key (`stats[0]`, no longer `stats["0"]`). Text-keyed JSON mappings
+  refuse two labels of one text form with `SerializationError`:
+  `TargetProfile.to_dict` class counts and ratios, the audit artifact's target
+  class labels and counts, `ColumnKinds.to_dict`, `MultiValueFrequencies.to_dict`
+  denominators, and agent-context result tables whose columns include `0` and
+  `"0"`. Charts refuse (`InvalidVisualizationRequest`) a category or class
+  column where a text and a non-text value read the same; grouped bars now keep
+  `1` and `True` as separate categories. Still merged, recorded and not fixed
+  in R5-B: values equal in Python (`1 == True`, `0 == False`) are one key for
+  `groupby`, `value_counts` and dicts, so target class counts, frequency
+  tables, multi-value groups and grouped aggregates merge them (NEW-R5B-001);
+  `assign_categorical_segments` casts values to text and merges `0` and `"0"`,
+  and `deterministic_score` records zero-filled counts by text
+  (NEW-R5B-002); `compare_datasets` matches columns by text and raises a raw
+  `KeyError` for `0` versus `"0"` (NEW-R5B-003). Cast such columns to one type
+  first.
 
 ## What the artifact records
 

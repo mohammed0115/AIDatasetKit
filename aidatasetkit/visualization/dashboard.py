@@ -38,10 +38,10 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-import numpy as np
 import pandas as pd
 
 from aidatasetkit.core.exceptions import InvalidVisualizationRequest, ValidationError
+from aidatasetkit.core.serialization import json_scalar
 from aidatasetkit.visualization.exports import ExportResult
 
 __all__ = [
@@ -138,26 +138,16 @@ class Dashboard:
 
 
 def _cell(value: Any, *, column: str) -> Any:
-    if value is None:
-        return None
-    if isinstance(value, (pd.Timestamp, pd.Period)):
-        return str(value)
-    if isinstance(value, (np.bool_, bool)):
-        return bool(value)
-    if isinstance(value, (np.integer,)):
-        return int(value)
-    if isinstance(value, (float, np.floating)):
-        number = float(value)
-        if math.isnan(number):
-            return None
-        if math.isinf(number):
-            raise ValidationError(f"Column {column!r} holds a non-finite value; it cannot be exported.")
-        return number
-    if value is pd.NA or value is pd.NaT:
-        return None
-    if isinstance(value, (int, str)):
-        return value
-    return str(value)
+    """A panel cell: :func:`json_scalar`, refusing an infinity (ARCH-005).
+
+    A panel has no field that could declare a replaced value, so an infinity is
+    refused rather than written as ``null`` (policy in
+    :mod:`aidatasetkit.core.serialization`).
+    """
+    cell = json_scalar(value)
+    if isinstance(cell, float) and math.isinf(cell):
+        raise ValidationError(f"Column {column!r} holds a non-finite value; it cannot be exported.")
+    return cell
 
 
 def _label_digest(value: Any) -> str:

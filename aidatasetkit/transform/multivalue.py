@@ -23,6 +23,7 @@ import pandas as pd
 
 from aidatasetkit.core.arguments import is_option, require_instance, require_label
 from aidatasetkit.core.exceptions import TransformResourceLimitError, ValidationError
+from aidatasetkit.core.serialization import text_keyed
 
 __all__ = [
     "MultiValueLimits",
@@ -170,7 +171,8 @@ class MultiValueFrequencies:
         return {
             "operation_id": "multi_value_frequencies",
             "group_column": self.group_column,
-            "denominators": {str(key): value for key, value in self.denominators.items()},
+            # Groups 0 and "0" are refused here, not merged (R5-B sweep).
+            "denominators": text_keyed(self.denominators, path="multi_value.denominators"),
             "rows_missing_group": self.rows_missing_group,
             "split": self.split.summary(),
         }
@@ -193,6 +195,25 @@ def _normalise(value: str, policy: MultiValuePolicy) -> str:
     if policy.casefold:
         value = value.casefold()
     return value
+
+
+def _normalise_all(pieces: list[str], policy: MultiValuePolicy, cache: dict[str, str]) -> list[str]:
+    """``_normalise`` of each piece, computed once per distinct plain ``str`` (PERF-005).
+
+    ``_normalise`` is pure, so reusing its result for an equal ``str`` changes no
+    value. Instances of ``str`` subclasses are never cached or served from the
+    cache, so the type of every value is what ``_normalise`` returns for it.
+    """
+    out: list[str] = []
+    for raw in pieces:
+        if type(raw) is not str:
+            out.append(_normalise(raw, policy))
+            continue
+        value = cache.get(raw)
+        if value is None:
+            value = cache[raw] = _normalise(raw, policy)
+        out.append(value)
+    return out
 
 
 def _split_cell(text: str, delimiters: Sequence[str]) -> list[str]:
@@ -260,6 +281,8 @@ def _cell_pieces(
 def _is_missing(value: Any) -> bool:
     if value is None:
         return True
+    if isinstance(value, str):
+        return False  # PERF-005 fast path: pd.isna is False for every str.
     if isinstance(value, (list, tuple, dict)):
         return False
     try:
@@ -324,6 +347,7 @@ def split_multi_value(
     missing = without = empty_dropped = duplicates = 0
     id_values = frame[id_column].tolist() if id_column is not None else None
 
+    normalised: dict[str, str] = {}  # PERF-005: see _normalise_all
     for row_number, (label, cell) in enumerate(frame[column].items()):
         if _is_missing(cell):
             missing += 1
@@ -331,8 +355,7 @@ def split_multi_value(
         pieces = _cell_pieces(cell, column, row_number, policy, limits)
         seen: set[str] = set()
         kept: list[str] = []
-        for raw in pieces:
-            value = _normalise(raw, policy)
+        for value in _normalise_all(pieces, policy, normalised):
             if value == "" and policy.drop_empty:
                 empty_dropped += 1
                 continue
@@ -359,13 +382,13 @@ def split_multi_value(
                 configured_limit=limits.max_total_values,
                 observed_value=len(values) + len(kept),
             )
-        for position, value in enumerate(kept):
-            source_rows.append(row_number)
-            source_index.append(label)
-            if id_values is not None:
-                ids.append(id_values[row_number])
-            positions.append(position)
-            values.append(value)
+        count = len(kept)
+        source_rows.extend([row_number] * count)
+        source_index.extend([label] * count)
+        if id_values is not None:
+            ids.extend([id_values[row_number]] * count)
+        positions.extend(range(count))
+        values.extend(kept)
 
     data: dict[str, Any] = {"source_row": source_rows, "source_index": source_index}
     if id_column is not None:
@@ -421,38 +444,17 @@ def multi_value_frequencies(
     split = split_multi_value(frame, column, policy=policy, limits=limits)
     exploded = split.values
 
-    groups: list[Any]
-    missing_group_rows: set[int] = set()
-    if by is None:
-        groups = [None] * len(exploded)
-        rows_per_group: dict[Hashable, set[int]] = {None: set(exploded["source_row"])}
-    else:
-        group_values = frame[by].tolist()
-        groups = [group_values[row] for row in exploded["source_row"]]
-        rows_per_group = {}
-        for row, group in zip(exploded["source_row"], groups):
-            if _is_missing(group):
-                missing_group_rows.add(int(row))
-                continue
-            rows_per_group.setdefault(group, set()).add(int(row))
-
-    occurrences: Counter[tuple[Any, str]] = Counter()
-    containing: dict[tuple[Any, str], set[int]] = {}
-    for row, group, value in zip(exploded["source_row"], groups, exploded["value"]):
-        if by is not None and _is_missing(group):
-            continue
-        key = (group, value)
-        occurrences[key] += 1
-        containing.setdefault(key, set()).add(int(row))
-
-    denominators = {group: len(rows) for group, rows in rows_per_group.items()}
+    occurrences, rows_containing, rows_per_group, rows_missing_group = _count_values(
+        frame, exploded, by
+    )
+    denominators = rows_per_group
     records = [
         {
             "group": group,
             "value": value,
             "occurrences": count,
-            "rows": len(containing[(group, value)]),
-            "row_share": len(containing[(group, value)]) / denominators[group],
+            "rows": rows_containing[(group, value)],
+            "row_share": rows_containing[(group, value)] / denominators[group],
         }
         for (group, value), count in occurrences.items()
     ]
@@ -477,5 +479,49 @@ def multi_value_frequencies(
         group_column=by,
         table=table,
         denominators=denominators,
-        rows_missing_group=len(missing_group_rows),
+        rows_missing_group=rows_missing_group,
     )
+
+
+def _count_values(
+    frame: pd.DataFrame, exploded: pd.DataFrame, by: str | None
+) -> tuple[dict[tuple[Any, str], int], dict[tuple[Any, str], int], dict[Hashable, int], int]:
+    """Occurrences and distinct source rows per ``(group, value)``, rows per group.
+
+    ``exploded`` lists the rows of ``split_multi_value`` in source order, so
+    ``source_row`` never decreases: a row is new for a key exactly when it
+    differs from the last row counted for that key. This counts distinct rows
+    without keeping a set of row numbers per key (PERF-005). Keys and groups
+    appear in the dictionaries in order of first occurrence. Rows whose group
+    is missing are counted once in the last element and nowhere else.
+    """
+    source_rows: list[int] = exploded["source_row"].tolist()
+    values: list[str] = exploded["value"].tolist()
+    group_values = frame[by].tolist() if by is not None else None
+    occurrences: dict[tuple[Any, str], int] = {}
+    rows_containing: dict[tuple[Any, str], int] = {}
+    last_row: dict[tuple[Any, str], int] = {}
+    # Ungrouped, the single group ``None`` exists even when no row holds a value.
+    rows_per_group: dict[Hashable, int] = {None: 0} if by is None else {}
+    rows_missing_group = 0
+    previous_row = -1
+    group: Any = None
+    group_missing = False
+    for row, value in zip(source_rows, values):
+        if row != previous_row:
+            previous_row = row
+            if group_values is not None:
+                group = group_values[row]
+                group_missing = _is_missing(group)
+            if group_missing:
+                rows_missing_group += 1
+            else:
+                rows_per_group[group] = rows_per_group.get(group, 0) + 1
+        if group_missing:
+            continue
+        key = (group, value)
+        occurrences[key] = occurrences.get(key, 0) + 1
+        if last_row.get(key) != row:
+            last_row[key] = row
+            rows_containing[key] = rows_containing.get(key, 0) + 1
+    return occurrences, rows_containing, rows_per_group, rows_missing_group

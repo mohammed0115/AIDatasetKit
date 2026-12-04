@@ -35,7 +35,13 @@ from aidatasetkit.evidence.context_types import (
     SectionStatus,
     as_mapping,
 )
-from aidatasetkit.evidence.serialization import canonical, canonical_json, text_key
+from aidatasetkit.evidence.serialization import (
+    canonical,
+    canonical_json,
+    json_scalar,
+    text_key,
+    text_keyed,
+)
 from aidatasetkit.evidence.types import AuditArtifact
 
 #: Analytical sections a retained visualization plan may refer to.
@@ -684,21 +690,14 @@ def label_digest(value: Any) -> str:
 
 
 def json_cell(value: Any) -> Any:
-    """One result-table cell as a JSON-safe scalar (non-finite numbers -> ``None``)."""
-    if value is None or value is pd.NA or value is pd.NaT:
-        return None
-    if isinstance(value, (pd.Timestamp, pd.Period)):
-        return str(value)
-    if isinstance(value, (bool, np.bool_)):
-        return bool(value)
-    if isinstance(value, np.integer):
-        return int(value)
-    if isinstance(value, (float, np.floating)):
-        number = float(value)
-        return None if math.isnan(number) or math.isinf(number) else number
-    if isinstance(value, (int, str)):
-        return value
-    return str(value)
+    """One result-table cell as a JSON-safe scalar (non-finite numbers -> ``None``).
+
+    The non-finite policy of :mod:`aidatasetkit.core.serialization` (ARCH-005):
+    an agent-context table writes ``null`` for an infinity and counts the cell
+    in ``non_finite_cells``, so the replacement is declared, not silent.
+    """
+    cell = json_scalar(value)
+    return None if isinstance(cell, float) and math.isinf(cell) else cell
 
 
 def result_frame(result: Any) -> pd.DataFrame | None:
@@ -813,6 +812,8 @@ class ResultTablePolicy:
         if not isinstance(column_roles, (Mapping, type(None))):
             raise ValidationError("column_roles must be a mapping of column name to role.")
         columns = [str(c) for c in frame.columns]
+        # Rows are keyed by column text: columns 0 and "0" would merge (R5-B sweep).
+        text_keyed(dict.fromkeys(frame.columns), path="result_columns")
         allowed = _string_sequence(allow_columns, name="allow_columns")
         unknown = [c for c in allowed if c not in columns]
         if unknown:

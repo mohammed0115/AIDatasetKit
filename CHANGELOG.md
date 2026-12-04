@@ -60,6 +60,43 @@ as a GitHub release, and no version is tagged. Everything below is new.
 - Evidence: `docs/evidence/remediation/R6_STAGE_A_REPORT.md` and
   `R6/STAGE_A_MANIFEST.csv` (licence, sha256 and size for each source).
 
+### R5-B: performance and residuals (r5b-candidate)
+
+- **PERF-005.** `multi_value_frequencies` (and `split_multi_value`) normalise
+  each distinct piece once per call, skip the missing-value check for text
+  cells and count rows per value without a set per key. Outputs are identical
+  to the previous implementation (checked against a verbatim copy on both
+  stacks). Indicative: about 1.7x faster at 200k rows on pandas 3.0.5, 2.3x on
+  pandas 2.1.4.
+- **PERF-002, PERF-007.** `docs/limitations.md` and `docs/api-guide.md` state
+  the machine profile behind each figure and that chunked file profiling
+  saves memory only at large sizes (and is slower). `scripts/benchmark_suite.py`
+  records `run_parameters.machine_profile` (OS, CPU, RAM, Python, pandas,
+  numpy, profile `id`, optional `--machine-profile` label) and the load
+  average before and after a run; `--table` and `--compare` print the
+  profiles. The report schema version is unchanged.
+- **ARCH-005.** One documented non-finite policy for JSON outputs: NaN/NA/NaT
+  become `null`; an infinity is refused (`canonical_json`: `SerializationError`;
+  dashboard: `ValidationError`) unless the output counts replaced cells
+  (agent-context tables: `null` plus `non_finite_cells`). Dashboard and
+  agent-context cells share the new `core.serialization.json_scalar`
+  (re-exported from `evidence.serialization`). No output changed.
+- **NEW-R4A-001.** `AIDataFacade.transform` accepts `timeout_seconds` and
+  forwards it to `apply_transform`.
+- **NEW-R4B-002.** `AuditBuilder.build` refuses (`SchemaError`) a plan or
+  lineage with two distinct labels sharing a text form (`0` and `"0"`), which
+  used to give both the same lineage outputs.
+
+- **RV4-001..003 and label-collision sweep.** `AIDataFacade.statistics()` is
+  keyed by the real column label (**changed**: an integer-labelled column is
+  `stats[0]`, not `stats["0"]`); it used to drop one of columns `0` and `"0"`.
+  `TargetProfile.to_dict`, the artifact's target evidence, `ColumnKinds.to_dict`,
+  `MultiValueFrequencies.to_dict` and agent-context result tables refuse labels
+  that share a text form (`SerializationError`) instead of merging them
+  (new helper `core.serialization.text_keyed`). Charts refuse such category
+  columns (`InvalidVisualizationRequest`); grouped bars keep `1` and `True`
+  apart. Residuals NEW-R5B-001..003 in `docs/limitations.md`.
+
 ### R4-A: facade typing (r4a-candidate)
 
 - **ARCH-004 residual.** The 39 facade delegates that forwarded `**kwargs: Any`

@@ -29,20 +29,20 @@ import datetime as _datetime
 import hashlib
 import logging
 import re
-from collections.abc import Hashable, Mapping, Sequence
+from collections.abc import Hashable, Iterable, Mapping, Sequence
 from typing import Any
 
 import pandas as pd
 
 from aidatasetkit.core.config import KitConfig
-from aidatasetkit.core.exceptions import EvidenceError
+from aidatasetkit.core.exceptions import EvidenceError, SchemaError
 from aidatasetkit.core.provenance import EnvironmentVersions, capture_environment
 from aidatasetkit.core.types import (
     DatasetProfile,
     QualityReport,
     TargetProfile,
 )
-from aidatasetkit.evidence.serialization import canonical
+from aidatasetkit.evidence.serialization import canonical, text_keyed
 from aidatasetkit.evidence.fingerprint import (
     ALGORITHM,
     config_fingerprint,
@@ -194,6 +194,36 @@ _STATELESS_STEPS: frozenset[str] = frozenset(
         "numeric_text_conversion",
     }
 )
+
+
+def _same_label(first: Hashable, second: Hashable) -> bool:
+    """Label equality that tolerates labels whose ``==`` is not a bool (``pd.NA``)."""
+    if first is second:
+        return True
+    try:
+        return bool(first == second)
+    except (TypeError, ValueError):
+        return False
+
+
+def _refuse_text_collisions(labels: Iterable[Hashable], where: str) -> None:
+    """Raise if two different labels share a text form (NEW-R4B-002).
+
+    Equal labels (``0`` and ``numpy.int64(0)``, a feature listed twice) are one
+    label, not a collision. The message names only the shared text, which is a
+    column label, never a cell value.
+    """
+    seen: dict[str, Hashable] = {}
+    for label in labels:
+        text = str(label)
+        if text in seen and not _same_label(seen[text], label):
+            raise SchemaError(
+                f"Column labels {type(seen[text]).__name__}:{text} and "
+                f"{type(label).__name__}:{text} in the {where} are distinct but share a "
+                "text form, so their lineage cannot be told apart. Rename one before "
+                "preprocessing."
+            )
+        seen.setdefault(text, label)
 
 
 class AuditBuilder:
@@ -682,6 +712,10 @@ class AuditBuilder:
         if plan is None:
             return
         observed = lineage is not None
+        # Lineage is matched by text form, so two labels sharing one (0 and "0")
+        # would share outputs: refuse them, as the planner does (NEW-R4B-002).
+        _refuse_text_collisions((decision.feature for decision in plan.decisions), "plan")
+        _refuse_text_collisions(list(lineage or {}), "lineage")
         produced = {str(key): tuple(value) for key, value in (lineage or {}).items()}
         for decision in plan.decisions:
             plan.spec_for(decision.feature)  # every decision has a spec; KeyError otherwise
@@ -705,10 +739,15 @@ class AuditBuilder:
             task_type=target.task_type,
             n_classes=target.n_classes,
             is_binary=target.is_binary,
-            class_labels=tuple(str(label) for label in (target.classes or ())),
-            class_counts={
-                str(label): int(count) for label, count in (target.class_counts or {}).items()
-            },
+            # RV4-002: labels sharing a text form (0 and "0") are refused, not merged.
+            class_labels=tuple(
+                text_keyed({label: None for label in (target.classes or ())},
+                           path="target.class_labels")
+            ),
+            class_counts=text_keyed(
+                {label: int(count) for label, count in (target.class_counts or {}).items()},
+                path="target.class_counts",
+            ),
             imbalance_ratio=target.imbalance_ratio,
             positive_label=None if target.positive_label is None else str(target.positive_label),
             positive_label_resolved=bool(target.positive_label_resolved),
