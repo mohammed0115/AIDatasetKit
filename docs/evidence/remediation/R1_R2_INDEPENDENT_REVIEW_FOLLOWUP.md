@@ -40,3 +40,11 @@ Fixed 61; open 28 (P0 0, P1 0, P2 3, P3 25); release blockers: ARCH-001 only.
 Certification unchanged (193/232; 38 suspended). ELIGIBLE_PENDING_R7 30 (G1-26 now PARTIAL because of RV-005), PARTIAL 6, NOT 2.
 
 Reviewer severities are not yet CTO-approved. Status stays **AWAITING_R2_INTEGRATION_REVIEW**; R3 HOLD.
+
+## CTO-039 reconciliation (2026-12-04)
+
+The CTO did not accept RV-002 as fixed: a plain mapping with the complete report shape is still believed.
+RV-002 is **PARTIALLY_FIXED, P1 open** and is being fixed in R3-C (trust boundary). The counts above are superseded:
+FIXED 60, PARTIALLY_FIXED 1, OPEN 28, DUPLICATE 1 (RV-004, counted once as NEW-R2A-002);
+not closed: P0 0, **P1 1**, P2 3, P3 25; release blocker ARCH-001; ELIGIBLE_PENDING_R7 29 (G9-01 now partial).
+See D-054 and `docs/cto/governance/apply_cto039.py`.
