@@ -48,6 +48,21 @@ output is HTML-escaped, so a column named `<script>alert(1)</script>` renders as
 text rather than executing — but treat any artifact built from untrusted input as
 untrusted content.
 
+## Dependencies and operator notes (R5-A)
+
+- Optional extras have security floors, not only tested floors: `pyarrow>=17.0.0`
+  (`parquet`; CVE-2024-52338) and `lightgbm>=4.6.0` (`boosting`, reserved;
+  PYSEC-2024-231). Advisory feeds also list pyarrow 15.0.0 through 23.0.0 under
+  CVE-2026-25087; the advisory states the affected IPC pre-buffering path is
+  not exposed in the Python bindings. Install a current pyarrow anyway when
+  reading untrusted Parquet or Feather files.
+- `constraints/locks/` holds hash-pinned locks of the minimum and reference
+  stacks for `pip install --require-hashes`.
+- Spreadsheet limits bound what is held, not process memory: `.xlsx` shared
+  strings and `.xls` workbooks are parsed by openpyxl and xlrd in memory (see
+  `docs/limitations.md`, R5-A). For untrusted spreadsheets, lower
+  `max_source_bytes` or run the load under an OS memory limit.
+
 ## No compliance claims
 
 This project holds no certification and makes no claim of compliance with any
