@@ -22,9 +22,12 @@ repair:
    encoding, then check that pandas found exactly the number of data rows the
    validation pass counted. Two parsers disagreeing is refused, not resolved.
 
-The cost is two full passes over the file (the :mod:`csv` validation and the
-pandas parse) plus a bounded sample; no second copy of the file is held in
-memory, and nothing here streams the table itself -- the frame is loaded whole.
+The cost is two full passes over the content (the :mod:`csv` validation and the
+pandas parse) plus a bounded sample. :func:`~aidatasetkit.ingestion.load_table`
+passes the file's bytes, read once and bounded by ``max_source_bytes``, as
+``data``: every pass then reads that one snapshot, so the bytes validated are
+the bytes parsed (RV-005), and the snapshot is the only copy held. Nothing here
+streams the table itself -- the frame is loaded whole.
 
 Blank lines -- lines with no characters at all -- are ignored, as pandas
 ignores them. A line of spaces is a record, and in a table of two or more
