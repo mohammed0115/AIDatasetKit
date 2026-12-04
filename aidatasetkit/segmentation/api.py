@@ -234,12 +234,15 @@ def assign_numeric_bins(
         if reserved:
             raise ValidationError(f"labels must not use reserved names {sorted(reserved)}.")
     try:
+        # Cut the finite values only, then re-align. pandas 2.1 cannot cut a
+        # float Series holding NaN with integer bins (TypeError in nanops);
+        # missing, non-numeric and infinite rows are labelled below anyway.
         categorized = pd.cut(
-            series.where(finite_mask),
+            series[finite_mask],
             bins=cut_spec,
             labels=labels,
             include_lowest=True,
-        )
+        ).reindex(series.index)
     except (TypeError, ValueError) as error:
         raise ValidationError(f"Numeric binning failed: {error}") from error
     assigned = categorized.astype("string")

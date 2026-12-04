@@ -18,6 +18,7 @@ import warnings as _warnings
 from dataclasses import asdict, dataclass
 from typing import Any, Literal
 
+import numpy as np
 from scipy import stats
 
 from aidatasetkit.core.arrays import NanPolicy, to_float_array
@@ -165,6 +166,13 @@ def mann_whitney_u(
             n_b=int(y.size),
             assumptions=assumptions,
             limitations=("Each sample needs at least one finite observation.",),
+        )
+    if np.unique(np.concatenate((x, y))).size == 1:
+        # Every pooled value is tied: the tie-corrected variance of U is zero
+        # and the test is undefined. Judged from the data, not from SciPy's
+        # output: SciPy 1.11 returns p=1.0 here, later versions return NaN.
+        return _finished(
+            "mann_whitney_u", math.nan, math.nan, int(x.size), int(y.size), assumptions
         )
     try:
         with _warnings.catch_warnings():
