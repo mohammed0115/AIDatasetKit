@@ -13,7 +13,7 @@ any package index; install from a checkout:
 ```bash
 pip install -e .                    # core: numpy, pandas, scipy, scikit-learn
 pip install -e ".[excel]"           # .xlsx (openpyxl) and .xls (xlrd 2.x)
-pip install -e ".[parquet]"         # .parquet / .feather / .arrow (pyarrow >= 14.0.1)
+pip install -e ".[parquet]"         # .parquet / .feather / .arrow (pyarrow >= 17.0.0)
 pip install -e ".[viz]"             # chart rendering and PDF export (matplotlib)
 pip install -e ".[dev]"             # pytest, build, twine
 ```

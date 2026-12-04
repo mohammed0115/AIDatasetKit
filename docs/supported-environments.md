@@ -11,8 +11,8 @@ Two environments are supported, and both are pinned exactly in `constraints/`:
 | scikit-learn | 1.6.1 | 1.9.0 |
 | pytest (`dev`) | 8.0.0 | 8.3.3 |
 | matplotlib (`viz`) | 3.9.0 | 3.11.2 |
-| xgboost / lightgbm / catboost (`boosting`) | 2.0.0 / 4.0.0 / 1.2 | 3.4.1 / 4.7.0 / 1.2.10 |
-| pyarrow (`parquet`) | 14.0.1 | 25.0.1 |
+| xgboost / lightgbm / catboost (`boosting`) | 2.0.0 / 4.6.0 / 1.2 | 3.4.1 / 4.7.0 / 1.2.10 |
+| pyarrow (`parquet`) | 17.0.0 | 25.0.1 |
 | openpyxl (`excel`) | 3.1.0 | 3.1.5 |
 | xlrd (`excel`) | 2.0.2 | 2.0.2 |
 
@@ -51,10 +51,17 @@ were fixed rather than avoided by requiring pandas 3 (a 400-digit integer broke
 **Extras.** Run at exactly the declared floors on the minimum set, and at the
 reference versions on the reference set.
 
-**pyarrow 14.0.1.** The first release with the fix for CVE-2023-47248,
-arbitrary code execution while deserializing a malicious Parquet or Arrow IPC
-file. Older pyarrow is never acceptable for a library whose premise is reading
-untrusted tables, so the floor is the fix, not the oldest version that imports.
+**pyarrow 17.0.0.** The first release with the fix for CVE-2024-52338
+(deserialization of untrusted data in the IPC and Parquet readers); it also
+carries the earlier fix for CVE-2023-47248. Older pyarrow is never acceptable
+for a library whose premise is reading untrusted tables, so the floor is the
+fix, not the oldest version that imports. Advisory feeds also list pyarrow
+15.0.0-23.0.0 under CVE-2026-25087; the advisory states the affected code path
+is not exposed through the Python bindings, so 17.0.0 is accepted (D-062);
+the reference stack uses 25.0.1.
+
+**lightgbm 4.6.0.** The first release with the fix for PYSEC-2024-231 (remote
+code execution); the `boosting` extra is reserved and no model uses it yet.
 
 **openpyxl 3.1.0.** The floor for the `.xlsx` reader: the 3.1 line reads the
 worksheet's declared dimensions in `read_only` mode without materializing the

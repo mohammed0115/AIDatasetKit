@@ -73,7 +73,7 @@ Optional extras:
 ```bash
 pip install -e ".[viz]"        # matplotlib, for chart rendering and PDF export
 pip install -e ".[excel]"      # .xlsx (openpyxl) and .xls (xlrd 2.x)
-pip install -e ".[parquet]"    # .parquet / .feather / .arrow (pyarrow >= 14.0.1)
+pip install -e ".[parquet]"    # .parquet / .feather / .arrow (pyarrow >= 17.0.0)
 pip install -e ".[boosting]"   # reserved for future boosting backends; no model uses it yet
 pip install -e ".[dev]"        # pytest, build, twine
 ```
