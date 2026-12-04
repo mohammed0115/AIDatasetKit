@@ -1,0 +1,8 @@
+SKIPPED [2] tests/unit/test_r3b_error_contracts.py:294: no __all__
+SKIPPED [2] tests/unit/test_regression_targets.py:148: no signal to recover, or the documented backend cliff
+FAILED tests/unit/test_r4c_function_length_ratchet.py::test_listed_functions_never_grow
+FAILED tests/unit/test_r5b_multivalue_perf.py::test_frequencies_identical_to_the_pre_r5b_implementation[0]
+FAILED tests/unit/test_r5b_multivalue_perf.py::test_frequencies_identical_to_the_pre_r5b_implementation[1]
+FAILED tests/unit/test_r5b_multivalue_perf.py::test_frequencies_identical_to_the_pre_r5b_implementation[2]
+FAILED tests/unit/test_r5b_multivalue_perf.py::test_frequencies_identical_to_the_pre_r5b_implementation[3]
+5 failed, 2474 passed, 4 skipped in 357.89s (0:05:57)

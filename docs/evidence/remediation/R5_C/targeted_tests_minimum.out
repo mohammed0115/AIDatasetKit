@@ -1,0 +1,5 @@
+=========================== short test summary info ============================
+SKIPPED [2] tests/unit/test_r3b_error_contracts.py:294: no __all__
+SKIPPED [1] tests/unit/test_r3b_error_contracts.py:291: optional dependency not installed
+SKIPPED [2] tests/unit/test_regression_targets.py:148: no signal to recover, or the documented backend cliff
+2478 passed, 5 skipped in 234.86s (0:03:54)
