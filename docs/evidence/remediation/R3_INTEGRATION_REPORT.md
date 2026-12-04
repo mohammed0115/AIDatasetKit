@@ -32,9 +32,9 @@ Stream reports: `R3_A_CLI_EXPORTS_REPORT.md`, `R3_B_ERROR_CONTRACTS_REPORT.md`, 
 | G0_0_EVIDENCE | `G0_0/G0_0_EVIDENCE.md`: criterion "WIP diff hash reproduced byte for byte" (G0 seal row G0-0); reference `G0_PRE_EXECUTION_REPORT.md` sha256 `e190292e…41461`, 8 files +216/−7; reproduction from git objects 2026-12-04: **MATCH**, same 8 files. Recommendation: accept (194/232). **Not restored**; register keeps INSUFFICIENT_EVIDENCE pending CTO ruling. |
 | RECERTIFICATION_ELIGIBLE | 37 of 38 suspended capabilities ELIGIBLE_PENDING_R7; G9-02 PARTIALLY_REPAIRED (AI-005); 0 not eligible. Certification unchanged: 190 certified + 3 with limitation = **193/232**; 38 suspended; G0-0 insufficient evidence. No automatic restoration. |
 | FULL_REGRESSION_RESULTS | Local full suites were run on `f475254` (before the Windows fix `dc5cfc8`, which touches only `ingestion/loader.py` and three test files): Reference (py3.12, pandas 3.0.5, scipy 1.18), code `2c1142a`+test fix: **7622 passed, 0 failed, 45 skipped**; after the final fingerprint fix `f475254` the 1938 fingerprint/golden/evidence tests were re-run: all passed. Minimum (py3.11, pandas 2.1.4, numpy 1.26.4, scipy 1.11.4) on `f475254`: **7416 passed, 0 failed, 73 skipped**. Includes R1/R2 regressions and `tests/integration/test_architecture_boundaries.py`. ruff clean. Reviewer repros RV-001..RV-005 re-run on both stacks (`R3_INTEGRATION/reviewer_repros/`). Wheel + sdist built; clean-venv install + smoke PASS. |
-| CANDIDATE_CI_URL | (filled after the run) |
-| CANDIDATE_CI_GATE | (filled after the run) |
-| FINAL_GATE | (filled after the run) |
+| CANDIDATE_CI_URL | https://github.com/mohammed0115/AIDatasetKit/actions/runs/47342846985 (head `a833bb8a3a213ae0f392c066c84968ba0c42cae1`). Earlier failing run on `5a8a3d8`: 47337621817 (NEW-R3I-003). |
+| CANDIDATE_CI_GATE | **PASS: 16/16 jobs individually `success`**: Linux, Windows and macOS; Python 3.11–3.14; minimum and reference stacks, with and without extras; lint/typecheck/warnings/benchmark-smoke; build, install and smoke on all three OSes. |
+| FINAL_GATE | **PASS for R3 integration review.** No P0/P1/P2 open; no release blocker; mypy 89 (no new errors); full suites green on both stacks; CI 16/16. Status AWAITING_R3_INTEGRATION_REVIEW. Main untouched; nothing published. |
 
 ## Integration fixes (integrator)
 
