@@ -26,12 +26,24 @@ from aidatasetkit.core.exceptions import (
 ATTRIBUTES = ("code", "limit_name", "configured_limit", "observed_value")
 
 
+def _import_optional(name: str):
+    """Import a package module, or ``None`` if an optional third-party dependency is absent."""
+    try:
+        return importlib.import_module(name)
+    except ModuleNotFoundError as error:
+        if (error.name or "").startswith("aidatasetkit"):
+            raise
+        return None
+
+
 def _resource_classes() -> list[type[LibraryResourceLimitError]]:
     found: set[type[LibraryResourceLimitError]] = set()
     for info in pkgutil.walk_packages(aidatasetkit.__path__, "aidatasetkit."):
         if info.name.endswith("__main__"):
             continue
-        module = importlib.import_module(info.name)
+        module = _import_optional(info.name)
+        if module is None:
+            continue
         for value in vars(module).values():
             if inspect.isclass(value) and issubclass(value, LibraryResourceLimitError):
                 found.add(value)

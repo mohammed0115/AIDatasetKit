@@ -274,6 +274,16 @@ def test_star_import_from_core_works() -> None:
     assert "ClusterEstimator" in namespace and "Fittable" in namespace
 
 
+def _import_optional(name: str):
+    """Import a package module, or ``None`` if an optional third-party dependency is absent."""
+    try:
+        return importlib.import_module(name)
+    except ModuleNotFoundError as error:
+        if (error.name or "").startswith("aidatasetkit"):
+            raise
+        return None
+
+
 def _modules():
     for info in pkgutil.walk_packages(aidatasetkit.__path__, "aidatasetkit."):
         if info.name.rsplit(".", 1)[-1] == "__main__":
@@ -283,7 +293,9 @@ def _modules():
 
 @pytest.mark.parametrize("module_name", ["aidatasetkit", *_modules()])
 def test_every_name_in_every_public_all_resolves(module_name: str) -> None:
-    module = importlib.import_module(module_name)
+    module = _import_optional(module_name)
+    if module is None:
+        pytest.skip("optional dependency not installed")
     names = getattr(module, "__all__", None)
     if names is None:
         pytest.skip("no __all__")
@@ -299,7 +311,9 @@ def test_every_name_in_every_public_all_resolves(module_name: str) -> None:
 def _library_error_classes() -> list[type[AIDatasetKitError]]:
     found: set[type[AIDatasetKitError]] = set()
     for module_name in ["aidatasetkit", *_modules()]:
-        module = importlib.import_module(module_name)
+        module = _import_optional(module_name)
+        if module is None:
+            continue
         for value in vars(module).values():
             if inspect.isclass(value) and issubclass(value, AIDatasetKitError):
                 found.add(value)
