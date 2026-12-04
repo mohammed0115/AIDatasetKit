@@ -310,4 +310,15 @@ The same 2 tests fail on both stacks:
 
 Both use `pytest.raises(ValueError)` against sites now converted to `ValidationError`. With R3-B's `core/exceptions.py` overlaid, both pass on both stacks (75 passed in those two files on py3.11; 116 passed on py3.12 together with the R3-C context and relationship tests).
 
-R3-C new tests: 107 (publication 24, ingestion snapshot 13, relationships 22, sum 12, offline scan 8, context 19, plus parametrisations). On the baseline tree, 9/24, 10/13, 9/12 and 9/19 of them fail, and the relationship and scan modules fail at import or on 15 of the 16 fixtures. These are the "failing before, passing after" criteria.
+R3-C new tests: 98 (publication 24, ingestion snapshot 13, relationships 22, sum 12, offline scan 8, context 19). Against the baseline tree:
+
+| File | Failing on baseline |
+|---|---|
+| publication | 9/24 |
+| ingestion snapshot | 10/13 |
+| sum | 9/12 |
+| context | 9/19 |
+| relationships | fails at import (`is_issued_report` is new) |
+| offline scan | the 16-fixture test fails, with 13 fixtures missed |
+
+These are the "failing before, passing after" criteria. The tests that pass on baseline are regression guards.
