@@ -131,6 +131,44 @@ SOURCES: dict[str, dict[str, Any]] = {
         url="https://github.com/lerocha/chinook-database/releases/download/v1.4.5/ChinookData.json",
         sha256="2998161de437518e3447e779c7ce7418f081895e388081bff315f3c258752d8c", bytes=1897482, licence="MIT",
         licence_url="https://github.com/lerocha/chinook-database/blob/master/LICENSE.md"),
+    # ---- D-060: accounting / financial, Arabic and general public data ----
+    "hmt_2024_01.csv": dict(
+        url="https://assets.publishing.service.gov.uk/media/6657133edc15efdddf1a84dc/HMT_spend_greater_than__25_000_-_January_2024.csv",
+        sha256="8bb085ac3b4a9d6dc78fa0c2a5d82f4ba8f3281c69e7300af7eb908950db81fd", bytes=7456, licence="OGL v3.0",
+        licence_url="https://www.gov.uk/government/publications/hmt-spend-greater-than-25000-january-2024"),
+    "hmt_2024_03.csv": dict(
+        url="https://assets.publishing.service.gov.uk/media/66573ac7dc15efdddf1a84ff/HMT_spend_greater_than__25_000_-_March_2024.csv",
+        sha256="ad5961107a7c484e64e762b74bbfbbe270248c4a1d42de7d06c4b0c0c0d238c4", bytes=14770, licence="OGL v3.0",
+        licence_url="https://www.gov.uk/government/publications/hmt-spend-greater-than-25000-march-2024"),
+    "hmrc_2024_11.csv": dict(
+        url="https://assets.publishing.service.gov.uk/media/676972e9be7b2c675de309ee/HMRC_spending_over_25000_for_November_2024.csv",
+        sha256="71a1c67df2009242ea45d33ed138b005a0117ba5d92e8598b2949df4a5fffa86", bytes=145654, licence="OGL v3.0",
+        licence_url="https://www.gov.uk/government/publications/hmrc-spending-over-25000-november-2024"),
+    "uci352.zip": dict(
+        url=f"{UCI}/352/online+retail.zip",
+        sha256="f5385cbb54bbebf7196389109c6b0621faab0c304e3702548165e71c84aede8b", bytes=23715478,
+        licence=UCI_LICENCE, licence_url="https://archive.ics.uci.edu/dataset/352/online+retail",
+        members={"Online Retail.xlsx": "online_retail.xlsx"}),
+    "qa_budget_ar.csv": dict(
+        url="https://www.data.gov.qa/api/explore/v2.1/catalog/datasets/the-public-budget-of-the-state-of-qatar/exports/csv?lang=ar&use_labels=true",
+        sha256="3d9625ed4e16f2d105f2cb8ada48c3e280696d8fbfe25a5d730eac57e467d068", bytes=3095, licence="CC BY 4.0",
+        licence_url="https://www.data.gov.qa/explore/dataset/the-public-budget-of-the-state-of-qatar/information/",
+        volatile=True),
+    "qa_budget_ar.xlsx": dict(
+        url="https://www.data.gov.qa/api/explore/v2.1/catalog/datasets/the-public-budget-of-the-state-of-qatar/exports/xlsx?lang=ar&use_labels=true",
+        sha256="ec53013f0fe5bdf7c73cd7661eb42dd2f4ec6230e4e39aa69fca8196660e1d23", bytes=2303, licence="CC BY 4.0",
+        licence_url="https://www.data.gov.qa/explore/dataset/the-public-budget-of-the-state-of-qatar/information/",
+        volatile=True),
+    "insee_dep_2026.csv": dict(
+        url="https://www.insee.fr/fr/statistiques/fichier/8740222/v_departement_2026.csv",
+        sha256="513900ca23edc682ef9b912d7bfc317129eac3a7d71ff19bc22b40ea4838e6eb", bytes=6076,
+        licence="Licence Ouverte / Open Licence (Etalab, fr-lo)",
+        licence_url="https://www.data.gouv.fr/datasets/code-officiel-geographique-1"),
+    "insee_com_2026.csv": dict(
+        url="https://www.insee.fr/fr/statistiques/fichier/8740222/v_commune_2026.csv",
+        sha256="7be1153de3a63df48fa0ca77f8490c8a0c5c9c4eb12f5cec1ca7f70b0237b1d3", bytes=3565935,
+        licence="Licence Ouverte / Open Licence (Etalab, fr-lo)",
+        licence_url="https://www.data.gouv.fr/datasets/code-officiel-geographique-1"),
 }
 
 # World Bank files are re-published whenever WDI updates ("volatile": True).
@@ -250,7 +288,7 @@ def _same(a: Any, b: Any, rtol: float, atol: float) -> bool:
     return a == b
 
 
-def _compact(value: Any, limit: int = 600) -> Any:
+def _compact(value: Any, limit: int = 400) -> Any:
     """Keep results small: a long structure is recorded as its size and digest."""
     plain = _jsonable(value)
     text = json.dumps(plain, sort_keys=True, ensure_ascii=False)
@@ -998,6 +1036,340 @@ def case_a10b_chinook_json(c: Case) -> None:
     c.eq("Composer nulls", composers_null, int(t.frame["Composer"].isna().sum()), oracle_how="json null count")
 
 
+# --------------------------------------------------------------------------- #
+# D-060 cases: accounting / financial, Arabic, general public data
+# --------------------------------------------------------------------------- #
+
+
+
+def _cents(value: Any) -> str:
+    """A money value as an exact 2-dp string. Floats go through repr, never binary expansion."""
+    from decimal import ROUND_HALF_EVEN, Decimal
+
+    dec = value if isinstance(value, Decimal) else Decimal(repr(float(value)))
+    return str(dec.quantize(Decimal("0.01"), rounding=ROUND_HALF_EVEN))
+
+
+def _gbp(text: str):
+    """Oracle parser for the HMT amount format ' 632,000 ' -> Decimal (refuses anything else)."""
+    import re
+    from decimal import Decimal
+
+    t = text.strip()
+    if not re.fullmatch(r"-?\d{1,3}(,\d{3})*(\.\d+)?|-?\d+(\.\d+)?", t):
+        raise ValueError(f"unexpected amount format {text!r}")
+    return Decimal(t.replace(",", ""))
+
+
+def case_b1_uk_hmt_spend(c: Case) -> None:
+    import pandas as pd
+
+    from aidatasetkit import AIDataFacade
+    from aidatasetkit.ingestion import load_table
+    from aidatasetkit.transform import cast_columns_operation, group_aggregate_operation, parse_dates_operation
+
+    fa = AIDataFacade.for_analytics()
+    frames = []
+    oracle_rows = []
+    for name in ("hmt_2024_01.csv", "hmt_2024_03.csv"):
+        header, rows = _csv_rows(RAW / name, encoding="utf-8-sig")
+        t = load_table(RAW / name)
+        c.eq(f"{name}: BOM -> utf-8-sig, rows x cols", ["utf-8-sig", len(rows), len(header)],
+             [t.metadata.encoding, *t.frame.shape], oracle_how="stdlib csv")
+        ai = header.index("Amount")
+        c.eq(f"{name}: Amount text preserved verbatim (no silent parse of ' 632,000 ')",
+             [r[ai] for r in rows], [str(v) for v in t.frame["Amount"]], oracle_how="stdlib csv field text")
+        frames.append(t.frame)
+        oracle_rows += rows
+    c.refusal("cast_columns(number) on ' 632,000 ' refused, not mis-parsed",
+              lambda: fa.transform(frames[0], cast_columns_operation([{"column": "Amount", "to": "number"}])),
+              ("ValidationError",), "thousands separators are documented as unsupported; refusing beats guessing")
+    ledger = pd.concat(frames, ignore_index=True)
+    # Operator normalisation (documented route): strip spaces and thousands commas, then the library casts.
+    ledger = ledger.assign(Amount=ledger["Amount"].str.strip().str.replace(",", "", regex=False))
+    ledger = fa.transform(ledger, cast_columns_operation([{"column": "Amount", "to": "number"}])).frame
+    ledger = fa.transform(ledger, parse_dates_operation(["Payment Date"], format="%d/%m/%Y")).frame
+    header = _csv_rows(RAW / "hmt_2024_01.csv", encoding="utf-8-sig")[0]
+    ai, ki, di = header.index("Amount"), header.index("Account Code Description"), header.index("Payment Date")
+    from decimal import Decimal
+
+    total = sum((_gbp(r[ai]) for r in oracle_rows), Decimal(0))
+    c.eq("grand total (Decimal, pence)", _cents(total), _cents(ledger["Amount"].sum()), oracle_how="stdlib Decimal")
+    by_acct: dict[str, Decimal] = defaultdict(Decimal)
+    by_month: dict[str, Decimal] = defaultdict(Decimal)
+    for r in oracle_rows:
+        by_acct[r[ki]] += _gbp(r[ai])
+        d, m, y = r[di].split("/")
+        by_month[f"{y}-{m}"] += _gbp(r[ai])
+    agg = fa.transform(ledger, group_aggregate_operation(["Account Code Description"],
+                                                         [{"column": "Amount", "fn": "sum", "name": "total"}])).frame
+    c.eq("total by account (Decimal, pence)", {k: _cents(v) for k, v in sorted(by_acct.items())},
+         {str(k): _cents(v) for k, v in sorted(zip(agg["Account Code Description"], agg["total"]))},
+         oracle_how="stdlib Decimal per account description (keys kept verbatim incl. trailing spaces)")
+    monthly = fa.aggregate_by_period(ledger, time_column="Payment Date", frequency="month",
+                                     aggregations=[{"column": "Amount", "fn": "sum", "name": "total"}]).frame
+    c.eq("total by payment month", {k: _cents(v) for k, v in sorted(by_month.items())},
+         {str(p): _cents(v) for p, v in zip(monthly["period"], monthly["total"])}, oracle_how="stdlib Decimal")
+    vi = header.index("Voucher Number")
+    vouchers = Counter(r[vi] for r in oracle_rows)
+    c.eq("voucher numbers appearing more than once", sum(1 for v in vouchers.values() if v > 1),
+         int((ledger["Voucher Number"].value_counts() > 1).sum()), oracle_how="Counter")
+    from aidatasetkit.profiling import DataProfiler
+
+    c.eq("exact duplicate rows", len(oracle_rows) - len({tuple(r) for r in oracle_rows}),
+         int(DataProfiler().profile(pd.concat(frames, ignore_index=True)).duplicate_row_count),
+         oracle_how="rows - distinct rows")
+
+
+def case_b2_uk_hmrc_spend(c: Case) -> None:
+    from decimal import Decimal
+
+    from aidatasetkit import AIDataFacade
+    from aidatasetkit.ingestion import LoadOptions, load_table
+    from aidatasetkit.transform import group_aggregate_operation
+
+    path = RAW / "hmrc_2024_11.csv"
+    c.refusal("Windows-1252 bytes under default utf-8 refused", lambda: load_table(path), ("EncodingError",),
+              "encodings are never guessed")
+    detected = load_table(path, options=LoadOptions(detect_encoding=True))
+    c.observe("detect_encoding=True label for an English Windows-1252 file", detected.metadata.encoding,
+              "cp1252 is not a supported encoding; the probe answers cp1256 (Arabic). See NEW-R6-006")
+    raw = path.read_bytes()
+    text = raw.decode("latin-1")  # same codec the library is asked to use, so text keys compare 1:1
+    header, rows = text.splitlines()[0].split(","), list(csv.reader(io.StringIO(text)))[1:]
+    rows = [r for r in rows if r]
+    t = load_table(path, options=LoadOptions(encoding="latin-1"))
+    frame = t.frame
+    c.eq("rows x cols (explicit latin-1)", [len(rows), len(header)], list(frame.shape), oracle_how="stdlib csv latin-1")
+    ai, ei, ti = header.index("Amount"), header.index("Expense type"), header.index("Transaction number")
+    amounts = [Decimal(r[ai]) for r in rows]
+    c.eq("Amount parsed exactly (every row, pence)", [_cents(a) for a in amounts], [_cents(v) for v in frame["Amount"]],
+         oracle_how="Decimal(text)")
+    debit = sum((a for a in amounts if a > 0), Decimal(0))
+    credit = sum((a for a in amounts if a < 0), Decimal(0))
+    c.eq("debits / credits / net (Decimal)", [_cents(debit), _cents(credit), _cents(debit + credit)],
+         [_cents(frame.loc[frame.Amount > 0, "Amount"].sum()), _cents(frame.loc[frame.Amount < 0, "Amount"].sum()),
+          _cents(frame["Amount"].sum())], oracle_how="stdlib Decimal")
+    fa = AIDataFacade.for_analytics()
+    by_type: dict[str, Decimal] = defaultdict(Decimal)
+    by_txn: dict[str, Decimal] = defaultdict(Decimal)
+    for r in rows:
+        by_type[r[ei]] += Decimal(r[ai])
+        by_txn[r[ti]] += Decimal(r[ai])
+    agg = fa.transform(frame, group_aggregate_operation(["Expense type"], [{"column": "Amount", "fn": "sum", "name": "t"}])).frame
+    c.eq("net by expense type", {k: _cents(v) for k, v in sorted(by_type.items())},
+         {str(k): _cents(v) for k, v in sorted(zip(agg["Expense type"], agg["t"]))}, oracle_how="stdlib Decimal")
+    txn = fa.transform(frame, group_aggregate_operation(["Transaction number"],
+                                                        [{"column": "Amount", "fn": "sum", "name": "t"},
+                                                         {"column": "Amount", "fn": "count", "name": "n"}])).frame
+    c.eq("transactions split over several lines (count) / their net", [
+        sum(1 for k in by_txn if sum(1 for r in rows if r[ti] == k) > 1),
+        _cents(sum((v for k, v in by_txn.items() if sum(1 for r in rows if r[ti] == k) > 1), Decimal(0)))],
+        [int((txn["n"] > 1).sum()), _cents(txn.loc[txn["n"] > 1, "t"].sum())], oracle_how="stdlib grouping")
+    c.eq("transaction numbers keep their digits", sorted(by_txn), sorted(str(v) for v in txn["Transaction number"]),
+         oracle_how="stdlib text")
+    bad = [v for col in frame.columns for v in frame[col].dropna() if isinstance(v, str) and "\x96" in v]
+    c.observe("cells holding U+0096 after explicit latin-1 (documented: latin-1 never fails, may be wrong text)",
+              len(bad))
+
+
+def case_b3_online_retail(c: Case) -> None:
+    from decimal import Decimal
+
+    import openpyxl
+
+    from aidatasetkit import AIDataFacade
+    from aidatasetkit.ingestion import load_table
+    from aidatasetkit.transform import derive_column_operation, group_aggregate_operation
+
+    path = EXT / "online_retail.xlsx"
+    book = openpyxl.load_workbook(path, read_only=True, data_only=True)
+    sheet = book.worksheets[0]
+    it = sheet.iter_rows(values_only=True)
+    header = list(next(it))
+    hi = {h: i for i, h in enumerate(header)}
+    n = 0
+    seen: set[tuple] = set()
+    dup = 0
+    cancel = 0
+    by_country: dict[str, Decimal] = defaultdict(Decimal)
+    by_month: dict[str, Decimal] = defaultdict(Decimal)
+    numeric_invoice = 0
+    for row in it:
+        if all(v is None for v in row):
+            continue
+        n += 1
+        if row in seen:
+            dup += 1
+        else:
+            seen.add(row)
+        inv = row[hi["InvoiceNo"]]
+        if isinstance(inv, str) and inv.startswith("C"):
+            cancel += 1
+        if isinstance(inv, int):
+            numeric_invoice += 1
+        value = Decimal(row[hi["Quantity"]]) * Decimal(repr(float(row[hi["UnitPrice"]])))
+        by_country[row[hi["Country"]]] += value
+        by_month[row[hi["InvoiceDate"]].strftime("%Y-%m")] += value
+    book.close()
+    del seen
+    t = load_table(path)
+    frame = t.frame
+    c.eq("rows x cols", [n, len(header)], list(frame.shape), oracle_how="openpyxl read_only")
+    c.eq("cancellation invoices ('C' prefix) kept as text", cancel,
+         int(frame["InvoiceNo"].map(lambda v: isinstance(v, str) and v.startswith("C")).sum()), oracle_how="openpyxl")
+    c.eq("numeric InvoiceNo cells stay numeric (as stored)", numeric_invoice,
+         int(frame["InvoiceNo"].map(lambda v: isinstance(v, int)).sum()), oracle_how="openpyxl cell types")
+    from aidatasetkit.profiling import DataProfiler
+
+    c.eq("exact duplicate rows", dup, int(DataProfiler().profile(frame).duplicate_row_count), oracle_how="set of tuples")
+    fa = AIDataFacade.for_analytics()
+    frame = fa.transform(frame, derive_column_operation(name="revenue", op="mul", left="Quantity", right="UnitPrice",
+                                                        left_is_column=True, right_is_column=True)).frame
+    total = sum(by_country.values(), Decimal(0))
+    c.eq("net revenue incl. cancellations (Decimal, pence)", _cents(total), _cents(frame["revenue"].sum()),
+         oracle_how="Decimal(qty) * Decimal(repr(price))")
+    agg = fa.transform(frame, group_aggregate_operation(["Country"], [{"column": "revenue", "fn": "sum", "name": "r"}])).frame
+    c.eq("revenue by country (38 countries, pence)", {k: _cents(v) for k, v in sorted(by_country.items())},
+         {str(k): _cents(v) for k, v in sorted(zip(agg["Country"], agg["r"]))}, oracle_how="stdlib Decimal")
+    monthly = fa.aggregate_by_period(frame, time_column="InvoiceDate", frequency="month",
+                                     aggregations=[{"column": "revenue", "fn": "sum", "name": "r"}]).frame
+    c.eq("revenue by month (pence)", {k: _cents(v) for k, v in sorted(by_month.items())},
+         {str(p): _cents(v) for p, v in zip(monthly["period"], monthly["r"])}, oracle_how="stdlib Decimal")
+
+
+def case_b4_qatar_budget_arabic(c: Case) -> None:
+    from decimal import Decimal
+
+    import openpyxl
+
+    from aidatasetkit import AIDataFacade
+    from aidatasetkit.ingestion import LoadOptions, load_table
+    from aidatasetkit.transform import cast_columns_operation, pivot_operation
+
+    path = RAW / "qa_budget_ar.csv"
+    header, rows = _csv_rows(path, delimiter=";", encoding="utf-8-sig")
+    t = load_table(path)
+    frame = t.frame
+    c.eq("Arabic headers, BOM, ';' detected", [header, "utf-8-sig", ";"],
+         [[str(x) for x in frame.columns], t.metadata.encoding, t.metadata.delimiter], oracle_how="stdlib csv")
+    c.eq("rows", len(rows), len(frame), oracle_how="stdlib csv")
+    year, item, value = header
+    oracle = {(r[0], r[1]): Decimal(r[2]) for r in rows}
+    got = {(str(y), str(i)): Decimal(str(v)) for y, i, v in zip(frame[year], frame[item], frame[value])}
+    c.eq("every (year, Arabic item) -> amount exact", {f"{k[0]}|{k[1]}": str(v) for k, v in sorted(oracle.items())},
+         {f"{k[0]}|{k[1]}": str(v) for k, v in sorted(got.items())}, oracle_how="Decimal(text)")
+    fa = AIDataFacade.for_analytics()
+    wide = fa.transform(frame, pivot_operation(index=[year], columns=item, values=value)).frame
+    rev, exp, bal = "إجمالي الإيرادات", "إجمالي المصروفات", "الفائض/العجز الموازنة العامة"
+    years = sorted({r[0] for r in rows})
+    c.eq("pivot: revenue - expenditure per year (Decimal)",
+         {y: str(oracle[(y, rev)] - oracle[(y, exp)]) for y in years if (y, rev) in oracle and (y, exp) in oracle},
+         {str(y): str(Decimal(str(int(r))) - Decimal(str(int(e)))) for y, r, e in zip(wide[year], wide[rev], wide[exp])
+          if r == r and e == e}, oracle_how="Decimal from text")
+    c.observe("publisher's own balance line vs revenue - expenditure (data fact, not library)",
+              {y: str(oracle[(y, rev)] - oracle[(y, exp)] - oracle[(y, bal)]) for y in years
+               if all((y, k) in oracle for k in (rev, exp, bal))})
+    # xlsx twin
+    book = openpyxl.load_workbook(RAW / "qa_budget_ar.xlsx", read_only=True, data_only=True)
+    xrows = [list(r) for r in book.worksheets[0].iter_rows(values_only=True)]
+    book.close()
+    x = load_table(RAW / "qa_budget_ar.xlsx").frame
+    c.eq("xlsx: Arabic headers + rows", [[str(h) for h in xrows[0]], len(xrows) - 1],
+         [[str(h) for h in x.columns], len(x)], oracle_how="openpyxl")
+    c.eq("xlsx and csv carry the same amounts", sorted(str(Decimal(str(v))) for v in frame[value]),
+         sorted(str(Decimal(str(r[2]))) for r in xrows[1:]), oracle_how="openpyxl vs stdlib csv")
+    # Derived variants of the real file: Arabic-Indic digits, and cp1256 bytes.
+    indic = str.maketrans("0123456789", "٠١٢٣٤٥٦٧٨٩")
+    lines = path.read_bytes().decode("utf-8-sig").splitlines()
+    body = [lines[0]] + [";".join([a, b, v.translate(indic)]) for a, b, v in (ln.split(";") for ln in lines[1:])]
+    ipath = WORK / "qa_budget_indic.csv"
+    ipath.write_text("\n".join(body) + "\n", encoding="utf-8")
+    it_ = load_table(ipath).frame
+    c.eq("Arabic-Indic amounts are kept as text, never mis-parsed", [r[2].translate(indic) for r in rows],
+         [str(v) for v in it_[value]], oracle_how="str.translate")
+    try:
+        cast = fa.transform(it_, cast_columns_operation([{"column": value, "to": "number"}])).frame
+        outcome = [_cents(v) for v in cast[value]]
+        c.eq("cast of Arabic-Indic digits, if accepted, is exact", [_cents(Decimal(r[2])) for r in rows], outcome,
+             oracle_how="Decimal of the Western-digit original")
+    except Exception as error:  # noqa: BLE001
+        c.checks.append({"check": "cast of Arabic-Indic digits refused (not mis-parsed)", "kind": "expected_refusal",
+                         "oracle": ["ValidationError"], "aidk": type(error).__name__,
+                         "match": type(error).__name__ == "ValidationError", "why": "no locale digit folding"})
+    cpath = WORK / "qa_budget_cp1256.csv"
+    cpath.write_bytes(path.read_bytes().decode("utf-8-sig").encode("cp1256"))
+    c.refusal("cp1256 twin under default utf-8 refused", lambda: load_table(cpath), ("EncodingError",), "never guessed")
+    cp = load_table(cpath, options=LoadOptions(encoding="cp1256")).frame
+    c.eq("cp1256 twin: same Arabic items and amounts", sorted(f"{a}|{b}|{v}" for a, b, v in rows),
+         sorted(f"{a}|{b}|{v}" for a, b, v in zip(cp.iloc[:, 0], cp.iloc[:, 1], cp.iloc[:, 2])), oracle_how="stdlib")
+
+
+def case_b5_insee_codes(c: Case) -> None:
+    from aidatasetkit.ingestion import load_table
+
+    path = RAW / "insee_dep_2026.csv"
+    header, rows = _csv_rows(path)
+    frame = load_table(path).frame
+    c.eq("departements rows x cols", [len(rows), len(header)], list(frame.shape), oracle_how="stdlib csv")
+    for col in ("DEP", "REG", "CHEFLIEU"):
+        src = _col(header, rows, col)
+        c.eq(f"departements {col}: codes whose leading zeros are lost (NEW-R6-007)", 0,
+             sum(1 for a, v in zip(src, frame[col]) if a != str(v)), oracle_how="stdlib csv text vs loaded value")
+    cpath = RAW / "insee_com_2026.csv"
+    header, rows = _csv_rows(cpath)
+    frame = load_table(cpath).frame
+    c.eq("communes rows x cols", [len(rows), len(header)], list(frame.shape), oracle_how="stdlib csv")
+    def as_code(v: Any) -> str:
+        if v != v:
+            return ""
+        if isinstance(v, float) and v.is_integer():
+            return str(int(v))  # forgive the float spelling; count only codes whose digits are lost
+        return str(v)
+
+    c.observe("communes code column dtypes", {k: str(frame[k].dtype) for k in ("COM", "REG", "COMPARENT")})
+    for col in ("COM", "REG", "COMPARENT"):
+        src = _col(header, rows, col)
+        lost = sum(1 for a, v in zip(src, frame[col]) if a != as_code(v))
+        c.eq(f"communes {col}: codes whose leading zeros are lost (NEW-R6-007)", 0, lost,
+             oracle_how="stdlib csv text vs loaded value")
+    reg = Counter(_col(header, rows, "REG"))
+    c.observe("distinct REG codes source vs loaded", [len(reg), int(frame["REG"].nunique(dropna=False))])
+
+
+def case_c1_accounting_formats_control(c: Case) -> None:
+    """SYNTHETIC control derived from real HMT amounts: formats not seen in the real files."""
+    from aidatasetkit import AIDataFacade
+    from aidatasetkit.ingestion import load_table
+    from aidatasetkit.transform import cast_columns_operation, parse_dates_operation
+
+    header, rows = _csv_rows(RAW / "hmt_2024_01.csv", encoding="utf-8-sig")
+    amounts = [r[header.index("Amount")].strip() for r in rows][:8]
+    variants = {"parentheses": lambda a: f"({a}.50)", "pound_sign": lambda a: f"£{a}.50",
+                "european": lambda a: a.replace(",", ".") + ",50"}
+    fa = AIDataFacade.for_analytics()
+    for name, fn in variants.items():
+        path = WORK / f"control_{name}.csv"
+        with path.open("w", newline="", encoding="utf-8") as handle:
+            writer = csv.writer(handle)
+            writer.writerow(["account", "amount"])
+            for i, a in enumerate(amounts):
+                writer.writerow([f"ACC{i}", fn(a)])
+        frame = load_table(path).frame
+        c.eq(f"{name}: amounts kept verbatim as text", [fn(a) for a in amounts], [str(v) for v in frame["amount"]],
+             oracle_how="written text")
+        c.refusal(f"{name}: cast to number refused", lambda f=frame: fa.transform(
+            f, cast_columns_operation([{"column": "amount", "to": "number"}])), ("ValidationError",),
+            "no locale guessing for accounting formats")
+    mixed = WORK / "control_dates.csv"
+    mixed.write_text("d,v\n2024-01-03,1\n03/01/2024,2\n3 Jan 2024,3\n", encoding="utf-8")
+    frame = load_table(mixed).frame
+    c.refusal("mixed date formats refused by single-format parse_dates",
+              lambda: fa.transform(frame, parse_dates_operation(["d"], format="%d/%m/%Y")), ("ValidationError",),
+              "a date the format does not describe is not guessed")
+    c.notes.append("SYNTHETIC control derived from real HMT amounts; not counted as a real-world dataset")
+
+
 CASES: dict[str, dict[str, Any]] = {
     "A1_breast_cancer": dict(fn=case_a1_breast_cancer, sources=[], fmt="in-memory (sklearn bundled)",
                              caps="profiling;statistics;ttest;classification workflow"),
@@ -1027,6 +1399,21 @@ CASES: dict[str, dict[str, Any]] = {
                                     "m:n refusal;AI context privacy"),
     "A10b_chinook_json": dict(fn=case_a10b_chinook_json, sources=["chinook_data.json"], fmt="json",
                               caps="json refusal;json records;null handling"),
+    "B1_uk_hmt_spend": dict(fn=case_b1_uk_hmt_spend, sources=["hmt_2024_01.csv", "hmt_2024_03.csv"],
+                            fmt="csv UTF-8 BOM, amounts ' 632,000 '",
+                            caps="accounting ledger;thousands separators;Decimal totals by account/month;duplicates"),
+    "B2_uk_hmrc_spend": dict(fn=case_b2_uk_hmrc_spend, sources=["hmrc_2024_11.csv"], fmt="csv Windows-1252",
+                             caps="accounting ledger;encoding refusal;negatives (credits);split transactions;Decimal"),
+    "B3_uci_online_retail": dict(fn=case_b3_online_retail, sources=["uci352.zip"], fmt="xlsx 541,909 rows",
+                                 caps="sales transactions;cancellations;duplicates;Decimal revenue by country/month"),
+    "B4_qatar_budget_arabic": dict(fn=case_b4_qatar_budget_arabic, sources=["qa_budget_ar.csv", "qa_budget_ar.xlsx"],
+                                   fmt="csv ';' UTF-8 BOM Arabic headers + xlsx; derived Arabic-Indic and cp1256",
+                                   caps="Arabic budget;pivot;reconciliation;Arabic-Indic digits;cp1256"),
+    "B5_insee_geo_codes": dict(fn=case_b5_insee_codes, sources=["insee_dep_2026.csv", "insee_com_2026.csv"],
+                               fmt="csv quoted codes with leading zeros", caps="code preservation (leading zeros)"),
+    "C1_accounting_formats_control": dict(fn=case_c1_accounting_formats_control, sources=["hmt_2024_01.csv"],
+                                          fmt="SYNTHETIC csv derived from HMT amounts",
+                                          caps="(1,234.50) / £ / 1.234,50 refusal;mixed date formats"),
 }
 
 
