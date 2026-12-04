@@ -11,12 +11,17 @@ import hashlib
 import math
 import re
 import unicodedata
+import weakref
 from collections.abc import Mapping, Sequence
 from typing import Any
 
 import numpy as np
 import pandas as pd
 
+from aidatasetkit.contracts.relationship import (
+    RelationshipValidationReport,
+    is_issued_report,
+)
 from aidatasetkit.core.exceptions import ContextResourceLimitError, ValidationError
 from aidatasetkit.evidence.context_types import (
     CONTEXT_SCHEMA_ID,
@@ -50,6 +55,7 @@ __all__ = [
     "MAPPING_REDACTION_POLICY",
     "REDACTED",
     "RESULT_TABLE_POLICY",
+    "RelationshipEvidence",
     "ResultTablePolicy",
     "build_analytical_context",
     "derive_relationship_kind",
@@ -158,15 +164,27 @@ def build_analytical_context(
     raw_payloads: dict[str, Mapping[str, Any] | None] = {"audit": _audit_payload(audit)}
     for key, value in supplied.items():
         raw_payloads[key] = _producer_payload(value, path=key, redact=redact_values)
+    if raw_payloads["relationships"] is not None:
+        # Report objects nested in a mapping are evidence for the truth class
+        # (derived from the original argument below) and data in the payload.
+        raw_payloads["relationships"] = _reports_as_mappings(raw_payloads["relationships"])
 
     # Truth classes come from evidence, before any redaction touches the payload.
     evidence_kinds = dict(_DEFAULT_KIND)
-    evidence_kinds["relationships"] = derive_relationship_kind(raw_payloads["relationships"])
+    evidence_kinds["relationships"], unverified_claims = _relationship_evidence(relationships)
     section_notes: dict[str, tuple[str, ...]] = {}
     resolved_kinds: dict[str, AnalyticalKind] = {}
     for key in SECTION_KEYS:
         resolved_kinds[key], section_notes[key] = _resolve_kind(
             key, evidence_kinds[key], kind_overrides.get(key)
+        )
+    if unverified_claims:
+        section_notes["relationships"] = section_notes["relationships"] + (
+            f"unverified_relationship_claims: {unverified_claims} validation report(s) "
+            "arrived as plain data (a mapping or deserialised JSON), not as a report "
+            "this process's validate_relationship produced; their 'verified' status "
+            "cannot be checked and they are counted as candidates (RV-002). Pass the "
+            "report objects, or the frames and contracts to build_multi_dataset_context.",
         )
     kind_notes = dict(section_notes)
 
@@ -1167,30 +1185,113 @@ def _complete_validation_report(node: Mapping[str, Any]) -> bool:
     return True
 
 
-def derive_relationship_kind(payload: Mapping[str, Any] | None) -> AnalyticalKind:
+class RelationshipEvidence(dict[str, Any]):
+    """A relationships payload issued by :func:`relationship_payload` (RV-002).
+
+    A plain ``dict`` to every consumer. Its only difference is that the library
+    registered it, with a digest of its content, when it built it from
+    validations it ran itself; :func:`derive_relationship_kind` trusts the
+    ``verified`` reports in it for that reason. Editing it, copying it
+    (``dict(payload)``) or sending it through JSON yields an ordinary mapping,
+    which is not trusted.
+    """
+
+    __slots__ = ("__weakref__", "_issued_digest")
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self._issued_digest = ""
+
+
+#: Payloads issued in this process and still alive, by ``id``.
+_ISSUED_PAYLOADS: weakref.WeakValueDictionary[int, RelationshipEvidence] = (
+    weakref.WeakValueDictionary()
+)
+
+
+def _payload_digest(payload: Mapping[str, Any]) -> str:
+    return hashlib.sha256(
+        canonical_json(dict(payload), indent=None).encode("utf-8")
+    ).hexdigest()
+
+
+def issue_relationship_evidence(payload: Mapping[str, Any]) -> RelationshipEvidence:
+    """Register a payload the library built from its own validations. Library use."""
+    issued = RelationshipEvidence(payload)
+    issued._issued_digest = _payload_digest(issued)
+    _ISSUED_PAYLOADS[id(issued)] = issued
+    return issued
+
+
+def _is_issued_payload(value: object) -> bool:
+    return (
+        isinstance(value, RelationshipEvidence)
+        and _ISSUED_PAYLOADS.get(id(value)) is value
+        and value._issued_digest == _payload_digest(value)
+    )
+
+
+def _reports_as_mappings(node: Any, depth: int = 0) -> Any:
+    """Replace every :class:`RelationshipValidationReport` by its ``to_dict()``."""
+    if depth > _MAX_EVIDENCE_DEPTH:
+        return node
+    if isinstance(node, RelationshipValidationReport):
+        return node.to_dict()
+    if isinstance(node, Mapping):
+        return {key: _reports_as_mappings(item, depth + 1) for key, item in node.items()}
+    if isinstance(node, (list, tuple)):
+        return [_reports_as_mappings(item, depth + 1) for item in node]
+    return node
+
+
+def derive_relationship_kind(payload: Any) -> AnalyticalKind:
     """The truth class a relationships payload actually supports.
 
-    * ``verified_relationship``: only validation reports with status
+    **Trust model (RV-002).** Only evidence that this process's own validation
+    produced can make a relationship verified: a
+    :class:`~aidatasetkit.contracts.relationship.RelationshipValidationReport`
+    returned by ``validate_relationship`` (anywhere in the payload), or the
+    payload :func:`relationship_payload` / ``build_multi_dataset_context``
+    issued, unmodified. A mapping with the complete shape of a verified report
+    -- a ``to_dict()``, a hand-written dict, a report read back from JSON -- is a
+    *claim* whose origin cannot be checked; it counts as a candidate
+    relationship. This is an in-process provenance check, not cryptographic
+    authenticity.
+
+    * ``verified_relationship``: only trusted validation reports with status
       ``verified`` (a caller-declared contract that passed validation on data).
-    * ``candidate_relationship``: discovery candidates and nothing verified.
-    * ``mixed``: verified reports together with candidates, rejections or
-      vacuous (empty-input) validations.
+    * ``candidate_relationship``: discovery candidates, and verified-looking
+      reports of unverifiable origin, with nothing verified.
+    * ``mixed``: verified reports together with candidates, claims, rejections
+      or vacuous (empty-input) validations.
     * ``insufficient_evidence``: empty, rejected-only, vacuous-only, or a shape
       that carries no recognisable evidence. Labels and flags in the payload
       (``"status": "verified"``, ``"kind": "verified_relationship"``) are not
       evidence by themselves.
     """
-    verified = candidates = unresolved = 0
+    return _relationship_evidence(payload)[0]
 
-    def visit(node: Any, hint: str | None, depth: int) -> None:
-        nonlocal verified, candidates, unresolved
+
+def _relationship_evidence(payload: Any) -> tuple[AnalyticalKind, int]:
+    """``(kind, unverified_claims)`` for a relationships section input."""
+    verified = candidates = unresolved = claims = 0
+
+    def visit(node: Any, hint: str | None, depth: int, trusted: bool) -> None:
+        nonlocal verified, candidates, unresolved, claims
         if depth > _MAX_EVIDENCE_DEPTH:
             return
+        if isinstance(node, RelationshipValidationReport):
+            visit(node.to_dict(), hint, depth + 1, trusted or is_issued_report(node))
+            return
         if isinstance(node, Mapping):
+            trusted = trusted or _is_issued_payload(node)
             kind = node.get("kind")
             if kind == _VALIDATION_KIND:
                 if node.get("status") == "verified" and _complete_validation_report(node):
-                    verified += 1
+                    if trusted:
+                        verified += 1
+                    else:
+                        claims += 1
                 else:
                     unresolved += 1
                 return
@@ -1201,20 +1302,25 @@ def derive_relationship_kind(payload: Mapping[str, Any] | None) -> AnalyticalKin
                 unresolved += 1
                 return
             for key, item in node.items():
-                visit(item, str(key), depth + 1)
+                visit(item, str(key), depth + 1, trusted)
         elif isinstance(node, (list, tuple)):
             for item in node:
-                visit(item, hint, depth + 1)
+                visit(item, hint, depth + 1, trusted)
 
-    if payload is not None:
-        visit(payload, None, 0)
+    if payload is None:
+        return AnalyticalKind.INSUFFICIENT_EVIDENCE, 0
+    root: Any = payload
+    if not isinstance(payload, (Mapping, RelationshipValidationReport)):
+        root = as_mapping(payload, path="relationships")
+    visit(root, None, 0, False)
+    candidates += claims
     if verified and (candidates or unresolved):
-        return AnalyticalKind.MIXED
+        return AnalyticalKind.MIXED, claims
     if verified:
-        return AnalyticalKind.VERIFIED_RELATIONSHIP
+        return AnalyticalKind.VERIFIED_RELATIONSHIP, claims
     if candidates:
-        return AnalyticalKind.CANDIDATE_RELATIONSHIP
-    return AnalyticalKind.INSUFFICIENT_EVIDENCE
+        return AnalyticalKind.CANDIDATE_RELATIONSHIP, claims
+    return AnalyticalKind.INSUFFICIENT_EVIDENCE, claims
 
 
 _K = AnalyticalKind

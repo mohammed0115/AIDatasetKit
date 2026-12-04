@@ -9,6 +9,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from enum import StrEnum
+import weakref
 from types import MappingProxyType
 from typing import Any
 
@@ -27,6 +28,7 @@ __all__ = [
     "RelationshipViolationCode",
     "SchemaCompatibilityPolicy",
     "check_dataset_schema_compatibility",
+    "is_issued_report",
     "validate_relationship",
 ]
 
@@ -183,7 +185,7 @@ def _empty_metrics() -> Mapping[str, int]:
     return MappingProxyType({})
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, weakref_slot=True)
 class RelationshipValidationReport:
     status: RelationshipStatus
     contract: RelationshipContract
@@ -771,7 +773,7 @@ def _report(
             "key_count": len(contract.left_on),
         }
     )
-    return RelationshipValidationReport(
+    report = RelationshipValidationReport(
         status=status,
         contract=contract,
         declared_cardinality=str(contract.cardinality),
@@ -793,4 +795,30 @@ def _report(
         assumptions=assumptions,
         metrics=metrics,
         limitations=limitations,
+    )
+    _ISSUED_REPORTS[id(report)] = report
+    return report
+
+
+#: Every report :func:`validate_relationship` produced in this process and that is
+#: still alive, by ``id``. A report is frozen, so an issued report cannot be edited
+#: afterwards (short of ``object.__setattr__``, which is outside the trust model).
+_ISSUED_REPORTS: weakref.WeakValueDictionary[int, RelationshipValidationReport] = (
+    weakref.WeakValueDictionary()
+)
+
+
+def is_issued_report(value: object) -> bool:
+    """Whether ``value`` is a report produced by :func:`validate_relationship` here.
+
+    This is the in-process trust model of the analytical context (RV-002): a
+    report object this process's validation produced is evidence that the
+    validation ran. A report constructed by hand, a ``to_dict()`` mapping, or a
+    report read back from JSON is not -- its shape can be reproduced by anyone.
+    Not a cryptographic guarantee: code running in the same process can do
+    anything the library can.
+    """
+    return (
+        isinstance(value, RelationshipValidationReport)
+        and _ISSUED_REPORTS.get(id(value)) is value
     )
