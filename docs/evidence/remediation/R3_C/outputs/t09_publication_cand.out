@@ -1,0 +1,26 @@
+publish name '../escape.txt'                            -> aidatasetkit.core.exceptions.PublicationError: '../escape.txt' cannot be published: a name must be a single path component without a leading dot, and 'manifest.json' is reserved.
+publish name '/etc/x'                                   -> aidatasetkit.core.exceptions.PublicationError: '/etc/x' cannot be published: a name must be a single path component without a leading dot, and 'manifest.json' is reserved.
+publish name '.hidden'                                  -> aidatasetkit.core.exceptions.PublicationError: '.hidden' cannot be published: a name must be a single path component without a leading dot, and 'manifest.json' is reserved.
+publish name 'a/b'                                      -> aidatasetkit.core.exceptions.PublicationError: 'a/b' cannot be published: a name must be a single path component without a leading dot, and 'manifest.json' is reserved.
+publish name 'manifest.json'                            -> aidatasetkit.core.exceptions.PublicationError: 'manifest.json' cannot be published: a name must be a single path component without a leading dot, and 'manifest.json' is reserved.
+publish name 'CURRENT\x00'                              -> aidatasetkit.core.exceptions.PublicationError: 'CURRENT\x00' cannot be published: a name must be a single path component without a leading dot, and 'manifest.json' is reserved.
+publish name '..'                                       -> aidatasetkit.core.exceptions.PublicationError: '..' cannot be published: a name must be a single path component without a leading dot, and 'manifest.json' is reserved.
+publish name 'a\\..\\b'                                 -> aidatasetkit.core.exceptions.PublicationError: 'a\\..\\b' cannot be published: a name must be a single path component without a leading dot, and 'manifest.json' is reserved.
+publish name 'audit.json\n'                             -> aidatasetkit.core.exceptions.PublicationError: 'audit.json\n' cannot be published: a name must be a single path component without a leading dot, and 'manifest.json' is reserved.
+escape file created: False
+SEC-012 publish with runs/ -> ../outside                -> aidatasetkit.core.exceptions.PublicationError: <scratch>/probe/_fixtures/pub/out2/runs is a symlink or not a directory. The library never creates links in an output directory, so it was planted; it is not followed 
+   files under outside/: 0
+SEC-012 publish with .staging/ -> ../outside            -> aidatasetkit.core.exceptions.PublicationError: <scratch>/probe/_fixtures/pub/out2b/.staging is a symlink or not a directory. The library never creates links in an output directory, so it was planted; it is not foll
+C18 read_current traversal run_id                       -> aidatasetkit.core.exceptions.CorruptPublicationError: CURRENT names '../../outside', which is not a run identifier.
+SEC-011 read_current, audit.json symlinked outside      -> aidatasetkit.core.exceptions.CorruptPublicationError: audit.json in <scratch>/probe/_fixtures/pub/out5/runs/20261204T111704440266Z-6d8a97f5acf144d4b723103ce79565a8 is not a regular file in the run (audit.json is a symboli
+SEC-011 read_current, audit.json -> /dev/zero           -> aidatasetkit.core.exceptions.CorruptPublicationError: audit.json in <scratch>/probe/_fixtures/pub/out4/runs/20261204T111704441628Z-e6652580d3914a5ebdf671171bcb2eb9 is not a regular file in the run (audit.json is a symboli
+SEC-011 read_current, manifest.json -> /dev/zero        -> aidatasetkit.core.exceptions.CorruptPublicationError: CURRENT names run 20261204T111704442861Z-05eea70dab6040e3a6ce0d061b5ab994, whose manifest is not a regular file in the run (manifest.json is a symbolic link); a symlink, FIFO or device is never read.
+SEC-013 publish {"audit.json\n"} then read back         -> aidatasetkit.core.exceptions.PublicationError: 'audit.json\n' cannot be published: a name must be a single path component without a leading dot, and 'manifest.json' is reserved.
+Traceback (most recent call last):
+  File "<scratch>/probe/t09_publication.py", line 37, in <module>
+    print('   on-disk names:', [repr(p.name) for p in next((o7/'runs').iterdir()).iterdir()])
+                                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/mohammed/.local/share/uv/python/cpython-3.12.14-linux-x86_64-gnu/lib/python3.12/pathlib.py", line 1056, in iterdir
+    for name in os.listdir(self):
+                ^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '<scratch>/probe/_fixtures/pub/out7/runs'

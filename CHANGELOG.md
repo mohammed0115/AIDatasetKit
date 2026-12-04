@@ -9,6 +9,67 @@ Versions before `1.0` may change public interfaces and the artifact schema; see
 First alpha, not yet released: nothing has been published to PyPI, TestPyPI or
 as a GitHub release, and no version is tagged. Everything below is new.
 
+### R3-C: evidence, publication and residuals (CTO-039)
+
+Behaviour changes, exactly:
+
+- **RV-002 / CTO-039 A (truth classes, breaking for callers that pass plain
+  reports).** `verified_relationship` now requires library-issued evidence: a
+  `RelationshipValidationReport` created by `validate_relationship` in this
+  process (also nested in a mapping), or the unmodified payload returned by
+  `relationship_payload` / `build_multi_dataset_context` (now a
+  `RelationshipEvidence`, a `dict` subclass registered with a content digest).
+  A complete report passed as a plain mapping, a copy, an edited payload or a
+  JSON round trip used to be `verified_relationship`; it is now
+  `candidate_relationship`, with an `unverified_relationship_claims` note in the
+  section `limitations`. New: `contracts.relationship.is_issued_report`.
+  Context schema 1.0 and the kind vocabulary are unchanged.
+- **CTO-039 B (privacy).** A value withheld from one result table is replaced
+  in every section of the same context. Text values with nine or more
+  consecutive digits outside words, decimals, digests and timestamps are
+  redacted.
+- **SEC-011 (publication reader).** `read_current` refuses (`CorruptPublicationError`)
+  a symlinked, FIFO or device `CURRENT`, manifest or member, a symlinked
+  `runs/` or run directory, and a manifest size that is not a non-negative
+  integer; it reads at most the declared size + 1 (manifest 4 MiB, pointer
+  64 KiB). Previously a symlinked member was returned as verified content and
+  `/dev/zero` raised `MemoryError`.
+- **SEC-012 (publication writer).** `publish_run` refuses (`PublicationError`)
+  a `runs/` or `.staging/` that is a symlink or not a directory, before writing
+  anything; previously three files were written outside the output directory.
+  SECURITY.md now states the scope and the residual race.
+- **SEC-013.** Published names and run ids are matched in full: `"audit.json\n"`
+  is refused.
+- **RV-005 (ingestion).** CSV/TSV are read once, bounded by `max_source_bytes`,
+  from a descriptor proven to be a regular file (non-blocking open), and the
+  encoding probe, the validation pass and `pandas.read_csv` all use that
+  snapshot; pandas no longer re-opens the path. A file swapped for a larger one
+  after the size check is a `FileSizeLimitError` (it used to be read whole); a
+  change during the read or before the parse finishes is `MalformedInputError`.
+  Peak memory now includes the file bytes during the load.
+- **NEW-R2A-002 (= RV-004).** An `EMPTY_VALID` report's `projected_join_rows`
+  follows `how` (left/right/outer keep the non-empty side, after the null-key
+  policy) and equals the rows `apply_validated_join` returns.
+- **NEW-R3C-001.** With one side empty, null keys on the other side under
+  `null_keys="error"` make the report `INVALID` (`null_keys_present`) instead of
+  `EMPTY_VALID` while the join refused; under `"drop"` they are counted and
+  warned about.
+- **NEW-R2C-001.** `StatisticsEngine.sum` is correctly rounded (`[1e16, 1,
+  -1e16]` gives `1.0`, was `0.0`); infinities and NaN keep NumPy's IEEE result,
+  a total beyond float64 is `±inf`.
+- **AI-004.** A context section is omitted only when it cannot fit beside the
+  sections kept (it used to drop every earlier section too).
+- **AI-005.** `ContextLimits` below 1024 raises `ValidationError` (was bare
+  `ValueError`); the over-budget refusal states the smallest size the inputs
+  allow. The 1024 floor is unchanged (see limitations).
+- **SEC-014.** The offline/deserialisation scanner resolves aliases and flags
+  16 of the audit's 16 fixtures (was 3); the package still scans clean.
+- **DEF-G12-003.** `SegmentComparisonResult.to_dict()` adds `values_location`,
+  pointing to `evidence.result_payload()` for the compared values.
+- **Exceptions.** `ContextLimits`, `as_mapping`, `RelationshipContract` and
+  `compare_segments` raise `ValidationError` instead of `ValueError`/`TypeError`
+  (R3-B makes `ValidationError` a `ValueError`; `as_mapping` was a `TypeError`).
+
 ### Independent review of R1 + R2: fixes (review/r1-r2-independent)
 
 A non-Claude reviewer (Grok 4.7) verified 56 of 58 claimed fixes and reported
