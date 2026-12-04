@@ -216,6 +216,14 @@ def _issue_codes(frame: pd.DataFrame) -> set[str]:
     return {issue.code for issue in DataQualityInspector().inspect(frame, profile=profile).issues}
 
 
+def _issue_messages(frame: pd.DataFrame) -> str:
+    from aidatasetkit.profiling import DataProfiler, DataQualityInspector
+
+    profile = DataProfiler().profile(frame)
+    report = DataQualityInspector().inspect(frame, profile=profile)
+    return " ".join(i.message for i in report.issues if i.code == "possible_numeric_stored_as_text")
+
+
 class TestSqlite:
     def test_columns_get_numeric_dtypes(self, tmp_path):
         path = _sqlite(tmp_path, [(1, None, 1.25, "a", 2**60, "x"), (2, 5, 2, "b", 1, 3)])
@@ -260,8 +268,9 @@ class TestSqlite:
     def test_numbers_held_as_object_are_not_called_text(self):
         objects = pd.DataFrame({"total": pd.Series([float(i) + 0.99 for i in range(40)], dtype=object)})
         texts = pd.DataFrame({"total": [f"{i}.99" for i in range(40)]})
-        assert "possible_numeric_stored_as_text" not in _issue_codes(objects)
-        assert "possible_numeric_stored_as_text" in _issue_codes(texts)
+        assert "stored as text" not in _issue_messages(objects)
+        assert "stored as Python objects" in _issue_messages(objects)
+        assert "stored as text" in _issue_messages(texts)
 
 
 # --------------------------------------------------------------------------- #
