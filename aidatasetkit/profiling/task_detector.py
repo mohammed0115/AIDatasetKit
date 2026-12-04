@@ -27,6 +27,7 @@ from aidatasetkit.core.counting import value_counts
 from aidatasetkit.core.exceptions import (
     AmbiguousTaskError,
     EmptyDataError,
+    InternalError,
     UnsupportedTaskError,
     ValidationError,
 )
@@ -290,6 +291,8 @@ class TaskDetector:
         # reaches this branch with the same values a float64 column would.
         # ``is_numeric`` was decided by the same function, so this cannot be None.
         values = numeric_target_values(present)
+        if values is None:
+            raise InternalError("A numeric target produced no numeric values.")
         integral = bool(np.all(np.isfinite(values)) and np.all(values == np.floor(values)))
         if not integral:
             return TaskType.REGRESSION, "numeric target with non-integral values"

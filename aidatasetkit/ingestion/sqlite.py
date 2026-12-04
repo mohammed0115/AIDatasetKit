@@ -112,12 +112,12 @@ def _harden(connection: sqlite3.Connection) -> None:
         return
     if not callable(getattr(connection, "setconfig", None)):
         return
-    _set_if_available(connection, "SQLITE_DBCONFIG_DEFENSIVE", 1)
-    _set_if_available(connection, "SQLITE_DBCONFIG_TRUSTED_SCHEMA", 0)
-    _set_if_available(connection, "SQLITE_DBCONFIG_ENABLE_LOAD_EXTENSION", 0)
+    _set_if_available(connection, "SQLITE_DBCONFIG_DEFENSIVE", True)
+    _set_if_available(connection, "SQLITE_DBCONFIG_TRUSTED_SCHEMA", False)
+    _set_if_available(connection, "SQLITE_DBCONFIG_ENABLE_LOAD_EXTENSION", False)
 
 
-def _set_if_available(connection: sqlite3.Connection, name: str, value: int) -> None:
+def _set_if_available(connection: sqlite3.Connection, name: str, value: bool) -> None:
     if sys.version_info < (3, 12):
         return
     constant = getattr(sqlite3, name, None)

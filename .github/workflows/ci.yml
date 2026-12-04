@@ -131,8 +131,12 @@ jobs:
           tests/unit/test_g12_w1_multivalue.py tests/unit/test_g12_w1_structured_records.py
           tests/unit/test_g12_w2_business_analytics.py tests/unit/test_g12_w3_dashboard.py
           tests/unit/test_g12_w4_agent_context.py
-      - name: Mypy, whole package with ratchet
-        run: python scripts/mypy_ratchet.py
+      - name: Mypy, whole package with ratchet (baseline must stay empty)
+        run: |
+          python scripts/mypy_ratchet.py
+          ! grep -qv "^#" scripts/mypy_baseline.txt || { echo "mypy baseline must be empty (R4 exit)"; exit 1; }
+      - name: Mypy, Python 3.12 target (zero errors)
+        run: python -m mypy --python-version 3.12
       - name: Warnings gate is in force
         run: python -m pytest tests/unit/test_g11_quality_gates.py -q
       - name: Benchmark smoke
