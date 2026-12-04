@@ -18,7 +18,7 @@ veto.
 from __future__ import annotations
 
 import logging
-from collections.abc import Hashable, Sequence
+from collections.abc import Hashable, Iterable, Sequence
 from typing import Any
 
 import pandas as pd
@@ -40,6 +40,7 @@ from aidatasetkit.visualization.types import (
     PreparedChart,
     VisualizationPlan,
     VisualizationReason,
+    VisualizationWarning,
 )
 from aidatasetkit.visualization.validators import (
     manual_warnings,
@@ -529,14 +530,16 @@ class VisualizationService:
         return f"Distribution of {columns[0]!s}"
 
 
-def _merge_warnings(*groups):
+def _merge_warnings(
+    *groups: Iterable[VisualizationWarning],
+) -> tuple[VisualizationWarning, ...]:
     """Combine warning groups, keeping the first of each code.
 
     The validator and the preparer can both notice the same thing -- a truncated
     category list, say -- and phrase it differently. One concern deserves one
     warning, so the first wording wins.
     """
-    seen: dict[str, object] = {}
+    seen: dict[str, VisualizationWarning] = {}
     for group in groups:
         for warning in group:
             seen.setdefault(warning.code, warning)

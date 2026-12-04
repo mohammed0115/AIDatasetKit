@@ -332,7 +332,7 @@ class CandidateGenerator:
         batch: CandidateBatch,
     ) -> None:
         """Histogram always; box plot when spread or flagged outliers justify it."""
-        evidence = {
+        evidence: dict[str, str | int | float | bool | None] = {
             "detected_kind": profile.detected_kind.value,
             "unique_count": profile.unique_count,
             "is_constant": profile.is_constant,
@@ -395,7 +395,7 @@ class CandidateGenerator:
                     ),
                 )
             )
-        elif has_spread:
+        elif has_spread and summary is not None:  # has_spread implies a summary
             batch.add(
                 ChartSpec(
                     chart_type=ChartType.BOX_PLOT,
