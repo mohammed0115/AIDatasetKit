@@ -37,9 +37,11 @@ The index is deliberately excluded. Reading the same CSV with and without
 from __future__ import annotations
 
 import hashlib
+import warnings
 from collections.abc import Mapping
 from typing import Any
 
+import numpy as np
 import pandas as pd
 
 from aidatasetkit.evidence.serialization import canonical_json, label_token
@@ -122,7 +124,13 @@ def dataset_fingerprint(frame: pd.DataFrame) -> str:
                 continue
             # index=False: an index is addressing, not data. Without it, reading
             # the same file with and without index_col would change identity.
-            hashed = pd.util.hash_pandas_object(chunk, index=False)
+            with warnings.catch_warnings(), np.errstate(invalid="ignore"):
+                # pandas < 2.2 hashes a mixed-type object column through
+                # astype(str), which can emit numpy's "invalid value encountered
+                # in cast"; the hash is still deterministic. An internal warning
+                # must not escape (or fail strict callers) on valid input.
+                warnings.simplefilter("ignore", RuntimeWarning)
+                hashed = pd.util.hash_pandas_object(chunk, index=False)
             digest.update(hashed.to_numpy(dtype="uint64").tobytes())
             if is_object:
                 # pandas hashes an object column by each value's text, so the

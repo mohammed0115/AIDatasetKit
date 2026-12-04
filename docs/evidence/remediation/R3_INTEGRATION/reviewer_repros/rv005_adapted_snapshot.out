@@ -1,0 +1,6 @@
+pandas_parsed [{'h': 'ok'}]
+swapped_field_parsed False
+observed MalformedInputError s.csv changed while it was being read: the file that was validated is not provably the file that was parsed. Load it again once it is stable.
+pandas_parsed [{'h': 'ok'}]
+swapped_field_parsed False
+observed MalformedInputError s.csv changed while it was being read: the file that was validated is not provably the file that was parsed. Load it again once it is stable.

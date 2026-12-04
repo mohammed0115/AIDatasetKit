@@ -1,0 +1,4 @@
+aidatasetkit /home/mohammed/AIDatasetKit-r1/aidatasetkit/__init__.py
+expected refusal before the swapped field is parsed
+observed TypeError expected str, bytes or os.PathLike object, not BytesIO
+pandas_saw_swap True

@@ -1,0 +1,5 @@
+aidatasetkit /home/mohammed/AIDatasetKit-r1/aidatasetkit/__init__.py
+expected name absent; mean kept
+observed_name_present False
+observed_mean_present True
+observed_payload {'arabic_name': '[redacted]', 'mean': 3.5}

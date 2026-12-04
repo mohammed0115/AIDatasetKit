@@ -1,0 +1,7 @@
+aidatasetkit /home/mohammed/AIDatasetKit-r1/aidatasetkit/__init__.py
+expected_rows 2
+observed_rows 2
+expected_projected 2
+observed_projected 2
+status empty_valid
+warnings ('empty_valid_join_result',)
