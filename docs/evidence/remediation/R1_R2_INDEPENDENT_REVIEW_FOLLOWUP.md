@@ -32,7 +32,7 @@ After the fixes the reviewer repros print the expected values: RV-001 `observed_
 - Evidence-related tests (33 files): 1274 passed (reference), 1176 passed (minimum).
 - Full suite on the fix code (reference stack): 7070 passed, 0 failed, 43 skipped.
 - ruff clean; mypy 89 = baseline 89.
-- Remote CI: see D-052 / the CI run on this commit.
+- Remote CI: run 47316583065 on `563067d`: **16/16 green** (Linux, Windows, macOS; py3.11–3.14; minimum and reference stacks).
 
 ## Registers after recording
 
