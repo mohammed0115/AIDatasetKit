@@ -9,6 +9,73 @@ Versions before `1.0` may change public interfaces and the artifact schema; see
 First alpha, not yet released: nothing has been published to PyPI, TestPyPI or
 as a GitHub release, and no version is tagged. Everything below is new.
 
+### R3-B: public API and error contracts (CTO-039 §9)
+
+Branch `r3b-candidate`, cut from `r2-candidate` (8741f0b). Not merged.
+Findings: ARCH-002 (+NEW-TYPE-002), ARCH-006 (+P13-F02), ARCH-004 (+P13-F01),
+ARCH-003, NEW-CAP-004, NEW-R3B-001.
+
+**Behaviour changes:**
+- **Builtin errors became library errors (ARCH-002).** 160 `raise ValueError`
+  sites in core, contracts, ingestion, profiling, transform and trends now
+  raise `ValidationError`; 3 internal control-flow raises (`KitConfig` and
+  datetime cadence checks) were restructured away. `ValidationError` now also inherits `ValueError`, so
+  `except ValueError` keeps catching them; the new `ValidationTypeError`
+  (a `ValidationError` and a `TypeError`) is used where a wrong *kind* of
+  argument used to surface as a raw `TypeError`. Every `ValidationError`
+  subclass (`EmptyDataError`, `DomainError`, `EmptyInputError`, ...) is now a
+  `ValueError` too.
+- **Wrong argument kinds are refused up front.** A list or dict where a column
+  label belongs, a number where a list belongs, an unhashable option value, a
+  `limits`/`policy` object of the wrong class, a non-bool `center`, a non-int
+  `lag`/`step`/`min_train`, an unparseable `as_of`, a non-str `week_anchor`, or
+  an unknown `mann_whitney_u(alternative=...)` now raise `ValidationTypeError`
+  (or `ValidationError`) naming the parameter, chained to the original error.
+  Before, pandas/numpy/scipy raised `TypeError`, `KeyError`, `AttributeError`
+  or `ValueError`. A falsy wrong-type `limits`/`policy` (`0`, `[]`, `{}`) used
+  to fall back to the defaults silently and is now refused.
+- **Error codes.** Every `AIDatasetKitError` carries `code`. Resource families
+  keep their codes (`INGESTION_RESOURCE_LIMIT`, `TRANSFORM_RESOURCE_LIMIT`,
+  `TRENDS_RESOURCE_LIMIT`, `DISCOVERY_RESOURCE_LIMIT`, `OPERATION_TIMEOUT`,
+  `INTERNAL_ERROR`); the context family gains `CONTEXT_RESOURCE_LIMIT`; every
+  other class gets its name in `UPPER_SNAKE_CASE` (`SchemaError` ->
+  `SCHEMA_ERROR`). `aidatasetkit.core.exceptions.error_code_for` documents the
+  rule.
+- **Resource-limit attributes (ARCH-006).** `ContextResourceLimitError` takes and
+  exposes `configured_limit` / `observed_value` like every other resource error;
+  `limit_value` / `actual_value` remain accepted keywords and read-only
+  aliases. `LibraryResourceLimitError` declares `code`, `limit_name`,
+  `configured_limit` and `observed_value` for all subclasses.
+- **`DecodedSizeLimitError`** (R1-A request C2): a `ResourceLimitError` subclass
+  raised for `max_decoded_bytes` and `max_compression_ratio` refusals of
+  `.xlsx`, Parquet and Feather. `except ResourceLimitError` still catches it;
+  code that compared `type(error) is ResourceLimitError` must use `isinstance`.
+  The public `IngestionLimits.max_decoded_bytes` field (request C1) was not
+  added; see limitations.
+- **Exception chaining.** An out-of-memory refusal while decoding Parquet,
+  Feather or `.xlsx` keeps the `MemoryError` as `__cause__` (was `from None`).
+- **`IpcFormatError`** is now a `MalformedInputError` as well as a `ValueError`.
+- **Pickling (NEW-R3B-001).** Library errors survive `pickle` (resource-limit
+  errors with keyword-only constructors used to fail to unpickle, e.g. across
+  `multiprocessing`).
+- **Facade (ARCH-004).** `AIDataFacade.for_analytics()` builds a target-free
+  session for the analytics delegates; its `load()` raises
+  `WorkflowStateError`. `AIDataFacade()` without a target is still refused with
+  `SchemaError` (the message now names `for_analytics`). The 44 delegates
+  declare their target's return type instead of `Any`; keyword arguments are
+  still forwarded as `**kwargs`.
+- **Run records (ARCH-003).** `aidatasetkit.facade.RECORDED_OPERATIONS` declares
+  the seven methods that record (`load`, `profile`, `check_quality`,
+  `transform`, `transform_pipeline`, `join_tables`,
+  `build_analytical_context`). `load` now records its refusals (message
+  withheld, as it can quote target labels), and a new `load` no longer erases
+  the operation log.
+- **Star import (NEW-CAP-004).** `from aidatasetkit.core import *` works;
+  `ClusterEstimator` and `Fittable` are importable from `aidatasetkit.core`.
+- **Fixed regression hazard.** `forecast`/`backtest_forecast` raised the
+  missing-cutoff refusal inside a `try` that catches `ValueError`; with the new
+  bases it would have been swallowed. The refusal is now raised outside it.
+
 ### Independent review of R1 + R2: fixes (review/r1-r2-independent)
 
 A non-Claude reviewer (Grok 4.7) verified 56 of 58 claimed fixes and reported

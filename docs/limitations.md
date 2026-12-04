@@ -308,6 +308,45 @@ behaviour. They are listed here so nobody relies on them unknowingly.
   `docs/evidence/G12_W4_REPORT.md`. The multi-dataset benchmark does not
   measure million-row joins or open-ended relationship discovery.
 
+## Error contracts (R3-B)
+
+- **Library errors are also builtin errors.** `ValidationError` inherits
+  `ValueError` and `ValidationTypeError` inherits `TypeError`, for
+  compatibility with code written against the earlier bare raises. Catch
+  `AIDatasetKitError` (or `ValidationError`) in new code; catching
+  `ValueError` also catches unrelated bugs.
+- **Remaining bare raises are in files owned by another remediation stream**
+  (R3-C: `evidence/context_builder.py`, `evidence/context_types.py`,
+  `evidence/types.py`, `contracts/relationship.py`,
+  `trends/segment_compare.py`): 28 sites, listed in
+  `tests/unit/test_r3b_error_contracts.py::PENDING_OTHER_STREAM`. Until they
+  merge, `compare_segments` and `check_dataset_schema_compatibility` can still
+  let a raw `TypeError`/`ValueError`/`NotImplementedError` escape on a wrong
+  argument kind (`tests/unit/test_r3b_public_fuzz.py::PENDING_OTHER_STREAM`).
+- **The fuzz covers the facade delegates**, with one valid call per delegate
+  and twelve bad values per parameter plus empty and non-frame inputs. It is
+  not an exhaustive search: nested values (an aggregation spec with a bad
+  `fn` type, a rule mapping with a list as `column`) and the modelling path
+  (`load` ... `predict`) are not fuzzed.
+- **Third-party messages are not chained in ingestion.** Ingestion refusals
+  built from a parser error (CSV, JSON, Parquet, Feather, Excel, XML, YAML,
+  SQLite) are raised `from None` on purpose: those messages can quote file
+  content, and the library never puts cell values in its errors. The
+  refusal's own message names the cause. Memory exhaustion is the exception:
+  its `MemoryError` is kept as `__cause__`.
+- **Decoded-size budgets have no knob of their own.** `DecodedSizeLimitError`
+  separates them by class, but the budgets stay fixed multiples of
+  `max_source_bytes` (8x for an `.xlsx` archive, 4x for Parquet/Feather
+  payload); there is no `IngestionLimits.max_decoded_bytes`. Adding one would
+  change the public dataclass, the CLI flags and the chunked-profiling limit
+  map together; it was left for a release that can make that API change.
+- **Error codes are derived from class names** unless a class pins one. A
+  renamed exception class must pin its old code to keep it stable.
+- **Facade delegates forward `**kwargs`.** Their return types are declared, but
+  parameters are checked by the delegated function, not by the facade
+  signature. Only the methods in `RECORDED_OPERATIONS` write to the run
+  record; analytics delegates carry their own evidence in their results.
+
 ## AI context privacy and truth classes
 
 - **Result tables reach an AI context under a default-deny policy.** Only

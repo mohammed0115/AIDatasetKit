@@ -1,0 +1,10 @@
+== base 8741f0b
+star import: AttributeError module 'aidatasetkit.core' has no attribute 'ClusterEstimator'
+pickle ResourceLimitError: TypeError
+SchemaError code: None
+for_analytics: AttributeError
+== candidate
+star import: ok
+pickle ResourceLimitError: ok
+SchemaError code: SCHEMA_ERROR
+for_analytics: ok
