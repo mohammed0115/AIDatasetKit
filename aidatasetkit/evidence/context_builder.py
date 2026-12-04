@@ -932,6 +932,15 @@ class ResultTablePolicy:
         }
 
 
+#: Shortest hidden value also searched for inside longer text in evidence.
+_EMBEDDED_MIN_CHARS = 6
+#: Most hidden values matched as whole phrases inside text (see scrub_evidence).
+_EMBEDDED_MAX_VALUES = 2000
+_NOT_WORD_BEFORE = r"(?<![0-9A-Za-z\u0600-\u06FF])"
+_NOT_WORD_AFTER = r"(?![0-9A-Za-z\u0600-\u06FF])"
+_TOKEN = re.compile(r"[0-9A-Za-z\u0600-\u06FF@.+\-]{%d,}" % _EMBEDDED_MIN_CHARS)
+
+
 def scrub_evidence(
     evidence: Any,
     hidden: Mapping[str, Any],
@@ -980,7 +989,32 @@ def scrub_evidence(
                 if any(part in hidden for part in parts):
                     count += 1
                     return "|".join(str(hidden.get(part, part)) for part in parts)
+            if isinstance(node, str) and embedded is not None:
+                # A hidden value quoted inside free text ("max was 12345678901").
+                replaced, n = embedded.subn(_replace_embedded, node)
+                if n:
+                    count += n
+                    return replaced
         return node
+
+    # Hidden texts long enough not to collide with ordinary words or counts are
+    # also replaced where they appear inside a longer string, on token
+    # boundaries (CTO-039 §6, integrator check).
+    # Up to _EMBEDDED_MAX_VALUES values are matched as whole phrases; beyond
+    # that (a large table) only single tokens are matched, so a regex built
+    # from every cell can never exhaust memory.
+    long_texts = sorted((t for t in hidden if len(t) >= _EMBEDDED_MIN_CHARS), key=len, reverse=True)
+    embedded: re.Pattern[str] | None = None
+    if long_texts and len(long_texts) <= _EMBEDDED_MAX_VALUES:
+        embedded = re.compile(
+            _NOT_WORD_BEFORE + "(?:" + "|".join(re.escape(t) for t in long_texts) + ")" + _NOT_WORD_AFTER
+        )
+    elif long_texts:
+        embedded = _TOKEN
+
+    def _replace_embedded(match: re.Match[str]) -> str:
+        text = match.group(0)
+        return str(hidden[text]) if text in hidden else text
 
     return walk(evidence), count
 

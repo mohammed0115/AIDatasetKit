@@ -1,0 +1,21 @@
+aidatasetkit /home/mohammed/AIDatasetKit-r1/aidatasetkit/__init__.py
+PASS RV-001 11-digit id withheld 
+PASS RV-001 small measure kept 
+PASS RV-001 id scrubbed from nested evidence 
+PASS id inside text in another section 
+PASS string id '12345678901' withheld (non-numeric column) 
+PASS string id '123-456-78901' withheld (non-numeric column) 
+PASS string id '0912 345 678' withheld (non-numeric column) 
+PASS string id '+249 912 345 678' withheld (non-numeric column) 
+PASS declared measure keeps large total 
+PASS safe aggregates preserved 
+PASS name under 'arabic_name' withheld, mean kept 
+PASS name under 'display_name' withheld, mean kept 
+PASS name under 'patron_name' withheld, mean kept 
+PASS name under 'name' withheld, mean kept 
+PASS structural 'column_name' kept 
+PASS structural 'metric_name' kept 
+PASS structural 'test_name' kept 
+PASS group labels digested 
+LIMIT (documented): 8-digit integer in an inferred measure exported: True
+SUMMARY 18/18 passed

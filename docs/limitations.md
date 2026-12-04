@@ -426,6 +426,7 @@ behaviour. They are listed here so nobody relies on them unknowingly.
   `violations` list); a bare `status: "verified"` flag is not evidence (RV-002).
   Since R3-C even a complete mapping is not believed: see "Evidence,
   publication and residuals (R3-C)" below.
+- **A withheld table value quoted inside free text in the evidence** (for example `"max was 12345678901"`) is replaced too, on token boundaries, for values of six or more characters; beyond 2000 such values only single tokens are matched (R3 integration).
 - **Context `limitations` and `warnings` must be sequences of strings.** A bare
   string is refused.
 - **Dashboards digest group and category labels by default**
