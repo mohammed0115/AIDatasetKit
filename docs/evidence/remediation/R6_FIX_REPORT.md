@@ -135,7 +135,17 @@ in A5, A6, A8, B2).
 
 ## Gates
 
-See the final hand-off for the exact runs. Golden: `test_golden_fixtures`,
+- Targeted pytest (all ingestion/chunked/profiling/quality/preprocessing/evidence/golden/
+  CLI-ingestion suites, R4-C function-length ratchet, R3-B error contracts, new
+  `test_r6fix_ingestion.py`, `tests/real_world/` incl. the 19-case replay):
+  main **3354 passed, 2 skipped**; min **3304 passed, 6 skipped** (optional extras).
+- `scripts/mypy_ratchet.py`: 0 errors, baseline 0; `mypy --python-version 3.12`: no
+  issues in 174 files; no new `# type: ignore` (library or tests).
+- `ruff check aidatasetkit tests scripts` (CI scope): clean.
+- `ingestion/loader.py::_from_file` shrank (delimited tail split into
+  `_load_delimited`/`_parse_delimited`); `profiling/chunked.py::_scan` unchanged in length.
+
+Golden: `test_golden_fixtures`,
 `test_current_example_contract`, audit end-to-end and facade suites pass; no file under
 `examples/` changed. The reference fixture has no `NA`-style token, no leading-zero field
 and no blank header, so the value policy cannot touch it; the byte-scan short-circuit
