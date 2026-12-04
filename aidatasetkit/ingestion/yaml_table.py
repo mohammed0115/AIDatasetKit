@@ -23,6 +23,7 @@ from aidatasetkit.core.exceptions import (
     MalformedInputError,
     RecordLimitError,
 )
+from aidatasetkit.ingestion.text_values import is_code_token
 from aidatasetkit.ingestion.types import IngestionLimits, LoadOptions, SourceKind
 
 __all__ = ["read_yaml_table"]
@@ -135,6 +136,9 @@ def _split_pair(body: str, source_name: str, lineno: int) -> tuple[str, Any]:
         value.startswith('"') and value.endswith('"')
     ):
         return key, value[1:-1]
+    if is_code_token(value, float_column=False):
+        # 00123, 0123 and 123 are three codes; as numbers they would be one (NEW-R6-007).
+        return key, value
     lowered = value.lower()
     if lowered == "true":
         return key, True

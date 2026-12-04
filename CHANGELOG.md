@@ -63,6 +63,48 @@ equal numbers of different types (`1`, `1.0`) are one value.
 - Pinned by `tests/unit/test_r5a_excel_amplification.py` (fixtures generated
   in the test, a few KB each) and `tests/unit/test_r5a_dependency_locks.py`.
 
+### R6-fix: ingestion defects found on real data (r6-fix)
+
+Behaviour changes on load, each deliberate (D-063); the reference audit
+evidence is byte-identical. See `docs/limitations.md`, "Values, codes and names
+on load (R6-fix)", and `docs/evidence/remediation/R6_FIX_REPORT.md`.
+
+- **NEW-R6-007 (P0): codes keep their text.** A CSV/TSV column pandas would
+  read as numbers stays text when a value is a digit string with a leading
+  zero (`01`, `00123`), or, in a float64 column, an integer of 16+ significant
+  digits; a warning names the column. `00123`, `0123` and `123` no longer
+  collapse into 123. `LoadOptions(text_columns=...)` forces text for named
+  columns. The YAML reader keeps an unquoted leading-zero scalar as text.
+- **NEW-R6-001 (P1): only empty cells are missing.** CSV/TSV no longer apply
+  pandas' default missing-value list: `NA`, `None`, `null`, `N/A`, `NaN`, ...
+  stay text, as in JSON, XML and Excel, and a warning names text columns that
+  hold such markers. `LoadOptions(na_values=("NA",))` reads named markers as
+  missing. **Migration:** a file that writes gaps as `NA` (e.g. Palmer
+  Penguins) needs `na_values=("NA",)` to keep its numeric columns numeric.
+- **NEW-R6-004 (P2): SQLite columns are typed** by the storage classes they
+  hold (`int64`, nullable `Int64`, `float64`; text, blobs and mixed columns stay
+  `object`). For a column whose inspected values are numbers held as objects
+  (no string among them), `possible_numeric_stored_as_text` now says "stored as
+  Python objects, not a numeric dtype" instead of "stored as text"; the code,
+  and so preprocessing, is unchanged.
+- **NEW-R6-006 (P2): Windows-1252.** `cp1252` is a supported encoding.
+  `detect_encoding=True` chooses cp1256 or cp1252 from whether the non-ASCII
+  bytes form Arabic words or sit inside Latin words, refuses with both
+  candidates named when that is undecidable, and no longer fails a UTF-8 file
+  whose probe ends inside a multi-byte character.
+- **NEW-R6-002 / -003 (P3): column names.** A blank header cell in CSV, TSV,
+  `.xlsx` or `.xls` is named `column_<position>` (1-based) with a warning (was
+  pandas' `Unnamed: N`, a `DuplicateHeadersError` listing `()`, or
+  `__column_N`). `header=False` names columns `column_1` .. `column_n` (was
+  integers 0 .. n-1, which no transform accepted).
+- **NEW-R6-005 (P3):** the CSV/TSV snapshot is read in 1 MiB chunks instead of
+  one `read(max_source_bytes + 1)`; a `MemoryError` there is a
+  `ResourceLimitError`.
+- Chunked profiling (`profile_delimited_chunks`) follows the same policy, so
+  its population fingerprint still equals the loaded table's.
+- Tests: `tests/unit/test_r6fix_ingestion.py`; the R6 strict-`xfail` repros in
+  `tests/real_world/test_r6_findings.py` now pass and guard the fixes.
+
 ### R6: real-world dataset validation, Stage A (r6-candidate-work)
 
 - No library change. `scripts/real_world_stage_a.py` downloads 19 public files

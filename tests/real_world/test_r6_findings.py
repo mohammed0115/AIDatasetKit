@@ -1,11 +1,11 @@
-"""Minimal synthetic repros of the R6 Stage A findings (NEW-R6-001..005).
+"""Minimal synthetic repros of the R6 Stage A findings (NEW-R6-001..007).
 
-Each test states the behaviour the finding asks for and is a strict ``xfail``
-until the integrator triages and fixes it: when a fix lands the test XPASSes,
-strict mode fails it, and the marker is removed together with the fix. No
-network and no real dataset is needed.
+Each test states the behaviour the finding asks for. They were strict
+``xfail`` repros until R6-fix; the markers were removed with the fixes, so each
+now guards its fix. No network and no real dataset is needed.
 
-See docs/evidence/remediation/R6_STAGE_A_REPORT.md for severity and context.
+See docs/evidence/remediation/R6_STAGE_A_REPORT.md for severity and context,
+and docs/evidence/remediation/R6_FIX_REPORT.md for the fixes.
 """
 
 from __future__ import annotations
@@ -22,7 +22,6 @@ import pytest
 from aidatasetkit.ingestion import LoadOptions, load_table
 
 
-@pytest.mark.xfail(strict=True, reason="NEW-R6-001: CSV text 'NA'/'None' silently read as missing")
 def test_new_r6_001_csv_keeps_literal_na_text_or_warns(tmp_path: Path) -> None:
     (tmp_path / "c.csv").write_text("iso2,name\nNA,Namibia\nZA,South Africa\nNone,Bucket\n", encoding="utf-8")
     (tmp_path / "c.json").write_text(
@@ -35,7 +34,6 @@ def test_new_r6_001_csv_keeps_literal_na_text_or_warns(tmp_path: Path) -> None:
     assert from_csv.frame["iso2"].tolist() == ["NA", "ZA", "None"] or from_csv.metadata.warnings
 
 
-@pytest.mark.xfail(strict=True, reason="NEW-R6-002: one blank CSV header becomes pandas' 'Unnamed: N'")
 def test_new_r6_002_blank_csv_header_is_refused_or_announced(tmp_path: Path) -> None:
     path = tmp_path / "trailing.csv"
     path.write_text("a,b,\n1,2,\n3,4,\n", encoding="utf-8")  # World Bank WDI CSV shape
@@ -46,7 +44,6 @@ def test_new_r6_002_blank_csv_header_is_refused_or_announced(tmp_path: Path) -> 
     assert not any(str(c).startswith("Unnamed:") for c in loaded.frame.columns) or loaded.metadata.warnings
 
 
-@pytest.mark.xfail(strict=True, reason="NEW-R6-002: blank xlsx headers become '__column_N' silently")
 def test_new_r6_002_blank_xlsx_header_is_refused_or_announced(tmp_path: Path) -> None:
     openpyxl = pytest.importorskip("openpyxl")
     path = tmp_path / "blank.xlsx"
@@ -62,29 +59,27 @@ def test_new_r6_002_blank_xlsx_header_is_refused_or_announced(tmp_path: Path) ->
     assert loaded.metadata.warnings
 
 
-@pytest.mark.xfail(strict=True, reason="NEW-R6-002: duplicate blank header message names nothing")
 def test_new_r6_002_duplicate_blank_header_message_says_blank(tmp_path: Path) -> None:
-    from aidatasetkit.ingestion import DuplicateHeadersError
-
+    # R6-fix rule: a blank header cell is named column_<position> in every
+    # reader, with a warning, so two blank cells are no longer duplicates.
     path = tmp_path / "two_blank.csv"
     path.write_text("a;b;;\n1;2;;\n", encoding="utf-8")
-    with pytest.raises(DuplicateHeadersError) as info:
-        load_table(path)
-    assert "()" not in str(info.value)
+    loaded = load_table(path)
+    assert list(loaded.frame.columns) == ["a", "b", "column_3", "column_4"]
+    assert any("blank" in note for note in loaded.metadata.warnings)
 
 
-@pytest.mark.xfail(strict=True, reason="NEW-R6-003: header=False labels cannot be addressed by transforms")
 def test_new_r6_003_headerless_columns_can_be_named_in_library(tmp_path: Path) -> None:
     from aidatasetkit.transform import apply_transform, rename_columns_operation
 
     path = tmp_path / "h.csv"
     path.write_text("1,2\n3,4\n", encoding="utf-8")
     frame = load_table(path, options=LoadOptions(header=False)).frame
-    renamed = apply_transform(frame, rename_columns_operation({0: "x", 1: "y"}))  # type: ignore[dict-item]
+    assert list(frame.columns) == ["column_1", "column_2"]
+    renamed = apply_transform(frame, rename_columns_operation({"column_1": "x", "column_2": "y"}))
     assert list(renamed.frame.columns) == ["x", "y"]
 
 
-@pytest.mark.xfail(strict=True, reason="NEW-R6-004: SQLite REAL/INTEGER columns profiled as categorical")
 def test_new_r6_004_sqlite_real_column_profiles_numeric(tmp_path: Path) -> None:
     from aidatasetkit.profiling import DataProfiler
 
@@ -99,7 +94,6 @@ def test_new_r6_004_sqlite_real_column_profiles_numeric(tmp_path: Path) -> None:
 
 
 @pytest.mark.skipif(not sys.platform.startswith("linux"), reason="RLIMIT_AS semantics are Linux-specific")
-@pytest.mark.xfail(strict=True, reason="NEW-R6-005: read(limit+1) pre-allocates max_source_bytes")
 def test_new_r6_005_tiny_file_with_large_byte_limit_loads_under_as_cap(tmp_path: Path) -> None:
     code = textwrap.dedent(
         """
@@ -119,7 +113,6 @@ def test_new_r6_005_tiny_file_with_large_byte_limit_loads_under_as_cap(tmp_path:
     assert proc.returncode == 0, proc.stderr[-500:]
 
 
-@pytest.mark.xfail(strict=True, reason="NEW-R6-006: detect_encoding labels Windows-1252 text as cp1256")
 def test_new_r6_006_detect_encoding_does_not_turn_latin_letters_into_arabic(tmp_path: Path) -> None:
     path = tmp_path / "west.csv"
     names = ["Muñoz Peña", "Zürich Café", "Søren Ærø"]
@@ -131,7 +124,6 @@ def test_new_r6_006_detect_encoding_does_not_turn_latin_letters_into_arabic(tmp_
     assert loaded.frame["supplier"].tolist() == names
 
 
-@pytest.mark.xfail(strict=True, reason="NEW-R6-007: CSV codes with leading zeros silently become numbers")
 def test_new_r6_007_csv_codes_keep_leading_zeros(tmp_path: Path) -> None:
     path = tmp_path / "ledger.csv"
     path.write_text("account,amount\n00123,10.00\n0123,5.00\n123,1.00\n", encoding="utf-8")

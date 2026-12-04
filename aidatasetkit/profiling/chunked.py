@@ -48,6 +48,11 @@ from aidatasetkit.core.exceptions import (
 from aidatasetkit.core.timeout import deadline_steps
 from aidatasetkit.ingestion.delimited import plan_delimited
 from aidatasetkit.ingestion.formats import resolve_format
+from aidatasetkit.ingestion.text_values import (
+    check_text_columns,
+    csv_value_kwargs,
+    is_code_token,
+)
 from aidatasetkit.ingestion.types import (
     IngestionLimits,
     LoadOptions,
@@ -295,6 +300,7 @@ def profile_delimited_chunks(
                 input_kind=SourceKind.FILE.value,
             )
     plan = plan_delimited(path, fmt, options, _cell_limited(limits))
+    check_text_columns(path.name, options, plan.names)
 
     directory: Path | None = None
     try:
@@ -373,10 +379,17 @@ def _iter_chunks(
     chunk_rows: int,
     *,
     as_text: bool = False,
+    text: tuple[object, ...] = (),
 ):
     # as_text: raw field text, so a chunk of one empty cell is not inferred as
-    # float. Otherwise pandas' defaults (dtype=None, na_filter=True,
-    # keep_default_na=True) apply.
+    # float. Otherwise load_table's value policy applies (only empty cells and
+    # options.na_values are missing; R6-fix), and the ``text`` columns are read
+    # as text so a code such as 01 is never parsed as a number first.
+    values = {"dtype": str, "na_filter": False} if as_text else csv_value_kwargs(options)
+    if not as_text and text:
+        values["dtype"] = dict.fromkeys(text, str)
+    if plan.needs_names:
+        values["names"] = list(plan.names)
     reader = pd.read_csv(
         path,
         sep=plan.delimiter,
@@ -384,38 +397,13 @@ def _iter_chunks(
         header=0 if options.header else None,
         skip_blank_lines=True,
         chunksize=chunk_rows,
-        dtype=str if as_text else None,
-        na_filter=not as_text,
-        keep_default_na=not as_text,
+        **values,
     )
     if type(reader).__name__ != "TextFileReader":
         raise RuntimeError("chunked profiling read the file without a chunk size")
     return reader
 
 
-_NA_TOKENS = frozenset(
-    {
-        "",
-        "#N/A",
-        "#N/A N/A",
-        "#NA",
-        "-1.#IND",
-        "-1.#QNAN",
-        "-NaN",
-        "-nan",
-        "1.#IND",
-        "1.#QNAN",
-        "<NA>",
-        "N/A",
-        "NA",
-        "NULL",
-        "NaN",
-        "None",
-        "n/a",
-        "nan",
-        "null",
-    }
-)
 _INT_TOKEN = re.compile(r"[+-]?\d+\Z")
 _FLOAT_TOKEN = re.compile(
     r"[+-]?(?:\d+\.\d*|\.\d+|\d+[eE][+-]?\d+|\d+\.\d*(?:[eE][+-]?\d+)?|\.\d+[eE][+-]?\d+)\Z"
@@ -457,11 +445,17 @@ class _Kinds:
     integer: bool = False
     floating: bool = False
     text: bool = False
+    long_integer: bool = False
 
 
-def _token_kind(token: str) -> str:
-    if token in _NA_TOKENS:
+def _token_kind(token: str, missing: frozenset[str] = frozenset({""})) -> str:
+    """The kind of one raw cell. Only ``missing`` texts are missing (R6-fix)."""
+    if token in missing:
         return "missing"
+    if is_code_token(token, float_column=False):
+        return "text"  # a leading zero: a code, kept as text like load_table does
+    if is_code_token(token, float_column=True):
+        return "long"
     lowered = token.lower()
     if lowered in {"true", "false"}:
         return "bool"
@@ -474,8 +468,15 @@ def _token_kind(token: str) -> str:
     return "text"
 
 
-def _resolve_dtype(kinds: _Kinds) -> object:
+def _is_text(kinds: _Kinds) -> bool:
     if kinds.text or (kinds.boolean and (kinds.integer or kinds.floating)):
+        return True
+    # float64 would round a 16+ digit integer; load_table keeps it as text.
+    return kinds.long_integer and (kinds.floating or kinds.missing)
+
+
+def _resolve_dtype(kinds: _Kinds) -> object:
+    if _is_text(kinds):
         return _native_dtype("string")
     if kinds.boolean and kinds.missing:
         return _native_dtype("object")
@@ -492,6 +493,7 @@ def _infer_dtypes(path: Path, plan, options: LoadOptions, chunk_rows: int):
     """Column dtypes for the whole file, independent of how the rows are grouped."""
     kinds: dict[object, _Kinds] = {}
     order: list[object] = []
+    missing = frozenset({"", *options.na_values})
     with _iter_chunks(path, plan, options, chunk_rows, as_text=True) as reader:
         for chunk in deadline_steps(reader):
             for label in chunk.columns:
@@ -501,9 +503,13 @@ def _infer_dtypes(path: Path, plan, options: LoadOptions, chunk_rows: int):
                     kinds[label] = state
                     order.append(label)
                 for token in chunk[label].tolist():
-                    kind = _token_kind(token if isinstance(token, str) else str(token))
+                    kind = _token_kind(token if isinstance(token, str) else str(token), missing)
+                    if label in options.text_columns:
+                        kind = "text"
                     if kind == "missing":
                         state.missing = True
+                    elif kind == "long":
+                        state.integer = state.long_integer = True
                     elif kind == "bool":
                         state.boolean = True
                     elif kind == "int":
@@ -512,7 +518,8 @@ def _infer_dtypes(path: Path, plan, options: LoadOptions, chunk_rows: int):
                         state.floating = True
                     else:
                         state.text = True
-    return order, {label: _resolve_dtype(kinds[label]) for label in order}
+    dtypes = {label: _resolve_dtype(kinds[label]) for label in order}
+    return order, dtypes, tuple(label for label in order if _is_text(kinds[label]))
 
 
 def _private(path: Path) -> None:
@@ -786,7 +793,7 @@ def _scan(
     chunk_rows: int,
     sample_size: int,
 ) -> _ScanResult:
-    columns, dtypes = _infer_dtypes(path, plan, options, chunk_rows)
+    columns, dtypes, text = _infer_dtypes(path, plan, options, chunk_rows)
     if len(columns) != plan.columns:
         raise MalformedInputError(
             f"{path.name}: chunked profiling saw {len(columns)} columns, not the "
@@ -818,7 +825,7 @@ def _scan(
     }
     seen_rows = 0
     try:
-        with _iter_chunks(path, plan, options, chunk_rows) as reader:
+        with _iter_chunks(path, plan, options, chunk_rows, text=text) as reader:
             for chunk in deadline_steps(reader):
                 cast = chunk.astype(dtypes)
                 if list(cast.columns) != list(columns):

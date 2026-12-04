@@ -23,8 +23,8 @@ here are strict where the delimited and JSON readers are:
 - Every successful read records that worksheet as ``source_selector`` with
   ``kind`` ``sheet`` and the exact title.
 - The first row of the sheet is the header. Duplicate header cells are refused
-  (``DuplicateHeadersError``), and an empty cell in the header is named by its
-  column position so the file can be fixed.
+  (``DuplicateHeadersError``), and an empty cell in the header is named
+  ``column_<position>`` (1-based), with a load warning, as in every reader.
 - Formulas are read as their cached values (``data_only=True``); a formula
   whose value was never computed reads as missing, which the profiling layer
   reports like any other missing cell. The formula text is never executed.
@@ -90,6 +90,11 @@ from aidatasetkit.ingestion.decoded import (
     read_snapshot,
     text_length,
 )
+from aidatasetkit.ingestion.text_values import (
+    blank_header_note,
+    check_blank_collisions,
+    resolve_header,
+)
 from aidatasetkit.ingestion.types import (
     IngestionLimits,
     LoadOptions,
@@ -134,7 +139,8 @@ def read_excel(
         rows, notes = _rows(path, wb, ws, limits)
     finally:
         wb.close()
-    return _bounded_frame(path, rows, limits), _sheet_selector(sheet, ws), notes
+    frame, header_notes = _bounded_frame(path, rows, limits)
+    return frame, _sheet_selector(sheet, ws), notes + header_notes
 
 
 def _openpyxl(path: Path):
@@ -513,7 +519,9 @@ def _reject_long_fields(path: Path, rows: list[tuple[Any, ...]], limits: Ingesti
                 raise _field_length_error(path, len(value), limit)
 
 
-def _bounded_frame(path: Path, rows: list[tuple[Any, ...]], limits: IngestionLimits) -> pd.DataFrame:
+def _bounded_frame(
+    path: Path, rows: list[tuple[Any, ...]], limits: IngestionLimits
+) -> tuple[pd.DataFrame, tuple[str, ...]]:
     """:func:`_frame`, with running out of memory reported as a resource refusal.
 
     The cell-text budget bounds what the frame holds, not what pandas and Arrow
@@ -527,8 +535,12 @@ def _bounded_frame(path: Path, rows: list[tuple[Any, ...]], limits: IngestionLim
         raise memory_limit_error(path, cell_text_budget(limits), 0) from error
 
 
-def _frame(path: Path, rows: list[tuple[Any, ...]]) -> pd.DataFrame:
-    """Header + data rows -> a frame. First row is the header."""
+def _frame(path: Path, rows: list[tuple[Any, ...]]) -> tuple[pd.DataFrame, tuple[str, ...]]:
+    """Header + data rows -> a frame, and a note naming blank header cells.
+
+    The first row is the header. A blank header cell names its column
+    ``column_<position>`` (1-based), as every reader does (R6-fix, NEW-R6-002).
+    """
     if not rows:
         raise EmptyInputError(f"{path.name} has no rows; there is no table to load.")
     header = list(rows[0])
@@ -541,15 +553,14 @@ def _frame(path: Path, rows: list[tuple[Any, ...]]) -> pd.DataFrame:
             f"{path.name} has a header row and no data rows; there is nothing to audit."
         )
 
-    names: list[str] = []
+    names, blanks = resolve_header(header)
+    check_blank_collisions(path.name, names, blanks)
     seen: set[str] = set()
-    for index, cell in enumerate(header):
-        name = str(cell) if cell is not None else f"__column_{index}"
-        if cell is not None and name in seen:
+    for name in names:
+        if name in seen:
             raise DuplicateHeadersError(
                 f"{path.name} repeats the column label {name!r}. Give each column "
                 "its own name first."
             )
         seen.add(name)
-        names.append(name)
-    return pd.DataFrame(data, columns=names)
+    return pd.DataFrame(data, columns=names), blank_header_note(blanks)

@@ -75,8 +75,11 @@ header with no data rows is
 empty input, and a blank data row is kept as missing cells. JSON is read whole (bounded by the source-byte limit),
 while JSONL is checked as it streams.
 
-- **Encodings are never guessed.** utf-8 (default), utf-8-sig, latin-1 and
-  cp1256 are read when named; anything else — UTF-16 included — is refused.
+- **Encodings are never guessed by default.** utf-8 (default), utf-8-sig,
+  latin-1, cp1256 and cp1252 (Windows-1252, added in R6-fix) are read when
+  named; anything else — UTF-16 included — is refused. The opt-in
+  `detect_encoding=True` probe is described under "Values, codes and names on
+  load (R6-fix)".
 - **Delimiters** `,` `;` tab `|` are detected from the first 64 KiB, and the
   whole file is then validated. A file that is consistent under two delimiters
   is refused as ambiguous; a row with too few or too many fields is refused, not
@@ -695,6 +698,73 @@ same label as a number; numbers of different types that are equal (`1`, `1.0`,
   (`0` versus `"0"`), are refused with `SchemaError` instead of a raw
   `KeyError`; a non-text label present on both sides (column `0`) is now
   compared. The result frame and parameters still name columns by text.
+
+## Values, codes and names on load (R6-fix)
+
+One policy for every reader, so a table means the same thing whichever file
+format it came in (NEW-R6-001..007, D-063):
+
+- **Only empty cells are missing.** A CSV/TSV cell is missing when it is empty
+  (`,,` or `""`). Text such as `NA`, `N/A`, `None`, `null`, `NULL`, `NaN` or
+  `#N/A` stays text — `NA` is Namibia's ISO code — exactly as the JSON, XML,
+  YAML (`null`/`~` aside, YAML's own null), `.xlsx` and `.xls` readers keep a
+  string they are given. When a text column holds one of those common markers,
+  a load warning names the column, the markers and their count.
+  `LoadOptions(na_values=("NA",))` reads the named texts as missing (CSV/TSV
+  only). Consequence: a numeric CSV column that writes its gaps as `NA`
+  (Palmer Penguins) loads as text until `na_values` names the marker; the
+  quality check then reports it as `possible_numeric_stored_as_text`. Before
+  R6-fix the CSV reader applied pandas' default list without a word.
+- **Codes keep their text.** A CSV/TSV column that pandas would read as
+  numbers is kept as text when one of its values is a digit string with a
+  leading zero (`01`, `00123`, `-007`, `01.5`), or, in a column that would be
+  float64 (it has a decimal or an empty cell), an integer of 16+ significant
+  digits, which float64 cannot hold exactly. A warning names the column. Every
+  other numeric column is read exactly as before (byte-identical evidence).
+  `LoadOptions(text_columns=(...))` forces text for named columns; an unknown
+  name is refused. The rule is about text that a number would change; numeric
+  formatting such as `1.50` or `1e3` is still read as the number it writes.
+  A `.xlsx` number cell formatted to *display* leading zeros is a number in the
+  file and is read as one; a text cell is read as text. An unquoted YAML scalar
+  with a leading zero stays text per value (other values of that key may be
+  numbers). JSON, XML and SQLite keep the type the file stores.
+- **Blank header cells are named by position.** In CSV, TSV, `.xlsx` and
+  `.xls` a blank header cell names its column `column_<position>` (1-based)
+  and a load warning lists the positions; two blank cells are no longer a
+  duplicate-header refusal. A positional name that collides with a real header
+  is refused as a duplicate. `header=False` names every column `column_1` ..
+  `column_n` (strings, so every transform can address them); it used to number
+  them 0 .. n-1 as integers.
+- **SQLite columns are typed by the values they store.** SQLite types values,
+  not columns. A column holding only INTEGER values (and NULL) is `int64`, or
+  nullable `Int64` when a value is NULL; INTEGER and REAL is `float64` (unless
+  an integer is beyond 2**53, then `object`); any TEXT or BLOB, or only NULL,
+  stays `object` with the values as stored. The declared type is not
+  consulted: affinity only converts on insert, and `typeof()` is what the
+  database holds. Numbers held in an `object` column from any source
+  are still reported by `possible_numeric_stored_as_text` (so preprocessing's
+  `numeric_text_policy` still applies), but the message says "stored as Python
+  objects, not a numeric dtype" rather than "stored as text".
+- **`detect_encoding=True` chooses between cp1256 and cp1252.** After a BOM and
+  a strict utf-8 probe (a character cut by the 64 KiB probe's end is not a
+  failure), a single-byte file is cp1252 when no byte reads as an Arabic letter
+  under cp1256, or when its non-ASCII bytes sit inside Latin words; cp1256 when
+  they form Arabic words. One side must outnumber the other 20 to 1, otherwise
+  the load is refused with `EncodingError` naming both candidates. The note in
+  the warnings says which evidence decided. It is a heuristic over the first
+  64 KiB, so naming the encoding stays the safer path; latin-1 is never chosen.
+- **Snapshot reads are chunked.** A CSV/TSV snapshot is read in 1 MiB chunks up
+  to `max_source_bytes + 1`, so a raised limit no longer reserves that much
+  memory for every file. Running out of memory while reading it is
+  `ResourceLimitError` (`limit_name="memory"`), not a bare `MemoryError`.
+- **Cost.** A CSV/TSV whose bytes contain no field starting with a leading
+  zero and no 16-digit run is parsed once, as before. Otherwise the numeric
+  columns are re-read as text once to decide. The marker warning is one
+  `isin` per text column.
+- **Chunked profiling follows the same policy** (missing cells, code columns,
+  positional names, `na_values`, `text_columns`), so its population
+  fingerprint still equals the loaded table's. Its ingestion warnings carry
+  the blank-header note but not the code or marker notes.
 
 ## What the artifact records
 

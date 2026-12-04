@@ -315,6 +315,20 @@ def check_id_like_columns(
 # --------------------------------------------------------------------------- #
 
 
+def _storage_phrase(values: pd.Series) -> str:
+    """How the column holds its values, truthfully (NEW-R6-004).
+
+    Numbers held in an ``object`` column (no string among the inspected values)
+    are not "stored as text"; the finding keeps its code, so preprocessing is
+    unchanged, but the message says what is actually there.
+    """
+    if pd.api.types.is_string_dtype(values.dtype) and values.dtype != object:
+        return "stored as text"
+    if any(isinstance(value, str) for value in values):
+        return "stored as text"
+    return "stored as Python objects, not a numeric dtype,"
+
+
 def check_numeric_stored_as_text(
     frame: pd.DataFrame, context: QualityContext
 ) -> list[QualityIssue]:
@@ -339,9 +353,11 @@ def check_numeric_stored_as_text(
         if profile.detected_kind is not ColumnKind.CATEGORICAL or not profile.count:
             continue
 
-        sample = frame[profile.name].dropna().head(_TEXT_SAMPLE_SIZE).astype(str)
-        if sample.empty:
+        values = frame[profile.name].dropna().head(_TEXT_SAMPLE_SIZE)
+        if values.empty:
             continue
+        stored = _storage_phrase(values)
+        sample = values.astype(str)
 
         parsed = pd.to_numeric(sample, errors="coerce")
         numeric_ratio = float(parsed.notna().sum()) / float(len(sample))
@@ -360,7 +376,7 @@ def check_numeric_stored_as_text(
                 column=profile.name,
                 requires_review=True,
                 message=(
-                    f"Column {profile.name!r} is stored as text but "
+                    f"Column {profile.name!r} is {stored} but "
                     f"{numeric_ratio:.1%} of the inspected values parse as numbers."
                 ),
                 details={

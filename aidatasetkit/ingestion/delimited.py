@@ -61,7 +61,15 @@ from aidatasetkit.ingestion.types import (
     LoadOptions,
     SUPPORTED_DELIMITERS,
     TableFormat,
+    _SUPPORTED_ENCODINGS_TEXT,
     _cells_exceed,
+)
+
+from aidatasetkit.ingestion.text_values import (
+    blank_header_note,
+    check_blank_collisions,
+    positional_name,
+    resolve_header,
 )
 
 __all__ = ["SAMPLE_CHARS", "DelimitedPlan", "plan_delimited"]
@@ -89,6 +97,19 @@ class DelimitedPlan:
     data_rows: int
     columns: int
     warnings: tuple[str, ...]
+    #: The column names the table gets: the header (a blank cell named
+    #: ``column_<position>``), or ``column_1`` .. ``column_n`` with ``header=False``.
+    names: tuple[str, ...] = ()
+    #: 1-based positions of blank header cells (R6-fix, NEW-R6-002).
+    blank_headers: tuple[int, ...] = ()
+
+    #: Whether the first record named the columns.
+    header: bool = True
+
+    @property
+    def needs_names(self) -> bool:
+        """Whether pandas must be given :attr:`names` instead of reading the header."""
+        return bool(self.blank_headers) or not self.header
 
 
 def plan_delimited(
@@ -122,7 +143,7 @@ def plan_delimited(
         raise MalformedInputError(
             f"{path.name} contains NUL bytes, so it is binary content or text in an "
             f"unsupported encoding such as UTF-16, not a {fmt.value.upper()} file. "
-            f"Supported encodings are utf-8, utf-8-sig, latin-1 and cp1256."
+            f"Supported encodings are {_SUPPORTED_ENCODINGS_TEXT}."
         )
 
     encoding = options.encoding
@@ -145,7 +166,8 @@ def plan_delimited(
             plan = _detect_and_validate(
                 path, fmt, options, limits, encoding, raised=True, data=data
             )
-    delimiter, source, single, rows, columns = plan
+    delimiter, source, single, rows, columns, names, blanks = plan
+    notes.extend(blank_header_note(blanks))
     if single:
         notes.append(
             "No supported delimiter (',', ';', tab, '|') separates the records, so "
@@ -159,6 +181,9 @@ def plan_delimited(
         data_rows=rows,
         columns=columns,
         warnings=tuple(notes),
+        names=names,
+        blank_headers=blanks,
+        header=options.header,
     )
 
 
@@ -171,16 +196,16 @@ def _detect_and_validate(
     *,
     raised: bool,
     data: bytes | None = None,
-) -> tuple[str, DelimiterSource, bool, int, int]:
+) -> tuple[str, DelimiterSource, bool, int, int, tuple[str, ...], tuple[int, ...]]:
     """Detection on the sample, then the validating pass. Pure: safe to repeat."""
     sample, complete = _read_sample(path, encoding, data)
     if not sample.strip() and complete:
         raise EmptyInputError(f"{path.name} contains only whitespace; there is no table to read.")
     delimiter, source, single = _choose(path, sample, complete, fmt, options, raised=raised)
-    rows, columns = _validate(
+    rows, columns, names, blanks = _validate(
         path, encoding, delimiter, options.header, limits, raised=raised, data=data
     )
-    return delimiter, source, single, rows, columns
+    return delimiter, source, single, rows, columns, names, blanks
 
 
 #: The largest field cap :func:`csv.field_size_limit` accepts on every platform.
@@ -382,14 +407,14 @@ def _validate(
     *,
     raised: bool = True,
     data: bytes | None = None,
-) -> tuple[int, int]:
+) -> tuple[int, int, tuple[str, ...], tuple[int, ...]]:
     """One streaming pass: every record's width and longest field, the header, the row count.
 
     ``max_field_length`` is checked here on each record, never by setting the
     process-global :func:`csv.field_size_limit`.
 
     Returns:
-        ``(data_rows, columns)``.
+        ``(data_rows, columns, names, blank_header_positions)``.
     """
     width: int | None = None
     records = 0
@@ -462,25 +487,35 @@ def _validate(
 
     if records == 0 or not anything:
         raise EmptyInputError(f"{path.name} contains no values; there is no table to read.")
-    if header:
-        duplicated = sorted({name for name in names if names.count(name) > 1})
-        if duplicated:
-            raise DuplicateHeadersError(
-                f"{path.name} has duplicate column headers ({', '.join(duplicated)}). "
-                "pandas would rename them to make them unique, and an audit of renamed "
-                "columns would describe a dataset that does not exist. Give each column "
-                "its own name first."
-            )
-        if records == 1:
-            raise EmptyInputError(
-                f"{path.name} has a header row and no data rows; there is nothing to audit."
-            )
-    return records - (1 if header else 0), width or 0
+    if not header:
+        positional = tuple(positional_name(i) for i in range(1, (width or 0) + 1))
+        return records, width or 0, positional, ()
+    resolved, blanks = _checked_header(path, names)
+    if records == 1:
+        raise EmptyInputError(
+            f"{path.name} has a header row and no data rows; there is nothing to audit."
+        )
+    return records - 1, width or 0, resolved, blanks
+
+
+def _checked_header(path: Path, cells: list[str]) -> tuple[tuple[str, ...], tuple[int, ...]]:
+    """Header names with blanks named by position; duplicates refused (NEW-R6-002)."""
+    names, blanks = resolve_header(cells)
+    check_blank_collisions(path.name, names, blanks)
+    duplicated = sorted({name for name in names if names.count(name) > 1})
+    if duplicated:
+        raise DuplicateHeadersError(
+            f"{path.name} has duplicate column headers ({', '.join(map(repr, duplicated))}). "
+            "pandas would rename them to make them unique, and an audit of renamed "
+            "columns would describe a dataset that does not exist. Give each column "
+            "its own name first."
+        )
+    return tuple(names), tuple(blanks)
 
 
 def _encoding_error(path: Path, encoding: str, error: UnicodeDecodeError) -> EncodingError:
     return EncodingError(
         f"{path.name} cannot be decoded as {encoding}: an invalid byte sequence at "
         f"byte offset {error.start}. Encodings are not guessed; pass the one the file "
-        "was written in (supported: utf-8, utf-8-sig, latin-1, cp1256)."
+        f"was written in (supported: {_SUPPORTED_ENCODINGS_TEXT})."
     )
