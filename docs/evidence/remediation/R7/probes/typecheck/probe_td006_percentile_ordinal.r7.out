@@ -1,0 +1,6 @@
+average -> [np.float64(87.5), np.float64(25.0), np.float64(87.5), np.float64(50.0)]
+min -> [np.float64(75.0), np.float64(25.0), np.float64(75.0), np.float64(50.0)]
+max -> [np.float64(100.0), np.float64(25.0), np.float64(100.0), np.float64(50.0)]
+dense -> [np.float64(100.0), np.float64(33.33333333333333), np.float64(100.0), np.float64(66.66666666666666)]
+ordinal -> [np.float64(75.0), np.float64(25.0), np.float64(100.0), np.float64(50.0)]
+bogus -> aidatasetkit.core.exceptions.ValidationError "method must be one of ['average', 'dense', 'max', 'min', 'o

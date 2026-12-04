@@ -1,0 +1,2 @@
+file MB 60.000007 baseline RSS 215MB
+XML 6M rows, max_records=1000                           -> aidatasetkit.core.exceptions.RecordLimitError: many60.xml exceeds the record limit (1001 > 1000). | 0.01s peakRSS=215MB

@@ -1,0 +1,52 @@
+A1 result_payload -> build_analytical_context(statistics=..., redact_values default): leaked 0/24
+   LEAKED: []
+   redacted/absent: ['E-Mail', 'EMAIL', 'Email', 'Email Address', 'NationalID', 'Phone', 'SSN', 'customer_name', 'e_mail', 'email', 'mail', 'mobile', 'msisdn', 'national_id', 'nid', 'notes', 'phone', 'phone_number', 'ssn', 'user_email', 'zz_field', 'البريد الإلكتروني', 'الجوال', 'رقم الهوية']
+A1 result_payload -> build_analytical_context(temporal=..., redact_values default): leaked 0/24
+   LEAKED: []
+   redacted/absent: ['E-Mail', 'EMAIL', 'Email', 'Email Address', 'NationalID', 'Phone', 'SSN', 'customer_name', 'e_mail', 'email', 'mail', 'mobile', 'msisdn', 'national_id', 'nid', 'notes', 'phone', 'phone_number', 'ssn', 'user_email', 'zz_field', 'البريد الإلكتروني', 'الجوال', 'رقم الهوية']
+A1 result_payload -> build_analytical_context(forecasts=..., redact_values default): leaked 0/24
+   LEAKED: []
+   redacted/absent: ['E-Mail', 'EMAIL', 'Email', 'Email Address', 'NationalID', 'Phone', 'SSN', 'customer_name', 'e_mail', 'email', 'mail', 'mobile', 'msisdn', 'national_id', 'nid', 'notes', 'phone', 'phone_number', 'ssn', 'user_email', 'zz_field', 'البريد الإلكتروني', 'الجوال', 'رقم الهوية']
+A1 result_payload -> build_analytical_context(segments=..., redact_values default): leaked 0/24
+   LEAKED: []
+   redacted/absent: ['E-Mail', 'EMAIL', 'Email', 'Email Address', 'NationalID', 'Phone', 'SSN', 'customer_name', 'e_mail', 'email', 'mail', 'mobile', 'msisdn', 'national_id', 'nid', 'notes', 'phone', 'phone_number', 'ssn', 'user_email', 'zz_field', 'البريد الإلكتروني', 'الجوال', 'رقم الهوية']
+A1 result_payload -> build_analytical_context(comparisons=..., redact_values default): leaked 0/24
+   LEAKED: []
+   redacted/absent: ['E-Mail', 'EMAIL', 'Email', 'Email Address', 'NationalID', 'Phone', 'SSN', 'customer_name', 'e_mail', 'email', 'mail', 'mobile', 'msisdn', 'national_id', 'nid', 'notes', 'phone', 'phone_number', 'ssn', 'user_email', 'zz_field', 'البريد الإلكتروني', 'الجوال', 'رقم الهوية']
+A1 result_payload -> build_analytical_context(relationships=..., redact_values default): leaked 0/24
+   LEAKED: []
+   redacted/absent: ['E-Mail', 'EMAIL', 'Email', 'Email Address', 'NationalID', 'Phone', 'SSN', 'customer_name', 'e_mail', 'email', 'mail', 'mobile', 'msisdn', 'national_id', 'nid', 'notes', 'phone', 'phone_number', 'ssn', 'user_email', 'zz_field', 'البريد الإلكتروني', 'الجوال', 'رقم الهوية']
+A2 facade.build_analytical_context(statistics=result_payload): leaked 0/24
+   LEAKED: []
+   redacted/absent: ['E-Mail', 'EMAIL', 'Email', 'Email Address', 'NationalID', 'Phone', 'SSN', 'customer_name', 'e_mail', 'email', 'mail', 'mobile', 'msisdn', 'national_id', 'nid', 'notes', 'phone', 'phone_number', 'ssn', 'user_email', 'zz_field', 'البريد الإلكتروني', 'الجوال', 'رقم الهوية']
+A3 build_multi_dataset_context(..., statistics=result_payload): leaked 0/24
+   LEAKED: []
+   redacted/absent: ['E-Mail', 'EMAIL', 'Email', 'Email Address', 'NationalID', 'Phone', 'SSN', 'customer_name', 'e_mail', 'email', 'mail', 'mobile', 'msisdn', 'national_id', 'nid', 'notes', 'phone', 'phone_number', 'ssn', 'user_email', 'zz_field', 'البريد الإلكتروني', 'الجوال', 'رقم الهوية']
+A4 numeric PII under phone/ssn/nid: leaked 0/3
+   LEAKED: []
+   redacted/absent: ['nid_num', 'phone_num', 'ssn_num']
+A5 nested dict / list / tuple cells: leaked 0/3
+   LEAKED: []
+   redacted/absent: ['list_cell', 'nested_dict', 'tuple_cell']
+   column names exported in result_columns: True
+B direct mapping payload: leaked 0/6
+   LEAKED: []
+   redacted/absent: ['EMAIL', 'Mail_in_list', 'arabic_mobile', 'deep_email', 'phone_number_value', 'tuple_values']
+B' redact_values=False keeps everything (expected): True
+C1 group_aggregate by 'mail' -> result_payload -> context: leaked e-mails: 0 of 4
+C2 aggregate_by_period group_by Arabic phone column -> context: leaked phones: 0 of 4
+C2' same result passed WITHOUT result_payload (to_dict only): leaked phones: 0 of 4
+C3 compare_segments on 'mail' -> context: segment e-mails leaked: (False, False)
+C4 multi_value_frequencies (column named 'value'): skill text leaked: False
+C5 dashboard panel_from_temporal grouped by Arabic phone column: phones in export: 0 of 4
+D multi-dataset discovery on an e-mail key: key values in context: False
+E audit.json -> context(audit=...): e-mails False | national IDs False | CLI rc 0
+F parse_dates ValidationError | message echoes value: False
+F map_categories ValidationError | message echoes value: False
+F cast ValidationError | message echoes value: False
+F run_record contains any canary value: False
+F run_record after context build stores payload values: False
+
+--- stderr ---
+/home/mohammed/AIDatasetKit-r1/aidatasetkit/transform/operations.py:407: UserWarning: Could not infer format, so each element will be parsed individually, falling back to `dateutil`. To ensure parsing is consistent and as-expected, please specify a format.
+  converted = pd.to_datetime(series, errors="coerce", utc=False)

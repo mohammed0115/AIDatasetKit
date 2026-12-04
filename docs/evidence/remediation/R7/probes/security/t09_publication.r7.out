@@ -1,0 +1,32 @@
+publish name '../escape.txt'                            -> aidatasetkit.core.exceptions.PublicationError: '../escape.txt' cannot be published: a name must be a single path component without a leading dot, and 'manifest.json' is reserved. | 0.00s peakRSS=159MB
+publish name '/etc/x'                                   -> aidatasetkit.core.exceptions.PublicationError: '/etc/x' cannot be published: a name must be a single path component without a leading dot, and 'manifest.json' is reserved. | 0.00s peakRSS=159MB
+publish name '.hidden'                                  -> aidatasetkit.core.exceptions.PublicationError: '.hidden' cannot be published: a name must be a single path component without a leading dot, and 'manifest.json' is reserved. | 0.00s peakRSS=159MB
+publish name 'a/b'                                      -> aidatasetkit.core.exceptions.PublicationError: 'a/b' cannot be published: a name must be a single path component without a leading dot, and 'manifest.json' is reserved. | 0.00s peakRSS=159MB
+publish name 'manifest.json'                            -> aidatasetkit.core.exceptions.PublicationError: 'manifest.json' cannot be published: a name must be a single path component without a leading dot, and 'manifest.json' is reserved. | 0.00s peakRSS=159MB
+publish name 'CURRENT\x00'                              -> aidatasetkit.core.exceptions.PublicationError: 'CURRENT\x00' cannot be published: a name must be a single path component without a leading dot, and 'manifest.json' is reserved. | 0.00s peakRSS=159MB
+publish name '..'                                       -> aidatasetkit.core.exceptions.PublicationError: '..' cannot be published: a name must be a single path component without a leading dot, and 'manifest.json' is reserved. | 0.00s peakRSS=159MB
+publish name 'a\\..\\b'                                 -> aidatasetkit.core.exceptions.PublicationError: 'a\\..\\b' cannot be published: a name must be a single path component without a leading dot, and 'manifest.json' is reserved. | 0.00s peakRSS=159MB
+publish name 'audit.json\n'                             -> aidatasetkit.core.exceptions.PublicationError: 'audit.json\n' cannot be published: a name must be a single path component without a leading dot, and 'manifest.json' is reserved. | 0.00s peakRSS=159MB
+escape file created: False
+SEC-012 publish with runs/ -> ../outside                -> aidatasetkit.core.exceptions.PublicationError: /home/mohammed/.cache/aidk-r7-probes/security/_fixtures/pub/out2/runs is a symlink or not a directory. The library never creates links in an output directory, so it was planted; it is not followed and | 0.00s peakRSS=159MB
+   files under outside/: 0
+SEC-012 publish with .staging/ -> ../outside            -> aidatasetkit.core.exceptions.PublicationError: /home/mohammed/.cache/aidk-r7-probes/security/_fixtures/pub/out2b/.staging is a symlink or not a directory. The library never creates links in an output directory, so it was planted; it is not followe | 0.00s peakRSS=159MB
+C18 read_current traversal run_id                       -> aidatasetkit.core.exceptions.CorruptPublicationError: CURRENT names '../../outside', which is not a run identifier. | 0.00s peakRSS=159MB
+SEC-011 read_current, audit.json symlinked outside      -> aidatasetkit.core.exceptions.CorruptPublicationError: audit.json in /home/mohammed/.cache/aidk-r7-probes/security/_fixtures/pub/out5/runs/20261204T205508456485Z-e4208dc31651431da3dd3eb46538a6a6 is not a regular file in the run (audit.json is a symbolic l | 0.00s peakRSS=159MB
+SEC-011 read_current, audit.json -> /dev/zero           -> aidatasetkit.core.exceptions.CorruptPublicationError: audit.json in /home/mohammed/.cache/aidk-r7-probes/security/_fixtures/pub/out4/runs/20261204T205508473059Z-d50742a31c6d4f2582fab3f8c072decb is not a regular file in the run (audit.json is a symbolic l | 0.00s peakRSS=159MB
+SEC-011 read_current, manifest.json -> /dev/zero        -> aidatasetkit.core.exceptions.CorruptPublicationError: CURRENT names run 20261204T205508482822Z-11d25f86c3b540638a9f8c76e6aadb52, whose manifest is not a regular file in the run (manifest.json is a symbolic link); a symlink, FIFO or device is never read. | 0.00s peakRSS=159MB
+SEC-013 publish {"audit.json\n"} then read back         -> aidatasetkit.core.exceptions.PublicationError: 'audit.json\n' cannot be published: a name must be a single path component without a leading dot, and 'manifest.json' is reserved. | 0.00s peakRSS=159MB
+
+--- stderr ---
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+  File "<frozen runpy>", line 287, in run_path
+  File "<frozen runpy>", line 98, in _run_module_code
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/mohammed/.cache/aidk-r7-probes/security/t09_publication.py", line 37, in <module>
+    print('   on-disk names:', [repr(p.name) for p in next((o7/'runs').iterdir()).iterdir()])
+                                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/mohammed/.local/share/uv/python/cpython-3.12.14-linux-x86_64-gnu/lib/python3.12/pathlib.py", line 1056, in iterdir
+    for name in os.listdir(self):
+                ^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/home/mohammed/.cache/aidk-r7-probes/security/_fixtures/pub/out7/runs'

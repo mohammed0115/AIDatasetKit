@@ -1,0 +1,21 @@
+ARCH-002 bare builtin raises: {} top files: []
+ARCH-002 facade.aggregate_by_period bad frequency -> ValidationError | AIDatasetKitError: True
+ARCH-002 ValidationError subclasses ValueError: True
+ARCH-003 operations recorded after 1 ok + 1 failed aggregate_by_period + 1 discover: 0
+
+--- stderr ---
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+  File "<frozen runpy>", line 287, in run_path
+  File "<frozen runpy>", line 98, in _run_module_code
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/mohammed/.cache/aidk-r7-probes/p1_privacy_cli/p_arch_misc.py", line 39, in <module>
+    fsrc = (PKG / "facade/facade.py").read_text()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/mohammed/.local/share/uv/python/cpython-3.12.14-linux-x86_64-gnu/lib/python3.12/pathlib.py", line 1027, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/mohammed/.local/share/uv/python/cpython-3.12.14-linux-x86_64-gnu/lib/python3.12/pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/aidatasetkit/facade/facade.py'

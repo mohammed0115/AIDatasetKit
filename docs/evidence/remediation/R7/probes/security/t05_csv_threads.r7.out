@@ -1,0 +1,7 @@
+csv.field_size_limit() before any load: 131072
+single-thread big field (200000 > 1000)                 -> aidatasetkit.core.exceptions.FieldLengthLimitError: bigfield.csv exceeds the field-length limit (200000 > 1000). | 0.07s peakRSS=104MB
+csv.field_size_limit() after load: 131072
+values of the process-global limit observed by another thread during loads: [131072]
+concurrent 15s: oversize field ACCEPTED 0, refused 67, other 0; noise-thread errors 0 []
+reverse: valid 5000-char field under default limit: loaded 40, WRONGLY refused 0
+csv.field_size_limit() at end: 131072

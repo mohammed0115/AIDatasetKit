@@ -1,0 +1,6 @@
+inf 5.0 -> {'absolute_change': None, 'percentage_change': None, 'absolute_status': 'undefined_nonfinite', 'percentage_status': 'undefined_nonfinite'}
+10.0 inf -> {'absolute_change': None, 'percentage_change': None, 'absolute_status': 'undefined_nonfinite', 'percentage_status': 'undefined_nonfinite'}
+inf inf -> {'absolute_change': None, 'percentage_change': None, 'absolute_status': 'undefined_nonfinite', 'percentage_status': 'undefined_nonfinite'}
+nan 1.0 -> {'absolute_change': None, 'percentage_change': None, 'absolute_status': 'undefined_missing_baseline', 'percentage_status': 'undefined_missing_baseline'}
+2.0 4.0 -> {'absolute_change': 2.0, 'percentage_change': 100.0, 'absolute_status': 'valid', 'percentage_status': 'valid'}
+'abc' -> aidatasetkit.core.exceptions ValidationError baseline must be numeric, got str; text, bytes and booleans are not numbers.

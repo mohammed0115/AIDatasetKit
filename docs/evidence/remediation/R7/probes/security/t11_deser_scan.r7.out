@@ -1,0 +1,53 @@
+scanner on real package: []
+  read_pickle        flagged=True
+  np_load            flagged=True
+  getattr_eval       flagged=True
+  importlib_pickle   flagged=True
+  compile            flagged=True
+  shell_true         flagged=True
+  minidom            flagged=True
+  joblib             flagged=True
+  torch_load         flagged=True
+  marshal            flagged=True
+  dill               flagged=True
+  os_system          flagged=True
+  from_pickle_alias  flagged=True
+  builtins_exec      flagged=True
+  yaml_load          flagged=True
+  eval_plain         flagged=True
+fakepkg: 16/16 patterns flagged
+== pickle/joblib/dill/marshal/shelve/torch: 7 hit(s)
+    aidatasetkit/security/offline.py:17: "pickle",
+    aidatasetkit/security/offline.py:18: "cPickle",
+    aidatasetkit/security/offline.py:19: "shelve",
+    aidatasetkit/security/offline.py:39: "pickle.load",
+    aidatasetkit/security/offline.py:40: "pickle.loads",
+    aidatasetkit/security/offline.py:63: "pickle",
+    aidatasetkit/security/offline.py:77: "pickle",
+== eval/exec/compile/__import__: 0 hit(s)
+== yaml.load/unsafe_load: 2 hit(s)
+    aidatasetkit/security/offline.py:41: "yaml.load",
+    aidatasetkit/security/offline.py:42: "yaml.unsafe_load",
+== np.load/read_pickle: 0 hit(s)
+== shell=True/os.system/popen: 0 hit(s)
+== network: 0 hit(s)
+== credentials (password/secret/token=): 0 hit(s)
+== tempfile usage: 5 hit(s)
+    aidatasetkit/benchmark/cases.py:296: folder = Path(tempfile.mkdtemp(prefix="aidk-bench-"))
+    aidatasetkit/benchmark/cases.py:361: folder = Path(tempfile.mkdtemp(prefix="aidk-bench-"))
+    aidatasetkit/benchmark/cases.py:383: folder = Path(tempfile.mkdtemp(prefix="aidk-bench-"))
+    aidatasetkit/benchmark/cases.py:1173: folder = Path(tempfile.mkdtemp(prefix="aidk-bench-"))
+    aidatasetkit/profiling/chunked.py:288: directory = Path(tempfile.mkdtemp(prefix="aidatasetkit-chunked-"))
+== subprocess: 14 hit(s)
+    aidatasetkit/benchmark/harness.py:42: import subprocess
+    aidatasetkit/benchmark/harness.py:235: out = subprocess.run(
+    aidatasetkit/benchmark/harness.py:265: out = subprocess.run(
+    aidatasetkit/benchmark/harness.py:316: out = subprocess.run(
+    aidatasetkit/benchmark/suite.py:14: import subprocess
+    aidatasetkit/benchmark/suite.py:162: except subprocess.TimeoutExpired:
+    aidatasetkit/benchmark/suite.py:196: ``subprocess.run(timeout=...)`` kills only the direct child. On Windows a
+    aidatasetkit/benchmark/suite.py:205: process = subprocess.Popen(
+    aidatasetkit/benchmark/suite.py:206: list(command), stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+    aidatasetkit/benchmark/suite.py:210: process = subprocess.Popen(
+    aidatasetkit/benchmark/suite.py:211: list(command), stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+    aidatasetkit/benchmark/suite.py:217: except subprocess.TimeoutExpired:

@@ -1,0 +1,23 @@
+== NUM-024
+error invalid one_to_many [(<RelationshipViolationCode.DUPLICATE_KEYS_RIGHT: 'duplicate_keys_right'>, 5)]
+allow verified one_to_many []
+declared 1:1 on 1:m data: invalid [<RelationshipViolationCode.CARDINALITY_VIOLATION: 'cardinality_violation'>, <RelationshipViolationCode.DUPLICATE_KEYS_RIGHT: 'duplicate_keys_right'>]
+== NUM-025 completed periods count
+[{'period': '2024-01', 's': 1.0, 'n': 1.0}, {'period': '2024-02', 's': nan, 'n': nan}, {'period': '2024-03', 's': 2.0, 'n': 1.0}] ('missing_periods_completed_with_nulls:1',)
+== NUM-026 pairwise deletion
+n_rows_used 8 matrix [[1.0, 1.0, -0.219], [1.0, 1.0, 0.13], [-0.219, 0.13, 1.0]] limits ()
+ref pairwise x-y n= 4 r= 1.0 pandas corr 1.0
+fields ['kind', 'status', 'columns', 'correlation_method', 'correlation_matrix', 'vif', 'assumptions', 'limitations', 'n_rows_used']
+== NUM-027 MWU method + Cramer V
+4.5 0.06414661873440437 ('Independent samples.', 'Ordinal comparability of observations.', 'A small p-value is not proof of practical importance or causation.') scipy auto: MannwhitneyuResult(statistic=np.float64(4.5), pvalue=np.float64(0.06414661873440437)) exact: n/a-ties asymptotic: MannwhitneyuResult(statistic=np.float64(4.5), pvalue=np.float64(0.06414661873440437))
+untied small: 0.0 0.1 0.1 0.08085559837005224 ('Independent samples.', 'Ordinal comparability of observations.', 'A small p-value is not proof of practical importance or causation.')
+3x3 V lib 0.39572374441351194 hand sqrt(chi2/(n*2)) 0.39572374441351194 scipy association 0.39572374441351194
+Bergsma-corrected V 0.35844645061116015
+== NUM-028 float64 money
+lib np.float64(9007199254740992.0) exact 9007199254740993 Fraction 9007199254740993 float64 of exact 9007199254740992.0
+cent sum np.float64(1234567890123.48) fsum 1234567890123.48 Decimal-exact 1234567890123.48
+limitation mentions float? []
+== NUM-029 percentile ranks
+[100.   25.   62.5  62.5] [np.float64(100.0), np.float64(25.0), np.float64(62.5), np.float64(62.5)] min= 25.0
+[100.  25.  50.  50.]
+G6-09: percentile ranks in ``[0, 100]``.

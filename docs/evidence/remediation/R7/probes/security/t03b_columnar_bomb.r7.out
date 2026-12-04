@@ -1,0 +1,10 @@
+baseline RSS after import 101MB
+parquet 300 rows x 1,000,000 chars = 300 MB decoded; file bytes 854
+parquet 300x1M plain strings, default limits            -> aidatasetkit.core.exceptions.DecodedSizeLimitError: plain300.parquet decodes to at least 300002400 decoded bytes, over the budget of 268435456 (a fixed multiple of max_source_bytes). It is refused before being inflated; raise max_source_bytes to accept | 0.02s peakRSS=119MB
+parquet 1500 rows x 1,000,000 chars = 1500 MB decoded; file bytes 3207
+parquet 1500x1M plain strings, default limits           -> aidatasetkit.core.exceptions.DecodedSizeLimitError: plain1500.parquet decodes to at least 300002400 decoded bytes, over the budget of 268435456 (a fixed multiple of max_source_bytes). It is refused before being inflated; raise max_source_bytes to accep | 0.01s peakRSS=131MB
+feather 300 rows x 1,000,000 chars = 300 MB decoded; file bytes 11362
+feather 300x1M plain strings, default limits            -> aidatasetkit.core.exceptions.DecodedSizeLimitError: plain300.feather declares 300001212 decoded bytes, over the budget of 268435456 (a fixed multiple of max_source_bytes). It is refused before being inflated; raise max_source_bytes to accept larger dec | 0.00s peakRSS=131MB
+feather 1500 rows x 1,000,000 chars = 1500 MB decoded; file bytes 55714
+feather 1500x1M plain strings, default limits           -> aidatasetkit.core.exceptions.DecodedSizeLimitError: plain1500.feather declares 1500006060 decoded bytes, over the budget of 268435456 (a fixed multiple of max_source_bytes). It is refused before being inflated; raise max_source_bytes to accept larger d | 0.00s peakRSS=131MB
+feather 1500x1M plain strings, max_rows=10              -> aidatasetkit.core.exceptions.RowLimitError: plain1500_rows.feather exceeds the row limit (1500 > 10). | 0.00s peakRSS=131MB

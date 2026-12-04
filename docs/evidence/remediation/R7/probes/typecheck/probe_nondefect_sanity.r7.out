@@ -1,0 +1,16 @@
+R1 loader missing type: SAFE library ValidationError: columns[0].type must be one of ['text', 'integer', 'number', 'boolean', 'date', 
+R1 loader type=7: SAFE library ValidationError: columns[0].type must be one of ['text', 'integer', 'number', 'boolean', 'date', 
+R2 DatetimeArray.asi8 at runtime: SAFE present=True values=[1704067200000000, -9223372036854775808, 1704240000000000]
+R3 FrozenMapping: SAFE get=1 len=1 pickle_roundtrip=True
+R4 LoadMetadata vs IngestionEvidence fields: SAFE only_meta=[] only_evidence=[]
+R4b build with metadata: SAFE built IngestionEvidence row_count=3
+R5 engine empty: SAFE library EmptyDataError: data is empty; at least one observation is required.
+R5 engine mode: SAFE mode=(2.0,)
+R6 min present, max None: SAFE library EvidenceError: Datetime evidence minimum and maximum must both be null or present.
+R6 min_spacing present, max_spacing None: SAFE library EvidenceError: Datetime evidence minimum_spacing must use canonical ISO duration text.
+R7 filter on duplicate-label frame: SAFE library SchemaError: Duplicate column labels are not supported: ['a']. Rename or drop them before tra
+R8 ModelFactory.create('dbscan'): CONTRACT returns DBSCAN has_predict=False
+R9 supervised select_model('dbscan'): SAFE library IncompatibleModelError: Alias 'dbscan' matches ['dbscan_clustering'], none of which serves classificatio
+R9b dbscan out-of-sample assign: SAFE library TrainingError: 'dbscan_clustering' cannot assign rows it was not fitted on. The algorithm produ
+R10 _HANDLERS line/time_series: SAFE line=ChartPreparer._prepare_line ts=ChartPreparer._prepare_time_series
+R11 sqlite setconfig this interpreter: python 3.12.14 setconfig=True (3.11 interpreter not available here)

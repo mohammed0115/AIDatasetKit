@@ -1,0 +1,11 @@
+
+--- stderr ---
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+  File "<frozen runpy>", line 287, in run_path
+  File "<frozen runpy>", line 98, in _run_module_code
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/mohammed/.cache/aidk-r7-probes/typecheck/classify_mypy.py", line 8, in <module>
+    reg = [l for l in open(REG) if re.match(r"\| \d+ \| `", l)]
+                      ^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/home/mohammed/TECHNICAL_DEBT_REGISTER.md'

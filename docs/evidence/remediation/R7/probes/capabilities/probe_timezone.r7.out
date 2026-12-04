@@ -1,0 +1,15 @@
+policy require_naive LIB ValidationError Column 't' is timezone-aware; timezone_policy='require_naive' rejects aware timestamps. Pass timezon
+policy convert_utc LIB ValidationError timezone_policy must be one of ['require_naive', 'utc'].
+policy drop_tz LIB ValidationError timezone_policy must be one of ['require_naive', 'utc'].
+policy local LIB ValidationError timezone_policy must be one of ['require_naive', 'utc'].
+policy utc OK (6, 2) str
+policy naive_utc LIB ValidationError timezone_policy must be one of ['require_naive', 'utc'].
+policy reject LIB ValidationError timezone_policy must be one of ['require_naive', 'utc'].
+policies in source: ['timezone_policy: str = TIMEZONE_REQUIRE_NAIVE,', 'if not is_option(timezone_policy, TIMEZONE_POLICIES, name="timezone_policy"):', 'f"timezone_policy must be one of {sorted(TIMEZONE_POLICIES)}."', 'if timezone_policy == TIMEZONE_REQUIRE_NAIVE:', '"timezone_policy=\'require_naive\' rejects aware timestamps. "', '"Pass timezone_policy=\'utc\' to normalize to UTC then drop tz."', 'elif timezone_policy == TIMEZONE_UTC:', 'policy = (', 'if policy.max_periods is not None and count > policy.max_periods:', 'f"Calendar period span exceeds max_periods ({count} > {policy.max_periods}).",', 'configured_limit=policy.max_periods,']
+DST convert_utc ValidationError timezone_policy must be one of ['require_naive', 'utc'].
+DST require_naive ValidationError Column 't' is timezone-aware; timezone_policy='require_naive' rejects aware timestamps. Pass timezone_policy='utc' to no
+forecast tz-aware cutoff tz: ValidationError Datetime order_by requires an explicit calendar frequency for forecast timestamps.
+forecast tz-aware str cutoff: ValidationError train_cutoff '2024-01-08' cannot be compared with order_by 't': tz-aware and tz-naive timestamps are ambiguous to compar
+mixed-offset text: ValidationError Column 't' must be datetime64. Parse with transform.parse_dates using an explicit format first.
+profile tz-aware: DatetimeSummary(total_count=5, valid_count=5, missing_count=0, distinct_valid_count=5, duplicate_timestamp_count=0, minimum='2024-03-09T00:00:00-05:00', maximum='2024-03-13T00:00:00-04:00', timezone='America/New_York', resolution='us', interval_count=4, distinct_spacing_count=2, minimum_spacing='P0DT23H0M0S', maximum_spacing='P1DT0H0M0S', is_regular=False, observed_cadence=None, expected_cadence=None, missing_expected_observation_count=None, gap_count=None, off_grid_observation_count=None)
+forecast across DST: ValidationError Datetime order_by requires an explicit calendar frequency for forecast timestamps.

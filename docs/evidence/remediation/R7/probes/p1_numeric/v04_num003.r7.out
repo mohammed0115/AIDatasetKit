@@ -1,0 +1,7 @@
+trend lib: [{'trend_status': 'valid', 'trend_direction': 'up', 'trend_magnitude': 1.0, 'observation_count': 5, 'kind': 'calculated_statistic'}]
+linregress on true positions: 1.0
+warnings: ('historical_trend_not_a_forecast', 'missing_observations_in_series:3')
+seasonality lib: [{'seasonal_period': 4, 'observation_count': 15, 'min_cycles_required': 2, 'kind': 'descriptive_indicator', 'seasonality_status': 'valid', 'seasonality_strength': 0.9999999999999999, 'cycles_observed': 3}]
+pandas corr(lag4) pairwise: 0.9999999999999999
+warnings: ('seasonality_indicator_not_forecasting_model', 'missing_observations_in_series:1')
+NaN rows (slope should stay 1.0): [{'trend_status': 'valid', 'trend_direction': 'up', 'trend_magnitude': 0.03291376749276835, 'observation_count': 5, 'kind': 'calculated_statistic'}]

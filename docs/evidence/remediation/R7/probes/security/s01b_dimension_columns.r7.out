@@ -1,0 +1,3 @@
+oracle: <row> elements in sheet XML = 51 | <c> cells = 102
+oracle: openpyxl full (non read-only) mode shape = (51, 2)
+load_table forged A1:A51 (true extent A1:B51)           -> OK ((50, 2), ['a', 'b'], ("The worksheet's declared dimension (51 row(s) x 1 column(s)) disagrees with its cells (51 row(s) x 2 column(s)). Every cell was read; the declaration was ignored.",)) | 0.01s peakRSS=115MB

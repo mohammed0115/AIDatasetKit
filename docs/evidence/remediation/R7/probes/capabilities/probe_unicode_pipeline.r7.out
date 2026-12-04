@@ -1,0 +1,45 @@
+utf8: ['الاسم', 'المبلغ', 'المدينة'] [<StringDtype(na_value=nan)>, dtype('float64'), <StringDtype(na_value=nan)>]
+profile: [('الاسم', 'categorical'), ('المبلغ', 'numeric'), ('المدينة', 'categorical')]
+cp1256 default refused: EncodingError b.csv cannot be decoded as utf-8: an invalid byte sequence at byte offset 0. Encodings are not guessed; pass the one the file was written in (supporte
+cp1256 explicit: ['الاسم', 'المبلغ', 'المدينة'] ['أحمد', np.float64(100.5), 'الخرطوم']
+decimal comma: {'name': <StringDtype(na_value=nan)>, 'amount': <StringDtype(na_value=nan)>} ['1,5', '2,5']
+NFC/NFD distinct headers accepted: 2
+arabic-indic digits kind: categorical
+quality: ['possible_id_like', 'zero_values', 'zero_values', 'empty_strings', 'possible_target_leakage', 'possible_target_leakage'] verdict review_required
+group_aggregate cols: ['الاسم', 'المجموع'] (4, 2)
+AIDatasetKit audit
+
+Dataset:  d.csv
+          40 rows x 4 columns
+          fingerprint 507cb1b22dc029e3
+
+Verdict:  REVIEW REQUIRED
+          possible_id_like on المبلغ needs a decision
+          possible_target_leakage on الاسم needs a decision
+          possible_target_leakage on ملاحظات needs a decision
+
+Findings: 0 error, 4 warning, 2 info
+
+Key issues:
+  - ملاحظات: Column 'ملاحظات' has 10 missing value(s) (25.0% of rows).
+  - المبلغ: Column 'المبلغ' may be a record identifier: 100.0% of its values are distinct and its name or value structure resembles an identifier. This is a heuristic and needs review.
+  - الاسم: Column 'الاسم' may contain information about the target 'الهدف' that would not be available at prediction time (signals: deterministic_mapping). This is a heuristic and needs review.
+  - ملاحظات: Column 'ملاحظات' may contain information about the target 'الهدف' that would not be available at prediction time (signals: deterministic_mapping). This is a heuristic and needs review.
+
+Needs review: possible_id_like (المبلغ), possible_target_leakage (الاسم), possible_target_leakage (ملاحظات)
+
+Artifacts (now current in /tmp/tmpjccowp3m/out/CURRENT):
+  /tmp/tmpjccowp3m/out/runs/20261204T205226425447Z-806b4db7ca7b4550bfe5909128e16f9b/audit.json
+  /tmp/tmpjccowp3m/out/runs/20261204T205226425447Z-806b4db7ca7b4550bfe5909128e16f9b/lineage.json
+  /tmp/tmpjccowp3m/out/runs/20261204T205226425447Z-806b4db7ca7b4550bfe5909128e16f9b/report.html
+
+cli rc 0
+CURRENT: {
+  "manifest_sha256": "67c7b1709e36750ab5b95e74384005736bb624fa4027fa1bf76d110690aa0bf9",
+  "publication_schema_version
+manifest.json 567
+report.html 11137
+lineage.json 164
+audit.json 12288
+audit has arabic header literally: True | ascii-escaped file? False
+html has Arabic: True

@@ -1,0 +1,7 @@
+{'LC_ALL': 'C', 'TZ': 'UTC'}: rc=0 scrubbed-audit sha256[:16]=4edc1b7784ee4c66 arabic_header_preserved=True stdout_bytes=1201
+{'LC_ALL': 'C.UTF-8', 'TZ': 'UTC'}: rc=0 scrubbed-audit sha256[:16]=4edc1b7784ee4c66 arabic_header_preserved=True stdout_bytes=1201
+{'LC_ALL': 'en_US.UTF-8', 'TZ': 'America/New_York'}: rc=0 scrubbed-audit sha256[:16]=4edc1b7784ee4c66 arabic_header_preserved=True stdout_bytes=1201
+{'LC_ALL': 'ar_SA.UTF-8', 'TZ': 'Asia/Riyadh'}: rc=0 scrubbed-audit sha256[:16]=4edc1b7784ee4c66 arabic_header_preserved=True stdout_bytes=1201
+{'LC_ALL': 'ar_SA.UTF-8', 'TZ': 'Asia/Riyadh', 'PYTHONUTF8': '1'}: rc=0 scrubbed-audit sha256[:16]=4edc1b7784ee4c66 arabic_header_preserved=True stdout_bytes=1201
+{'LC_ALL': 'C', 'TZ': 'Pacific/Kiritimati', 'PYTHONUTF8': '0', 'PYTHONIOENCODING': 'ascii'}: rc=0 scrubbed-audit sha256[:16]=4edc1b7784ee4c66 arabic_header_preserved=True stdout_bytes=1201
+distinct scrubbed audit payloads: 1

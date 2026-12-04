@@ -1,0 +1,16 @@
+line 1059 in forecast(): no self._ attr on line (operand bound from guarded local)
+line 1096 in backtest_forecast(): no self._ attr on line (operand bound from guarded local)
+
+--- stderr ---
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+  File "<frozen runpy>", line 287, in run_path
+  File "<frozen runpy>", line 98, in _run_module_code
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/mohammed/.cache/aidk-r7-probes/typecheck/probe_facade_optional_guards.py", line 17, in <module>
+    f = enclosing(l); body = src[f.lineno - 1:l]
+        ^^^^^^^^^^^^
+  File "/home/mohammed/.cache/aidk-r7-probes/typecheck/probe_facade_optional_guards.py", line 14, in enclosing
+    c = [f for f in funcs if f.lineno <= l <= f.end_lineno]; return min(c, key=lambda f: f.end_lineno - f.lineno)
+                                                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: min() iterable argument is empty

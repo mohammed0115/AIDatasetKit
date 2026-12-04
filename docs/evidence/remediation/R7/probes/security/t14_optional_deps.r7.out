@@ -1,0 +1,4 @@
+pyarrow   absent, o.parquet    -> aidatasetkit.core.exceptions.MissingDependencyError: Reading parquet files needs pyarrow, which is not installed. It is an optional dependency: pip install 'aidata
+pyarrow   absent, o.feather    -> aidatasetkit.core.exceptions.MissingDependencyError: Reading feather files needs pyarrow, which is not installed. It is an optional dependency: pip install 'aidata
+openpyxl  absent, o.xlsx       -> aidatasetkit.core.exceptions.MissingDependencyError: Reading .xlsx files needs openpyxl, which is not installed. It is an optional dependency: pip install 'aidatas
+openpyxl  absent, export_excel -> aidatasetkit.core.exceptions.MissingDependencyError: Excel export requires optional dependency openpyxl (install aidatasetkit[excel]).

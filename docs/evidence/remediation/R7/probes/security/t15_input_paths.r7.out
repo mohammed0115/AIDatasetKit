@@ -1,0 +1,5 @@
+symlink -> /dev/zero (.csv)                             -> aidatasetkit.core.exceptions.InputNotFoundError: zero.csv is not a regular file. | 0.00s peakRSS=101MB
+FIFO .csv                                               -> aidatasetkit.core.exceptions.InputNotFoundError: pipe.csv is not a regular file. | 0.00s peakRSS=101MB
+directory named .csv                                    -> aidatasetkit.core.exceptions.InputNotFoundError: dir.csv is not a regular file. | 0.00s peakRSS=101MB
+str path                                                -> aidatasetkit.core.exceptions.UnsupportedFormatError: A str is not accepted as a source, so it can never be mistaken for data or for a path. Pass pathlib.Path(...) for a file. | 0.00s peakRSS=101MB
+symlink -> regular file (followed; caller chose path)   -> OK (1, 2) | 0.01s peakRSS=106MB

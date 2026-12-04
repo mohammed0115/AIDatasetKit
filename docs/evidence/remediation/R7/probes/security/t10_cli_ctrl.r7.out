@@ -1,0 +1,3 @@
+exit 2
+ESC (0x1b) bytes in stdout: 0 | BEL (0x07): 0 | ESC in stderr: 0
+report.html: ESC bytes 0 | "<script" count 0 | escaped &lt;script&gt; 1

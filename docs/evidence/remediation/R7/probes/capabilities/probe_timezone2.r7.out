@@ -1,0 +1,7 @@
+UTC-day buckets of NY hourly across DST: {'period': ['2024-03-09', '2024-03-10', '2024-03-11', '2024-03-12'], 's': [7.0, 24.0, 24.0, 17.0]}
+local-day truth (wall clock): [12.0, 23.0, 24.0, 13.0]
+forecast tz-aware cutoff Timestamp OK ['2024-03-13', '2024-03-14']
+forecast tz-aware cutoff Timestamp ValidationError train_cutoff Timestamp('2024-03-12 00:00:00') cannot be compared with order_by 't': tz-aware and tz-naive timestamps are ambiguous to compar
+forecast tz-aware cutoff str ValidationError train_cutoff '2024-03-12' cannot be compared with order_by 't': tz-aware and tz-naive timestamps are ambiguous to compare. Pass a cutoff of 
+naive forecast ok ForecastResult
+['assumptions', 'forecast_row_count', 'frame', 'input_fingerprint', 'limitations', 'method', 'metrics', 'operation_id', 'output_fingerprint', 'parameters', 'status', 'to_dict', 'train_cutoff', 'training_row_count', 'warnings']

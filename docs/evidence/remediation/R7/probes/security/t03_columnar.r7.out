@@ -1,0 +1,12 @@
+pyarrow 25.0.1
+P1 parquet 5M-char field, max_field_length=1M           -> aidatasetkit.core.exceptions.FieldLengthLimitError: field5m.parquet exceeds the field length limit (5000000 > 1000000). | 0.01s peakRSS=151MB
+P2 parquet 2M rows, max_rows=10 (footer check)          -> aidatasetkit.core.exceptions.RowLimitError: rows2m.parquet exceeds the row limit (2000000 > 10). | 0.02s peakRSS=219MB
+P3 file bytes 507  footer total_byte_size(uncompressed) 1000053  max_source_bytes default 67108864
+P3 parquet 300x1M-char dict strings, default limits     -> OK (300, 1) | 0.02s peakRSS=219MB
+P4 file bytes 507  (1.5 GB decoded)
+P4 parquet 1500x1M-char dict strings, default limits    -> OK (1500, 1) | 0.01s peakRSS=219MB
+P5 file bytes 6106562
+P5 feather 3M rows, max_rows=10 (checked after read_all) -> aidatasetkit.core.exceptions.RowLimitError: rows3m.feather exceeds the row limit (3000000 > 10). | 0.02s peakRSS=219MB
+P6 file bytes 882
+P6 feather 300x1M-char dict strings, default limits     -> OK (300, 1) | 0.01s peakRSS=219MB
+P7 feather 5M-char field, max_field_length=1M           -> aidatasetkit.core.exceptions.FieldLengthLimitError: field5m.feather exceeds the field length limit (5000000 > 1000000). | 0.01s peakRSS=219MB

@@ -1,0 +1,27 @@
+__all__ names that do not resolve: []
+
+facade public methods: 60
+facade methods with a documented delegate and a shape note: 16
+   ('build_eda_report', 'aidatasetkit.statistics.build_eda_report', "delegate params not exposed by facade: ['profile']")
+   ('build_multi_dataset_context', 'aidatasetkit.evidence.build_analytical_context', 'facade **kwargs -> Any; delegate has 17 typed params; return annotation on facade: AnalyticalContext')
+   ('check_quality', 'aidatasetkit.profiling.quality.DataQualityInspector', "delegate params not exposed by facade: ['config', 'checks', 'profiler', 'task_detector']")
+   ('cluster', 'aidatasetkit.training.clustering.ClusteringRunner', 'facade **kwargs -> Any; delegate has 4 typed params; return annotation on facade: ClusteringResult')
+   ('compare_models', 'aidatasetkit.training.comparison.ModelComparator', "delegate params not exposed by facade: ['config', 'preprocessing_config', 'registry']")
+   ('evaluate', 'compare_models', 'TARGET_MISSING ValueError')
+   ('evaluate_final', 'compare_models', 'TARGET_MISSING ValueError')
+   ('load', 'for_analytics', 'TARGET_MISSING ValueError')
+   ('predict', 'predict_test', 'TARGET_MISSING ValueError')
+   ('predict_test', 'aidatasetkit.prediction.predictor.predict_frame', "delegate params not exposed by facade: ['training', 'id_column']")
+   ('prepare', 'aidatasetkit.preprocessing.types.PreprocessingPlan', "delegate params not exposed by facade: ['decisions', 'specs', 'preprocessing_profile', 'config', 'label_normalisation', 'target_name', 'categorical_sentinel']")
+   ('profile', 'aidatasetkit.profiling.profiler.DataProfiler', "delegate params not exposed by facade: ['config']")
+   ('run_record', 'aidatasetkit.evidence.run_record.RunRecord', "delegate params not exposed by facade: ['schema_kind', 'schema_version', 'operations', 'limitations']")
+   ('statistics', 'aidatasetkit.statistics.engine.StatisticsEngine', "delegate params not exposed by facade: ['data', 'nan_policy', 'allow_inf']")
+   ('train', 'aidatasetkit.training.trainer.ModelTrainer', 'facade **kwargs -> Any; delegate has 4 typed params; return annotation on facade: TrainingResult')
+   ('transform', 'aidatasetkit.transform.TransformOperation', "delegate params not exposed by facade: ['operation_id', 'parameters']")
+aidatasetkit.trends: 26 public functions, not on facade: ['absolute_change', 'actual_vs_target', 'assign_period_labels', 'before_after', 'mean_absolute_error', 'mean_absolute_percentage_error', 'moving_average', 'naive_forecast', 'percentage_change', 'period_range_labels', 'root_mean_squared_error', 'seasonal_naive_forecast', 'validate_time_column']
+aidatasetkit.segmentation: 11 public functions, not on facade: []
+aidatasetkit.transform: 31 public functions, not on facade: ['apply_join', 'apply_transform', 'apply_transform_chunked', 'cast_columns_operation', 'clean_numeric_operation', 'derive_column_operation', 'drop_columns_operation', 'drop_duplicates_operation', 'drop_missing_operation', 'fill_missing_operation', 'filter_rows_operation', 'fit_table_scaler', 'group_aggregate_operation', 'is_chunkable_operation', 'join_tables_operation', 'map_categories_operation', 'normalize_text_operation', 'operation_evidence', 'parse_dates_operation', 'pivot_operation', 'rename_columns_operation', 'reorder_columns_operation', 'replace_values_operation', 'scale_columns_operation', 'select_columns_operation', 'sort_rows_operation', 'unpivot_operation']
+aidatasetkit.statistics: 10 public functions, not on facade: ['central_moment', 'correlation', 'covariance', 'moment_about', 'raw_moment']
+aidatasetkit.contracts: 7 public functions, not on facade: ['check_schema_contract', 'load_schema_contract', 'promote_candidate_to_verified', 'schema_contract_from_mapping']
+aidatasetkit.visualization: re-exported [('export_csv', True), ('export_excel', True), ('build_dashboard', True), ('export_dashboard_json', True), ('write_markdown_report', True)]
+aidatasetkit.evidence: re-exported [('result_payload', True)]

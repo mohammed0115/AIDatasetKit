@@ -1,0 +1,427 @@
+[
+ {
+  "probe": "capabilities/ci_runs.py",
+  "rc": 0,
+  "seconds": 20.89
+ },
+ {
+  "probe": "capabilities/gap_api_consistency.py",
+  "rc": 0,
+  "seconds": 3.11
+ },
+ {
+  "probe": "capabilities/gap_arch_boundary.py",
+  "rc": 1,
+  "seconds": 0.06
+ },
+ {
+  "probe": "capabilities/gap_concurrency.py",
+  "rc": 0,
+  "seconds": 20.62
+ },
+ {
+  "probe": "capabilities/gap_dtypes.py",
+  "rc": 0,
+  "seconds": 1.97
+ },
+ {
+  "probe": "capabilities/gap_immutability.py",
+  "rc": 0,
+  "seconds": 2.71
+ },
+ {
+  "probe": "capabilities/gap_locale_tz.py",
+  "rc": 0,
+  "seconds": 14.04
+ },
+ {
+  "probe": "capabilities/gap_unicode_context_export.py",
+  "rc": 0,
+  "seconds": 2.25
+ },
+ {
+  "probe": "capabilities/leg001_text_summary.py",
+  "rc": 0,
+  "seconds": 1.8
+ },
+ {
+  "probe": "capabilities/nc001_numeric_bins_raw_error.py",
+  "rc": 0,
+  "seconds": 1.87
+ },
+ {
+  "probe": "capabilities/nc002_forecast_cutoff_type.py",
+  "rc": 1,
+  "seconds": 1.93
+ },
+ {
+  "probe": "capabilities/nc003_categorical_phantom_groups.py",
+  "rc": 0,
+  "seconds": 1.74
+ },
+ {
+  "probe": "capabilities/probe_degenerate.py",
+  "rc": 0,
+  "seconds": 2.82
+ },
+ {
+  "probe": "capabilities/probe_leg001.py",
+  "rc": 0,
+  "seconds": 1.68
+ },
+ {
+  "probe": "capabilities/probe_timezone.py",
+  "rc": 0,
+  "seconds": 2.05
+ },
+ {
+  "probe": "capabilities/probe_timezone2.py",
+  "rc": 0,
+  "seconds": 1.92
+ },
+ {
+  "probe": "capabilities/probe_unicode_pipeline.py",
+  "rc": 0,
+  "seconds": 2.42
+ },
+ {
+  "probe": "integration/build_integration.py",
+  "rc": 0,
+  "seconds": 0.06
+ },
+ {
+  "probe": "integration/gen_register.py",
+  "rc": 0,
+  "seconds": 0.05
+ },
+ {
+  "probe": "numeric_other/a1_stats_trends.py",
+  "rc": 0,
+  "seconds": 2.3
+ },
+ {
+  "probe": "numeric_other/a2_def_g12_002.py",
+  "rc": 0,
+  "seconds": 2.57
+ },
+ {
+  "probe": "numeric_other/a3_num016_029.py",
+  "rc": 0,
+  "seconds": 2.14
+ },
+ {
+  "probe": "numeric_other/a4_num024_029.py",
+  "rc": 0,
+  "seconds": 1.94
+ },
+ {
+  "probe": "numeric_other/b1_nan_inf.py",
+  "rc": 0,
+  "seconds": 1.82
+ },
+ {
+  "probe": "numeric_other/b2_weighted_scoring.py",
+  "rc": 0,
+  "seconds": 1.87
+ },
+ {
+  "probe": "numeric_other/c1_topics.py",
+  "rc": 0,
+  "seconds": 2.24
+ },
+ {
+  "probe": "numeric_other/c2_new_candidates.py",
+  "rc": 0,
+  "seconds": 1.98
+ },
+ {
+  "probe": "numeric_other/d1_positive.py",
+  "rc": 0,
+  "seconds": 2.29
+ },
+ {
+  "probe": "numeric_other/d2_leakage_determinism.py",
+  "rc": 0,
+  "seconds": 7.61
+ },
+ {
+  "probe": "numeric_other/d3_det_child.py",
+  "rc": 0,
+  "seconds": 2.53
+ },
+ {
+  "probe": "p1_numeric/v01_def_g12_001.py",
+  "rc": 1,
+  "seconds": 1.74
+ },
+ {
+  "probe": "p1_numeric/v02_num001.py",
+  "rc": 0,
+  "seconds": 1.67
+ },
+ {
+  "probe": "p1_numeric/v03_num002.py",
+  "rc": 0,
+  "seconds": 1.7
+ },
+ {
+  "probe": "p1_numeric/v04_num003.py",
+  "rc": 0,
+  "seconds": 1.69
+ },
+ {
+  "probe": "p1_numeric/v05_num004.py",
+  "rc": 0,
+  "seconds": 2.14
+ },
+ {
+  "probe": "p1_numeric/v06_num005.py",
+  "rc": 1,
+  "seconds": 1.88
+ },
+ {
+  "probe": "p1_numeric/v07_num006.py",
+  "rc": 1,
+  "seconds": 1.74
+ },
+ {
+  "probe": "p1_numeric/v08_num007.py",
+  "rc": 1,
+  "seconds": 1.74
+ },
+ {
+  "probe": "p1_numeric/v09_num008.py",
+  "rc": 0,
+  "seconds": 1.95
+ },
+ {
+  "probe": "p1_numeric/v10_num009.py",
+  "rc": 0,
+  "seconds": 2.05
+ },
+ {
+  "probe": "p1_numeric/v11_extra.py",
+  "rc": 0,
+  "seconds": 1.93
+ },
+ {
+  "probe": "p1_privacy_cli/p_ai001_entrypoints.py",
+  "rc": 0,
+  "seconds": 2.45
+ },
+ {
+  "probe": "p1_privacy_cli/p_ai001_relationships.py",
+  "rc": 0,
+  "seconds": 2.39
+ },
+ {
+  "probe": "p1_privacy_cli/p_arch_misc.py",
+  "rc": 1,
+  "seconds": 2.36
+ },
+ {
+  "probe": "p1_privacy_cli/p_cli_transform.py",
+  "rc": 0,
+  "seconds": 5.52
+ },
+ {
+  "probe": "p1_privacy_cli/p_priv_audit.py",
+  "rc": 0,
+  "seconds": 7.06
+ },
+ {
+  "probe": "p1_privacy_cli/p_priv_dashboard_runrecord.py",
+  "rc": 0,
+  "seconds": 2.3
+ },
+ {
+  "probe": "p1_privacy_cli/p_priv_matrix.py",
+  "rc": 0,
+  "seconds": 4.89
+ },
+ {
+  "probe": "p1_privacy_cli/p_priv_result_payload.py",
+  "rc": 0,
+  "seconds": 1.81
+ },
+ {
+  "probe": "p1_privacy_cli/p_result_payload_callers.py",
+  "rc": 0,
+  "seconds": 0.06
+ },
+ {
+  "probe": "p1_privacy_cli/p_sec001_xlsx_dimension.py",
+  "rc": 0,
+  "seconds": 1.37
+ },
+ {
+  "probe": "p1_privacy_cli/p_td_mypy002_facade.py",
+  "rc": 0,
+  "seconds": 2.22
+ },
+ {
+  "probe": "p1_privacy_cli/p_td_mypy002_records.py",
+  "rc": 0,
+  "seconds": 2.42
+ },
+ {
+  "probe": "security/s01_sec001_dimension.py",
+  "rc": 0,
+  "seconds": 1.4
+ },
+ {
+  "probe": "security/s01b_dimension_columns.py",
+  "rc": 0,
+  "seconds": 0.81
+ },
+ {
+  "probe": "security/t01_xlsx.py",
+  "rc": 1,
+  "seconds": 17.64
+ },
+ {
+  "probe": "security/t01b_xlsx_bomb.py",
+  "rc": 0,
+  "seconds": 8.49
+ },
+ {
+  "probe": "security/t02_xml.py",
+  "rc": 0,
+  "seconds": 0.89
+ },
+ {
+  "probe": "security/t03_columnar.py",
+  "rc": 0,
+  "seconds": 3.46
+ },
+ {
+  "probe": "security/t03b_columnar_bomb.py",
+  "rc": 0,
+  "seconds": 8.08
+ },
+ {
+  "probe": "security/t04_text_formats.py",
+  "rc": 1,
+  "seconds": 0.98
+ },
+ {
+  "probe": "security/t04b_xml_rss.py",
+  "rc": 0,
+  "seconds": 0.75
+ },
+ {
+  "probe": "security/t04c_record_limit_types.py",
+  "rc": 1,
+  "seconds": 0.9
+ },
+ {
+  "probe": "security/t05_csv_threads.py",
+  "rc": 0,
+  "seconds": 27.97
+ },
+ {
+  "probe": "security/t06_toctou.py",
+  "rc": 0,
+  "seconds": 0.74
+ },
+ {
+  "probe": "security/t07_pivot_join.py",
+  "rc": 0,
+  "seconds": 1.78
+ },
+ {
+  "probe": "security/t08_export_multivalue.py",
+  "rc": 0,
+  "seconds": 1.89
+ },
+ {
+  "probe": "security/t09_publication.py",
+  "rc": 1,
+  "seconds": 1.74
+ },
+ {
+  "probe": "security/t10_cli_ctrl.py",
+  "rc": 0,
+  "seconds": 2.34
+ },
+ {
+  "probe": "security/t11_deser_scan.py",
+  "rc": 0,
+  "seconds": 2.4
+ },
+ {
+  "probe": "security/t12_timeout_tmp.py",
+  "rc": 0,
+  "seconds": 37.43
+ },
+ {
+  "probe": "security/t13_sqlite_context_perf.py",
+  "rc": 1,
+  "seconds": 0.87
+ },
+ {
+  "probe": "security/t14_optional_deps.py",
+  "rc": 0,
+  "seconds": 4.14
+ },
+ {
+  "probe": "security/t15_input_paths.py",
+  "rc": 0,
+  "seconds": 0.66
+ },
+ {
+  "probe": "typecheck/classify_mypy.py",
+  "rc": 1,
+  "seconds": 0.05
+ },
+ {
+  "probe": "typecheck/probe_facade_optional_guards.py",
+  "rc": 1,
+  "seconds": 2.23
+ },
+ {
+  "probe": "typecheck/probe_join_guard_fuzz.py",
+  "rc": 0,
+  "seconds": 6.68
+ },
+ {
+  "probe": "typecheck/probe_new_type_001_join_bool_int.py",
+  "rc": 0,
+  "seconds": 1.9
+ },
+ {
+  "probe": "typecheck/probe_new_type_001_projection_bypass.py",
+  "rc": 0,
+  "seconds": 1.75
+ },
+ {
+  "probe": "typecheck/probe_new_type_002_join_raw_valueerror.py",
+  "rc": 0,
+  "seconds": 1.63
+ },
+ {
+  "probe": "typecheck/probe_nondefect_sanity.py",
+  "rc": 0,
+  "seconds": 2.47
+ },
+ {
+  "probe": "typecheck/probe_td002_td003_record_limit.py",
+  "rc": 0,
+  "seconds": 0.64
+ },
+ {
+  "probe": "typecheck/probe_td004_context_limitations.py",
+  "rc": 0,
+  "seconds": 2.48
+ },
+ {
+  "probe": "typecheck/probe_td005_trends_nonfinite.py",
+  "rc": 0,
+  "seconds": 1.85
+ },
+ {
+  "probe": "typecheck/probe_td006_percentile_ordinal.py",
+  "rc": 0,
+  "seconds": 1.72
+ }
+]

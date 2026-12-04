@@ -1,0 +1,5 @@
+zero_rows            LIBRARY_ERROR ValidationError: Column 'a' has no finite numeric value to bin.
+all_nan              LIBRARY_ERROR ValidationError: Column 'a' has no finite numeric value to bin.
+all_text             LIBRARY_ERROR ValidationError: Column 'a' has no finite numeric value to bin.
+labels_len_mismatch  LIBRARY_ERROR ValidationError: labels must have one entry per interval (2), got 1.
+one_row_control      OK status=ok sizes={'(0.9998, 1.0002]': 1}

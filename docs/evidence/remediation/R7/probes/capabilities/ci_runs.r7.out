@@ -1,0 +1,84 @@
+== run 47102610448: main CI at frozen runtime 14b4003 (G12 seal, cited for G11-12/14/16/17/18/19/20)
+success sha=14b4003eca068b72db9e91ca233bbf86af6449ec branch=main jobs=16 ok=16
+  windows-latest / build, install and smoke = success
+  macos-latest / py3.12 compatibility = success
+  ubuntu-latest / minimum + extras = success
+  ubuntu-latest / py3.13 compatibility = success
+  ubuntu-latest / reference + extras = success
+  windows-latest / py3.13 compatibility = success
+  windows-latest / reference = success
+  windows-latest / minimum + extras = success
+  ubuntu-latest / reference = success
+  ubuntu-latest / py3.14 compatibility = success
+  ubuntu-latest / build, install and smoke = success
+  lint / typecheck / warnings / benchmark-smoke = success
+  ubuntu-latest / minimum = success
+  macos-latest / build, install and smoke = success
+  windows-latest / reference + extras = success
+  windows-latest / minimum = success
+== run 47099004100: G12 candidate CI
+success sha=14b4003eca068b72db9e91ca233bbf86af6449ec branch=g12-functional-closure jobs=16 ok=16
+  macos-latest / py3.12 compatibility = success
+  ubuntu-latest / py3.13 compatibility = success
+  windows-latest / py3.13 compatibility = success
+  ubuntu-latest / build, install and smoke = success
+  macos-latest / build, install and smoke = success
+  lint / typecheck / warnings / benchmark-smoke = success
+  windows-latest / build, install and smoke = success
+  ubuntu-latest / py3.14 compatibility = success
+  windows-latest / reference = success
+  ubuntu-latest / reference + extras = success
+  ubuntu-latest / reference = success
+  windows-latest / minimum + extras = success
+  ubuntu-latest / minimum + extras = success
+  windows-latest / minimum = success
+  windows-latest / reference + extras = success
+  ubuntu-latest / minimum = success
+== run 36331952431: G11-12 cited run
+success sha=9e82bd79f34c992dd1b183ac8bc3971c1eb3b8c6 branch=g0-certification jobs=10 ok=10
+  windows-latest / build, install and smoke = success
+  ubuntu-latest / minimum = success
+  windows-latest / reference + extras = success
+  ubuntu-latest / reference + extras = success
+  windows-latest / minimum + extras = success
+  windows-latest / minimum = success
+  ubuntu-latest / reference = success
+  ubuntu-latest / minimum + extras = success
+  ubuntu-latest / build, install and smoke = success
+  windows-latest / reference = success
+== run 36337340274: G11-12 cited run (main)
+success sha=9e82bd79f34c992dd1b183ac8bc3971c1eb3b8c6 branch=main jobs=10 ok=10
+  ubuntu-latest / build, install and smoke = success
+  ubuntu-latest / reference + extras = success
+  ubuntu-latest / reference = success
+  ubuntu-latest / minimum = success
+  windows-latest / minimum + extras = success
+  windows-latest / minimum = success
+  windows-latest / reference = success
+  windows-latest / reference + extras = success
+  windows-latest / build, install and smoke = success
+  ubuntu-latest / minimum + extras = success
+== run 36328760194: G0-14 full certification matrix
+success sha=79e7cc82374b468ed58fa4896a1dc2bad7448a46 branch=g0-certification jobs=10 ok=10
+  ubuntu-latest / build, install and smoke = success
+  windows-latest / build, install and smoke = success
+  ubuntu-latest / reference + extras = success
+  ubuntu-latest / reference = success
+  windows-latest / reference = success
+  windows-latest / minimum + extras = success
+  windows-latest / minimum = success
+  ubuntu-latest / minimum + extras = success
+  ubuntu-latest / minimum = success
+  windows-latest / reference + extras = success
+== run 46716319299: D-028 main CI
+success sha=9d3be3a88787d69a542b80f249b4b75966f1bf05 branch=main jobs=10 ok=10
+  windows-latest / build, install and smoke = success
+  windows-latest / minimum + extras = success
+  ubuntu-latest / build, install and smoke = success
+  ubuntu-latest / minimum + extras = success
+  windows-latest / reference + extras = success
+  ubuntu-latest / reference + extras = success
+  ubuntu-latest / minimum = success
+  windows-latest / reference = success
+  windows-latest / minimum = success
+  ubuntu-latest / reference = success

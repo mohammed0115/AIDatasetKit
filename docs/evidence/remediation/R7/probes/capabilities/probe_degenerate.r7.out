@@ -1,0 +1,136 @@
+OK    empty0rows/profile: DatasetProfile
+OK    empty0rows/inspect: QualityReport
+LIB   empty0rows/load_table: EmptyInputError
+LIB   empty0rows/StatsEngine(a): EmptyDataError
+OK    empty0rows/eda_report: EdaReport
+OK    nocols/profile: DatasetProfile
+OK    nocols/inspect: QualityReport
+LIB   nocols/load_table: EmptyInputError
+OK    nocols/eda_report: EdaReport
+OK    onerow/profile: DatasetProfile
+OK    onerow/inspect: QualityReport
+OK    onerow/load_table: LoadedTable
+OK    onerow/StatsEngine(a): DescriptiveSummary
+OK    onerow/eda_report: EdaReport
+OK    allnan/profile: DatasetProfile
+OK    allnan/inspect: QualityReport
+OK    allnan/load_table: LoadedTable
+LIB   allnan/StatsEngine(a): MissingValueError
+OK    allnan/eda_report: EdaReport
+OK    boolcol/profile: DatasetProfile
+OK    boolcol/inspect: QualityReport
+OK    boolcol/load_table: LoadedTable
+OK    boolcol/StatsEngine(b): DescriptiveSummary
+OK    boolcol/eda_report: EdaReport
+OK    category/profile: DatasetProfile
+OK    category/inspect: QualityReport
+OK    category/load_table: LoadedTable
+OK    category/StatsEngine(b): DescriptiveSummary
+OK    category/eda_report: EdaReport
+OK    Int64null/profile: DatasetProfile
+OK    Int64null/inspect: QualityReport
+OK    Int64null/load_table: LoadedTable
+LIB   Int64null/StatsEngine(a): MissingValueError
+OK    Int64null/StatsEngine(b): DescriptiveSummary
+OK    Int64null/eda_report: EdaReport
+OK    Decimal/profile: DatasetProfile
+OK    Decimal/inspect: QualityReport
+OK    Decimal/load_table: LoadedTable
+OK    Decimal/StatsEngine(b): DescriptiveSummary
+OK    Decimal/eda_report: EdaReport
+OK    objmixed/profile: DatasetProfile
+OK    objmixed/inspect: QualityReport
+OK    objmixed/load_table: LoadedTable
+OK    objmixed/StatsEngine(b): DescriptiveSummary
+OK    objmixed/eda_report: EdaReport
+OK    boolean_nullable/profile: DatasetProfile
+OK    boolean_nullable/inspect: QualityReport
+OK    boolean_nullable/load_table: LoadedTable
+OK    boolean_nullable/StatsEngine(b): DescriptiveSummary
+OK    boolean_nullable/eda_report: EdaReport
+OK    timedelta/profile: DatasetProfile
+OK    timedelta/inspect: QualityReport
+OK    timedelta/load_table: LoadedTable
+OK    timedelta/StatsEngine(b): DescriptiveSummary
+OK    timedelta/eda_report: EdaReport
+OK    tz_aware/profile: DatasetProfile
+OK    tz_aware/inspect: QualityReport
+OK    tz_aware/load_table: LoadedTable
+OK    tz_aware/StatsEngine(b): DescriptiveSummary
+OK    tz_aware/eda_report: EdaReport
+LIB   empty0rows/facade_quality(target=a): TrainingError
+LIB   onerow/facade_quality(target=a): UnsupportedTaskError
+LIB   allnan/facade_quality(target=a): EmptyDataError
+OK    boolcol/facade_quality(target=a): Verdict
+OK    category/facade_quality(target=a): Verdict
+LIB   Int64null/facade_quality(target=a): AmbiguousTaskError
+OK    Decimal/facade_quality(target=a): Verdict
+OK    objmixed/facade_quality(target=a): Verdict
+OK    boolean_nullable/facade_quality(target=a): Verdict
+OK    timedelta/facade_quality(target=a): Verdict
+OK    tz_aware/facade_quality(target=t): Verdict
+OK    empty/aggregate_by_period: TemporalResult
+OK    one/aggregate_by_period: TemporalResult
+OK    one/detect_trend: TrendResult
+OK    empty/detect_trend: TrendResult
+OK    allnan/detect_trend: TrendResult
+OK    allnan/aggregate_by_period: TemporalResult
+LIB   allnan/forecast: ValidationError
+LIB   empty/forecast: ValidationError
+LIB   empty/assign_numeric_bins: ValidationError
+OK    onerow/assign_numeric_bins: SegmentAssignment
+LIB   allnan/assign_numeric_bins: ValidationError
+LIB   empty/correlation: EmptyDataError
+LIB   one/correlation: DomainError
+LIB   empty/ttest: EmptyDataError
+OK    empty/cat_assoc: CategoricalAssociationResult
+OK    cli_audit/h.csv: int
+AIDatasetKit audit
+
+Dataset:  o.csv
+          1 rows x 2 columns
+          fingerprint 4925124b3875c756
+
+Verdict:  READY WITH WARNINGS
+          warning finding constant_column on a
+          warning finding constant_column on b
+
+Findings: 0 error, 2 warning, 0 info
+
+Key issues:
+  - a: Column 'a' holds the single value sha256:b47e22133c67168abb78cea1e14c4ed4 in every non-missing row, so it carries no information.
+  - b: Column 'b' holds the single value sha256:e4bc42a0d2c4c3f4426c01f44a1bb1e4 in every non-missing row, so it carries no information.
+
+Artifacts (now current in /tmp/tmpd1_2aron/out_o/CURRENT):
+  /tmp/tmpd1_2aron/out_o/runs/20261204T205218335782Z-94d540df2f004e55b0e52a26ddbcb21d/audit.json
+  /tmp/tmpd1_2aron/out_o/runs/20261204T205218335782Z-94d540df2f004e55b0e52a26ddbcb21d/lineage.json
+  /tmp/tmpd1_2aron/out_o/runs/20261204T205218335782Z-94d540df2f004e55b0e52a26ddbcb21d/report.html
+
+OK    cli_audit/o.csv: int
+AIDatasetKit audit
+
+Dataset:  n.csv
+          2 rows x 2 columns
+          fingerprint c1b1d95c20ea73e1
+
+Verdict:  READY WITH WARNINGS
+          warning finding missing_values on a
+          warning finding missing_values on b
+          warning finding duplicate_rows
+
+Findings: 0 error, 3 warning, 0 info
+
+Key issues:
+  - 1 row(s) repeat an earlier row (50.0% of the dataset).
+  - a: Column 'a' has 2 missing value(s) (100.0% of rows).
+  - b: Column 'b' has 2 missing value(s) (100.0% of rows).
+
+Artifacts (now current in /tmp/tmpd1_2aron/out_n/CURRENT):
+  /tmp/tmpd1_2aron/out_n/runs/20261204T205218347630Z-c4e3f02ef88d4446a031ff0acdc98135/audit.json
+  /tmp/tmpd1_2aron/out_n/runs/20261204T205218347630Z-c4e3f02ef88d4446a031ff0acdc98135/lineage.json
+  /tmp/tmpd1_2aron/out_n/runs/20261204T205218347630Z-c4e3f02ef88d4446a031ff0acdc98135/report.html
+
+OK    cli_audit/n.csv: int
+
+--- stderr ---
+error: EmptyInputError: h.csv has a header row and no data rows; there is nothing to audit.

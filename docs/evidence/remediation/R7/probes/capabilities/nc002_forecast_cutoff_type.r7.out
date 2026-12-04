@@ -1,0 +1,21 @@
+order_by=int cutoff=9            status=valid training_rows=9 (oracle 9) forecast=[9.0, 9.0] (oracle [9.0, 9.0]) future_rows_used=False warnings=[]
+order_by=int cutoff=9.0          status=valid training_rows=9 (oracle 9) forecast=[9.0, 9.0] (oracle [9.0, 9.0]) future_rows_used=False warnings=[]
+
+--- stderr ---
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+  File "<frozen runpy>", line 287, in run_path
+  File "<frozen runpy>", line 98, in _run_module_code
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/mohammed/.cache/aidk-r7-probes/capabilities/nc002_forecast_cutoff_type.py", line 9, in <module>
+    r = forecast(df, value_column="v", order_by="i", method="naive", horizon=2, train_cutoff=cutoff)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/mohammed/AIDatasetKit-r1/aidatasetkit/trends/forecast.py", line 264, in forecast
+    train = _training_slice(
+            ^^^^^^^^^^^^^^^^
+  File "/home/mohammed/AIDatasetKit-r1/aidatasetkit/trends/forecast.py", line 762, in _training_slice
+    cutoff = _coerce_cutoff(series, train_cutoff, order_by=order_by)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/mohammed/AIDatasetKit-r1/aidatasetkit/trends/forecast.py", line 975, in _coerce_cutoff
+    raise _refuse_cutoff(train_cutoff, order_by, "numeric order column needs a number")
+aidatasetkit.core.exceptions.ValidationError: train_cutoff '9' cannot be compared with order_by 'i': numeric order column needs a number. Pass a cutoff of the column's own type (no string fallback).

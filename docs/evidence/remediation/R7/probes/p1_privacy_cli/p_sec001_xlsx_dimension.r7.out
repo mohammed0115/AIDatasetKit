@@ -1,0 +1,8 @@
+original dimension: <dimension ref="A1:B5001" />
+original dimension: <dimension ref="A1:B5001" />
+honest max_rows=100 -> RowLimitError honest.xlsx exceeds the row limit (101 data rows > 100).
+forged_A1B2 max_rows=100 -> RowLimitError forged_A1B2.xlsx exceeds the row limit (101 data rows > 100).
+forged_A1A1 max_rows=100 -> RowLimitError forged_A1A1.xlsx exceeds the row limit (101 data rows > 100).
+honest default limits rows: 5000
+forged_A1B2 default limits rows: 5000
+warnings/notes: None ("The worksheet's declared dimension (2 row(s) x 2 column(s)) disagrees with its cells (5001 row(s) x 2 column(s)). Every cell was read; the declaration was ignored.",)
