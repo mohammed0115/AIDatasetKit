@@ -117,3 +117,24 @@ def test_new_r6_005_tiny_file_with_large_byte_limit_loads_under_as_cap(tmp_path:
     proc = subprocess.run([sys.executable, "-c", code, str(tmp_path / "tiny.csv")], capture_output=True,
                           text=True, timeout=300, env=env)
     assert proc.returncode == 0, proc.stderr[-500:]
+
+
+@pytest.mark.xfail(strict=True, reason="NEW-R6-006: detect_encoding labels Windows-1252 text as cp1256")
+def test_new_r6_006_detect_encoding_does_not_turn_latin_letters_into_arabic(tmp_path: Path) -> None:
+    path = tmp_path / "west.csv"
+    names = ["Muñoz Peña", "Zürich Café", "Søren Ærø"]
+    path.write_bytes(("supplier,amount\n" + "".join(f"{n},1\n" for n in names)).encode("cp1252"))
+    try:
+        loaded = load_table(path, options=LoadOptions(detect_encoding=True))
+    except Exception:  # noqa: BLE001 - refusing an unsupported encoding is an acceptable fix
+        return
+    assert loaded.frame["supplier"].tolist() == names
+
+
+@pytest.mark.xfail(strict=True, reason="NEW-R6-007: CSV codes with leading zeros silently become numbers")
+def test_new_r6_007_csv_codes_keep_leading_zeros(tmp_path: Path) -> None:
+    path = tmp_path / "ledger.csv"
+    path.write_text("account,amount\n00123,10.00\n0123,5.00\n123,1.00\n", encoding="utf-8")
+    loaded = load_table(path)
+    # Three distinct accounts; read as int64 they collapse into one (123, 123, 123).
+    assert [str(v) for v in loaded.frame["account"]] == ["00123", "0123", "123"] or loaded.metadata.warnings

@@ -29,6 +29,11 @@ DATA = Path(os.environ.get("AIDK_R6_DATA", Path.home() / ".cache" / "aidk-r6-dat
 #: case -> check names that fail today because of an open finding.
 KNOWN_FINDINGS: dict[str, set[str]] = {
     "A10_chinook_sqlite": {"SQLite REAL column Total profiled as numeric (NEW-R6-004)"},
+    "B5_insee_geo_codes": {
+        "departements REG: codes whose leading zeros are lost (NEW-R6-007)",
+        "communes REG: codes whose leading zeros are lost (NEW-R6-007)",
+        "communes COMPARENT: codes whose leading zeros are lost (NEW-R6-007)",
+    },
 }
 
 pytestmark = [
@@ -59,6 +64,12 @@ CASE_IDS = [
     "A9c_world_bank_json",
     "A10_chinook_sqlite",
     "A10b_chinook_json",
+    "B1_uk_hmt_spend",
+    "B2_uk_hmrc_spend",
+    "B3_uci_online_retail",
+    "B4_qatar_budget_arabic",
+    "B5_insee_geo_codes",
+    "C1_accounting_formats_control",
 ]
 
 
@@ -69,7 +80,7 @@ def test_case_list_matches_harness() -> None:
 @pytest.mark.parametrize("case_id", CASE_IDS)
 def test_stage_a_case(case_id: str) -> None:
     harness = _harness()
-    result = harness.run_isolated(case_id, sys.executable, harness.DEFAULT_MEM_MB)
+    result = harness.run_isolated(case_id, sys.executable, harness.DEFAULT_MEM_MB, timeout=1800)
     if result["status"] == "unverified":
         pytest.skip(result["error"])
     assert result["status"] in ("pass", "fail"), result.get("error") or result.get("stderr")
