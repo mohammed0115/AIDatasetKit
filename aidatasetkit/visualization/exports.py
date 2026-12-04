@@ -1,7 +1,36 @@
-"""Table and report export helpers (G8-13/15/16/17/18)."""
+"""Table and report export helpers (G8-13/15/16/17/18).
+
+Spreadsheet formula policy (SEC-010)
+------------------------------------
+A text cell whose first character a spreadsheet reads as the start of a formula
+can run that formula when the exported file is opened (``=HYPERLINK(...)``
+exfiltrating a neighbouring cell is the classic case). Both table exports
+neutralise such cells by default; ``neutralize_formulas=False`` opts out for a
+machine-to-machine round trip.
+
+* **What is a risky text cell.** A ``str`` value -- a data cell or a column
+  header -- that starts with one of :data:`FORMULA_PREFIXES`: ``=``, ``+``,
+  ``-``, ``@``, tab, carriage return, line feed, or the full-width forms
+  ``＝ ＋ － ＠``. A string that is exactly a plain decimal number (``"-5"``,
+  ``"+1.5e3"``) cannot be a formula and is left alone.
+* **Numbers are never touched.** Integer, float, boolean, datetime and other
+  non-``str`` values -- including genuine negative numbers, wherever they sit --
+  are written exactly as before.
+* **CSV.** A risky text cell gets a leading apostrophe (``'=HYPERLINK(...)``), the
+  OWASP-recommended neutralisation. The apostrophe is real content in the file,
+  so a reader that wants the original drops exactly one leading ``'`` from cells
+  the export result counts.
+* **Excel (.xlsx).** No apostrophe is added: every text cell is written as a
+  string cell (openpyxl ``data_type 's'``), never as a formula, so the value
+  reads back unchanged and nothing is evaluated on open.
+
+The number of neutralised cells and the policy are reported in
+:attr:`ExportResult.limitations`, so the change is never silent.
+"""
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Sequence
@@ -11,12 +40,127 @@ import pandas as pd
 from aidatasetkit.core.exceptions import MissingDependencyError, ValidationError
 
 __all__ = [
+    "FORMULA_PREFIXES",
     "ExportResult",
     "export_csv",
     "export_excel",
     "export_pdf_report",
+    "neutralize_formula_text",
     "write_markdown_report",
+    "write_neutralized_csv",
 ]
+
+#: First characters that make a spreadsheet treat a text cell as a formula (or,
+#: for tab / CR / LF, that a spreadsheet strips before reading one), plus their
+#: full-width forms, which some spreadsheet input paths normalise to ASCII.
+FORMULA_PREFIXES: tuple[str, ...] = (
+    "=",
+    "+",
+    "-",
+    "@",
+    "\t",
+    "\r",
+    "\n",
+    "\uff1d",  # FULLWIDTH EQUALS SIGN
+    "\uff0b",  # FULLWIDTH PLUS SIGN
+    "\uff0d",  # FULLWIDTH HYPHEN-MINUS
+    "\uff20",  # FULLWIDTH COMMERCIAL AT
+)
+
+#: A string that is exactly one plain decimal number cannot be a formula.
+_PLAIN_NUMBER = re.compile(r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?", re.ASCII)
+
+_CSV_POLICY = (
+    "SEC-010 formula policy: {count} text cell(s) (data or header) starting with "
+    "= + - @ tab CR LF or a full-width form were prefixed with an apostrophe; "
+    "numeric cells were not changed."
+)
+_EXCEL_POLICY = (
+    "SEC-010 formula policy: every text cell is written as a string cell, never a "
+    "formula; {count} text cell(s) (data or header) started with a formula "
+    "character and are stored verbatim as text."
+)
+_POLICY_OFF = (
+    "SEC-010 formula neutralisation was disabled by the caller "
+    "(neutralize_formulas=False); {count} text cell(s) start with a formula "
+    "character and may be evaluated by a spreadsheet."
+)
+
+
+def _is_risky(value: object) -> bool:
+    return (
+        isinstance(value, str)
+        and value.startswith(FORMULA_PREFIXES)
+        and _PLAIN_NUMBER.fullmatch(value) is None
+    )
+
+
+def neutralize_formula_text(value: object) -> object:
+    """Return ``value`` with a leading apostrophe if it is a risky text cell.
+
+    Only ``str`` values change; every other value (numbers included) is
+    returned as is. See the module docstring for the policy.
+    """
+    if _is_risky(value):
+        return "'" + str(value)
+    return value
+
+
+def _text_columns(frame: pd.DataFrame) -> list[int]:
+    """Positions of columns that can hold ``str`` values.
+
+    Object, string and categorical columns. Numeric, boolean and datetime
+    columns cannot hold a ``str`` and are never touched.
+    """
+    positions = []
+    for position in range(frame.shape[1]):
+        dtype = frame.dtypes.iloc[position]
+        if dtype == object or isinstance(dtype, (pd.StringDtype, pd.CategoricalDtype)):
+            positions.append(position)
+    return positions
+
+
+def _neutralized(frame: pd.DataFrame) -> tuple[pd.DataFrame, int]:
+    """A copy of ``frame`` with risky text cells escaped, and how many there were.
+
+    The caller's frame is never modified. Values that are not risky keep their
+    dtype; a column with at least one risky cell becomes ``object``.
+    """
+    count = 0
+    columns = list(frame.columns)
+    new_columns = []
+    for name in columns:
+        if _is_risky(name):
+            count += 1
+            new_columns.append(neutralize_formula_text(name))
+        else:
+            new_columns.append(name)
+    replacements: dict[int, pd.Series] = {}
+    for position in _text_columns(frame):
+        column = frame.iloc[:, position].astype(object)
+        mask = column.map(_is_risky).astype(bool)
+        hits = int(mask.sum())
+        if hits:
+            count += hits
+            escaped = column.copy()
+            escaped[mask] = escaped[mask].map(neutralize_formula_text)
+            replacements[position] = escaped
+    if count == 0:
+        return frame, 0
+    out = frame.copy()
+    for position, series in replacements.items():
+        out.isetitem(position, series.to_numpy(dtype=object))
+    if new_columns != columns:
+        out.columns = pd.Index(new_columns, dtype=object)
+    return out, count
+
+
+def _count_risky(frame: pd.DataFrame) -> int:
+    count = sum(1 for name in frame.columns if _is_risky(name))
+    for position in _text_columns(frame):
+        column = frame.iloc[:, position].astype(object)
+        count += int(column.map(_is_risky).astype(bool).sum())
+    return count
 
 
 @dataclass(frozen=True, slots=True)
@@ -37,21 +181,54 @@ class ExportResult:
         }
 
 
-def export_csv(frame: pd.DataFrame, path: str | Path) -> ExportResult:
+def write_neutralized_csv(
+    frame: pd.DataFrame, path: str | Path, *, neutralize_formulas: bool = True
+) -> tuple[str, ...]:
+    """Write ``frame`` as CSV under the SEC-010 policy; return the limitation note.
+
+    Shared by :func:`export_csv` and the ``aidatasetkit transform`` command so the
+    two cannot drift apart.
+    """
+    if neutralize_formulas:
+        safe, count = _neutralized(frame)
+        safe.to_csv(Path(path), index=False)
+        return (_CSV_POLICY.format(count=count),)
+    frame.to_csv(Path(path), index=False)
+    return (_POLICY_OFF.format(count=_count_risky(frame)),)
+
+
+def export_csv(
+    frame: pd.DataFrame, path: str | Path, *, neutralize_formulas: bool = True
+) -> ExportResult:
+    """Write ``frame`` to CSV without its index.
+
+    Text cells that a spreadsheet would read as a formula are prefixed with an
+    apostrophe unless ``neutralize_formulas=False`` (SEC-010; see the module
+    docstring). Numeric values are never changed.
+    """
     if not isinstance(frame, pd.DataFrame):
         raise ValidationError("export_csv requires a DataFrame.")
     target = Path(path)
-    frame.to_csv(target, index=False)
+    limitations = write_neutralized_csv(
+        frame, target, neutralize_formulas=neutralize_formulas
+    )
     return ExportResult(
         kind="csv_export",
         status="ok",
         path=str(target),
         assumptions=("CSV encodes the current frame values only.",),
-        limitations=(),
+        limitations=limitations,
     )
 
 
-def export_excel(frame: pd.DataFrame, path: str | Path) -> ExportResult:
+def export_excel(
+    frame: pd.DataFrame, path: str | Path, *, neutralize_formulas: bool = True
+) -> ExportResult:
+    """Write ``frame`` to .xlsx without its index.
+
+    Every text cell is stored as a string cell, never a formula, unless
+    ``neutralize_formulas=False`` (SEC-010). Values are written verbatim.
+    """
     if not isinstance(frame, pd.DataFrame):
         raise ValidationError("export_excel requires a DataFrame.")
     try:
@@ -62,13 +239,29 @@ def export_excel(frame: pd.DataFrame, path: str | Path) -> ExportResult:
             "(install aidatasetkit[excel])."
         ) from error
     target = Path(path)
-    frame.to_excel(target, index=False)
+    count = _count_risky(frame)
+    if not neutralize_formulas:
+        frame.to_excel(target, index=False)
+        limitations: tuple[str, ...] = (_POLICY_OFF.format(count=count),)
+    else:
+        sheet = "Sheet1"
+        with pd.ExcelWriter(target, engine="openpyxl") as writer:
+            frame.to_excel(writer, index=False, sheet_name=sheet)
+            worksheet = writer.sheets[sheet]
+            for row in worksheet.iter_rows():
+                for cell in row:
+                    # A DataFrame holds values, never formulas: the only way a
+                    # cell becomes 'f' here is openpyxl reading a str that starts
+                    # with '='. Store it as the text it is.
+                    if cell.data_type == "f":
+                        cell.data_type = "s"
+        limitations = (_EXCEL_POLICY.format(count=count),)
     return ExportResult(
         kind="excel_export",
         status="ok",
         path=str(target),
         assumptions=("Excel export uses openpyxl when installed.",),
-        limitations=(),
+        limitations=limitations,
     )
 
 
