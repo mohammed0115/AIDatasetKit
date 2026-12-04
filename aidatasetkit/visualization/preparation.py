@@ -402,7 +402,14 @@ class ChartPreparer:
         # result. Comparing the whole frame once per (label, class) pair scanned
         # it max_categories x n_classes times; converting both columns to text
         # first cost another two passes over every row.
-        tally = frame.groupby([feature, target], observed=True, dropna=True).size()
+        _refuse_shared_text(frame[target])
+        # 1 and True are equal, so grouping raw values merges them although their
+        # text differs; such columns are grouped by text instead (R5-B sweep).
+        keys = [
+            frame[column].astype(str) if _equality_merges_text(frame[column]) else frame[column]
+            for column in (feature, target)
+        ]
+        tally = frame.groupby(keys, observed=True, dropna=True).size()
         by_label: dict[str, dict[str, int]] = {}
         for key, count in tally.items():
             # A two-key groupby indexes its counts by (feature, class) pairs.
@@ -411,7 +418,7 @@ class ChartPreparer:
             label_value, class_value = key
             by_label.setdefault(str(label_value), {})[str(class_value)] = int(count)
 
-        class_labels = sorted({str(value) for value in frame[target].unique()})
+        class_labels = sorted({str(value) for value in keys[1].unique()})
         counts = [
             [by_label.get(label, {}).get(cls, 0) for cls in class_labels]
             for label in feature_labels
@@ -467,6 +474,7 @@ class ChartPreparer:
         Every non-missing observation stays counted: the folded bucket holds the
         sum of the tail, so the bars still add up to the column's non-null total.
         """
+        _refuse_shared_text(series)
         counted = series.dropna().astype(str).value_counts()
         total = int(counted.sum())
         budget = (config if config is not None else self._config).max_categories
@@ -672,6 +680,46 @@ class ChartPreparer:
             ),
             warnings=(),
         )
+
+
+def _refuse_shared_text(series: pd.Series) -> None:
+    """Refuse a label column where a text and a non-text value read the same (RV4-003).
+
+    Chart categories are text, so ``0`` and ``"0"`` would become one bar with
+    both counts. Only object and categorical columns can mix the two; other
+    dtypes return at once.
+    """
+    present = series.dropna()
+    dtype = present.dtype
+    if isinstance(dtype, pd.CategoricalDtype):
+        values = list(dtype.categories)
+    elif dtype == object:
+        try:
+            values = list(pd.unique(present.to_numpy(dtype=object)))
+        except TypeError:  # unhashable cells (lists): compare their text forms instead
+            values = list(present)
+    else:
+        return
+    texts = {value for value in values if isinstance(value, str)}
+    shared = sorted(
+        {str(value) for value in values if not isinstance(value, str)} & texts
+    )
+    if shared:
+        raise InvalidVisualizationRequest(
+            f"Column {series.name!s} holds text and non-text values that read the same "
+            f"({len(shared)} such value(s)), so their categories cannot be told apart "
+            "on a chart. Cast the column to one type before charting it."
+        )
+
+
+def _equality_merges_text(series: pd.Series) -> bool:
+    """True if equal-but-differently-written values (1, 1.0, True) share a column."""
+    if series.dtype != object:
+        return False
+    try:
+        return bool(series.nunique(dropna=True) != series.astype(str).nunique(dropna=True))
+    except TypeError:
+        return True
 
 
 def _finite_values(series: pd.Series) -> tuple[np.ndarray, tuple[int, int]]:
