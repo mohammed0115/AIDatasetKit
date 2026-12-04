@@ -552,6 +552,19 @@ _IDENTIFIER_TOKENS = frozenset({
     "reference", "serial", "account", "acct", "رقم", "معرف", "كود", "رمز", "مفتاح",
 })
 
+#: Words that make a ``name`` key structural (a column, test or metric name),
+#: not a person's name. Any other key with a ``name`` token has its text
+#: redacted (RV-003); numbers under it survive.
+_STRUCTURAL_NAME_WORDS = frozenset({
+    "column", "columns", "col", "field", "fields", "metric", "metrics", "measure", "test",
+    "statistic", "stat", "method", "operation", "op", "function", "func", "dataset", "data",
+    "table", "sheet", "file", "filename", "path", "feature", "features", "variable", "var",
+    "attribute", "attr", "group", "segment", "series", "category", "dimension", "index",
+    "model", "algorithm", "kind", "type", "format", "unit", "units", "policy", "rule",
+    "parameter", "param", "estimator", "step", "stage", "source", "target", "key", "schema",
+    "event", "project", "report", "section", "check", "contract",
+})
+
 #: Keys whose contents are raw records or examples: every leaf is redacted.
 _RAW_KEYS = frozenset({
     "raw", "record", "records", "example", "examples", "sample", "samples", "samplevalues",
@@ -705,6 +718,23 @@ def _numeric_code_like(series: pd.Series) -> bool:
     return False
 
 
+#: An integral cell this large in an *inferred* measure column is exported as
+#: redacted: nine or more digits is the length of phone numbers and national
+#: IDs (RV-001). Declare the column a measure (``column_roles``) or allow it
+#: (``allow_columns``) to export such values in clear.
+_IDENTIFIER_LIKE_MAGNITUDE = 1e8
+
+
+def _identifier_like_cell(cell: Any) -> bool:
+    if isinstance(cell, bool) or not isinstance(cell, (int, float)):
+        return False
+    number = float(cell)
+    return (
+        math.isfinite(number) and number == math.floor(number)
+        and abs(number) >= _IDENTIFIER_LIKE_MAGNITUDE
+    )
+
+
 def _string_sequence(value: Any, *, name: str) -> tuple[str, ...]:
     if isinstance(value, (str, bytes)) or not isinstance(value, Sequence):
         raise ValidationError(f"{name} must be a sequence of strings, not {type(value).__name__}.")
@@ -795,7 +825,11 @@ class ResultTablePolicy:
         """The exported form of one cell of ``column``."""
         cell = json_cell(value)
         treatment = self.treatment[column]
-        if cell is None or treatment.startswith("clear:"):
+        if cell is None:
+            return cell
+        if treatment == "clear:measure" and _identifier_like_cell(cell):
+            return REDACTED  # an inferred measure never exports an ID-like integer (RV-001)
+        if treatment.startswith("clear:"):
             return cell
         if treatment.startswith("digest:"):
             return label_digest(cell)
@@ -809,17 +843,24 @@ class ResultTablePolicy:
         """
         hidden: dict[str, Any] = {}
         for position, column in enumerate(str(c) for c in frame.columns):
-            if self.treatment[column].startswith("clear:"):
+            treatment = self.treatment[column]
+            inferred_measure = treatment == "clear:measure"
+            if treatment.startswith("clear:") and not inferred_measure:
                 continue
             for value in frame.iloc[:, position].tolist():
                 cell = json_cell(value)
                 if cell is None or isinstance(cell, bool):
                     continue
+                if inferred_measure and not _identifier_like_cell(cell):
+                    continue
                 if isinstance(cell, (int, float)) and abs(cell) < 1e7:
                     continue  # small numbers collide with counts; never match them
-                text = str(cell)
-                if text not in hidden:
-                    hidden[text] = self.export(column, value)
+                replacement = self.export(column, value)
+                texts = [str(cell)]
+                if isinstance(cell, float) and cell == math.floor(cell):
+                    texts.append(str(int(cell)))  # 12345678901.0 is repeated as 12345678901
+                for text in texts:
+                    hidden.setdefault(text, replacement)
         return hidden
 
     def manifest(self, *, redacted_cells: int, digested_cells: int,
@@ -836,7 +877,8 @@ class ResultTablePolicy:
             "evidence_values_replaced": evidence_values,
             "note": (
                 "Default deny: only numeric non-identifier measures, producer-declared "
-                "periods/structural columns and caller-allowed columns are exported in clear. "
+                "periods/structural columns and caller-allowed columns are exported in clear; "
+                "in an inferred measure, integral values of nine or more digits are redacted. "
                 "Detection is best effort, not perfect PII detection."
             ),
         }
@@ -1001,6 +1043,9 @@ def _redact_mapping(payload: Mapping[str, Any]) -> tuple[dict[str, Any], tuple[s
             return "all"
         if joined in _VALUE_KEYS or (tokens and tokens[-1] in {"value", "values"}):
             return "text"
+        token_set = set(tokens)
+        if token_set & _NAME_WORDS and not token_set & _STRUCTURAL_NAME_WORDS:
+            return "text"  # a name of something unstated: possibly a person (RV-003)
         return None
 
     def leaf(node: Any, mode: str | None, path: str) -> Any:
@@ -1069,6 +1114,41 @@ _CANDIDATE_KIND = AnalyticalKind.CANDIDATE_RELATIONSHIP.value
 _MAX_EVIDENCE_DEPTH = 64
 
 
+#: Fields every ``RelationshipValidationReport.to_dict()`` carries (RV-002).
+_VALIDATION_COUNT_FIELDS = (
+    "left_row_count", "right_row_count", "left_unique_keys", "right_unique_keys",
+    "matched_key_count", "left_orphan_rows", "right_orphan_rows", "projected_join_rows",
+)
+
+
+def _complete_validation_report(node: Mapping[str, Any]) -> bool:
+    """Whether a ``relationship_validation`` mapping has the full shape of a real
+    report: a contract naming its keys on both sides, declared and observed
+    cardinality, every count as a non-negative integer, and an explicit, empty
+    ``violations`` list (RV-002). A bare ``status: verified`` flag is not
+    evidence. A complete mapping can still be forged by hand; only a report
+    produced by :func:`validate_relationship` is evidence of validation.
+    """
+    violations = node.get("violations")
+    if not isinstance(violations, (list, tuple)) or violations:
+        return False
+    contract = node.get("contract")
+    if not isinstance(contract, Mapping):
+        return False
+    for side in ("left_on", "right_on"):
+        keys = contract.get(side)
+        if not isinstance(keys, (list, tuple)) or not keys:
+            return False
+    if not all(isinstance(node.get(f), str) for f in ("declared_cardinality",
+                                                         "observed_cardinality")):
+        return False
+    for field in _VALIDATION_COUNT_FIELDS:
+        value = node.get(field)
+        if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+            return False
+    return True
+
+
 def derive_relationship_kind(payload: Mapping[str, Any] | None) -> AnalyticalKind:
     """The truth class a relationships payload actually supports.
 
@@ -1091,7 +1171,7 @@ def derive_relationship_kind(payload: Mapping[str, Any] | None) -> AnalyticalKin
         if isinstance(node, Mapping):
             kind = node.get("kind")
             if kind == _VALIDATION_KIND:
-                if node.get("status") == "verified" and not node.get("violations"):
+                if node.get("status") == "verified" and _complete_validation_report(node):
                     verified += 1
                 else:
                     unresolved += 1

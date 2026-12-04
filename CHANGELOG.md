@@ -9,6 +9,25 @@ Versions before `1.0` may change public interfaces and the artifact schema; see
 First alpha, not yet released: nothing has been published to PyPI, TestPyPI or
 as a GitHub release, and no version is tagged. Everything below is new.
 
+### Independent review of R1 + R2: fixes (review/r1-r2-independent)
+
+A non-Claude reviewer (Grok 4.7) verified 56 of 58 claimed fixes and reported
+five findings, all recorded in `docs/cto/OPEN_FINDINGS_REGISTER.csv`.
+
+- **RV-001 (privacy).** A result column inferred to be a measure now redacts
+  any whole-number cell of nine or more digits, and the same value is scrubbed
+  wherever the producer repeats it in its evidence (also when the table holds
+  `12345678901.0` and the evidence `12345678901`). Declared measures
+  (`column_roles`, `allow_columns`) are exported unchanged.
+- **RV-002 (truth classes).** `derive_relationship_kind` counts a
+  `relationship_validation` mapping as verified only when it has the full
+  report shape, including an explicit empty `violations` list. A bare
+  `status: "verified"` flag is `insufficient_evidence`.
+- **RV-003 (privacy).** Text under a key containing `name` is redacted unless
+  the key names a structural thing (`column_name`, `test_name`, ...).
+- **RV-004** is the registered NEW-R2A-002; **RV-005** (CSV re-read window,
+  refused but parsed) is open for R3.
+
 ### R2 remediation: scientific, statistical and financial correctness (CTO-038)
 
 The candidate branch is `r2-candidate`, stacked on `r1-candidate`. It is not

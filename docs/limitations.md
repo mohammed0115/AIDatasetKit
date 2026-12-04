@@ -317,10 +317,17 @@ behaviour. They are listed here so nobody relies on them unknowingly.
   rule for "identifier-like" numbers is conservative and fallible in both
   directions: a measure whose values all have eight or more digits, or whose
   name contains a personal or identifier token, is redacted until you declare
-  it. See [privacy.md](privacy.md).
+  it. In a column inferred to be a measure, any whole-number cell of nine or
+  more digits (the length of phone numbers and national IDs) is redacted on its
+  own, even when the rest of the column is exported (RV-001); a genuine total
+  that large needs `column_roles={"<column>": "measure"}`. See
+  [privacy.md](privacy.md).
 - **Key and value-pattern redaction is best effort.** It is defence in depth for
   mappings you build yourself, not a boundary, and not complete PII detection.
-  Column names are always exported.
+  Column names are always exported. Text under any key containing the word
+  `name` is redacted unless the key names a structural thing (`column_name`,
+  `metric_name`, `test_name`, ...), so `arabic_name` or `display_name` is
+  redacted (RV-003); numbers under such keys survive.
 - **Digests are guessable** for small domains, and there is no minimum group
   size: a per-person aggregate is still that person's record.
 - **The relationships truth class is derived from evidence.** Only validation
@@ -332,7 +339,13 @@ behaviour. They are listed here so nobody relies on them unknowingly.
   support — verified or mixed without validated reports, `observed_fact` on
   forecasts, a relationship class on another section — is refused, and the
   refusal is recorded in the section `limitations`. A verified M:N contract
-  means "verified as M:N", not "safe to aggregate across".
+  means "verified as M:N", not "safe to aggregate across". A mapping counts as
+  a validation report only with the full report shape (contract keys,
+  cardinalities, non-negative integer counts and an explicit empty
+  `violations` list); a bare `status: "verified"` flag is not evidence (RV-002).
+  A plain mapping cannot be authenticated, so a hand-built mapping with the
+  complete shape is still believed; pass reports produced by
+  `validate_relationship` / `relationship_payload`.
 - **Context `limitations` and `warnings` must be sequences of strings.** A bare
   string is refused.
 - **Dashboards digest group and category labels by default**
