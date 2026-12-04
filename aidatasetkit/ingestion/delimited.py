@@ -22,9 +22,12 @@ repair:
    encoding, then check that pandas found exactly the number of data rows the
    validation pass counted. Two parsers disagreeing is refused, not resolved.
 
-The cost is two full passes over the file (the :mod:`csv` validation and the
-pandas parse) plus a bounded sample; no second copy of the file is held in
-memory, and nothing here streams the table itself -- the frame is loaded whole.
+The cost is two full passes over the content (the :mod:`csv` validation and the
+pandas parse) plus a bounded sample. :func:`~aidatasetkit.ingestion.load_table`
+passes the file's bytes, read once and bounded by ``max_source_bytes``, as
+``data``: every pass then reads that one snapshot, so the bytes validated are
+the bytes parsed (RV-005), and the snapshot is the only copy held. Nothing here
+streams the table itself -- the frame is loaded whole.
 
 Blank lines -- lines with no characters at all -- are ignored, as pandas
 ignores them. A line of spaces is a record, and in a table of two or more
@@ -39,6 +42,7 @@ import threading
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
+from typing import IO
 
 from aidatasetkit.core.exceptions import (
     AmbiguousDelimiterError,
@@ -92,16 +96,26 @@ def plan_delimited(
     fmt: TableFormat,
     options: LoadOptions,
     limits: IngestionLimits | None = None,
+    *,
+    data: bytes | None = None,
 ) -> DelimitedPlan:
     """Detect and validate; return the plan the parse will follow.
+
+    ``data``, when given, is the file's content already read once by the caller
+    (a bounded snapshot); every read then comes from it and ``path`` is used
+    only to name the file in messages. The caller parses the same ``data``, so
+    the bytes validated are provably the bytes parsed (RV-005).
 
     Raises:
         EmptyInputError, EncodingError, MalformedInputError,
         AmbiguousDelimiterError, DuplicateHeadersError.
     """
     limits = limits if limits is not None else IngestionLimits()
-    with open(path, "rb") as handle:
-        probe = handle.read(_PROBE_BYTES)
+    if data is not None:
+        probe = data[:_PROBE_BYTES]
+    else:
+        with open(path, "rb") as handle:
+            probe = handle.read(_PROBE_BYTES)
     if not probe:
         raise EmptyInputError(f"{path.name} is empty (0 bytes); there is no table to read.")
     if b"\x00" in probe:
@@ -123,10 +137,14 @@ def plan_delimited(
     # attempt leaves it untouched, and only a field longer than the global
     # (131072 characters by default) repeats the work with it raised.
     try:
-        plan = _detect_and_validate(path, fmt, options, limits, encoding, raised=False)
+        plan = _detect_and_validate(
+            path, fmt, options, limits, encoding, raised=False, data=data
+        )
     except _GlobalFieldLimitTooLow:
         with _unbounded_field_size_limit():
-            plan = _detect_and_validate(path, fmt, options, limits, encoding, raised=True)
+            plan = _detect_and_validate(
+                path, fmt, options, limits, encoding, raised=True, data=data
+            )
     delimiter, source, single, rows, columns = plan
     if single:
         notes.append(
@@ -152,13 +170,16 @@ def _detect_and_validate(
     encoding: str,
     *,
     raised: bool,
+    data: bytes | None = None,
 ) -> tuple[str, DelimiterSource, bool, int, int]:
     """Detection on the sample, then the validating pass. Pure: safe to repeat."""
-    sample, complete = _read_sample(path, encoding)
+    sample, complete = _read_sample(path, encoding, data)
     if not sample.strip() and complete:
         raise EmptyInputError(f"{path.name} contains only whitespace; there is no table to read.")
     delimiter, source, single = _choose(path, sample, complete, fmt, options, raised=raised)
-    rows, columns = _validate(path, encoding, delimiter, options.header, limits, raised=raised)
+    rows, columns = _validate(
+        path, encoding, delimiter, options.header, limits, raised=raised, data=data
+    )
     return delimiter, source, single, rows, columns
 
 
@@ -201,10 +222,21 @@ def _is_field_limit(error: csv.Error) -> bool:
 # --------------------------------------------------------------------------- #
 
 
-def _read_sample(path: Path, encoding: str) -> tuple[str, bool]:
+def _open_text(path: Path, encoding: str, data: bytes | None) -> IO[str]:
+    """A strict text reader over the snapshot ``data`` if given, else over ``path``.
+
+    ``io.BytesIO`` over an existing ``bytes`` object shares its buffer, so reading
+    the snapshot adds no second copy of the file.
+    """
+    if data is None:
+        return open(path, encoding=encoding, newline="", errors="strict")
+    return io.TextIOWrapper(io.BytesIO(data), encoding=encoding, newline="", errors="strict")
+
+
+def _read_sample(path: Path, encoding: str, data: bytes | None = None) -> tuple[str, bool]:
     """The first :data:`SAMPLE_CHARS` characters, and whether that is the whole file."""
     try:
-        with open(path, encoding=encoding, newline="", errors="strict") as handle:
+        with _open_text(path, encoding, data) as handle:
             sample = handle.read(SAMPLE_CHARS)
             complete = handle.read(1) == ""
     except UnicodeDecodeError as error:
@@ -335,6 +367,7 @@ def _validate(
     limits: IngestionLimits,
     *,
     raised: bool = True,
+    data: bytes | None = None,
 ) -> tuple[int, int]:
     """One streaming pass: every record's width and longest field, the header, the row count.
 
@@ -351,7 +384,7 @@ def _validate(
     field_limit = limits.max_field_length
     try:
         try:
-            with open(path, encoding=encoding, newline="", errors="strict") as handle:
+            with _open_text(path, encoding, data) as handle:
                 reader = csv.reader(handle, delimiter=delimiter, strict=True)
                 for record in reader:
                     if not record:

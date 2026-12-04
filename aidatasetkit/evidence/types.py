@@ -435,17 +435,17 @@ def _parse_datetime_endpoint(value: Any, field_name: str) -> tuple[int, bool] | 
             int(parts[key]) for key in ("year", "month", "day", "hour", "minute", "second")
         )
         if parts["year"] != f"{year:04d}":
-            raise ValueError("noncanonical year")
+            raise _invalid_endpoint(field_name, "noncanonical year")
         month_lengths = (31, 29 if calendar.isleap(year) else 28, 31, 30, 31, 30,
                          31, 31, 30, 31, 30, 31)
         if not (1 <= month <= 12 and 1 <= day <= month_lengths[month - 1]):
-            raise ValueError("impossible calendar date")
+            raise _invalid_endpoint(field_name, "impossible calendar date")
         if not (hour < 24 and minute < 60 and second < 60):
-            raise ValueError("impossible time")
+            raise _invalid_endpoint(field_name, "impossible time")
         fraction = parts["fraction"]
         nanoseconds = int(fraction.ljust(9, "0")) if fraction else 0
         if fraction and (nanoseconds == 0 or (len(fraction) == 9 and nanoseconds % 1000 == 0)):
-            raise ValueError("noncanonical fraction")
+            raise _invalid_endpoint(field_name, "noncanonical fraction")
 
         offset = 0
         if parts["offset"]:
@@ -454,16 +454,16 @@ def _parse_datetime_endpoint(value: Any, field_name: str) -> tuple[int, bool] | 
             offset_second = int(parts["offset_second"] or 0)
             offset_fraction = int(parts["offset_fraction"] or 0)
             if not (offset_hour < 24 and offset_minute < 60 and offset_second < 60):
-                raise ValueError("impossible offset")
+                raise _invalid_endpoint(field_name, "impossible offset")
             if parts["offset_fraction"] and offset_fraction == 0:
-                raise ValueError("noncanonical offset fraction")
+                raise _invalid_endpoint(field_name, "noncanonical offset fraction")
             if parts["offset_second"] and offset_second == offset_fraction == 0:
-                raise ValueError("noncanonical offset seconds")
+                raise _invalid_endpoint(field_name, "noncanonical offset seconds")
             offset = ((offset_hour * 60 + offset_minute) * 60 + offset_second) * 10**9
             offset += offset_fraction * 1000
             if parts["sign"] == "-":
                 if offset == 0:
-                    raise ValueError("noncanonical negative zero offset")
+                    raise _invalid_endpoint(field_name, "noncanonical negative zero offset")
                 offset = -offset
 
         # Gregorian ordinal arithmetic works for year zero and negative/expanded
@@ -478,10 +478,16 @@ def _parse_datetime_endpoint(value: Any, field_name: str) -> tuple[int, bool] | 
         instant = ((days * 24 + hour) * 3600 + minute * 60 + second) * 10**9
         instant += nanoseconds - offset
         if not ((-(2**63) + 1) * 10**9 <= instant <= (2**63 - 1) * 10**9):
-            raise ValueError("outside native datetime range")
+            raise _invalid_endpoint(field_name, "outside native datetime range")
         return instant, parts["offset"] is not None
     except ValueError as error:
         raise EvidenceError(f"Datetime evidence {field_name} is not a valid canonical endpoint.") from error
+
+
+def _invalid_endpoint(field_name: str, reason: str) -> EvidenceError:
+    return EvidenceError(
+        f"Datetime evidence {field_name} is not a valid canonical endpoint ({reason})."
+    )
 
 
 def _parse_positive_duration(value: Any, field_name: str) -> pd.Timedelta | None:

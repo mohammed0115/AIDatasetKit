@@ -1,0 +1,19 @@
+publish name '../escape.txt'                            -> aidatasetkit.core.exceptions.PublicationError: '../escape.txt' cannot be published: a name must be a single path component without a leading dot, and 'manifest.json' is reserved.
+publish name '/etc/x'                                   -> aidatasetkit.core.exceptions.PublicationError: '/etc/x' cannot be published: a name must be a single path component without a leading dot, and 'manifest.json' is reserved.
+publish name '.hidden'                                  -> aidatasetkit.core.exceptions.PublicationError: '.hidden' cannot be published: a name must be a single path component without a leading dot, and 'manifest.json' is reserved.
+publish name 'a/b'                                      -> aidatasetkit.core.exceptions.PublicationError: 'a/b' cannot be published: a name must be a single path component without a leading dot, and 'manifest.json' is reserved.
+publish name 'manifest.json'                            -> aidatasetkit.core.exceptions.PublicationError: 'manifest.json' cannot be published: a name must be a single path component without a leading dot, and 'manifest.json' is reserved.
+publish name 'CURRENT\x00'                              -> aidatasetkit.core.exceptions.PublicationError: 'CURRENT\x00' cannot be published: a name must be a single path component without a leading dot, and 'manifest.json' is reserved.
+publish name '..'                                       -> aidatasetkit.core.exceptions.PublicationError: '..' cannot be published: a name must be a single path component without a leading dot, and 'manifest.json' is reserved.
+publish name 'a\\..\\b'                                 -> aidatasetkit.core.exceptions.PublicationError: 'a\\..\\b' cannot be published: a name must be a single path component without a leading dot, and 'manifest.json' is reserved.
+publish name 'audit.json\n'                             -> OK ['audit.json\n']
+escape file created: False
+SEC-012 publish with runs/ -> ../outside                -> OK '20261204T11165959782'
+   files under outside/: 3
+SEC-012 publish with .staging/ -> ../outside            -> OK '20261204T11165959887'
+C18 read_current traversal run_id                       -> aidatasetkit.core.exceptions.CorruptPublicationError: CURRENT names '../../outside', which is not a run identifier.
+SEC-011 read_current, audit.json symlinked outside      -> OK b'TOP-SECRET-CANARY\n'
+SEC-011 read_current, audit.json -> /dev/zero           -> builtins.MemoryError: 
+SEC-011 read_current, manifest.json -> /dev/zero        -> builtins.MemoryError: 
+SEC-013 publish {"audit.json\n"} then read back         -> OK ['audit.json\n']
+   on-disk names: ["'manifest.json'", "'audit.json\\n'"]

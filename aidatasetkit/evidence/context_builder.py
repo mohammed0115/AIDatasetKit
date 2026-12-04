@@ -11,12 +11,17 @@ import hashlib
 import math
 import re
 import unicodedata
+import weakref
 from collections.abc import Mapping, Sequence
 from typing import Any
 
 import numpy as np
 import pandas as pd
 
+from aidatasetkit.contracts.relationship import (
+    RelationshipValidationReport,
+    is_issued_report,
+)
 from aidatasetkit.core.exceptions import ContextResourceLimitError, ValidationError
 from aidatasetkit.evidence.context_types import (
     CONTEXT_SCHEMA_ID,
@@ -50,6 +55,7 @@ __all__ = [
     "MAPPING_REDACTION_POLICY",
     "REDACTED",
     "RESULT_TABLE_POLICY",
+    "RelationshipEvidence",
     "ResultTablePolicy",
     "build_analytical_context",
     "derive_relationship_kind",
@@ -156,17 +162,38 @@ def build_analytical_context(
         "visualization_plan": visualization_plan,
     }
     raw_payloads: dict[str, Mapping[str, Any] | None] = {"audit": _audit_payload(audit)}
+    withheld: dict[str, Any] = {}
     for key, value in supplied.items():
-        raw_payloads[key] = _producer_payload(value, path=key, redact=redact_values)
+        raw_payloads[key] = _producer_payload(
+            value, path=key, redact=redact_values, hidden_out=withheld
+        )
+    if withheld:
+        # A value withheld from one result table is withheld everywhere: the same
+        # identifier repeated in another section's payload is replaced as well.
+        for key, payload in raw_payloads.items():
+            if payload is not None:
+                raw_payloads[key] = dict(scrub_evidence(payload, withheld)[0])
+    if raw_payloads["relationships"] is not None:
+        # Report objects nested in a mapping are evidence for the truth class
+        # (derived from the original argument below) and data in the payload.
+        raw_payloads["relationships"] = _reports_as_mappings(raw_payloads["relationships"])
 
     # Truth classes come from evidence, before any redaction touches the payload.
     evidence_kinds = dict(_DEFAULT_KIND)
-    evidence_kinds["relationships"] = derive_relationship_kind(raw_payloads["relationships"])
+    evidence_kinds["relationships"], unverified_claims = _relationship_evidence(relationships)
     section_notes: dict[str, tuple[str, ...]] = {}
     resolved_kinds: dict[str, AnalyticalKind] = {}
     for key in SECTION_KEYS:
         resolved_kinds[key], section_notes[key] = _resolve_kind(
             key, evidence_kinds[key], kind_overrides.get(key)
+        )
+    if unverified_claims:
+        section_notes["relationships"] = section_notes["relationships"] + (
+            f"unverified_relationship_claims: {unverified_claims} validation report(s) "
+            "arrived as plain data (a mapping or deserialised JSON), not as a report "
+            "this process's validate_relationship produced; their 'verified' status "
+            "cannot be checked and they are counted as candidates (RV-002). Pass the "
+            "report objects, or the frames and contracts to build_multi_dataset_context.",
         )
     kind_notes = dict(section_notes)
 
@@ -250,7 +277,22 @@ def build_analytical_context(
     if _within_budget(context, budget):
         return context
 
+    def reassemble(sections: Mapping[str, ContextSection], dropped: list[str]) -> AnalyticalContext:
+        return _with_visualization_integrity(
+            _assemble(
+                sections=sections,
+                limitations=base_limitations + [f"omitted_sections:{','.join(dropped)}"],
+                warnings=base_warnings,
+                provenance=prov,
+                truth_notes=notes,
+                budget=budget,
+                omitted=tuple(dropped),
+            )
+        )
+
     working = dict(context.sections)
+    present = dict(context.sections)
+    late: list[str] = []
     for key in OMITTABLE_SECTION_KEYS:
         if working[key].status is not SectionStatus.PRESENT:
             continue
@@ -265,26 +307,29 @@ def build_analytical_context(
             ),
             error=None,
         )
-        omitted.append(key)
-        context = _assemble(
-            sections=working,
-            limitations=base_limitations
-            + [f"omitted_sections:{','.join(omitted)}"],
-            warnings=base_warnings,
-            provenance=prov,
-            truth_notes=notes,
-            budget=budget,
-            omitted=tuple(omitted),
-        )
-        context = _with_visualization_integrity(context)
+        late.append(key)
+        context = reassemble(working, omitted + late)
         if _within_budget(context, budget):
+            # Omission follows OMITTABLE_SECTION_KEYS, but a section dropped
+            # earlier may have been dropped only because a later, larger one was
+            # still present. Put each back, most protected first, and keep it
+            # whenever the document still fits (AI-004): a section is omitted
+            # only when the context cannot hold it beside the sections kept.
+            for earlier in reversed(late[:-1]):
+                trial = dict(working)
+                trial[earlier] = present[earlier]
+                kept = [name for name in late if name != earlier]
+                candidate = reassemble(trial, omitted + kept)
+                if _within_budget(candidate, budget):
+                    working, late, context = trial, kept, candidate
             return context
 
     actual = context.serialized_size_bytes()
     raise ContextResourceLimitError(
         "Analytical context exceeds max_serialized_bytes after omitting every "
         f"optional section ({actual} > {budget.max_serialized_bytes}). Mandatory "
-        "fields were not truncated.",
+        f"fields were not truncated. {actual} bytes is the smallest context these "
+        "inputs allow; an empty context alone is about 1.9 KB (AI-005).",
         limit_name="max_serialized_bytes",
         limit_value=budget.max_serialized_bytes,
         actual_value=actual,
@@ -363,7 +408,7 @@ def _initial_section(
     if key in status_overrides:
         status = status_overrides[key]
         if status is SectionStatus.PRESENT and payload is None:
-            raise ValueError(f"section {key!r} marked present but payload is missing")
+            raise ValidationError(f"section {key!r} marked present but payload is missing")
         present = status is SectionStatus.PRESENT
         return ContextSection(
             status=status,
@@ -575,6 +620,9 @@ _VALUE_KEYS = frozenset({"value", "values", "topvalue", "topvalues"})
 
 _EMAIL_PATTERN = re.compile(r"[^\s@]+@[^\s@]+\.[^\s@]+")
 _PHONE_LIKE = re.compile(r"\+?[\d\s().\-]{9,}")
+#: Nine or more consecutive digits inside longer text ("call 0912345678"), not
+#: part of a decimal number or of a word, hex digest or timestamp token (CTO-039 B).
+_EMBEDDED_DIGIT_RUN = re.compile(r"(?<![\w.])\+?\d{9,}(?![\w.])")
 
 
 def key_tokens(name: object) -> tuple[str, ...]:
@@ -623,7 +671,7 @@ def looks_like_personal_value(value: str) -> bool:
     stripped = value.strip()
     if _PHONE_LIKE.fullmatch(stripped):
         return sum(ch.isdigit() for ch in stripped) >= 9
-    return False
+    return bool(_EMBEDDED_DIGIT_RUN.search(value))
 
 
 def label_digest(value: Any) -> str:
@@ -982,14 +1030,24 @@ def export_result_table(
     return rows, dict(scrubbed), manifest, non_finite
 
 
-def _producer_payload(value: Any, *, path: str, redact: bool) -> Mapping[str, Any] | None:
-    """A producer result as a mapping; its evidence is scrubbed by the table policy."""
+def _producer_payload(
+    value: Any, *, path: str, redact: bool, hidden_out: dict[str, Any] | None = None
+) -> Mapping[str, Any] | None:
+    """A producer result as a mapping; its evidence is scrubbed by the table policy.
+
+    ``hidden_out`` collects the table values the policy withheld, so the builder
+    can scrub them from every other section too (CTO-039 B).
+    """
     if value is None:
         return None
     mapping = as_mapping(value, path=path)
     frame = result_frame(value)
     if not redact or frame is None or mapping is None:
         return mapping
+    if hidden_out is not None:
+        policy = ResultTablePolicy(frame, result=value, evidence=mapping)
+        for text, replacement in policy.hidden_values(frame).items():
+            hidden_out.setdefault(text, replacement)
     _, scrubbed, manifest, _ = export_result_table(value, frame, mapping)
     if manifest["evidence_values_replaced"]:
         scrubbed["result_privacy"] = {
@@ -1149,30 +1207,113 @@ def _complete_validation_report(node: Mapping[str, Any]) -> bool:
     return True
 
 
-def derive_relationship_kind(payload: Mapping[str, Any] | None) -> AnalyticalKind:
+class RelationshipEvidence(dict[str, Any]):
+    """A relationships payload issued by :func:`relationship_payload` (RV-002).
+
+    A plain ``dict`` to every consumer. Its only difference is that the library
+    registered it, with a digest of its content, when it built it from
+    validations it ran itself; :func:`derive_relationship_kind` trusts the
+    ``verified`` reports in it for that reason. Editing it, copying it
+    (``dict(payload)``) or sending it through JSON yields an ordinary mapping,
+    which is not trusted.
+    """
+
+    __slots__ = ("__weakref__", "_issued_digest")
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self._issued_digest = ""
+
+
+#: Payloads issued in this process and still alive, by ``id``.
+_ISSUED_PAYLOADS: weakref.WeakValueDictionary[int, RelationshipEvidence] = (
+    weakref.WeakValueDictionary()
+)
+
+
+def _payload_digest(payload: Mapping[str, Any]) -> str:
+    return hashlib.sha256(
+        canonical_json(dict(payload), indent=None).encode("utf-8")
+    ).hexdigest()
+
+
+def issue_relationship_evidence(payload: Mapping[str, Any]) -> RelationshipEvidence:
+    """Register a payload the library built from its own validations. Library use."""
+    issued = RelationshipEvidence(payload)
+    issued._issued_digest = _payload_digest(issued)
+    _ISSUED_PAYLOADS[id(issued)] = issued
+    return issued
+
+
+def _is_issued_payload(value: object) -> bool:
+    return (
+        isinstance(value, RelationshipEvidence)
+        and _ISSUED_PAYLOADS.get(id(value)) is value
+        and value._issued_digest == _payload_digest(value)
+    )
+
+
+def _reports_as_mappings(node: Any, depth: int = 0) -> Any:
+    """Replace every :class:`RelationshipValidationReport` by its ``to_dict()``."""
+    if depth > _MAX_EVIDENCE_DEPTH:
+        return node
+    if isinstance(node, RelationshipValidationReport):
+        return node.to_dict()
+    if isinstance(node, Mapping):
+        return {key: _reports_as_mappings(item, depth + 1) for key, item in node.items()}
+    if isinstance(node, (list, tuple)):
+        return [_reports_as_mappings(item, depth + 1) for item in node]
+    return node
+
+
+def derive_relationship_kind(payload: Any) -> AnalyticalKind:
     """The truth class a relationships payload actually supports.
 
-    * ``verified_relationship``: only validation reports with status
+    **Trust model (RV-002).** Only evidence that this process's own validation
+    produced can make a relationship verified: a
+    :class:`~aidatasetkit.contracts.relationship.RelationshipValidationReport`
+    returned by ``validate_relationship`` (anywhere in the payload), or the
+    payload :func:`relationship_payload` / ``build_multi_dataset_context``
+    issued, unmodified. A mapping with the complete shape of a verified report
+    -- a ``to_dict()``, a hand-written dict, a report read back from JSON -- is a
+    *claim* whose origin cannot be checked; it counts as a candidate
+    relationship. This is an in-process provenance check, not cryptographic
+    authenticity.
+
+    * ``verified_relationship``: only trusted validation reports with status
       ``verified`` (a caller-declared contract that passed validation on data).
-    * ``candidate_relationship``: discovery candidates and nothing verified.
-    * ``mixed``: verified reports together with candidates, rejections or
-      vacuous (empty-input) validations.
+    * ``candidate_relationship``: discovery candidates, and verified-looking
+      reports of unverifiable origin, with nothing verified.
+    * ``mixed``: verified reports together with candidates, claims, rejections
+      or vacuous (empty-input) validations.
     * ``insufficient_evidence``: empty, rejected-only, vacuous-only, or a shape
       that carries no recognisable evidence. Labels and flags in the payload
       (``"status": "verified"``, ``"kind": "verified_relationship"``) are not
       evidence by themselves.
     """
-    verified = candidates = unresolved = 0
+    return _relationship_evidence(payload)[0]
 
-    def visit(node: Any, hint: str | None, depth: int) -> None:
-        nonlocal verified, candidates, unresolved
+
+def _relationship_evidence(payload: Any) -> tuple[AnalyticalKind, int]:
+    """``(kind, unverified_claims)`` for a relationships section input."""
+    verified = candidates = unresolved = claims = 0
+
+    def visit(node: Any, hint: str | None, depth: int, trusted: bool) -> None:
+        nonlocal verified, candidates, unresolved, claims
         if depth > _MAX_EVIDENCE_DEPTH:
             return
+        if isinstance(node, RelationshipValidationReport):
+            visit(node.to_dict(), hint, depth + 1, trusted or is_issued_report(node))
+            return
         if isinstance(node, Mapping):
+            trusted = trusted or _is_issued_payload(node)
             kind = node.get("kind")
             if kind == _VALIDATION_KIND:
                 if node.get("status") == "verified" and _complete_validation_report(node):
-                    verified += 1
+                    if trusted:
+                        verified += 1
+                    else:
+                        claims += 1
                 else:
                     unresolved += 1
                 return
@@ -1183,20 +1324,25 @@ def derive_relationship_kind(payload: Mapping[str, Any] | None) -> AnalyticalKin
                 unresolved += 1
                 return
             for key, item in node.items():
-                visit(item, str(key), depth + 1)
+                visit(item, str(key), depth + 1, trusted)
         elif isinstance(node, (list, tuple)):
             for item in node:
-                visit(item, hint, depth + 1)
+                visit(item, hint, depth + 1, trusted)
 
-    if payload is not None:
-        visit(payload, None, 0)
+    if payload is None:
+        return AnalyticalKind.INSUFFICIENT_EVIDENCE, 0
+    root: Any = payload
+    if not isinstance(payload, (Mapping, RelationshipValidationReport)):
+        root = as_mapping(payload, path="relationships")
+    visit(root, None, 0, False)
+    candidates += claims
     if verified and (candidates or unresolved):
-        return AnalyticalKind.MIXED
+        return AnalyticalKind.MIXED, claims
     if verified:
-        return AnalyticalKind.VERIFIED_RELATIONSHIP
+        return AnalyticalKind.VERIFIED_RELATIONSHIP, claims
     if candidates:
-        return AnalyticalKind.CANDIDATE_RELATIONSHIP
-    return AnalyticalKind.INSUFFICIENT_EVIDENCE
+        return AnalyticalKind.CANDIDATE_RELATIONSHIP, claims
+    return AnalyticalKind.INSUFFICIENT_EVIDENCE, claims
 
 
 _K = AnalyticalKind

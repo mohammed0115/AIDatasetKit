@@ -94,16 +94,24 @@ class AnalyticalKind(StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class ContextLimits:
-    """Declared resource budget for one analytical context document."""
+    """Declared resource budget for one analytical context document.
+
+    The floor is 1024 bytes, but the mandatory fields of even an empty context
+    serialize to about 1.9 KB, so a budget below that is accepted here and
+    refused at assembly with :class:`ContextResourceLimitError`, whose message
+    states the smallest size the given inputs allow (AI-005). The floor is not
+    raised to the empty-context size because existing callers rely on small
+    budgets producing that resource-limit refusal.
+    """
 
     max_serialized_bytes: int = DEFAULT_MAX_CONTEXT_BYTES
 
     def __post_init__(self) -> None:
         value = self.max_serialized_bytes
         if not isinstance(value, int) or isinstance(value, bool):
-            raise ValueError("max_serialized_bytes must be an int")
+            raise ValidationError("max_serialized_bytes must be an int")
         if value < 1_024:
-            raise ValueError(
+            raise ValidationError(
                 "max_serialized_bytes must be at least 1024; negative and "
                 "sub-kilobyte budgets are refused. Raising the limit expands the "
                 "caller trust boundary and does not alone guarantee multi-tenant "
@@ -218,8 +226,8 @@ def as_mapping(value: Any, *, path: str) -> Mapping[str, Any] | None:
     if callable(to_dict):
         payload = to_dict()
         if not isinstance(payload, Mapping):
-            raise TypeError(f"{path}.to_dict() must return a mapping")
+            raise ValidationError(f"{path}.to_dict() must return a mapping")
         return dict(payload)
-    raise TypeError(
+    raise ValidationError(
         f"{path} must be a mapping or expose to_dict(); got {type(value).__name__}"
     )

@@ -385,13 +385,77 @@ behaviour. They are listed here so nobody relies on them unknowingly.
   a validation report only with the full report shape (contract keys,
   cardinalities, non-negative integer counts and an explicit empty
   `violations` list); a bare `status: "verified"` flag is not evidence (RV-002).
-  A plain mapping cannot be authenticated, so a hand-built mapping with the
-  complete shape is still believed; pass reports produced by
-  `validate_relationship` / `relationship_payload`.
+  Since R3-C even a complete mapping is not believed: see "Evidence,
+  publication and residuals (R3-C)" below.
 - **Context `limitations` and `warnings` must be sequences of strings.** A bare
   string is refused.
 - **Dashboards digest group and category labels by default**
   (`label_policy="digest"`); `"clear"` is an explicit opt-in.
+
+## Evidence, publication and residuals (R3-C)
+
+- **Verified relationships need library-issued evidence (RV-002, CTO-039).**
+  The trust model is in-process provenance, not cryptographic authenticity.
+  A relationships section is `verified_relationship` only when its verified
+  reports are (a) `RelationshipValidationReport` objects that
+  `validate_relationship` created in this process (directly, inside a mapping,
+  or via `apply_validated_join(...).relationship`), or (b) the unmodified
+  payload object returned by `relationship_payload` /
+  `build_multi_dataset_context`, which the library registers with a digest of
+  its content. Everything else that claims to be verified -- a `to_dict()`, a
+  copy, an edited payload, a report read back from JSON, a report object
+  constructed by hand -- is a claim of unverifiable origin and counts as
+  `candidate_relationship`, with an `unverified_relationship_claims`
+  limitation. To re-establish verification across a process boundary, pass the
+  frames and contracts to `build_multi_dataset_context`, which re-runs the
+  validation. Code running in the same process can still defeat this (for
+  example with `object.__setattr__`); it is a guard against mislabelled data,
+  not against hostile code.
+- **Privacy follow-up (CTO-039 B).** A value a result table withholds (an
+  ID-like integer, a group label) is now replaced in every section of the
+  context, not only in that result's evidence. Text containing nine or more
+  consecutive digits that are not part of a word, decimal, digest or timestamp
+  token (`"call 0912345678"`) is redacted. Still not covered, by design:
+  identifiers shorter than nine digits in an inferred measure column (an
+  eight-digit customer number looks like an amount), numbers placed directly in
+  a mapping you build (`{"top": 12345678901}`; only result tables are
+  value-scanned), and identifiers written with separators inside longer text
+  (`"call 091-234-5678"`). A whole text value that is only digits and
+  separators (including `"3.14159265358979"`) is treated as phone-like and
+  redacted. Default-deny by column is the primary control; the digit rules are
+  defence in depth and not complete PII detection.
+- **Context budget (AI-004, AI-005).** Optional sections are dropped in the
+  documented order, and a dropped section is then restored whenever it fits
+  beside the sections kept, so a later large section is dropped without also
+  dropping an earlier small one. `ContextLimits` still accepts budgets from
+  1024 bytes, below the size of an empty context (about 1.9 KB); such a budget
+  is refused at assembly with `ContextResourceLimitError`, whose message gives
+  the smallest size the inputs allow. Raising the floor was not done because
+  existing callers use 1024-1500 byte budgets to obtain that refusal.
+- **Publication (SEC-011, SEC-012, SEC-013).** The library never creates links
+  in an output directory, so `runs/`, `.staging/`, `CURRENT`, a run directory,
+  `manifest.json` or a member that is a symlink, FIFO, device or other
+  non-regular file is refused (writer: `PublicationError`; reader:
+  `CorruptPublicationError`), and the reader reads at most the expected bytes
+  plus one. The checks are path-based: a process that can write into the output
+  directory *while* a run is published can still race them, so keep the output
+  directory writable only by its owner. The output directory itself may be a
+  link (it is your choice). Published names and run ids are matched in full; a
+  trailing newline is refused.
+- **Delimited ingestion reads one snapshot (RV-005).** CSV/TSV files are read
+  once, at most `max_source_bytes + 1` bytes, and validated and parsed from that
+  snapshot; peak memory therefore includes the file bytes (bounded by
+  `max_source_bytes`, 64 MiB by default) for the duration of the load. With
+  `max_source_bytes=None` the whole file is held in memory. A file changed
+  during or after the read is still refused.
+- **Correctly rounded sum.** `StatisticsEngine.sum` uses `math.fsum` (an exact
+  integer sum when `fsum` overflows internally), about 50x slower than
+  `numpy.sum` on large arrays (0.2 s for two million values). Other moments
+  keep NumPy's pairwise summation.
+- **Offline tripwire (SEC-014).** `scan_package_for_forbidden_patterns` resolves
+  import aliases and constant-folded names, but cannot see names built from data
+  at run time or methods on objects of unknown type; a clean scan means none of
+  the listed patterns is spelled in the source.
 
 ## What the artifact records
 

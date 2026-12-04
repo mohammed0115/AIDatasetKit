@@ -98,7 +98,17 @@ def test_rv002_forged_flags_are_insufficient_evidence(forged):
 def test_rv002_a_real_report_is_still_verified():
     report = _real_report()
     assert report["status"] == "verified"
-    assert derive_relationship_kind({"r": report}) is AnalyticalKind.VERIFIED_RELATIONSHIP
+    # CTO-039 (R3-C): a complete to_dict() is plain data of unverifiable origin; it
+    # counts as a candidate. Only the report object validate_relationship issued
+    # in this process is verified evidence.
+    assert derive_relationship_kind({"r": report}) is AnalyticalKind.CANDIDATE_RELATIONSHIP
+    left = pd.DataFrame({"k": [1, 2]})
+    right = pd.DataFrame({"k": [1, 2, 2]})
+    contract = RelationshipContract(
+        left_on=("k",), right_on=("k",), cardinality=Cardinality.ONE_TO_MANY
+    )
+    issued = validate_relationship(left, right, contract)
+    assert derive_relationship_kind({"r": issued}) is AnalyticalKind.VERIFIED_RELATIONSHIP
 
 
 @pytest.mark.parametrize(

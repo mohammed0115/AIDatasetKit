@@ -9,6 +9,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from enum import StrEnum
+import weakref
 from types import MappingProxyType
 from typing import Any
 
@@ -27,6 +28,7 @@ __all__ = [
     "RelationshipViolationCode",
     "SchemaCompatibilityPolicy",
     "check_dataset_schema_compatibility",
+    "is_issued_report",
     "validate_relationship",
 ]
 
@@ -134,17 +136,17 @@ class RelationshipContract:
 
     def __post_init__(self) -> None:
         if not self.left_on or not self.right_on:
-            raise ValueError("left_on and right_on must be non-empty.")
+            raise ValidationError("left_on and right_on must be non-empty.")
         if len(self.left_on) != len(self.right_on):
-            raise ValueError("left_on and right_on must have the same length.")
+            raise ValidationError("left_on and right_on must have the same length.")
         if len(set(self.left_on)) != len(self.left_on):
-            raise ValueError("left_on must not contain duplicates.")
+            raise ValidationError("left_on must not contain duplicates.")
         if len(set(self.right_on)) != len(self.right_on):
-            raise ValueError("right_on must not contain duplicates.")
+            raise ValidationError("right_on must not contain duplicates.")
         if self.how not in {"inner", "left", "right", "outer"}:
-            raise ValueError("how must be one of inner/left/right/outer.")
+            raise ValidationError("how must be one of inner/left/right/outer.")
         if self.null_keys not in {"drop", "error"}:
-            raise ValueError("null_keys must be 'drop' or 'error'.")
+            raise ValidationError("null_keys must be 'drop' or 'error'.")
         if self.duplicate_keys == "auto":
             resolved = (
                 "allow"
@@ -153,11 +155,11 @@ class RelationshipContract:
             )
             object.__setattr__(self, "duplicate_keys", resolved)
         if self.duplicate_keys not in {"allow", "error"}:
-            raise ValueError("duplicate_keys must be 'auto', 'allow' or 'error'.")
+            raise ValidationError("duplicate_keys must be 'auto', 'allow' or 'error'.")
         if self.collisions not in {"error", "suffix"}:
-            raise ValueError("collisions must be 'error' or 'suffix'.")
+            raise ValidationError("collisions must be 'error' or 'suffix'.")
         if self.suffixes[0] == self.suffixes[1]:
-            raise ValueError("suffixes must differ.")
+            raise ValidationError("suffixes must differ.")
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -183,7 +185,7 @@ def _empty_metrics() -> Mapping[str, int]:
     return MappingProxyType({})
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, weakref_slot=True)
 class RelationshipValidationReport:
     status: RelationshipStatus
     contract: RelationshipContract
@@ -416,8 +418,32 @@ def validate_relationship(
                 assumptions=assumptions,
                 limitations=limitations,
             )
+        # Null keys on the non-empty side follow the same policy as the
+        # non-empty path: 'error' is a violation the join engine would raise
+        # on anyway, 'drop' is a warning and the rows are not projected
+        # (NEW-R3C-001).
+        empty_left_null = int(left[list(contract.left_on)].isna().any(axis=1).sum())
+        empty_right_null = int(right[list(contract.right_on)].isna().any(axis=1).sum())
+        empty_nulls = empty_left_null + empty_right_null
+        empty_violations: tuple[RelationshipViolation, ...] = ()
+        empty_warnings: tuple[str, ...] = ("empty_valid_input",)
+        if empty_nulls and contract.null_keys == "error":
+            empty_violations = (
+                RelationshipViolation(
+                    code=RelationshipViolationCode.NULL_KEYS_PRESENT,
+                    field_path="keys",
+                    message="Nulls present in join keys under null_keys='error'.",
+                    count=empty_nulls,
+                ),
+            )
+        elif empty_nulls:
+            empty_warnings = (*empty_warnings, f"null_key_rows_present:{empty_nulls}")
         return _report(
-            status=RelationshipStatus.EMPTY_VALID,
+            status=(
+                RelationshipStatus.INVALID
+                if empty_violations
+                else RelationshipStatus.EMPTY_VALID
+            ),
             contract=contract,
             observed=_observed_cardinality(True, True),
             left=left,
@@ -426,14 +452,14 @@ def validate_relationship(
             right_unique=0,
             left_dup_rows=0,
             right_dup_rows=0,
-            left_null=0,
-            right_null=0,
+            left_null=empty_left_null,
+            right_null=empty_right_null,
             matched_keys=0,
             left_orphans=0,
             right_orphans=0,
-            projected=0,
-            violations=(),
-            warnings=("empty_valid_input",),
+            projected=_empty_valid_projected(left, right, contract),
+            violations=empty_violations,
+            warnings=empty_warnings,
             assumptions=assumptions,
             limitations=limitations + ("empty_result_not_execution_error",),
         )
@@ -641,6 +667,31 @@ def validate_relationship(
     )
 
 
+def _empty_valid_projected(
+    left: pd.DataFrame, right: pd.DataFrame, contract: RelationshipContract
+) -> int:
+    """Rows the join engine returns when one side is empty (NEW-R2A-002).
+
+    No key can match, so the result is every row of the side(s) that ``how``
+    keeps. Under ``null_keys='drop'`` the engine first removes rows with a null
+    key part, exactly as on the non-empty path, so those rows are not counted.
+    """
+    left_keys = list(contract.left_on)
+    right_keys = list(contract.right_on)
+    if contract.null_keys == "drop":
+        left_rows = int(left[left_keys].notna().all(axis=1).sum()) if len(left) else 0
+        right_rows = int(right[right_keys].notna().all(axis=1).sum()) if len(right) else 0
+    else:
+        left_rows, right_rows = int(len(left)), int(len(right))
+    if contract.how == "inner":
+        return 0
+    if contract.how == "left":
+        return left_rows
+    if contract.how == "right":
+        return right_rows
+    return left_rows + right_rows
+
+
 def _estimate_projected(left_counts, right_counts, common, how, left_orphans, right_orphans) -> int:
     matched = int(
         (
@@ -722,7 +773,7 @@ def _report(
             "key_count": len(contract.left_on),
         }
     )
-    return RelationshipValidationReport(
+    report = RelationshipValidationReport(
         status=status,
         contract=contract,
         declared_cardinality=str(contract.cardinality),
@@ -744,4 +795,30 @@ def _report(
         assumptions=assumptions,
         metrics=metrics,
         limitations=limitations,
+    )
+    _ISSUED_REPORTS[id(report)] = report
+    return report
+
+
+#: Every report :func:`validate_relationship` produced in this process and that is
+#: still alive, by ``id``. A report is frozen, so an issued report cannot be edited
+#: afterwards (short of ``object.__setattr__``, which is outside the trust model).
+_ISSUED_REPORTS: weakref.WeakValueDictionary[int, RelationshipValidationReport] = (
+    weakref.WeakValueDictionary()
+)
+
+
+def is_issued_report(value: object) -> bool:
+    """Whether ``value`` is a report produced by :func:`validate_relationship` here.
+
+    This is the in-process trust model of the analytical context (RV-002): a
+    report object this process's validation produced is evidence that the
+    validation ran. A report constructed by hand, a ``to_dict()`` mapping, or a
+    report read back from JSON is not -- its shape can be reproduced by anyone.
+    Not a cryptographic guarantee: code running in the same process can do
+    anything the library can.
+    """
+    return (
+        isinstance(value, RelationshipValidationReport)
+        and _ISSUED_REPORTS.get(id(value)) is value
     )

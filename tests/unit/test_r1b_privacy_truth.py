@@ -561,8 +561,9 @@ def test_verified_requires_validated_evidence(rel_frames) -> None:
                                 cardinality=Cardinality.ONE_TO_MANY, duplicate_keys="allow")
     report = validate_relationship(rel_frames["a"], rel_frames["b"], good)
     assert _kind(build_analytical_context(relationships=report)) == "verified_relationship"
+    # CTO-039 (R3-C, RV-002): the same report as plain data is an unverifiable claim.
     assert _kind(build_analytical_context(relationships=report.to_dict())) == \
-        "verified_relationship"
+        "candidate_relationship"
     payload, kind = relationship_payload(rel_frames, [DeclaredRelationship("a", "b", good)],
                                          discover=False)
     assert kind is AnalyticalKind.VERIFIED_RELATIONSHIP
@@ -579,7 +580,9 @@ def test_mixed_sections(rel_frames) -> None:
                                 cardinality=Cardinality.ONE_TO_MANY, duplicate_keys="allow")
     bad = RelationshipContract(left_on=("cust",), right_on=("cust",),
                                cardinality=Cardinality.ONE_TO_ONE)
-    verified = validate_relationship(rel_frames["a"], rel_frames["b"], good).to_dict()
+    # CTO-039 (R3-C, RV-002): verified evidence is the issued report object; its
+    # to_dict() would be an unverifiable claim.
+    verified = validate_relationship(rel_frames["a"], rel_frames["b"], good)
     rejected = validate_relationship(rel_frames["a"], rel_frames["b"], bad).to_dict()
     candidates = [c.to_dict() for c in discover_relationships(rel_frames).candidates]
     assert _kind(build_analytical_context(relationships={

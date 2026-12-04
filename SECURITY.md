@@ -8,10 +8,16 @@ disclosure would put someone's data at risk.
 
 ## What this software does with your data
 
-AIDatasetKit reads a DataFrame or a CSV file you point it at, computes statistics
-from it in memory, and writes artifacts to a directory you choose. It makes **no
-network requests**, sends no telemetry, and writes nothing outside the output
-directory.
+AIDatasetKit reads a DataFrame, records, or a data file you point it at (CSV,
+TSV, JSON, JSONL, YAML, XML, Parquet, Feather, Excel, SQLite), computes
+statistics from it in memory, and writes artifacts to a directory you choose. It
+makes **no network requests**, sends no telemetry, and writes nothing outside the
+output directory: a `runs/` or `.staging/` entry, or any file of a published
+run, that is a symbolic link or not a regular file is refused rather than
+followed (SEC-011, SEC-012). These checks are path-based; a process that can
+write into the output directory while a run is being published can race them,
+so the output directory should be writable only by its owner. The output
+directory itself may be a link of your choosing.
 
 The generated `report.html` is a standalone page with inlined CSS and no scripts,
 no external stylesheets, and no remote images. Opening it makes no network

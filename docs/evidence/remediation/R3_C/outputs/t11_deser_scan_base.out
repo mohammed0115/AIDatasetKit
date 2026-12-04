@@ -1,0 +1,19 @@
+scanner on real package: []
+  read_pickle        flagged=False
+  np_load            flagged=False
+  getattr_eval       flagged=False
+  importlib_pickle   flagged=False
+  compile            flagged=False
+  shell_true         flagged=False
+  minidom            flagged=False
+  joblib             flagged=False
+  torch_load         flagged=False
+  marshal            flagged=False
+  dill               flagged=False
+  os_system          flagged=False
+  from_pickle_alias  flagged=True
+  builtins_exec      flagged=False
+  yaml_load          flagged=True
+  eval_plain         flagged=True
+fakepkg: 3/16 patterns flagged
+== pickle/joblib/dill/marshal/shelve/torch: 20 hit(s)

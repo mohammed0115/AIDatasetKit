@@ -21,7 +21,9 @@ ratios, which are SciPy's defaults.
 
 from __future__ import annotations
 
+import math
 from dataclasses import asdict, dataclass
+from fractions import Fraction
 from typing import Any, Literal, NamedTuple
 
 import numpy as np
@@ -216,8 +218,18 @@ class StatisticsEngine:
         return _representable(spread, "the range")
 
     def sum(self) -> float:
-        """Return the sum of the observations."""
-        return float(np.sum(self._values))
+        """Return the sum of the observations, correctly rounded.
+
+        Pairwise summation (:func:`numpy.sum`) loses low-order terms under
+        cancellation: ``[1e16, 1, -1e16]`` sums to ``0.0`` there. This returns
+        the float64 nearest to the exact sum of the (float64) observations
+        (``1.0`` in that example), via :func:`math.fsum`, and an exact integer
+        sum when ``fsum`` overflows on an intermediate partial although the
+        total is representable. A total beyond the float64 range is ``±inf``,
+        and samples holding infinities (``allow_inf=True``) keep NumPy's IEEE
+        result (``inf``, ``-inf`` or ``nan`` for ``inf - inf``).
+        """
+        return _correctly_rounded_sum(self._values)
 
     def sum_of_squares(self) -> float:
         """Return the uncorrected sum of squares, :math:`\\sum x_i^2`.
@@ -588,6 +600,53 @@ def _overflow_safe(values: np.ndarray, statistic: Any) -> Any:
                 return statistic(values)
         magnitude = float(np.max(np.abs(values)))
         return magnitude * statistic(values / magnitude)
+
+
+#: Mantissas summed per int64 chunk: ``512 * 2**53 = 2**62 < 2**63``.
+_MANTISSA_CHUNK = 512
+
+
+def _correctly_rounded_sum(values: np.ndarray) -> float:
+    """The float64 nearest the exact sum of ``values`` (NEW-R2C-001)."""
+    if values.size == 0:
+        return 0.0
+    if not np.isfinite(values).all():
+        return float(np.sum(values))
+    try:
+        return math.fsum(values)
+    except OverflowError:
+        return _exact_sum(values)
+
+
+def _exact_sum(values: np.ndarray) -> float:
+    """Exact sum of finite float64 values as an integer, rounded once to float64.
+
+    Each value is ``mantissa * 2**exponent`` with an integer 53-bit mantissa.
+    Values are grouped by exponent, each group is summed exactly in int64
+    chunks, and the groups are combined as one Python integer. Linear in the
+    number of values; used only when :func:`math.fsum` overflows internally.
+    """
+    fractions, exponents = np.frexp(values)
+    mantissas = (fractions * 2.0**53).astype(np.int64)
+    exponents = exponents.astype(np.int64) - 53
+    order = np.argsort(exponents, kind="stable")
+    mantissas, exponents = mantissas[order], exponents[order]
+    distinct, starts = np.unique(exponents, return_index=True)
+    base = int(distinct[0])
+    ends = [*starts[1:].tolist(), int(exponents.size)]
+    total = 0
+    for exponent, start, end in zip(distinct.tolist(), starts.tolist(), ends):
+        group = mantissas[start:end]
+        part = sum(
+            int(group[index : index + _MANTISSA_CHUNK].sum())
+            for index in range(0, group.size, _MANTISSA_CHUNK)
+        )
+        total += part << (exponent - base)
+    exact = Fraction(total) * Fraction(2) ** base
+    try:
+        return float(exact)
+    except OverflowError:
+        return math.inf if total > 0 else -math.inf
 
 
 def _representable(value: float, what: str) -> float:

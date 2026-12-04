@@ -41,6 +41,7 @@ from aidatasetkit.evidence.context_builder import (
     build_analytical_context,
     derive_relationship_kind,
     export_result_table,
+    issue_relationship_evidence,
     json_cell,
     result_frame,
 )
@@ -174,7 +175,11 @@ def relationship_payload(
     """Validate declared relationships and list discovered candidates.
 
     Returns the ``relationships`` section payload and its truthful kind. No
-    join is executed and no frame is modified.
+    join is executed and no frame is modified. The payload is a
+    :class:`RelationshipEvidence` (a ``dict``): passed unmodified to
+    :func:`build_analytical_context`, its verified entries stay verified; a
+    copy, an edited payload or a JSON round trip is plain data, whose verified
+    claims count as candidates (RV-002).
     """
     limits = limits or MultiDatasetLimits()
     _check_datasets(datasets, limits)
@@ -231,7 +236,10 @@ def relationship_payload(
             "Aggregating across a one-to-many join must use the fact side to avoid double counting.",
         ],
     }
-    return payload, derive_relationship_kind(payload)
+    # Issued: the builder trusts the verified reports in it only while this
+    # exact, unmodified object is passed on (RV-002).
+    issued = issue_relationship_evidence(payload)
+    return issued, derive_relationship_kind(issued)
 
 
 def build_multi_dataset_context(

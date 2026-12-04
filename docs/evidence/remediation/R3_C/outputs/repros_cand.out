@@ -1,0 +1,48 @@
+# tree: cand
+## rv002_forged_verified_relationship
+expected insufficient_evidence
+observed_derive insufficient_evidence
+observed_builder insufficient_evidence
+## rv004_empty_join_projected_rows
+expected_rows 2
+observed_rows 2
+expected_projected 2
+observed_projected 2
+status empty_valid
+warnings ('empty_valid_join_result',)
+## rv001_mixed_numeric_identifier
+expected 11-digit value absent from the default result table
+observed_leaked False
+observed_rows [{'revenue': 12.5}, {'revenue': '[redacted]'}]
+observed_treatment {'revenue': 'clear:measure'}
+## rv003_generic_key_name
+expected name absent; mean kept
+observed_name_present False
+observed_mean_present True
+observed_payload {'arabic_name': '[redacted]', 'mean': 3.5}
+## rv002_complete_forgery
+report object                -> verified_relationship
+to_dict() as plain dict      -> candidate_relationship
+JSON round trip              -> candidate_relationship
+## privacy_matrix
+int id in inferred measure                                   leaked=False
+8-digit id in inferred measure                               leaked=True
+id as text column                                            leaked=False
+id with dashes as text                                       leaked=False
+id leading zeros text                                        leaked=False
+id repeated in evidence (int+float)                          leaked=False
+group label id (group column)                                leaked=False
+aggregates kept: [12.5, 1500000.0, 250.25]
+name key arabic                                              leaked=False
+customer_name english                                        leaked=False
+الاسم key                                                    leaked=False
+nested name                                                  leaked=False
+phone text under neutral key                                 leaked=False
+id number under neutral key (int)                            leaked=True
+id under phone key (int)                                     leaked=False
+id string under neutral key                                  leaked=False
+id repeated across sections                                  leaked=False
+email anywhere                                               leaked=False
+statistics kept: {'mean': 3.5, 'count': 120, 'total': 1250000.75, 'column_name': 'revenue'}
+table-withheld id repeated in another section                leaked=False
+table-withheld big int repeated in another section           leaked=False
