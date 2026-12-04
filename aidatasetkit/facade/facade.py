@@ -488,11 +488,14 @@ class AIDataFacade:
         operation: Any,
         *,
         limits: Any | None = None,
+        timeout_seconds: float | None = None,
     ) -> TransformResult:
         """Apply one declared :class:`~aidatasetkit.transform.TransformOperation`.
 
         Delegates to :func:`~aidatasetkit.transform.apply_transform`. Does not
-        alter the session's loaded train/test frames.
+        alter the session's loaded train/test frames. ``timeout_seconds`` is
+        forwarded unchanged: a cooperative deadline, as in ``apply_transform``
+        (expiry raises ``OperationTimeoutError``, recorded as refused).
         """
         from aidatasetkit.transform import TransformOperation, apply_transform
 
@@ -503,7 +506,9 @@ class AIDataFacade:
         self._require_frame(frame, "transform")
         self._require_unique_columns(frame, "transform")
         try:
-            result = apply_transform(frame, operation, limits=limits)
+            result = apply_transform(
+                frame, operation, limits=limits, timeout_seconds=timeout_seconds
+            )
         except Exception as error:
             self._record_failure(
                 "transform",
