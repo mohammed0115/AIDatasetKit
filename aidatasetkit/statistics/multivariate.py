@@ -17,6 +17,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from aidatasetkit.core.arguments import require_label_list
 from aidatasetkit.core.exceptions import SchemaError, ValidationError
 from aidatasetkit.statistics.bivariate import CorrelationMethod, correlation
 from aidatasetkit.statistics.guards import is_effectively_constant
@@ -59,7 +60,7 @@ def multivariate_summary(
 ) -> MultivariateSummary:
     if not isinstance(frame, pd.DataFrame):
         raise ValidationError("multivariate_summary requires a DataFrame.")
-    names = list(columns) if columns is not None else [
+    names = require_label_list(columns, name="columns") if columns is not None else [
         str(col)
         for col in frame.columns
         if pd.api.types.is_numeric_dtype(frame[col])

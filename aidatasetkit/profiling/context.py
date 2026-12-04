@@ -17,6 +17,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from aidatasetkit.core.config import KitConfig
+from aidatasetkit.core.exceptions import ValidationError
 from aidatasetkit.core.types import ColumnProfile, DatasetProfile, TargetProfile
 
 __all__ = ["DomainRule", "QualityContext"]
@@ -41,7 +42,7 @@ class DomainRule:
             and self.minimum is None
             and self.maximum is None
         ):
-            raise ValueError(
+            raise ValidationError(
                 "DomainRule requires allowed_values and/or minimum/maximum."
             )
 

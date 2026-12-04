@@ -31,6 +31,7 @@ import pandas as pd
 from scipy import stats
 from scipy.stats.contingency import expected_freq
 
+from aidatasetkit.core.arguments import require_label
 from aidatasetkit.core.exceptions import SchemaError, ValidationError
 
 __all__ = [
@@ -77,6 +78,7 @@ def contingency_table(
     if not isinstance(frame, pd.DataFrame):
         raise ValidationError("contingency_table requires a DataFrame.")
     for name in (row, column):
+        require_label(name, name="row/column")
         if name not in frame.columns:
             raise SchemaError(f"Column {name!r} is not present.")
     table = pd.crosstab(frame[row], frame[column], dropna=True)

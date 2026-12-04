@@ -45,6 +45,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from aidatasetkit.core.arguments import missing_labels, require_label_list
 from aidatasetkit.core.exceptions import ValidationError
 from aidatasetkit.trends.aggregate import aggregate_by_period
 from aidatasetkit.trends.types import TemporalLimits, TemporalResult
@@ -148,11 +149,11 @@ def financial_trend(
     """
     if not isinstance(frame, pd.DataFrame):
         raise ValidationError("financial_trend requires a pandas DataFrame.")
-    groups = tuple(group_by or ())
+    groups = tuple(require_label_list(group_by or (), name="group_by"))
     needed = [time_column, revenue_column, cost_column, *groups]
     if currency_column is not None:
         needed.append(currency_column)
-    absent = [name for name in needed if name not in frame.columns]
+    absent = missing_labels(frame.columns, needed, name="column")
     if absent:
         raise ValidationError(f"financial_trend references missing column(s): {absent}.")
     if revenue_column == cost_column:

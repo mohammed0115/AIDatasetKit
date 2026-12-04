@@ -18,6 +18,7 @@ from typing import Any, Callable, Literal
 import numpy as np
 from scipy import stats
 
+from aidatasetkit.core.arguments import is_option
 from aidatasetkit.core.arrays import NanPolicy, to_float_arrays
 from aidatasetkit.core.exceptions import ValidationError
 from aidatasetkit.statistics.guards import (
@@ -122,7 +123,7 @@ def correlation(
             because zero would read as "measured no association" when in fact
             nothing was measurable.
     """
-    if method not in _CORRELATION_FUNCTIONS:
+    if not is_option(method, _CORRELATION_FUNCTIONS, name="method"):
         raise ValidationError(
             f"method must be one of {sorted(_CORRELATION_FUNCTIONS)}, got {method!r}."
         )

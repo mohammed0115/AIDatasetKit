@@ -16,6 +16,7 @@ from aidatasetkit.contracts.relationship import (
     RelationshipContract,
     validate_relationship,
 )
+from aidatasetkit.core.arguments import is_option, require_instance
 from aidatasetkit.core.exceptions import ValidationError
 from aidatasetkit.evidence.fingerprint import dataset_fingerprint
 from aidatasetkit.transform.executor import apply_transform
@@ -151,10 +152,10 @@ def cross_dataset_aggregate(
     missing are kept as their own null-keyed group (counted in
     ``missing_group_key_rows``).
     """
-    if fact_side not in {"left", "right"}:
-        raise ValueError("fact_side must be 'left' or 'right'.")
-    if unmatched_facts not in _UNMATCHED_FACTS_POLICIES:
-        raise ValueError(
+    if not is_option(fact_side, {"left", "right"}, name="fact_side"):
+        raise ValidationError("fact_side must be 'left' or 'right'.")
+    if not is_option(unmatched_facts, _UNMATCHED_FACTS_POLICIES, name="unmatched_facts"):
+        raise ValidationError(
             f"unmatched_facts must be one of {sorted(_UNMATCHED_FACTS_POLICIES)}."
         )
     if not group_by:
@@ -269,7 +270,11 @@ def cross_dataset_aggregate(
         aggregations=agg_specs,
         missing_groups="keep",
     )
-    policy = limits if limits is not None else TransformLimits()
+    policy = (
+        TransformLimits()
+        if limits is None
+        else require_instance(limits, TransformLimits, name="limits")
+    )
     result = apply_transform(work, op, limits=policy)
     # Engine warnings (unknown sums, skipped missing values); the missing-key
     # count is already reported above.

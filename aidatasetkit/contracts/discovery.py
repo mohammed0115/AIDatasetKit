@@ -20,6 +20,7 @@ from aidatasetkit.contracts.relationship import (
     RelationshipStatus,
     validate_relationship,
 )
+from aidatasetkit.core.arguments import require_instance, require_real
 from aidatasetkit.core.exceptions import LibraryResourceLimitError, ValidationError
 from aidatasetkit.core.timeout import deadline_steps
 
@@ -79,7 +80,7 @@ class DiscoveryLimits:
             if value is None:
                 continue
             if not isinstance(value, int) or isinstance(value, bool) or value < 1:
-                raise ValueError(f"{name} must be a positive integer or None.")
+                raise ValidationError(f"{name} must be a positive integer or None.")
 
 
 @dataclass(frozen=True, slots=True)
@@ -157,6 +158,8 @@ class DiscoveryReport:
 class DiscoveryResourceLimitError(LibraryResourceLimitError, ValidationError):
     """Discovery projected work exceeded configured limits."""
 
+    code = "DISCOVERY_RESOURCE_LIMIT"
+
     def __init__(
         self,
         message: str,
@@ -165,7 +168,6 @@ class DiscoveryResourceLimitError(LibraryResourceLimitError, ValidationError):
         configured_limit: int,
         observed_value: int,
     ) -> None:
-        self.code = "DISCOVERY_RESOURCE_LIMIT"
         self.limit_name = limit_name
         self.configured_limit = configured_limit
         self.observed_value = observed_value
@@ -186,7 +188,12 @@ def discover_relationships(
     """
     if not isinstance(datasets, Mapping) or not datasets:
         raise ValidationError("discover_relationships requires a non-empty name→frame map.")
-    policy = limits if limits is not None else DiscoveryLimits()
+    require_real(min_overlap_rate, name="min_overlap_rate")
+    policy = (
+        DiscoveryLimits()
+        if limits is None
+        else require_instance(limits, DiscoveryLimits, name="limits")
+    )
     names = tuple(sorted(datasets.keys()))
     frames: dict[str, pd.DataFrame] = {}
     for name in names:

@@ -21,6 +21,8 @@ from typing import Any, Literal
 import numpy as np
 from scipy import stats
 
+from aidatasetkit.core.arguments import is_option
+from aidatasetkit.core.exceptions import ValidationError
 from aidatasetkit.core.arrays import NanPolicy, to_float_array
 from aidatasetkit.statistics.guards import is_effectively_constant
 
@@ -153,6 +155,10 @@ def mann_whitney_u(
         "Ordinal comparability of observations.",
         "A small p-value is not proof of practical importance or causation.",
     )
+    if not is_option(alternative, ("two-sided", "less", "greater"), name="alternative"):
+        raise ValidationError(
+            f"alternative must be 'two-sided', 'less' or 'greater', got {alternative!r}."
+        )
     x = to_float_array(a, nan_policy=nan_policy, allow_inf=False)
     y = to_float_array(b, nan_policy=nan_policy, allow_inf=False)
     if x.size < 1 or y.size < 1:

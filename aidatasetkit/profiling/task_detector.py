@@ -21,6 +21,7 @@ import numpy as np
 import pandas as pd
 from pandas.api import types as pdt
 
+from aidatasetkit.core.arguments import is_option
 from aidatasetkit.core.config import KitConfig
 from aidatasetkit.core.counting import value_counts
 from aidatasetkit.core.exceptions import (
@@ -160,7 +161,7 @@ class TaskDetector:
         if hint is None:
             return None
         task = TaskType.coerce(hint)
-        if task not in SUPERVISED_TASKS:
+        if not is_option(task, SUPERVISED_TASKS, name="task"):
             raise UnsupportedTaskError(
                 f"Task {task.value!r} has no target to detect. This version supports "
                 f"{', '.join(sorted(member.value for member in SUPERVISED_TASKS))}."

@@ -12,6 +12,9 @@ from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import Any
 
+from aidatasetkit.core.arguments import is_option, require_instance
+from aidatasetkit.core.exceptions import ValidationError
+
 __all__ = [
     "PERIOD_DAY",
     "PERIOD_WEEK",
@@ -99,7 +102,7 @@ class TemporalLimits:
             if value is None:
                 continue
             if not isinstance(value, int) or isinstance(value, bool) or value < 1:
-                raise ValueError(f"{name} must be a positive integer or None.")
+                raise ValidationError(f"{name} must be a positive integer or None.")
 
 
 @dataclass(frozen=True, slots=True)
@@ -123,15 +126,15 @@ class PeriodSpec:
     week_anchor: str = "MON"
 
     def __post_init__(self) -> None:
-        if self.frequency not in PERIOD_FREQUENCIES:
-            raise ValueError(
+        if not is_option(self.frequency, PERIOD_FREQUENCIES, name="frequency"):
+            raise ValidationError(
                 f"frequency must be one of {sorted(PERIOD_FREQUENCIES)}, "
                 f"got {self.frequency!r}."
             )
-        anchor = self.week_anchor.upper()
+        anchor = require_instance(self.week_anchor, str, name="week_anchor").upper()
         allowed = {"MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"}
         if anchor not in allowed:
-            raise ValueError(
+            raise ValidationError(
                 f"week_anchor must be one of {sorted(allowed)}, got {self.week_anchor!r}."
             )
         object.__setattr__(self, "week_anchor", anchor)

@@ -24,6 +24,7 @@ from typing import Any, Literal
 import numpy as np
 import pandas as pd
 
+from aidatasetkit.core.arguments import is_option
 from aidatasetkit.core.exceptions import ValidationError
 from aidatasetkit.segmentation.api import deterministic_score, percentile_ranks
 
@@ -112,9 +113,9 @@ def prepare_scoring_inputs(
     """
     if not isinstance(frame, pd.DataFrame):
         raise ValidationError("prepare_scoring_inputs requires a pandas DataFrame.")
-    if method not in _METHODS:
+    if not is_option(method, _METHODS, name="method"):
         raise ValidationError(f"method must be one of {sorted(_METHODS)}.")
-    if missing not in _MISSING:
+    if not is_option(missing, _MISSING, name="missing"):
         raise ValidationError(f"missing must be one of {sorted(_MISSING)}.")
     if not criteria:
         raise ValidationError("criteria must be non-empty.")

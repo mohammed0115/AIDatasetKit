@@ -11,6 +11,7 @@ from types import MappingProxyType
 
 import pandas as pd
 
+from aidatasetkit.core.arguments import require_instance
 from aidatasetkit.core.exceptions import (
     ConfigurationError,
     SchemaError,
@@ -83,7 +84,11 @@ def _apply_transform_body(
 ) -> TransformResult:
     from aidatasetkit.core.timeout import check_deadline
 
-    policy = limits if limits is not None else TransformLimits()
+    policy = (
+        TransformLimits()
+        if limits is None
+        else require_instance(limits, TransformLimits, name="limits")
+    )
     _reject_duplicate_columns(frame)
     _enforce_limits(frame, policy)
     check_deadline()

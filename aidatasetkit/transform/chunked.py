@@ -53,6 +53,7 @@ from types import MappingProxyType
 
 import pandas as pd
 
+from aidatasetkit.core.arguments import is_option, require_instance
 from aidatasetkit.core.exceptions import ConfigurationError, ValidationError
 from aidatasetkit.core.timeout import check_deadline, operation_deadline
 from aidatasetkit.evidence.fingerprint import dataset_fingerprint, schema_fingerprint
@@ -110,7 +111,7 @@ CHUNKABLE_OPERATIONS = frozenset(
 def chunking_refusal(operation: TransformOperation) -> str | None:
     """Why ``operation`` cannot be chunked exactly, or ``None`` when it can."""
     op_id = operation.operation_id
-    if op_id not in CHUNKABLE_OPERATIONS:
+    if not is_option(op_id, CHUNKABLE_OPERATIONS, name="op_id"):
         return (
             f"operation {op_id!r} is not row-local; chunkable operations are "
             f"{sorted(CHUNKABLE_OPERATIONS)}"
@@ -154,7 +155,7 @@ def apply_transform_chunked(
     Raises:
         ConfigurationError: ``operation`` cannot be chunked exactly (see
             :func:`chunking_refusal`).
-        ValueError: ``chunk_rows`` is not a positive integer.
+        ValidationError: ``chunk_rows`` is not a positive integer.
         TransformResourceLimitError: the input exceeds ``limits`` (checked
             before any chunk runs).
         OperationTimeoutError: the cooperative deadline expired.
@@ -169,9 +170,13 @@ def apply_transform_chunked(
     if refusal is not None:
         raise ConfigurationError(f"Operation cannot be chunked exactly: {refusal}.")
     if not isinstance(chunk_rows, int) or isinstance(chunk_rows, bool) or chunk_rows < 1:
-        raise ValueError("chunk_rows must be a positive integer.")
+        raise ValidationError("chunk_rows must be a positive integer.")
 
-    policy = limits if limits is not None else TransformLimits()
+    policy = (
+        TransformLimits()
+        if limits is None
+        else require_instance(limits, TransformLimits, name="limits")
+    )
     _reject_duplicate_columns(frame)
     _enforce_limits(frame, policy)
 

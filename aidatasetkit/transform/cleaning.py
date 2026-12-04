@@ -10,6 +10,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from aidatasetkit.core.arguments import is_option
 from aidatasetkit.core.exceptions import (
     TransformResourceLimitError,
     ValidationError,
@@ -58,8 +59,8 @@ def drop_missing_operation(
     ``how='all'`` drops a row only if all selected cells are missing.
     Missing means ``isna`` — empty strings are not missing unless normalized first.
     """
-    if how not in {"any", "all"}:
-        raise ValueError("how must be 'any' or 'all'.")
+    if not is_option(how, {"any", "all"}, name="how"):
+        raise ValidationError("how must be 'any' or 'all'.")
     names = _unique_names(columns, field="columns", allow_empty=False)
     return TransformOperation(
         operation_id=DROP_MISSING,
@@ -75,21 +76,21 @@ def fill_missing_operation(
     group_by: str | None = None,
 ) -> TransformOperation:
     """Fill missing values with an explicit strategy (never auto-selected)."""
-    if strategy not in _FILL_STRATEGIES:
-        raise ValueError(
+    if not is_option(strategy, _FILL_STRATEGIES, name="strategy"):
+        raise ValidationError(
             f"strategy must be one of {sorted(_FILL_STRATEGIES)}, got {strategy!r}."
         )
     names = _unique_names(columns, field="columns", allow_empty=False)
     if strategy == "constant" and value is None:
-        raise ValueError("constant fill requires an explicit value.")
+        raise ValidationError("constant fill requires an explicit value.")
     if strategy != "constant" and value is not None:
-        raise ValueError(f"strategy {strategy!r} must not include value.")
+        raise ValidationError(f"strategy {strategy!r} must not include value.")
     if group_by is not None and (
         not isinstance(group_by, str) or not group_by
     ):
-        raise ValueError("group_by must be a non-empty string when provided.")
+        raise ValidationError("group_by must be a non-empty string when provided.")
     if group_by is not None and strategy not in {"ffill", "bfill"}:
-        raise ValueError("group_by is only supported for ffill and bfill.")
+        raise ValidationError("group_by is only supported for ffill and bfill.")
     params: dict[str, Any] = {
         "columns": names,
         "strategy": strategy,
@@ -114,13 +115,13 @@ def replace_values_operation(
     """
     names = _unique_names(columns, field="columns", allow_empty=False)
     if not isinstance(sentinels, Sequence) or isinstance(sentinels, (str, bytes)):
-        raise ValueError("sentinels must be a sequence.")
+        raise ValidationError("sentinels must be a sequence.")
     if not sentinels:
-        raise ValueError("sentinels must be non-empty.")
+        raise ValidationError("sentinels must be non-empty.")
     if replace_with_null and replacement is not None:
-        raise ValueError("replace_with_null=True must not include replacement.")
+        raise ValidationError("replace_with_null=True must not include replacement.")
     if not replace_with_null and replacement is None:
-        raise ValueError("replace_with_null=False requires an explicit replacement.")
+        raise ValidationError("replace_with_null=False requires an explicit replacement.")
     return TransformOperation(
         operation_id=REPLACE_VALUES,
         parameters={
@@ -142,10 +143,10 @@ def normalize_text_operation(
     unicode_form: str = "none",
 ) -> TransformOperation:
     """Normalize text columns. Nulls stay null; never stringify missing values."""
-    if case not in _CASE_MODES:
-        raise ValueError(f"case must be one of {sorted(_CASE_MODES)}.")
-    if unicode_form not in _UNICODE_FORMS:
-        raise ValueError(f"unicode_form must be one of {sorted(_UNICODE_FORMS)}.")
+    if not is_option(case, _CASE_MODES, name="case"):
+        raise ValidationError(f"case must be one of {sorted(_CASE_MODES)}.")
+    if not is_option(unicode_form, _UNICODE_FORMS, name="unicode_form"):
+        raise ValidationError(f"unicode_form must be one of {sorted(_UNICODE_FORMS)}.")
     names = _unique_names(columns, field="columns", allow_empty=False)
     return TransformOperation(
         operation_id=NORMALIZE_TEXT,
@@ -167,10 +168,10 @@ def map_categories_operation(
     unknown: str = "raise",
 ) -> TransformOperation:
     """Apply an explicit category mapping. No fuzzy or business defaults."""
-    if unknown not in _UNKNOWN_POLICIES:
-        raise ValueError(f"unknown must be one of {sorted(_UNKNOWN_POLICIES)}.")
+    if not is_option(unknown, _UNKNOWN_POLICIES, name="unknown"):
+        raise ValidationError(f"unknown must be one of {sorted(_UNKNOWN_POLICIES)}.")
     if not isinstance(mapping, Mapping) or not mapping:
-        raise ValueError("mapping must be a non-empty mapping.")
+        raise ValidationError("mapping must be a non-empty mapping.")
     names = _unique_names(columns, field="columns", allow_empty=False)
     return TransformOperation(
         operation_id=MAP_CATEGORIES,
@@ -211,9 +212,9 @@ def parse_dates_operation(
 ) -> TransformOperation:
     """Parse dates with an explicit format. Ambiguous day/month guessing is forbidden."""
     if not isinstance(format, str) or not format:
-        raise ValueError("format must be a non-empty strftime format string.")
-    if on_error not in {"raise", "null"}:
-        raise ValueError("on_error must be 'raise' or 'null'.")
+        raise ValidationError("format must be a non-empty strftime format string.")
+    if not is_option(on_error, {"raise", "null"}, name="on_error"):
+        raise ValidationError("on_error must be 'raise' or 'null'.")
     names = _unique_names(columns, field="columns", allow_empty=False)
     return TransformOperation(
         operation_id=PARSE_DATES,

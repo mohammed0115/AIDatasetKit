@@ -19,6 +19,7 @@ from typing import Any, Literal
 import numpy as np
 import pandas as pd
 
+from aidatasetkit.core.arguments import is_option
 from aidatasetkit.core.arrays import to_float_array
 from aidatasetkit.core.counting import value_counts
 from aidatasetkit.core.exceptions import (
@@ -78,11 +79,11 @@ class FrequencyTable:
         nan_policy: FrequencyNanPolicy = "raise",
         sort: FrequencySort = "value",
     ) -> None:
-        if nan_policy not in _VALID_POLICIES:
+        if not is_option(nan_policy, _VALID_POLICIES, name="nan_policy"):
             raise ValidationError(
                 f"nan_policy must be one of {list(_VALID_POLICIES)}, got {nan_policy!r}."
             )
-        if sort not in _VALID_SORTS:
+        if not is_option(sort, _VALID_SORTS, name="sort"):
             raise ValidationError(
                 f"sort must be one of {list(_VALID_SORTS)}, got {sort!r}."
             )

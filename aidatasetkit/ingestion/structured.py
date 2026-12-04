@@ -26,10 +26,12 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
+from aidatasetkit.core.arguments import require_instance, require_iterator
 from aidatasetkit.core.exceptions import (
     KeyLimitError,
     MalformedInputError,
     RecordLimitError,
+    ValidationError,
 )
 
 __all__ = ["FlattenLimits", "FlattenedRecords", "flatten_records"]
@@ -50,7 +52,7 @@ class FlattenLimits:
         for name in ("max_records", "max_depth", "max_keys_per_record", "max_list_length"):
             value = getattr(self, name)
             if type(value) is not int or value < 1:
-                raise ValueError(f"FlattenLimits.{name} must be a positive integer.")
+                raise ValidationError(f"FlattenLimits.{name} must be a positive integer.")
 
 
 @dataclass(frozen=True, slots=True)
@@ -91,12 +93,16 @@ def flatten_records(
         raise MalformedInputError("separator must be a non-empty string.")
     if list_join is not None and (not isinstance(list_join, str) or list_join == ""):
         raise MalformedInputError("list_join must be a non-empty string or None.")
-    limits = limits or FlattenLimits()
+    limits = (
+        FlattenLimits()
+        if limits is None
+        else require_instance(limits, FlattenLimits, name="limits")
+    )
     out: list[dict[str, Any]] = []
     columns: dict[str, None] = {}
     nested: dict[str, None] = {}
     lists: dict[str, None] = {}
-    for position, record in enumerate(records):
+    for position, record in enumerate(require_iterator(records, name="records")):
         if position >= limits.max_records:
             raise RecordLimitError(
                 f"Records exceed the record limit ({limits.max_records}).",

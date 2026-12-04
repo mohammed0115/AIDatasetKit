@@ -11,6 +11,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
+from aidatasetkit.core.arguments import is_option
 from aidatasetkit.core.exceptions import ConfigurationError, DomainError
 from aidatasetkit.core.types import DatetimeSummary
 
@@ -27,7 +28,7 @@ def summarize_datetime(
         return None
 
     unit = str(series.array.unit)
-    if unit not in _SUPPORTED_UNITS:
+    if not is_option(unit, _SUPPORTED_UNITS, name="unit"):
         raise ConfigurationError(
             f"Datetime resolution {unit!r} is unsupported. Supported resolutions: "
             f"{sorted(_SUPPORTED_UNITS)}."
@@ -95,16 +96,18 @@ def _duration(value: int, unit: str) -> str:
 def _cadence_units(cadence: str | None, unit: str) -> int | None:
     if cadence is None:
         return None
+    message = (
+        "expected_datetime_cadence must be a positive, finite fixed duration "
+        "exactly representable at the datetime column's resolution."
+    )
     try:
         duration = pd.Timedelta(cadence)
-        if pd.isna(duration) or duration <= pd.Timedelta(0):
-            raise ValueError
-        exact = duration.as_unit(unit, round_ok=False)
+        positive = not pd.isna(duration) and duration > pd.Timedelta(0)
+        exact = duration.as_unit(unit, round_ok=False) if positive else None
     except (OverflowError, TypeError, ValueError) as error:
-        raise ConfigurationError(
-            "expected_datetime_cadence must be a positive, finite fixed duration "
-            "exactly representable at the datetime column's resolution."
-        ) from error
+        raise ConfigurationError(message) from error
+    if exact is None:
+        raise ConfigurationError(message)
     value = int(exact.asm8.view("i8"))
     if value <= 0 or value == np.iinfo("int64").min:
         raise ConfigurationError(
