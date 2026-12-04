@@ -1,5 +1,5 @@
 # Known mypy errors, compared by scripts/mypy_ratchet.py (file, code, message).
-# 89 errors in 26 files. Fix errors and run `python scripts/mypy_ratchet.py --update`; never add lines by hand.
+# 65 errors in 25 files. Fix errors and run `python scripts/mypy_ratchet.py --update`; never add lines by hand.
 aidatasetkit/contracts/loader.py: [arg-type] Argument 1 to "ExpectedType" has incompatible type "Any | None"; expected "str"
 aidatasetkit/contracts/relationship.py: [assignment] Incompatible types in assignment (expression has type "tuple[str, str, str]", variable has type "tuple[str, str]")
 aidatasetkit/evidence/builder.py: [arg-type] Argument 1 to "IngestionEvidence" has incompatible type "**dict[str, tuple[Any, ...] | Any]"; expected "bool | None"
@@ -12,30 +12,6 @@ aidatasetkit/evidence/builder.py: [list-item] List item 0 has incompatible type 
 aidatasetkit/evidence/types.py: [index] Value of type "tuple[int, bool] | None" is not indexable
 aidatasetkit/evidence/types.py: [operator] No overload variant of "__gt__" of "Timedelta" matches argument type "None"
 aidatasetkit/evidence/types.py: [operator] Unsupported operand types for > ("tuple[int, bool]" and "None")
-aidatasetkit/facade/facade.py: [arg-type] Argument "model" to "train" of "ModelTrainer" has incompatible type "str | None"; expected "str"
-aidatasetkit/facade/facade.py: [arg-type] Argument "status" to "operation_from_mapping" has incompatible type "str"; expected "Literal['success', 'failed', 'refused']"
-aidatasetkit/facade/facade.py: [arg-type] Argument "target" to "compare" of "ModelComparator" has incompatible type "str | None"; expected "str"
-aidatasetkit/facade/facade.py: [arg-type] Argument "target" to "train" of "ModelTrainer" has incompatible type "str | None"; expected "str"
-aidatasetkit/facade/facade.py: [arg-type] Argument 1 to "_rows_shared_with" has incompatible type "DataFrame | None"; expected "DataFrame"
-aidatasetkit/facade/facade.py: [arg-type] Argument 1 to "build" of "AuditBuilder" has incompatible type "DataFrame | None"; expected "DataFrame"
-aidatasetkit/facade/facade.py: [arg-type] Argument 1 to "compare" of "ModelComparator" has incompatible type "DataFrame | None"; expected "DataFrame"
-aidatasetkit/facade/facade.py: [arg-type] Argument 1 to "inspect" of "DataQualityInspector" has incompatible type "DataFrame | None"; expected "DataFrame"
-aidatasetkit/facade/facade.py: [arg-type] Argument 1 to "inspect" of "DataQualityInspector" has incompatible type "DataFrame | None"; expected "DataFrame"
-aidatasetkit/facade/facade.py: [arg-type] Argument 1 to "inspect" of "DataQualityInspector" has incompatible type "DataFrame | None"; expected "DataFrame"
-aidatasetkit/facade/facade.py: [arg-type] Argument 1 to "len" has incompatible type "DataFrame | None"; expected "Sized"
-aidatasetkit/facade/facade.py: [arg-type] Argument 1 to "plan" of "PreprocessingPlanner" has incompatible type "DataFrame | None"; expected "DataFrame"
-aidatasetkit/facade/facade.py: [arg-type] Argument 1 to "plan" of "PreprocessingPlanner" has incompatible type "DataFrame | None"; expected "DataFrame"
-aidatasetkit/facade/facade.py: [arg-type] Argument 1 to "profile" of "DataProfiler" has incompatible type "DataFrame | None"; expected "DataFrame"
-aidatasetkit/facade/facade.py: [arg-type] Argument 1 to "profile" of "DataProfiler" has incompatible type "DataFrame | None"; expected "DataFrame"
-aidatasetkit/facade/facade.py: [arg-type] Argument 1 to "profile" of "DataProfiler" has incompatible type "DataFrame | None"; expected "DataFrame"
-aidatasetkit/facade/facade.py: [arg-type] Argument 1 to "run" of "ClusteringRunner" has incompatible type "DataFrame | None"; expected "DataFrame"
-aidatasetkit/facade/facade.py: [arg-type] Argument 1 to "take" of "DataSplit" has incompatible type "DataFrame | None"; expected "DataFrame | Series[Any]"
-aidatasetkit/facade/facade.py: [arg-type] Argument 1 to "take" of "DataSplit" has incompatible type "DataFrame | None"; expected "DataFrame | Series[Any]"
-aidatasetkit/facade/facade.py: [arg-type] Argument 2 to "_rows_shared_with" has incompatible type "DataFrame | None"; expected "DataFrame"
-aidatasetkit/facade/facade.py: [arg-type] Argument 2 to "predict_frame" has incompatible type "DataFrame | None"; expected "DataFrame"
-aidatasetkit/facade/facade.py: [index] Value of type "DataFrame | None" is not indexable
-aidatasetkit/facade/facade.py: [index] Value of type "DataFrame | None" is not indexable
-aidatasetkit/facade/facade.py: [index] Value of type "DataFrame | None" is not indexable
 aidatasetkit/ingestion/sqlite.py: [attr-defined] "Connection" has no attribute "setconfig"
 aidatasetkit/ingestion/yaml_table.py: [return-value] Incompatible return value type (got "tuple[list[dict[str, Any]], list[str]]", expected "tuple[list[Mapping[str, Any]], list[str]]")
 aidatasetkit/models/classification/forest.py: [arg-type] Argument 1 to "ModelCapabilities" has incompatible type "**dict[str, object]"; expected "Backend"

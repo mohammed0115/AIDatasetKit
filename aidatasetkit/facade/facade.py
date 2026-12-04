@@ -33,7 +33,7 @@ path, not to become the only path.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, TypeVar
 
 import pandas as pd
 
@@ -61,7 +61,14 @@ from aidatasetkit.prediction import PredictionResult, predict_frame
 from aidatasetkit.profiling import DataProfiler, DataQualityInspector, TaskDetector
 from aidatasetkit.profiling.task_detector import UNRESOLVED
 from aidatasetkit.statistics import DescriptiveSummary, StatisticsEngine
-from aidatasetkit.training import ComparisonResult, ModelComparator, ModelTrainer
+from aidatasetkit.training import (
+    ClusteringResult,
+    ComparisonResult,
+    DataSplit,
+    ModelComparator,
+    ModelTrainer,
+    TrainingResult,
+)
 
 if TYPE_CHECKING:  # result types of the delegates (ARCH-004); imported lazily at runtime
     import numpy as np
@@ -72,7 +79,7 @@ if TYPE_CHECKING:  # result types of the delegates (ARCH-004); imported lazily a
         RelationshipViolation,
     )
     from aidatasetkit.evidence.context_types import AnalyticalContext
-    from aidatasetkit.evidence.run_record import OperationRecord, RunRecord
+    from aidatasetkit.evidence.run_record import OperationRecord, OperationStatus, RunRecord
     from aidatasetkit.ingestion.structured import FlattenedRecords
     from aidatasetkit.segmentation.api import (
         SegmentAssignment,
@@ -104,6 +111,8 @@ if TYPE_CHECKING:  # result types of the delegates (ARCH-004); imported lazily a
     from aidatasetkit.visualization.exports import ExportResult
 
 __all__ = ["AIDataFacade", "RECORDED_OPERATIONS"]
+
+_T = TypeVar("_T")
 
 #: Public facade methods that append an operation record (G10-05, ARCH-003).
 #:
@@ -335,12 +344,12 @@ class AIDataFacade:
         kind of "safe by accident" that stops being safe when somebody adds a
         method.
         """
-        self._training: Any = None
+        self._training: TrainingResult | None = None
         self._evaluation: Any = None
         self._predictions: PredictionResult | None = None
-        self._split: Any = None
-        self._trainer: Any = None
-        self._clustering: Any = None
+        self._split: DataSplit | None = None
+        self._trainer: ModelTrainer | None = None
+        self._clustering: ClusteringResult | None = None
         self._final: FinalEvaluation | None = None
 
     @property
@@ -409,8 +418,13 @@ class AIDataFacade:
             return None
         return self._target_profile.task_type.value
 
-    def _require(self, what: Any, operation: str, prerequisite: str) -> Any:
-        """Refuse an operation whose prerequisite is missing, and say which."""
+    def _require(self, what: _T | None, operation: str, prerequisite: str) -> _T:
+        """Refuse an operation whose prerequisite is missing, and say which.
+
+        Returns ``what`` itself, narrowed to "not ``None``", so a caller binds
+        the checked value and reads that rather than the optional attribute
+        (mypy batch B2, R4-A). Nothing is copied or converted.
+        """
         if what is None:
             raise WorkflowStateError(
                 f"Cannot {operation} yet: {prerequisite}. Current stage is "
@@ -989,7 +1003,9 @@ class AIDataFacade:
         from aidatasetkit.evidence.run_record import operation_from_mapping
         from aidatasetkit.core.exceptions import LibraryResourceLimitError
 
-        status = "refused" if isinstance(error, LibraryResourceLimitError) else "failed"
+        status: OperationStatus = (
+            "refused" if isinstance(error, LibraryResourceLimitError) else "failed"
+        )
         record = operation_from_mapping(
             operation,
             status=status,
@@ -1198,10 +1214,10 @@ class AIDataFacade:
 
         Does not check quality, prepare anything, or fit anything.
         """
-        self._require(self._train, "profile", "no data is loaded")
+        train = self._require(self._train, "profile", "no data is loaded")
         if self._profile is None:
             try:
-                self._profile = DataProfiler(self._config).profile(self._train)
+                self._profile = DataProfiler(self._config).profile(train)
             except Exception as error:
                 self._record_failure("profile", error, parameters={})
                 raise
@@ -1230,7 +1246,7 @@ class AIDataFacade:
 
         Cached like :meth:`profile`.
         """
-        self._require(self._train, "compute statistics", "no data is loaded")
+        train = self._require(self._train, "compute statistics", "no data is loaded")
         if self._statistics is None:
             import numpy as np
 
@@ -1238,7 +1254,7 @@ class AIDataFacade:
 
             summaries: dict[str, DescriptiveSummary] = {}
             for name in self.profile().columns_of_kind(ColumnKind.NUMERIC):
-                present = self._train[name].dropna()
+                present = train[name].dropna()
                 finite = present[
                     np.isfinite(present.to_numpy(dtype="float64", na_value=np.nan))
                 ]
@@ -1264,17 +1280,17 @@ class AIDataFacade:
 
         Cached like :meth:`profile`.
         """
-        self._require(self._train, "check quality", "no data is loaded")
+        train = self._require(self._train, "check quality", "no data is loaded")
         if self._quality is None:
             try:
                 report = DataQualityInspector(self._config).inspect(
-                    self._train, profile=self.profile(), target=self._target
+                    train, profile=self.profile(), target=self._target
                 )
             except Exception as error:
                 self._record_failure("check_quality", error, parameters={})
                 raise
             self._quality = report
-            self._verdict, self._verdict_reasons = self._decide(report)
+            self._verdict, self._verdict_reasons = self._decide(train, report)
             self._record_mapping_success(
                 "check_quality",
                 parameters={"target": self._target},
@@ -1285,7 +1301,9 @@ class AIDataFacade:
             )
         return self._quality
 
-    def _decide(self, report: QualityReport) -> tuple[Verdict, tuple[str, ...]]:
+    def _decide(
+        self, train: pd.DataFrame, report: QualityReport
+    ) -> tuple[Verdict, tuple[str, ...]]:
         """Ask the evidence layer for the verdict it would record.
 
         Built through :class:`~aidatasetkit.evidence.builder.AuditBuilder` rather
@@ -1303,15 +1321,15 @@ class AIDataFacade:
         from aidatasetkit.evidence import AuditBuilder
 
         artifact = AuditBuilder(dataset_name=None).build(
-            self._train,
+            train,
             profile=self.profile(),
             quality=report,
             target=self._target_profile,
-            plan=self._plan_for_verdict(),
+            plan=self._plan_for_verdict(train),
         )
         return artifact.verdict, tuple(artifact.verdict_reasons)
 
-    def _plan_for_verdict(self) -> Any:
+    def _plan_for_verdict(self, train: pd.DataFrame) -> Any:
         """A plan for the verdict to read held-back features from.
 
         Any capability profile will do: the decisions that reach the verdict --
@@ -1323,7 +1341,7 @@ class AIDataFacade:
 
         try:
             return planner.plan(
-                self._train,
+                train,
                 self.profile(),
                 PreprocessingProfile(
                     requires_scaling=False,
@@ -1339,10 +1357,9 @@ class AIDataFacade:
     @property
     def verdict(self) -> Verdict:
         """The readiness verdict, once quality has been checked."""
-        self._require(
+        return self._require(
             self._verdict, "report the verdict", "quality has not been checked"
         )
-        return self._verdict  # type: ignore[return-value]
 
     @property
     def verdict_reasons(self) -> tuple[str, ...]:
@@ -1388,7 +1405,7 @@ class AIDataFacade:
         Raises:
             WorkflowStateError: If no data is loaded.
         """
-        self._require(self._train, "prepare", "no data is loaded")
+        train = self._require(self._train, "prepare", "no data is loaded")
         if self._plans is not None:
             return dict(self._plans)
 
@@ -1399,13 +1416,12 @@ class AIDataFacade:
         # matching one; planning on a split half would report decisions that the
         # run never takes.
         if self._is_clustering:
-            rows = self._train
+            rows = train
         else:
             from aidatasetkit.training import split_rows
 
-            rows = split_rows(
-                self._train[self._target], self.task, self._config
-            ).take(self._train)
+            target = self._require(self._target, "prepare", "no data is loaded")
+            rows = split_rows(train[target], self.task, self._config).take(train)
 
         planner = PreprocessingPlanner(self._preprocessing)
         profile = DataProfiler(self._config).profile(rows)
@@ -1461,8 +1477,9 @@ class AIDataFacade:
                 checked and the data is blocked.
             TrainingError: If the run cannot proceed.
         """
-        self._require(self._train, "compare models", "no data is loaded")
+        train = self._require(self._train, "compare models", "no data is loaded")
         self._require_supervised("compare models")
+        target = self._require(self._target, "compare models", "no data is loaded")
         self._refuse_if_frozen("compare models")
         self._refuse_if_blocked("compare models")
 
@@ -1470,8 +1487,8 @@ class AIDataFacade:
             config=self._config,
             preprocessing_config=self._preprocessing,
         ).compare(
-            self._train,
-            target=self._target,
+            train,
+            target=target,
             models=models,
             task=self.task,
             positive_label=self._positive_label,
@@ -1527,20 +1544,22 @@ class AIDataFacade:
             The canonical name, which is what every later step records.
         """
         self._require_supervised("select a model")
-        self._require(self._target_profile, "select a model", "no data is loaded")
+        target_profile = self._require(
+            self._target_profile, "select a model", "no data is loaded"
+        )
         self._refuse_if_frozen("select a model")
         entry = ModelFactory.registration(model, task=self.task)
         entry.require_available()
         # Checked against the resolved target, not merely the task family, so a
         # binary-only model meets a multiclass target here rather than inside a
         # fit several steps later.
-        entry.capabilities.validate_for(self._target_profile)  # type: ignore[arg-type]
+        entry.capabilities.validate_for(target_profile)
 
         if entry.canonical_name == self._selected:
             # Re-affirming the current choice is not a change, and discarding a
             # fit for it would punish saying the same thing twice. The docstring
             # promises "a different model"; this is what makes that true.
-            return self._selected
+            return entry.canonical_name
         self._reset_from_selection()
         self._selected = entry.canonical_name
         return self._selected
@@ -1552,7 +1571,7 @@ class AIDataFacade:
             self._selected, "report the selected model", "no model has been selected"
         )
 
-    def train(self, **model_params: Any) -> Any:
+    def train(self, **model_params: Any) -> TrainingResult:
         """Fit the selected model on the training rows.
 
         Delegates to :class:`~aidatasetkit.training.trainer.ModelTrainer`, which
@@ -1570,23 +1589,25 @@ class AIDataFacade:
             WorkflowStateError: If no model has been selected, or the data is
                 blocked.
         """
-        self._require(self._train, "train", "no data is loaded")
+        train = self._require(self._train, "train", "no data is loaded")
         self._require_supervised("train")
-        self._require(self._selected, "train", "no model has been selected")
+        target = self._require(self._target, "train", "no data is loaded")
+        target_profile = self._require(self._target_profile, "train", "no data is loaded")
+        selected = self._require(self._selected, "train", "no model has been selected")
         self._refuse_if_frozen("train")
         self._refuse_if_blocked("train")
 
         from aidatasetkit.training import split_rows
 
-        split = split_rows(self._train[self._target], self.task, self._config)
+        split = split_rows(train[target], self.task, self._config)
         trainer = ModelTrainer(
             config=self._config, preprocessing_config=self._preprocessing
         )
         training = trainer.train(
-            split.take(self._train),
-            target=self._target,
-            model=self._selected,
-            target_profile=self._target_profile,  # type: ignore[arg-type]
+            split.take(train),
+            target=target,
+            model=selected,
+            target_profile=target_profile,
             model_params=model_params or None,
         )
         # Only now. A fit that raised must not leave a session marked trained.
@@ -1597,7 +1618,7 @@ class AIDataFacade:
         return training
 
     @property
-    def training(self) -> Any:
+    def training(self) -> TrainingResult:
         """The most recent training result."""
         return self._require(
             self._training, "report a training result", "no model has been trained"
@@ -1623,11 +1644,17 @@ class AIDataFacade:
             WorkflowStateError: If no model has been trained.
         """
         self._require_supervised("evaluate")
-        self._require(self._training, "evaluate", "no model has been trained")
-        evaluation = self._trainer.evaluate(
-            self._training,
-            self._split.take(self._train, evaluation=True),
-            target=self._target,
+        training = self._require(self._training, "evaluate", "no model has been trained")
+        # Set together with _training by train(), so these never refuse on
+        # their own; binding them narrows the optional attributes for mypy.
+        trainer = self._require(self._trainer, "evaluate", "no model has been trained")
+        split = self._require(self._split, "evaluate", "no model has been trained")
+        train = self._require(self._train, "evaluate", "no model has been trained")
+        target = self._require(self._target, "evaluate", "no model has been trained")
+        evaluation = trainer.evaluate(
+            training,
+            split.take(train, evaluation=True),
+            target=target,
         )
         self._evaluation = evaluation
         return evaluation
@@ -1668,8 +1695,10 @@ class AIDataFacade:
             TrainingError: If the test frame does not carry the target.
         """
         self._require_supervised("run the final evaluation")
-        self._require(self._training, "run the final evaluation", "no model has been trained")
-        self._require(
+        training = self._require(
+            self._training, "run the final evaluation", "no model has been trained"
+        )
+        test = self._require(
             self._test,
             "run the final evaluation",
             "no test frame was loaded -- pass one to load(train, test)",
@@ -1677,12 +1706,26 @@ class AIDataFacade:
         if self._final is not None:
             return self._final
 
-        report = self._trainer.evaluate(self._training, self._test, target=self._target)
+        # Set together with _training by train(), so these never refuse on
+        # their own; binding them narrows the optional attributes for mypy.
+        trainer = self._require(
+            self._trainer, "run the final evaluation", "no model has been trained"
+        )
+        selected = self._require(
+            self._selected, "run the final evaluation", "no model has been trained"
+        )
+        train = self._require(
+            self._train, "run the final evaluation", "no model has been trained"
+        )
+        target = self._require(
+            self._target, "run the final evaluation", "no model has been trained"
+        )
+        report = trainer.evaluate(training, test, target=target)
         final = FinalEvaluation(
-            model_name=self._selected,  # type: ignore[arg-type]
+            model_name=selected,
             report=report,
-            test_rows=int(len(self._test)),
-            rows_also_in_training=_rows_shared_with(self._test, self._train),
+            test_rows=int(len(test)),
+            rows_also_in_training=_rows_shared_with(test, train),
             validation_used_for_selection=self._validation_used_for_selection(),
         )
         # Only now: an evaluation that raised leaves the session unfrozen.
@@ -1743,15 +1786,15 @@ class AIDataFacade:
                 loaded.
         """
         self._require_supervised("predict for the test frame")
-        self._require(self._training, "predict", "no model has been trained")
-        self._require(
+        training = self._require(self._training, "predict", "no model has been trained")
+        test = self._require(
             self._test,
             "predict for test data",
             "no test frame was loaded -- pass one to load(train, test)",
         )
         predictions = predict_frame(
-            self._training,
-            self._test,
+            training,
+            test,
             id_column=self._id_column,
             with_probabilities=with_probabilities,
         )
@@ -1768,7 +1811,7 @@ class AIDataFacade:
         for an arbitrary frame is not part of this session's story.
         """
         self._require_supervised("predict")
-        self._require(self._training, "predict", "no model has been trained")
+        training = self._require(self._training, "predict", "no model has been trained")
         # Delegated whole, rather than pre-inspecting the frame here. An earlier
         # version wrote ``self._id_column in frame.columns``, which did two wrong
         # things at once: a non-DataFrame died on ``.columns`` with a bare
@@ -1777,7 +1820,7 @@ class AIDataFacade:
         # with no ids at all -- a result nobody could join to anything, reported
         # as a success. Both are the prediction layer's decisions to make.
         return predict_frame(
-            self._training,
+            training,
             frame,
             id_column=self._id_column,
             with_probabilities=with_probabilities,
@@ -1794,7 +1837,7 @@ class AIDataFacade:
     # Clustering
     # ------------------------------------------------------------------ #
 
-    def cluster(self, model: str, **model_params: Any) -> Any:
+    def cluster(self, model: str, **model_params: Any) -> ClusteringResult:
         """Find a partition of the loaded rows, and measure its geometry.
 
         Available only on a session created with ``task="clustering"``. A thin
@@ -1830,7 +1873,7 @@ class AIDataFacade:
             IncompatibleModelError: If the named model is not a clusterer.
         """
         self._require_clustering("cluster")
-        self._require(self._train, "cluster", "no data is loaded")
+        train = self._require(self._train, "cluster", "no data is loaded")
         # The same gate every supervised fit passes. Clustering does not make
         # BLOCKED data safe: a column of infinities or a frame that is 90%
         # missing wrecks a distance exactly as it wrecks a coefficient, and a
@@ -1844,7 +1887,7 @@ class AIDataFacade:
             config=self._config, preprocessing_config=self._preprocessing
         )
         result = runner.run(
-            self._train,
+            train,
             model=model,
             model_params=model_params or None,
             established=(self.profile(), self._quality),
@@ -1854,10 +1897,10 @@ class AIDataFacade:
         # discarded a perfectly good previous partition on its way out.
         self._reset_from_training()
         self._clustering = result
-        return self._clustering
+        return result
 
     @property
-    def clustering(self) -> Any:
+    def clustering(self) -> ClusteringResult:
         """The most recent clustering result."""
         return self._require(
             self._clustering, "report a clustering", "cluster() has not been run"
@@ -1891,11 +1934,13 @@ class AIDataFacade:
         # The profile is refreshed first, because the quality report and the
         # verdict are both read from it -- a stale profile would make a fresh
         # inspection describe the old frame anyway.
-        self._profile = DataProfiler(self._config).profile(self._train)
+        # Every caller has already required a loaded frame; this binds it.
+        train = self._require(self._train, operation, "no data is loaded")
+        self._profile = DataProfiler(self._config).profile(train)
         self._quality = DataQualityInspector(self._config).inspect(
-            self._train, profile=self._profile, target=self._target
+            train, profile=self._profile, target=self._target
         )
-        self._verdict, self._verdict_reasons = self._decide(self._quality)
+        self._verdict, self._verdict_reasons = self._decide(train, self._quality)
         if self._verdict is not Verdict.BLOCKED:
             return
         reasons = "; ".join(self._verdict_reasons) or "see check_quality()"
