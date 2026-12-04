@@ -1,0 +1,8 @@
+# ruff
+All checks passed!
+# mypy ratchet
+mypy: 0 errors in 0 files; baseline 0
+# mypy 3.12
+Success: no issues found in 173 source files
+# mypy 3.11
+Success: no issues found in 173 source files

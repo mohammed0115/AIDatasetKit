@@ -1,0 +1,9 @@
+# reference stack (py3.12, pandas 3.0.5, pyarrow 25.0.1, openpyxl 3.1.5, xlrd 2.0.2) -k 'excel or xls or xlsx or ingestion or columnar or parquet or feather or arrow or r5a or dependency or limits'
+........................................................................ [ 95%]
+.............................                                            [100%]
+677 passed, 7396 deselected in 114.96s (0:01:54)
+# minimum stack (py3.11, pandas 2.1.4, pyarrow 17.0.0, openpyxl 3.1.0, xlrd 2.0.2)
+=========================== short test summary info ============================
+SKIPPED [1] tests/unit/test_visualization_renderer.py:18: the viz extra is not installed
+SKIPPED [1] tests/unit/test_ingestion_sqlite.py:403: this Python build has no SQLITE_DBCONFIG_DEFENSIVE
+676 passed, 2 skipped, 7372 deselected in 159.97s (0:02:39)
