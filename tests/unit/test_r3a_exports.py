@@ -7,6 +7,8 @@ literal frame below, not computed by the code under test.
 
 from __future__ import annotations
 
+import io
+
 import csv
 from pathlib import Path
 
@@ -125,7 +127,8 @@ def test_excel_text_cells_are_strings_not_formulas(tmp_path: Path) -> None:
     source = frame()
     source.columns = ["=text", "ints", "floats", "mixed"]
     result = export_excel(source, tmp_path / "o.xlsx")
-    sheet = openpyxl.load_workbook(tmp_path / "o.xlsx").active
+    # From bytes, so no file handle outlives the test (ResourceWarning on CI).
+    sheet = openpyxl.load_workbook(io.BytesIO((tmp_path / "o.xlsx").read_bytes())).active
     rows = list(sheet.iter_rows())
     header = rows[0]
     assert header[0].value == "=text" and header[0].data_type == "s"

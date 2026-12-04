@@ -471,12 +471,32 @@ def _read_snapshot(path: Path, limit: int | None) -> tuple[bytes, tuple[int, ...
             limit_name="max_source_bytes", configured_limit=limit,
             observed_value=observed, input_kind=SourceKind.FILE.value,
         )
-    if _identity(before) != _identity(after) or len(data) != after.st_size:
+    # Handle-to-handle (fstat vs fstat) and path-to-path (stat vs stat, later in
+    # _from_file) comparisons are each made within one API. Windows reports
+    # st_dev/st_ino differently for os.stat and os.fstat, so the path is tied
+    # to the handle only on the fields both APIs agree on everywhere.
+    on_path = os.stat(path)
+    if (
+        _identity(before) != _identity(after)
+        or len(data) != after.st_size
+        or _portable(on_path) != _portable(after)
+    ):
         raise MalformedInputError(
             f"{path.name} changed while it was being read. Load it again once it is "
             "stable."
         )
-    return data, _identity(before)
+    return data, _identity(on_path)
+
+
+#: ``os.stat`` and ``os.fstat`` disagree on st_dev/st_ino on Windows.
+_ON_WINDOWS = os.name == "nt"
+
+
+def _portable(result: os.stat_result) -> tuple[int, ...]:
+    """Identity fields that ``os.stat`` and ``os.fstat`` report alike on every platform."""
+    if _ON_WINDOWS:
+        return (result.st_size, result.st_mtime_ns)
+    return _identity(result)
 
 
 def _reject_long_values(path: Path, records: Sequence[Mapping[str, Any]], limits: IngestionLimits) -> None:

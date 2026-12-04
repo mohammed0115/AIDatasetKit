@@ -47,7 +47,8 @@ def _flagged(tmp_path: Path, sources: dict[str, str]) -> set[str]:
     for name, source in sources.items():
         (tmp_path / f"{name}.py").write_text(source, encoding="utf-8")
     hits = scan_package_for_forbidden_patterns(tmp_path)
-    return {Path(hit.split(":")[0]).stem for hit in hits}
+    # "<path>: <reason>"; split on ": " so a Windows drive ("C:\\...") survives.
+    return {Path(hit.split(": ", 1)[0]).stem for hit in hits}
 
 
 def test_every_audit_fixture_is_flagged(tmp_path: Path) -> None:
