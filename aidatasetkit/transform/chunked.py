@@ -55,8 +55,8 @@ import pandas as pd
 
 from aidatasetkit.core.arguments import is_option, require_instance
 from aidatasetkit.core.exceptions import ConfigurationError, ValidationError
+from aidatasetkit.core.fingerprint import dataset_fingerprint, schema_fingerprint
 from aidatasetkit.core.timeout import check_deadline, operation_deadline
-from aidatasetkit.evidence.fingerprint import dataset_fingerprint, schema_fingerprint
 from aidatasetkit.transform.executor import (
     _enforce_limits,
     _reject_duplicate_columns,

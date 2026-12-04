@@ -18,7 +18,7 @@ from aidatasetkit.core.exceptions import (
     TransformResourceLimitError,
     ValidationError,
 )
-from aidatasetkit.evidence.fingerprint import dataset_fingerprint, schema_fingerprint
+from aidatasetkit.core.fingerprint import dataset_fingerprint, schema_fingerprint
 from aidatasetkit.transform.operations import get_handler
 from aidatasetkit.transform.output import HandlerOutput
 from aidatasetkit.transform.types import (

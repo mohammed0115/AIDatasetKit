@@ -21,7 +21,7 @@ from aidatasetkit.core.exceptions import (
     ValidationError,
     ValidationTypeError,
 )
-from aidatasetkit.evidence.fingerprint import dataset_fingerprint
+from aidatasetkit.core.fingerprint import dataset_fingerprint
 from aidatasetkit.trends.types import TemporalLimits
 
 __all__ = [

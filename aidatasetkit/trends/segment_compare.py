@@ -27,7 +27,7 @@ from aidatasetkit.core.arguments import (
     require_label,
     require_label_list,
 )
-from aidatasetkit.evidence.fingerprint import dataset_fingerprint
+from aidatasetkit.core.fingerprint import dataset_fingerprint
 from aidatasetkit.statistics import StatisticsEngine
 from aidatasetkit.statistics.guards import to_numeric_strict
 from aidatasetkit.trends.compare import absolute_change, percentage_change
