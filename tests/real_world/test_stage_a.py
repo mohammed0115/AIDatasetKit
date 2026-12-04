@@ -27,14 +27,9 @@ SCRIPT = ROOT / "scripts" / "real_world_stage_a.py"
 DATA = Path(os.environ.get("AIDK_R6_DATA", Path.home() / ".cache" / "aidk-r6-data"))
 
 #: case -> check names that fail today because of an open finding.
-KNOWN_FINDINGS: dict[str, set[str]] = {
-    "A10_chinook_sqlite": {"SQLite REAL column Total profiled as numeric (NEW-R6-004)"},
-    "B5_insee_geo_codes": {
-        "departements REG: codes whose leading zeros are lost (NEW-R6-007)",
-        "communes REG: codes whose leading zeros are lost (NEW-R6-007)",
-        "communes COMPARENT: codes whose leading zeros are lost (NEW-R6-007)",
-    },
-}
+#: Empty since R6-fix: NEW-R6-004 (A10) and NEW-R6-007 (B5) are fixed and their
+#: checks pass on both stacks (docs/evidence/remediation/R6_FIX/).
+KNOWN_FINDINGS: dict[str, set[str]] = {}
 
 pytestmark = [
     pytest.mark.skipif(not (DATA / "ext").is_dir(), reason=f"R6 data cache {DATA} absent (no network in CI)"),
