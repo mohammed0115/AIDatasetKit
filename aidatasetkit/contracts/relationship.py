@@ -134,17 +134,17 @@ class RelationshipContract:
 
     def __post_init__(self) -> None:
         if not self.left_on or not self.right_on:
-            raise ValueError("left_on and right_on must be non-empty.")
+            raise ValidationError("left_on and right_on must be non-empty.")
         if len(self.left_on) != len(self.right_on):
-            raise ValueError("left_on and right_on must have the same length.")
+            raise ValidationError("left_on and right_on must have the same length.")
         if len(set(self.left_on)) != len(self.left_on):
-            raise ValueError("left_on must not contain duplicates.")
+            raise ValidationError("left_on must not contain duplicates.")
         if len(set(self.right_on)) != len(self.right_on):
-            raise ValueError("right_on must not contain duplicates.")
+            raise ValidationError("right_on must not contain duplicates.")
         if self.how not in {"inner", "left", "right", "outer"}:
-            raise ValueError("how must be one of inner/left/right/outer.")
+            raise ValidationError("how must be one of inner/left/right/outer.")
         if self.null_keys not in {"drop", "error"}:
-            raise ValueError("null_keys must be 'drop' or 'error'.")
+            raise ValidationError("null_keys must be 'drop' or 'error'.")
         if self.duplicate_keys == "auto":
             resolved = (
                 "allow"
@@ -153,11 +153,11 @@ class RelationshipContract:
             )
             object.__setattr__(self, "duplicate_keys", resolved)
         if self.duplicate_keys not in {"allow", "error"}:
-            raise ValueError("duplicate_keys must be 'auto', 'allow' or 'error'.")
+            raise ValidationError("duplicate_keys must be 'auto', 'allow' or 'error'.")
         if self.collisions not in {"error", "suffix"}:
-            raise ValueError("collisions must be 'error' or 'suffix'.")
+            raise ValidationError("collisions must be 'error' or 'suffix'.")
         if self.suffixes[0] == self.suffixes[1]:
-            raise ValueError("suffixes must differ.")
+            raise ValidationError("suffixes must differ.")
 
     def to_dict(self) -> dict[str, Any]:
         return {

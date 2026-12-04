@@ -93,16 +93,16 @@ def compare_segments(
     if not isinstance(frame, pd.DataFrame):
         raise ValidationError("compare_segments requires a pandas DataFrame.")
     if statistic not in {"mean", "sum", "count"}:
-        raise ValueError("statistic must be one of mean/sum/count.")
+        raise ValidationError("statistic must be one of mean/sum/count.")
     if weighted:
         if weight_column is None:
-            raise ValueError("weighted=True requires weight_column.")
+            raise ValidationError("weighted=True requires weight_column.")
         if statistic != "mean":
-            raise ValueError("weighted comparison supports statistic='mean' only.")
+            raise ValidationError("weighted comparison supports statistic='mean' only.")
     if segment_a == segment_b:
-        raise ValueError("segment_a and segment_b must differ.")
+        raise ValidationError("segment_a and segment_b must differ.")
     if not value_columns:
-        raise ValueError("value_columns must not be empty.")
+        raise ValidationError("value_columns must not be empty.")
 
     policy = limits if limits is not None else TemporalLimits()
     _enforce(frame, policy)
