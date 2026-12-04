@@ -7,12 +7,18 @@ builds on ``evaluation.metrics`` -- and nothing here discourages that. What is
 forbidden is a package reaching upward into a layer that is meant to depend on
 it, and any import cycle at all.
 
-Three checks implement that:
+The checks:
 
-1. Every module belongs to a package with a declared layer.
+1. Every module belongs to a package with a declared layer, and ``LAYERS``
+   names exactly the packages that exist -- no phantom layer (ARCH-008).
 2. A cross-package import must target a layer at or below the importer's.
    Same-package imports are always allowed.
-3. The module-level import graph is acyclic.
+3. Pairs that the layer numbers would permit but the architecture forbids are
+   listed in ``FORBIDDEN_PAIRS``; every package takes part in at least one.
+4. ``ALLOWED_DEPENDENCIES`` lists, for every package, the packages it imports
+   today. An import outside it fails, and so does a listed dependency that no
+   longer exists, so the list is the exact package graph (ARCH-008, R4-C).
+5. The module-level import graph is acyclic.
 
 The test grows with the library: a new package is added to ``LAYERS`` when it is
 created, which makes the layer assignment a deliberate decision rather than an
@@ -45,7 +51,6 @@ LAYERS: dict[str, int] = {
     # Library-level offline/deserialization contract helpers (no upward imports).
     "security": 0,
     "statistics": 1,
-    "datasets": 1,
     # Turns a source into a table and nothing more. It reads files and knows
     # the core types; every layer that analyses data sits above it.
     "ingestion": 1,
@@ -151,7 +156,6 @@ FORBIDDEN_PAIRS: frozenset[tuple[str, str]] = frozenset(
         # architecture it exists to present would start depending on it.
         ("core", "facade"),
         ("statistics", "facade"),
-        ("datasets", "facade"),
         ("profiling", "facade"),
         ("preprocessing", "facade"),
         ("models", "facade"),
@@ -209,8 +213,119 @@ FORBIDDEN_PAIRS: frozenset[tuple[str, str]] = frozenset(
         ("profiling", "trends"),
         ("ingestion", "trends"),
         ("visualization", "trends"),
+        # --- R4-C (ARCH-008): packages that were in no pair. ---
+        # Ingestion turns a source into a table; it never writes audit records.
+        ("ingestion", "evidence"),
+        # Contracts validate frames; they never reach into evidence or into the
+        # layers that transform or analyse data.
+        ("contracts", "evidence"),
+        ("contracts", "transform"),
+        ("contracts", "trends"),
+        ("contracts", "profiling"),
+        # Segmentation is an analysis built on statistics, profiling, transform
+        # and trends. It knows nothing about models or their preparation, and
+        # no layer below the facade depends on it.
+        ("segmentation", "models"),
+        ("segmentation", "preprocessing"),
+        ("segmentation", "training"),
+        ("segmentation", "evaluation"),
+        ("segmentation", "prediction"),
+        ("segmentation", "visualization"),
+        ("core", "segmentation"),
+        ("statistics", "segmentation"),
+        ("ingestion", "segmentation"),
+        ("contracts", "segmentation"),
+        ("profiling", "segmentation"),
+        ("preprocessing", "segmentation"),
+        ("models", "segmentation"),
+        ("visualization", "segmentation"),
+        ("evidence", "segmentation"),
+        ("transform", "segmentation"),
+        ("trends", "segmentation"),
+        ("training", "segmentation"),
+        ("evaluation", "segmentation"),
+        ("prediction", "segmentation"),
     }
 )
+
+#: Packages nothing else may import: the CLI and the benchmark harness are
+#: entry points, and the facade is only ever the top of the library. Expanded
+#: below into a pair per package so every package (including ``schemas`` and
+#: ``security``) is named in the forbidden set.
+SINKS: frozenset[str] = frozenset({"cli", "facade", "benchmark"})
+
+FORBIDDEN_PAIRS = FORBIDDEN_PAIRS | frozenset(
+    (component, sink) for component in LAYERS for sink in SINKS if component != sink
+)
+
+#: The exact package-level import graph (R4-C, ARCH-008). Every package is a
+#: key, including those that import nothing. Adding a cross-package import
+#: means adding it here, as a reviewed decision; removing one means deleting it
+#: here, so the table never describes a dependency that no longer exists.
+#:
+#: Edges kept as found rather than endorsed (each is allowed by the layer
+#: numbers and named in no forbidden pair):
+#:
+#: * ``transform -> evidence`` and ``trends -> evidence``: they import
+#:   ``evidence.fingerprint`` only. ARCH-007 (R4-B) moves the fingerprint into
+#:   ``core``; when it lands, delete ``evidence`` from both entries.
+#: * ``evidence -> ingestion`` / ``evidence -> contracts`` / ``evidence ->
+#:   profiling``: evidence reads the layers below it, by design.
+#: * ``profiling -> ingestion``: profiling of a file source reads it through
+#:   ingestion.
+#: * ``segmentation -> transform`` / ``segmentation -> trends``: segmentation
+#:   reuses transform scaling and the G5 comparison.
+ALLOWED_DEPENDENCIES: dict[str, frozenset[str]] = {
+    "core": frozenset(),
+    "schemas": frozenset(),
+    "security": frozenset(),
+    "statistics": frozenset({"core"}),
+    "ingestion": frozenset({"core"}),
+    "contracts": frozenset({"core"}),
+    "profiling": frozenset({"core", "ingestion", "statistics"}),
+    "preprocessing": frozenset({"core"}),
+    "models": frozenset({"core"}),
+    "visualization": frozenset({"core", "profiling", "statistics"}),
+    "evidence": frozenset({"contracts", "core", "ingestion", "profiling"}),
+    "transform": frozenset({"contracts", "core", "evidence", "statistics"}),
+    "trends": frozenset({"contracts", "core", "evidence", "statistics", "transform"}),
+    "segmentation": frozenset({"core", "profiling", "statistics", "transform", "trends"}),
+    "training": frozenset({"core", "evaluation", "models", "preprocessing", "profiling"}),
+    "evaluation": frozenset({"core"}),
+    "prediction": frozenset({"core"}),
+    "facade": frozenset(
+        {
+            "contracts",
+            "core",
+            "evidence",
+            "ingestion",
+            "models",
+            "prediction",
+            "preprocessing",
+            "profiling",
+            "segmentation",
+            "statistics",
+            "training",
+            "transform",
+            "trends",
+            "visualization",
+        }
+    ),
+    "cli": frozenset(
+        {
+            "contracts",
+            "core",
+            "evidence",
+            "ingestion",
+            "models",
+            "preprocessing",
+            "profiling",
+            "transform",
+            "visualization",
+        }
+    ),
+    "benchmark": frozenset({"core"}),
+}
 
 
 def _module_files() -> list[Path]:
@@ -299,6 +414,75 @@ def test_module_belongs_to_a_declared_layer(path: Path) -> None:
     _layer_of(component)
 
 
+def _components() -> set[str]:
+    return {_component_of(path) for path in _module_files()} - {"__init__"}
+
+
+def _package_graph() -> dict[str, set[str]]:
+    graph: dict[str, set[str]] = {component: set() for component in _components()}
+    for path in _module_files():
+        component = _component_of(path)
+        if component == "__init__":
+            continue
+        for module in _imported_modules(path):
+            target = _component_from_module(module)
+            if target is not None and target != component:
+                graph[component].add(target)
+    return graph
+
+
+def test_layers_name_exactly_the_packages_that_exist() -> None:
+    """No declared layer without a package, no package without a layer (ARCH-008)."""
+    existing = _components()
+    assert set(LAYERS) == existing, (
+        f"declared but absent: {sorted(set(LAYERS) - existing)}; "
+        f"present but undeclared: {sorted(existing - set(LAYERS))}"
+    )
+
+
+def test_every_package_takes_part_in_a_forbidden_pair() -> None:
+    named = {component for pair in FORBIDDEN_PAIRS for component in pair}
+    assert set(LAYERS) <= named, f"in no pair: {sorted(set(LAYERS) - named)}"
+    assert named <= set(LAYERS), f"pairs name unknown packages: {sorted(named - set(LAYERS))}"
+
+
+def test_allowed_dependencies_cover_every_package_and_respect_the_rules() -> None:
+    assert set(ALLOWED_DEPENDENCIES) == set(LAYERS)
+    problems: list[str] = []
+    for source, targets in ALLOWED_DEPENDENCIES.items():
+        for target in targets:
+            if target not in LAYERS or target == source:
+                problems.append(f"{source} -> {target}: not another declared package")
+            elif LAYERS[target] > LAYERS[source]:
+                problems.append(f"{source} -> {target}: points up a layer")
+            elif (source, target) in FORBIDDEN_PAIRS:
+                problems.append(f"{source} -> {target}: listed as forbidden")
+    assert not problems, "\n  ".join(problems)
+
+
+def test_the_package_graph_is_exactly_the_allowed_one() -> None:
+    """Every cross-package import is a listed decision, and every listing is real."""
+    graph = _package_graph()
+    unexpected = [
+        f"{source} -> {target}"
+        for source, targets in sorted(graph.items())
+        for target in sorted(targets - ALLOWED_DEPENDENCIES.get(source, frozenset()))
+    ]
+    stale = [
+        f"{source} -> {target}"
+        for source, targets in sorted(ALLOWED_DEPENDENCIES.items())
+        for target in sorted(targets - graph.get(source, set()))
+    ]
+    assert not unexpected, (
+        "Imports not in ALLOWED_DEPENDENCIES (add them deliberately):\n  "
+        + "\n  ".join(unexpected)
+    )
+    assert not stale, (
+        "ALLOWED_DEPENDENCIES lists imports that no longer exist (delete them):\n  "
+        + "\n  ".join(stale)
+    )
+
+
 def test_dependency_direction_is_never_reversed() -> None:
     """A package may import from its own layer or below, never above."""
     violations: list[str] = []
@@ -373,6 +557,13 @@ def test_core_depends_on_nothing_internal_except_core() -> None:
     for path in (PACKAGE_ROOT / "core").glob("*.py"):
         targets = {_component_from_module(module) for module in _imported_modules(path)}
         assert targets - {None} <= {"core"}, f"{path.name} reaches outside core"
+
+
+@pytest.mark.parametrize("package", ["schemas", "security"])
+def test_layer_zero_helpers_depend_on_core_at_most(package: str) -> None:
+    for path in (PACKAGE_ROOT / package).rglob("*.py"):
+        targets = {_component_from_module(module) for module in _imported_modules(path)}
+        assert targets - {None} <= {"core", package}, f"{path.name} reaches outside {package}"
 
 
 def test_the_import_graph_is_acyclic() -> None:
