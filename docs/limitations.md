@@ -547,6 +547,68 @@ behaviour. They are listed here so nobody relies on them unknowingly.
   three rejects non-finite floats; the inf policy of the evidence serializer,
   the dashboard cell and the AI-context cell is R4-B scope.
 
+## Performance and residuals (R5-B)
+
+- **Benchmark figures belong to one machine profile (PERF-007).** The
+  committed G11 artifacts (`docs/evidence/artifacts/g11_*.json`) were measured
+  on Windows 11, Intel i7-13620H x16, 15.7 GiB RAM, CPython 3.12.16; the G12
+  size sweep (`g12_benchmark_sizes.json`) on Linux, Intel i5-3210M x4, 7.2 GiB
+  RAM, CPython 3.12.14. Both used pandas 3.0.5 and numpy 2.5.2, so the two sets
+  differ by machine, not by pandas or numpy version. Figures from different
+  machines are not compared with each other. `scripts/benchmark_suite.py` now
+  writes `run_parameters.machine_profile` (OS, CPU model and count, total RAM,
+  Python, pandas and numpy versions, a profile `id` and an optional
+  `--machine-profile` label) and the 1-minute load average before and after
+  the run; `--table` and `--compare` print the profile of each report. No
+  figure is a service level, and none was measured on the minimum stack
+  (pandas 2.1.4).
+- **Chunked file profiling saves memory only at large sizes (PERF-002).**
+  Measured at `0afd36d` on the G11 Windows machine
+  (`g11_file_profile_memory.json`, `g11_file_profile_chunked_1m.json`,
+  `g11_file_profile_memory_gate_b.md`): at 100k rows `profile_delimited_chunks`
+  took 8.85 s with a 187 MB peak RSS against 3.28 s and 163 MB for loading and
+  profiling the table, so it is slower **and** uses more memory there. At 1M
+  rows its peak RSS was 273 MB against 389 MB (about 70%), but it took 260 s
+  against 13.1 s (about 20 times slower), and a 3-repetition run did not finish
+  within a 1800 s worker timeout (one repetition did, within 3600 s). Where the
+  crossover lies between those sizes, and on other machines, was not measured.
+  Use the chunked scan for files that do not fit in memory when loaded, not as
+  a faster profile.
+- **Multi-value frequencies are still pure Python per value (PERF-005).**
+  R5-B removed per-key row sets, repeated Unicode normalisation of identical
+  pieces and redundant missing-value checks; outputs are identical to the
+  previous implementation (verified against it on both stacks). On the R5-B
+  test machine (Linux, shared with other processes; indicative medians of 10
+  runs) the grouped workload of `t13_sqlite_context_perf.py` went from 3.8–4.2 s
+  to 2.3–2.5 s at 200k rows on pandas 3.0.5 (about 1.7x) and from 5.5 s to
+  2.4 s on pandas 2.1.4 (about 2.3x). It remains about 3.5–7.5 times slower than
+  a vectorised `str.split`/`explode`/`groupby` count, which does not apply the
+  library's policy (normalisation, de-duplication, missing-group accounting).
+  The 13.3 s at 1M rows in `g12_benchmark_sizes.json` predates R5-B and has
+  not been re-measured.
+- **One non-finite policy for JSON outputs (ARCH-005).** NaN, `pd.NA` and
+  `pd.NaT` are missing values and become `null` in every JSON output. An
+  infinity is never silently written as `null`: audit artifacts
+  (`canonical_json`) refuse it with `SerializationError`, dashboard panels
+  refuse it with `ValidationError` (a panel has no field that could declare a
+  replaced value), and agent-context result tables write `null` and count the
+  cell in `non_finite_cells` (NaN and infinities together; the sign of an
+  infinity is not kept). Dashboard and agent-context cells now share one
+  converter, `aidatasetkit.core.serialization.json_scalar`. The three
+  module-private `_jsonable` helpers of `transform` and `trends` (see R4-C)
+  return in-memory values, not JSON text, and still pass infinities through.
+- **`AIDataFacade.transform(..., timeout_seconds=)` (NEW-R4A-001).** The
+  facade now forwards a cooperative deadline to `apply_transform`, with the
+  same validation and the same `OperationTimeoutError` on expiry (recorded as
+  `refused` in the run record). The deadline is cooperative, not a hard
+  cancellation.
+- **Lineage refuses labels that share a text form (NEW-R4B-002).**
+  `AuditBuilder.build` matches lineage outputs to features by text form. A plan
+  or lineage mapping handed to it with two distinct labels of the same text
+  (`0` and `"0"`) is refused with `SchemaError`; it used to give both features
+  the outputs of one of them. The planner already refused such frames, so the
+  standard audit path is unchanged.
+
 ## What the artifact records
 
 **A preprocessing decision is a proposal, not a receipt.** The artifact records

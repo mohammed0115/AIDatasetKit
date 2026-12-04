@@ -1,0 +1,5 @@
+# perf005_timing.py on Linux 7.0.0-43-generic, Intel(R) Core(TM) i5-3210M CPU @ 2.50GHz x4, shared with other agents; medians of 10 runs each (2 interleaved blocks of 5)
+pandas 3.0.5 n=20000: old median 0.418s new median 0.245s speedup 1.71x; oracle 0.033s; new/oracle 7.5x (old/oracle 12.8x)
+pandas 3.0.5 n=200000: old median 4.183s new median 2.493s speedup 1.68x; oracle 0.451s; new/oracle 5.5x (old/oracle 9.3x)
+pandas 2.1.4 n=20000: old median 0.516s new median 0.199s speedup 2.59x; oracle 0.047s; new/oracle 4.2x (old/oracle 10.9x)
+pandas 2.1.4 n=200000: old median 5.502s new median 2.398s speedup 2.29x; oracle 0.676s; new/oracle 3.5x (old/oracle 8.1x)
