@@ -65,8 +65,10 @@ on load (R6-fix)", and `docs/evidence/remediation/R6_FIX_REPORT.md`.
   Penguins) needs `na_values=("NA",)` to keep its numeric columns numeric.
 - **NEW-R6-004 (P2): SQLite columns are typed** by the storage classes they
   hold (`int64`, nullable `Int64`, `float64`; text, blobs and mixed columns stay
-  `object`). The quality check no longer reports `possible_numeric_stored_as_text`
-  for a column whose inspected values are numbers held as objects.
+  `object`). For a column whose inspected values are numbers held as objects
+  (no string among them), `possible_numeric_stored_as_text` now says "stored as
+  Python objects, not a numeric dtype" instead of "stored as text"; the code,
+  and so preprocessing, is unchanged.
 - **NEW-R6-006 (P2): Windows-1252.** `cp1252` is a supported encoding.
   `detect_encoding=True` chooses cp1256 or cp1252 from whether the non-ASCII
   bytes form Arabic words or sit inside Latin words, refuses with both

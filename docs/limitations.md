@@ -635,7 +635,10 @@ format it came in (NEW-R6-001..007, D-063):
   an integer is beyond 2**53, then `object`); any TEXT or BLOB, or only NULL,
   stays `object` with the values as stored. The declared type is not
   consulted: affinity only converts on insert, and `typeof()` is what the
-  database holds.
+  database holds. Numbers held in an `object` column from any source
+  are still reported by `possible_numeric_stored_as_text` (so preprocessing's
+  `numeric_text_policy` still applies), but the message says "stored as Python
+  objects, not a numeric dtype" rather than "stored as text".
 - **`detect_encoding=True` chooses between cp1256 and cp1252.** After a BOM and
   a strict utf-8 probe (a character cut by the 64 KiB probe's end is not a
   failure), a single-byte file is cp1252 when no byte reads as an Arabic letter
