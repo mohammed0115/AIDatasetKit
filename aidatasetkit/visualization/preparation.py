@@ -22,7 +22,11 @@ import numpy as np
 import pandas as pd
 
 from aidatasetkit.core.arrays import to_float_arrays
-from aidatasetkit.core.exceptions import AIDatasetKitError, InvalidVisualizationRequest
+from aidatasetkit.core.exceptions import (
+    AIDatasetKitError,
+    InternalError,
+    InvalidVisualizationRequest,
+)
 from aidatasetkit.core.types import ColumnKind, TaskType
 from aidatasetkit.statistics.bivariate import correlation
 from aidatasetkit.visualization.config import VisualizationConfig
@@ -403,7 +407,7 @@ class ChartPreparer:
         for key, count in tally.items():
             # A two-key groupby indexes its counts by (feature, class) pairs.
             if not isinstance(key, tuple):
-                raise TypeError("A two-column groupby returned a non-tuple key.")
+                raise InternalError("A two-column groupby returned a non-tuple key.")
             label_value, class_value = key
             by_label.setdefault(str(label_value), {})[str(class_value)] = int(count)
 
