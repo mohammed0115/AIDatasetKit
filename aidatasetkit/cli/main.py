@@ -24,8 +24,11 @@ an audit tool can say on a bad day.
 from __future__ import annotations
 
 import argparse
+import json
 import logging
+import os
 import sys
+import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -89,6 +92,45 @@ _FAIL_ON: dict[str, Verdict] = {
 #: Every accepted ``--fail-on`` value, including the one that never fails.
 _FAIL_ON_CHOICES: tuple[str, ...] = ("never", "warning", "review", "error")
 
+#: Characters that must never reach a terminal raw (SEC-009): every C0 control
+#: (tab and newline included -- a newline inside a data value would forge a
+#: summary line), DEL, every C1 control, and the Unicode bidirectional
+#: embeddings, overrides and isolates (U+202A..U+202E, U+2066..U+2069) that can
+#: reorder what a reader sees. Plain right-to-left text and the LRM/RLM marks are
+#: left alone. Each unsafe character is shown as a visible ``\\xNN`` /
+#: ``\\uNNNN`` escape.
+_UNSAFE_TERMINAL = frozenset(
+    [*range(0x00, 0x20), 0x7F, *range(0x80, 0xA0)]
+    + [*range(0x202A, 0x202F), *range(0x2066, 0x206A)]
+)
+
+
+def _terminal_safe(text: object) -> str:
+    """Return ``text`` with every terminal control character made visible.
+
+    Data-derived strings -- column names, finding messages, file names -- reach
+    the summary verbatim. An ``ESC ] 0 ; ... BEL`` in a column name would retitle
+    the user's terminal and ``ESC [ 31 m`` would recolour it; a newline would
+    forge a line of the summary. None of them can survive this function.
+    """
+    value = str(text)
+    if not any(ord(ch) in _UNSAFE_TERMINAL for ch in value):
+        return value
+    out = []
+    for ch in value:
+        code = ord(ch)
+        if code in _UNSAFE_TERMINAL:
+            out.append(f"\\x{code:02x}" if code < 0x100 else f"\\u{code:04x}")
+        else:
+            out.append(ch)
+    return "".join(out)
+
+
+def _say(text: object = "", *, file: Any = None) -> None:
+    """Print one line, made safe for a terminal first."""
+    print(_terminal_safe(text), file=sys.stdout if file is None else file)
+
+
 #: ``--delimiter`` spellings -> the character. A tab cannot be typed reliably on
 #: a command line, so it has a name.
 _DELIMITER_CHOICES: dict[str, str] = {",": ",", ";": ";", "|": "|", "tab": "\t"}
@@ -106,7 +148,7 @@ class _Parser(argparse.ArgumentParser):
 
     def error(self, message: str) -> None:  # type: ignore[override]
         self.print_usage(sys.stderr)
-        print(f"error: {message}", file=sys.stderr)
+        _say(f"error: {message}", file=sys.stderr)
         raise SystemExit(EXIT_CODES["usage"])
 
 
@@ -280,14 +322,7 @@ def build_parser() -> argparse.ArgumentParser:
             "The default scan uses 10000."
         ),
     )
-    for option, destination, help_text, default in (
-        ("--max-input-bytes", "max_source_bytes", "Maximum source file bytes.", _DEFAULT_INGESTION_LIMITS.max_source_bytes),
-        ("--max-rows", "max_rows", "Maximum data rows.", _DEFAULT_INGESTION_LIMITS.max_rows),
-        ("--max-columns", "max_columns", "Maximum columns.", _DEFAULT_INGESTION_LIMITS.max_columns),
-        ("--max-cells", "max_cells", "Maximum total data cells.", _DEFAULT_INGESTION_LIMITS.max_cells),
-        ("--max-field-length", "max_field_length", "Maximum CSV/TSV field characters.", _DEFAULT_INGESTION_LIMITS.max_field_length),
-    ):
-        audit.add_argument(option, dest=destination, type=_positive_integer, default=default, help=help_text)
+    _add_limit_options(audit)
 
     transform = subparsers.add_parser(
         "transform",
@@ -298,7 +333,11 @@ def build_parser() -> argparse.ArgumentParser:
             "lineage JSON. Arbitrary expressions and callables are refused."
         ),
     )
-    transform.add_argument("path", type=Path, help="Input CSV or TSV path.")
+    transform.add_argument(
+        "path",
+        type=Path,
+        help="Input table: any format 'audit' reads (CSV, TSV, JSON, Parquet, ...).",
+    )
     transform.add_argument(
         "--recipe",
         type=Path,
@@ -317,6 +356,18 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="Optional path for transform lineage JSON (defaults beside --output).",
     )
+    _add_limit_options(transform)
+    transform.add_argument(
+        "--no-formula-neutralization",
+        dest="neutralize_formulas",
+        action="store_false",
+        help=(
+            "Write text cells verbatim. By default a text cell starting with "
+            "= + - @ tab CR LF (or a full-width form) gets a leading apostrophe "
+            "so a spreadsheet cannot run it as a formula; numbers are never "
+            "changed (SEC-010)."
+        ),
+    )
     transform.add_argument(
         "--debug",
         action="store_true",
@@ -326,6 +377,28 @@ def build_parser() -> argparse.ArgumentParser:
         "--debug", action="store_true", help="Show the full traceback on failure."
     )
     return parser
+
+
+def _add_limit_options(subparser: argparse.ArgumentParser) -> None:
+    """The ingestion resource limits, shared by every command that reads a table."""
+    for option, destination, help_text, default in (
+        ("--max-input-bytes", "max_source_bytes", "Maximum source file bytes.", _DEFAULT_INGESTION_LIMITS.max_source_bytes),
+        ("--max-rows", "max_rows", "Maximum data rows.", _DEFAULT_INGESTION_LIMITS.max_rows),
+        ("--max-columns", "max_columns", "Maximum columns.", _DEFAULT_INGESTION_LIMITS.max_columns),
+        ("--max-cells", "max_cells", "Maximum total data cells.", _DEFAULT_INGESTION_LIMITS.max_cells),
+        ("--max-field-length", "max_field_length", "Maximum CSV/TSV field characters.", _DEFAULT_INGESTION_LIMITS.max_field_length),
+    ):
+        subparser.add_argument(option, dest=destination, type=_positive_integer, default=default, help=help_text)
+
+
+def _limits_from(args: argparse.Namespace) -> IngestionLimits:
+    return IngestionLimits(
+        max_source_bytes=args.max_source_bytes,
+        max_rows=args.max_rows,
+        max_columns=args.max_columns,
+        max_cells=args.max_cells,
+        max_field_length=args.max_field_length,
+    )
 
 
 def _positive_integer(value: str) -> int:
@@ -345,6 +418,18 @@ def main(argv: list[str] | None = None) -> int:
     -- are reported as one clear line and exit 1. A traceback is shown only with
     ``--debug``, because a stack trace tells a user nothing they can act on about
     their own data.
+
+    Error mapping (ARCH-002, CLI part), all exit 1 on stderr, one line:
+
+    * any library error (:class:`~aidatasetkit.core.exceptions.AIDatasetKitError`,
+      ``ValidationError`` included) -> ``error: <ErrorType>: <message>``;
+    * a missing file -> ``error: File not found: <path>``;
+    * another operating-system error (permission denied, a directory where a
+      file was expected) -> ``error: <OSErrorType>: <reason>: <path>``;
+    * anything else -> ``error: InternalError: ...`` with a pointer to
+      ``--debug``; the original exception is never printed without it.
+
+    Every message is passed through :func:`_terminal_safe` first.
     """
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -356,6 +441,10 @@ def main(argv: list[str] | None = None) -> int:
         return _fail(f"{type(error).__name__}: {error}", args)
     except FileNotFoundError as error:
         return _fail(f"File not found: {error.filename}", args)
+    except OSError as error:
+        reason = error.strerror or str(error)
+        where = f": {error.filename}" if error.filename else ""
+        return _fail(f"{type(error).__name__}: {reason}{where}", args)
     except KeyboardInterrupt:  # pragma: no cover - interactive only
         return _fail("Interrupted.", args)
     except Exception as error:  # noqa: BLE001 - the CLI is the last line of defence
@@ -367,13 +456,19 @@ def main(argv: list[str] | None = None) -> int:
         wrapped = InternalError()
         if getattr(args, "debug", False):
             raise wrapped from error
-        return _fail(f"{type(wrapped).__name__}: {wrapped}", args)
+        # The cause's *type* is named (it carries no data); its message is not,
+        # because a builtin error's text can quote a cell value.
+        return _fail(
+            f"{type(wrapped).__name__}: {wrapped} (cause: {type(error).__name__}) "
+            "Re-run with --debug for the full traceback.",
+            args,
+        )
 
 
 def _fail(message: str, args: argparse.Namespace) -> int:
     if getattr(args, "debug", False):
         raise
-    print(f"error: {message}", file=sys.stderr)
+    _say(f"error: {message}", file=sys.stderr)
     return EXIT_CODES["usage"]
 
 
@@ -386,22 +481,22 @@ def _audit(args: argparse.Namespace) -> int:
     """
     path: Path = args.path
     if not path.exists():
-        print(f"error: no such file: {path}", file=sys.stderr)
+        _say(f"error: no such file: {path}", file=sys.stderr)
         return EXIT_CODES["usage"]
     try:
         resolve_format(path)
     except UnsupportedFormatError as error:
-        print(f"error: {error}", file=sys.stderr)
+        _say(f"error: {error}", file=sys.stderr)
         return EXIT_CODES["usage"]
 
     if args.output.exists() and not args.output.is_dir():
-        print(
+        _say(
             f"error: --output must be a directory, and {args.output} is a file.",
             file=sys.stderr,
         )
         return EXIT_CODES["usage"]
     if args.chunk_rows is not None and not args.chunked_profile:
-        print("error: --chunk-rows requires --chunked-profile.", file=sys.stderr)
+        _say("error: --chunk-rows requires --chunked-profile.", file=sys.stderr)
         return EXIT_CODES["usage"]
 
     # The one reading authority. Every refusal -- an ambiguous or inconsistent
@@ -412,16 +507,10 @@ def _audit(args: argparse.Namespace) -> int:
         encoding=args.encoding,
         delimiter=None if args.delimiter is None else _DELIMITER_CHOICES[args.delimiter],
     )
-    limits = IngestionLimits(
-        max_source_bytes=args.max_source_bytes,
-        max_rows=args.max_rows,
-        max_columns=args.max_columns,
-        max_cells=args.max_cells,
-        max_field_length=args.max_field_length,
-    )
+    limits = _limits_from(args)
     if args.chunked_profile:
         if getattr(args, "contract", None):
-            print(
+            _say(
                 "error: --contract cannot be combined with --chunked-profile.",
                 file=sys.stderr,
             )
@@ -450,7 +539,7 @@ def _audit(args: argparse.Namespace) -> int:
         contract_report = check_schema_contract(frame, contract)
 
     if args.target is not None and args.target not in frame.columns:
-        print(
+        _say(
             f"error: target {args.target!r} is not a column in {path.name}. "
             f"Columns are: {', '.join(map(str, frame.columns[:12]))}"
             + (" ..." if frame.shape[1] > 12 else ""),
@@ -469,7 +558,7 @@ def _audit(args: argparse.Namespace) -> int:
             # The model context only shapes a preprocessing plan, and a plan
             # needs a target. Recording the model while silently planning
             # nothing would put a model in the artifact that influenced nothing.
-            print(
+            _say(
                 "error: --model needs --target. A model context only shapes the "
                 "preprocessing plan, and a plan needs to know the label column.",
                 file=sys.stderr,
@@ -482,7 +571,7 @@ def _audit(args: argparse.Namespace) -> int:
             # "Pass task=", a keyword no command line accepts. The candidates it
             # names are the useful part, so they are kept and the instruction is
             # translated into the flag this program actually has.
-            print(
+            _say(
                 f"error: {error} Here that means --task classification or "
                 "--task regression.",
                 file=sys.stderr,
@@ -622,19 +711,19 @@ def _audit_chunked(
 ) -> int:
     """Publish a profile-only artifact. The table is never loaded as one frame."""
     if args.sheet is not None:
-        print(
+        _say(
             "error: --sheet cannot be combined with --chunked-profile.",
             file=sys.stderr,
         )
         return EXIT_CODES["usage"]
     if args.table is not None:
-        print(
+        _say(
             "error: --table cannot be combined with --chunked-profile.",
             file=sys.stderr,
         )
         return EXIT_CODES["usage"]
     if args.target is not None or args.model is not None:
-        print(
+        _say(
             "error: --chunked-profile does not run target or model analysis.",
             file=sys.stderr,
         )
@@ -702,22 +791,22 @@ def _print_summary(artifact: Any, written: dict[str, Path], output: Path) -> Non
     """
     counts = artifact.findings_by_severity
     dataset = artifact.dataset
-    print("AIDatasetKit audit")
-    print()
-    print(f"Dataset:  {dataset.name or 'dataset'}")
-    print(f"          {dataset.row_count:,} rows x {dataset.column_count:,} columns")
-    print(f"          fingerprint {dataset.fingerprint[:16]}")
-    print()
+    _say("AIDatasetKit audit")
+    _say()
+    _say(f"Dataset:  {dataset.name or 'dataset'}")
+    _say(f"          {dataset.row_count:,} rows x {dataset.column_count:,} columns")
+    _say(f"          fingerprint {dataset.fingerprint[:16]}")
+    _say()
     for warning in artifact.warnings[:_SHOWN]:
-        print(f"Note:     {warning}")
+        _say(f"Note:     {warning}")
     if artifact.warnings:
-        print()
-    print(f"Verdict:  {artifact.verdict.value.replace('_', ' ').upper()}")
+        _say()
+    _say(f"Verdict:  {artifact.verdict.value.replace('_', ' ').upper()}")
     for reason in artifact.verdict_reasons[:_SHOWN]:
-        print(f"          {reason}")
+        _say(f"          {reason}")
     _print_remainder(len(artifact.verdict_reasons), _SHOWN)
-    print()
-    print(
+    _say()
+    _say(
         f"Findings: {counts['error']} error, {counts['warning']} warning, "
         f"{counts['info']} info"
     )
@@ -730,38 +819,38 @@ def _print_summary(artifact: Any, written: dict[str, Path], output: Path) -> Non
         key=lambda f: (rank.get(f.severity.value, 9), f.code),
     )
     if highlights:
-        print()
-        print("Key issues:")
+        _say()
+        _say("Key issues:")
         for finding in highlights[:_SHOWN]:
             where = f"{finding.column.name}: " if finding.column else ""
-            print(f"  - {where}{finding.message}")
+            _say(f"  - {where}{finding.message}")
         _print_remainder(len(highlights), _SHOWN, indent="  ")
     if artifact.review_items:
-        print()
+        _say()
         shown = ", ".join(artifact.review_items[:_SHOWN])
         remaining = len(artifact.review_items) - _SHOWN
         more = f", and {remaining} more" if remaining > 0 else ""
-        print(f"Needs review: {shown}{more}")
-    print()
-    print("Artifacts (now current in " + str(output / "CURRENT") + "):")
+        _say(f"Needs review: {shown}{more}")
+    _say()
+    _say("Artifacts (now current in " + str(output / "CURRENT") + "):")
     for path in written.values():
-        print(f"  {path}")
+        _say(f"  {path}")
     legacy = [name for name in _LEGACY_ROOT_FILES if (output / name).is_file()]
     if legacy:
-        print()
-        print(
+        _say()
+        _say(
             f"Note:     {', '.join(legacy)} directly in {output} came from an older "
             "version and were not updated. The current run is the one CURRENT "
             "names."
         )
-    print()
+    _say()
 
 
 def _print_remainder(total: int, shown: int, indent: str = "          ") -> None:
     """Say how many items were left out, or nothing when none were."""
     remaining = total - shown
     if remaining > 0:
-        print(f"{indent}... and {remaining} more, in audit.json")
+        _say(f"{indent}... and {remaining} more, in audit.json")
 
 
 def _exit_code(verdict: Verdict, fail_on: str) -> int:
@@ -779,20 +868,39 @@ def _exit_code(verdict: Verdict, fail_on: str) -> int:
 
 
 def _transform(args: argparse.Namespace) -> int:
-    """Apply a declared transform recipe. No expressions, no callables."""
-    import json
+    """Apply a declared transform recipe. No expressions, no callables.
 
+    The input goes through :func:`~aidatasetkit.ingestion.load_table` with the
+    default ingestion limits, and the pipeline runs on its ``.frame`` (ARCH-001:
+    passing the :class:`LoadedTable` itself made every recipe fail). The output
+    CSV follows the SEC-010 formula policy of
+    :func:`aidatasetkit.visualization.exports.export_csv`, and the lineage JSON
+    records which policy applied.
+    """
     from aidatasetkit.evidence.serialization import canonical_json
     from aidatasetkit.ingestion import load_table
     from aidatasetkit.transform import TransformOperation, TransformPipeline
+    from aidatasetkit.visualization.exports import write_neutralized_csv
 
     path = args.path
     if not path.is_file():
-        raise FileNotFoundError(path)
+        raise FileNotFoundError(2, "No such file", str(path))
     recipe_path = args.recipe
     if not recipe_path.is_file():
-        raise FileNotFoundError(recipe_path)
-    payload = json.loads(recipe_path.read_text(encoding="utf-8"))
+        raise FileNotFoundError(2, "No such file", str(recipe_path))
+    lineage_path = args.lineage_out or args.output.with_suffix(".lineage.json")
+    _refuse_overlapping_paths(path, recipe_path, args.output, lineage_path)
+    try:
+        payload = json.loads(recipe_path.read_text(encoding="utf-8"))
+    except UnicodeDecodeError as error:
+        raise ConfigurationError(
+            f"transform recipe {recipe_path.name} is not UTF-8 text: {error.reason}."
+        ) from error
+    except json.JSONDecodeError as error:
+        raise ConfigurationError(
+            f"transform recipe {recipe_path.name} is not valid JSON: {error.msg} "
+            f"(line {error.lineno}, column {error.colno})."
+        ) from error
     if not isinstance(payload, dict) or "operations" not in payload:
         raise ConfigurationError("transform recipe must be an object with 'operations'.")
     raw_ops = payload["operations"]
@@ -804,7 +912,7 @@ def _transform(args: argparse.Namespace) -> int:
             raise ConfigurationError(f"operations[{index}] must be an object.")
         op_id = item.get("operation_id")
         params = item.get("parameters")
-        if not isinstance(op_id, str) or not op_id:
+        if not isinstance(op_id, str) or not op_id.strip():
             raise ConfigurationError(f"operations[{index}].operation_id is required.")
         if not isinstance(params, dict):
             raise ConfigurationError(f"operations[{index}].parameters must be an object.")
@@ -814,15 +922,59 @@ def _transform(args: argparse.Namespace) -> int:
             )
         operations.append(TransformOperation(operation_id=op_id, parameters=params))
 
-    frame = load_table(path)
-    result = TransformPipeline().run(frame, operations)
+    loaded = load_table(path, limits=_limits_from(args))
+    result = TransformPipeline().run(loaded.frame, operations)
+
+    # Both files are written to temporaries beside their targets and moved into
+    # place only once both exist, so a failure never leaves a partial or
+    # half-paired output behind (a stale pair from an earlier run is untouched).
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    result.frame.to_csv(args.output, index=False)
-    lineage_path = args.lineage_out or args.output.with_suffix(".lineage.json")
-    lineage_path.write_text(canonical_json(result.to_dict()) + "\n", encoding="utf-8")
-    print(f"wrote {args.output}")
-    print(f"wrote {lineage_path}")
+    lineage_path.parent.mkdir(parents=True, exist_ok=True)
+    staged_output = _staging_path(args.output)
+    staged_lineage = _staging_path(lineage_path)
+    try:
+        policy = write_neutralized_csv(
+            result.frame, staged_output, neutralize_formulas=args.neutralize_formulas
+        )
+        lineage = result.to_dict()
+        lineage["output_text_policy"] = list(policy)
+        staged_lineage.write_text(canonical_json(lineage) + "\n", encoding="utf-8")
+        os.replace(staged_output, args.output)
+        os.replace(staged_lineage, lineage_path)
+    finally:
+        for staged in (staged_output, staged_lineage):
+            staged.unlink(missing_ok=True)
+    _say(f"wrote {args.output}")
+    _say(f"wrote {lineage_path}")
     return EXIT_CODES["ok"]
+
+
+def _staging_path(target: Path) -> Path:
+    """A fresh, unused file name in ``target``'s directory (same file system)."""
+    handle, name = tempfile.mkstemp(
+        prefix=f".{target.name}.", suffix=f".partial{target.suffix}", dir=target.parent
+    )
+    os.close(handle)
+    return Path(name)
+
+
+def _refuse_overlapping_paths(
+    source: Path, recipe: Path, output: Path, lineage: Path
+) -> None:
+    """Refuse a run that would overwrite its own input or write two files as one."""
+    resolved = {
+        "input": source.resolve(),
+        "recipe": recipe.resolve(),
+    }
+    for label, target in (("--output", output), ("lineage", lineage)):
+        where = target.resolve()
+        for other, existing in resolved.items():
+            if where == existing:
+                raise ConfigurationError(
+                    f"{label} path {target} is the {other} file; refusing to "
+                    "overwrite it."
+                )
+        resolved[label] = where
 
 
 if __name__ == "__main__":  # pragma: no cover

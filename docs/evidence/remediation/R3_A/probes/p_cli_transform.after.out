@@ -1,0 +1,10 @@
+# aidatasetkit imported from: /home/mohammed/AIDatasetKit-r3a/aidatasetkit/__init__.py
+transform exports: ['CHUNKABLE_OPERATIONS', 'TransformOperation', 'cast_columns_operation', 'clean_numeric_operation', 'derive_column_operation', 'drop_columns_operation', 'drop_duplicates_operation', 'drop_missing_operation', 'fill_missing_operation', 'filter_rows_operation', 'group_aggregate_operation', 'is_chunkable_operation', 'join_tables_operation', 'map_categories_operation', 'normalize_text_operation', 'operation_evidence', 'operations', 'parse_dates_operation', 'pivot_operation', 'rename_columns_operation']
+no list_operations cannot import name 'list_operations' from 'aidatasetkit.transform' (/home/mohammed/AIDatasetKit-r3a/aidatasetkit/transform/__init__.py)
+drop_columns rc 0 stdout wrote /tmp/tmphxvhmcsb/o.csv
+wrote /tmp/tmphxvhmcsb/o.lineage.json stderr <frozen runpy>:128: RuntimeWarning: 'aidatasetkit.cli.main' found in sys.modules after import of package 'aidatasetkit.cli', but prior to execution of 'aidatasetkit.cli.main'; this may result in unpredictable behaviour
+rename rc 0 stdout wrote /tmp/tmphxvhmcsb/o.csv
+wrote /tmp/tmphxvhmcsb/o.lineage.json stderr <frozen runpy>:128: RuntimeWarning: 'aidatasetkit.cli.main' found in sys.modules after import of package 'aidatasetkit.cli', but prior to execution of 'aidatasetkit.cli.main'; this may result in unpredictable behaviour
+LoadedTable ValidationError TransformPipeline.run requires a DataFrame.
+DataFrame OK ['a']
+p_cli_transform exit=0

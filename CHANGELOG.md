@@ -9,6 +9,35 @@ Versions before `1.0` may change public interfaces and the artifact schema; see
 First alpha, not yet released: nothing has been published to PyPI, TestPyPI or
 as a GitHub release, and no version is tagged. Everything below is new.
 
+### R3-A: CLI, exports and visualization API (r3a-candidate)
+
+Behaviour changes:
+
+- **ARCH-001.** `aidatasetkit transform` runs the recipe on `load_table(path).frame`;
+  every recipe used to fail with "TransformPipeline.run requires a DataFrame".
+  It accepts the ingestion limit flags of `audit`, writes output and lineage
+  atomically (no partial files; an earlier pair survives a failed run), and
+  refuses an output/lineage path equal to the input or recipe. The lineage JSON
+  gains `output_text_policy`.
+- **ARCH-002 (CLI).** A recipe that is not JSON or not UTF-8 is a
+  `ConfigurationError` (was `InternalError`). A missing transform input names
+  its path (was `File not found: None`). An `OSError` is reported as its own
+  type and reason (was `InternalError`). The `InternalError` line now names the
+  cause's type and points to `--debug`. All still exit 1.
+- **SEC-009.** Every CLI line is printed through a terminal-safe filter: control
+  characters and bidi overrides become visible escapes.
+- **SEC-010.** `export_csv` prefixes risky text cells (and headers) with `'`;
+  `export_excel` writes every text cell as a string, never a formula. Both
+  take `neutralize_formulas=True` and report the policy and count in
+  `ExportResult.limitations` (was empty). The `transform` output CSV follows the
+  same policy; `--no-formula-neutralization` opts out. New public helpers:
+  `FORMULA_PREFIXES`, `neutralize_formula_text`, `write_neutralized_csv`.
+- **P13-F03.** `aidatasetkit.visualization` re-exports `build_dashboard`,
+  `export_dashboard_json`, the `panel_from_*` builders, `Dashboard*`,
+  `DASHBOARD_SCHEMA_VERSION`, `LABEL_POLICIES`, `ExportResult`, `export_csv`,
+  `export_excel`, `export_pdf_report` and `write_markdown_report`.
+- New `python -m aidatasetkit.cli` entry point (same as the console script).
+
 ### Independent review of R1 + R2: fixes (review/r1-r2-independent)
 
 A non-Claude reviewer (Grok 4.7) verified 56 of 58 claimed fixes and reported

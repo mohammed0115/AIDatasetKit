@@ -292,6 +292,48 @@ does not get it. That direction is the quieter of the two.
   `compare_segments(weighted=True)` excludes zero, negative and missing weights
   and counts them in `warnings`.
 
+## CLI and exports (R3-A)
+
+- **`aidatasetkit transform` works** (ARCH-001). It reads any format `audit`
+  reads, with the same ingestion limits (`--max-rows`, `--max-cells`, ...), runs
+  the recipe on the loaded frame, and writes the output CSV plus a lineage JSON
+  (`--lineage-out`, default `<output>.lineage.json`). Both files are staged and
+  moved into place only when both are complete: a failed run leaves no output
+  and keeps an earlier pair as it was. An output or lineage path equal to the
+  input or the recipe is refused. `join_tables` is still Python-API only.
+- **Exit codes and error lines** (ARCH-002, CLI part). Every failure is exit 1
+  and one `error:` line on stderr: `error: <LibraryErrorType>: <message>` for a
+  library error, `error: File not found: <path>`, `error: <OSErrorType>:
+  <reason>: <path>`, or `error: InternalError: ... (cause: <type>) Re-run with
+  --debug ...` for anything unexpected. The cause's type is named, its text is
+  not (it could quote a cell value); `--debug` shows the full traceback. A bad
+  recipe (not JSON, not UTF-8) is a `ConfigurationError`. Library messages
+  report counts and column names, not cell values; column names are data the
+  user supplied and are shown.
+- **Terminal output is control-free** (SEC-009). Everything the CLI prints --
+  summary, errors, file names, column names -- has C0/C1 controls (including
+  ESC, BEL, CR, LF, tab), DEL and the bidi embeddings/overrides/isolates
+  (U+202A–U+202E, U+2066–U+2069) replaced by visible `\xNN` / `\uNNNN`
+  escapes. Right-to-left text and LRM/RLM are shown unchanged. `report.html`
+  is HTML-escaped but may still contain inert control bytes (see the R3-A
+  report; renderer is outside R3-A).
+- **Formula neutralisation in exports** (SEC-010). `export_csv`, `export_excel`
+  and the `transform` output CSV treat a text cell (data or header) starting
+  with `=`, `+`, `-`, `@`, tab, CR, LF or full-width `＝ ＋ － ＠` as a formula
+  risk. A text cell that is exactly a plain decimal number (`"-5"`, `"+1.5e3"`)
+  is not. CSV: the cell gets a leading apostrophe (`'=HYPERLINK(...)`). Excel:
+  every text cell is written as a string cell, verbatim, never a formula.
+  Numeric, boolean and datetime values -- negative numbers included -- are never
+  changed. `ExportResult.limitations` (and the lineage key
+  `output_text_policy`) state the policy and the count. Opt out with
+  `neutralize_formulas=False` / `--no-formula-neutralization` for a
+  machine-to-machine round trip; the opt-out is recorded too. The apostrophe is
+  content: a reader that wants the original drops exactly one leading `'`.
+  Text such as a phone number `+1 555 0100` is escaped too.
+- **Public visualization API** (P13-F03). The dashboard builder and the export
+  helpers are importable from `aidatasetkit.visualization` as well as their
+  home modules.
+
 ## Analytics (open findings, awaiting remediation)
 
 These are confirmed defects recorded for the P14 audit, not accepted

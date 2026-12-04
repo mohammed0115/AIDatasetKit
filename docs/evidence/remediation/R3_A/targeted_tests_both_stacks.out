@@ -1,0 +1,18 @@
+== /home/mohammed/.venvs/aidk-r1/bin/python
+E                               continue...
+E                 
+E                 ...Full output truncated (209 lines hidden), use '-vv' to show
+
+tests/unit/test_visualization_service.py:233: AssertionError
+=========================== short test summary info ============================
+FAILED tests/unit/test_visualization_service.py::TestNoDuplicatedAnalysis::test_the_package_contains_no_second_profiler
+1 failed, 634 passed in 449.94s (0:07:29)
+== /home/mohammed/.cache/aidk-r1c-min/bin/python
+SKIPPED [1] tests/integration/test_cli_schema_contract.py:77: could not import 'openpyxl': No module named 'openpyxl'
+SKIPPED [1] tests/unit/test_d028_track_c.py:40: could not import 'matplotlib': No module named 'matplotlib'
+SKIPPED [1] tests/unit/test_visualization_regressions.py:81: could not import 'matplotlib': No module named 'matplotlib'
+SKIPPED [1] tests/unit/test_visualization_regressions.py:430: could not import 'matplotlib.pyplot': No module named 'matplotlib'
+SKIPPED [1] tests/unit/test_visualization_regressions.py:437: could not import 'matplotlib.pyplot': No module named 'matplotlib'
+FAILED tests/unit/test_packaging.py::TestVersionHasOneSource::test_it_is_the_alpha_we_are_releasing
+FAILED tests/unit/test_visualization_service.py::TestNoDuplicatedAnalysis::test_the_package_contains_no_second_profiler
+2 failed, 600 passed, 10 skipped in 328.02s (0:05:28)

@@ -31,11 +31,41 @@ caller's frame is unchanged.
 preparation rule, and a drawing rule. The advisor, the scoring policy, and the
 renderer protocol are untouched, because a fitted model's output enters at the
 same point a prepared column does.
+
+**Dashboards and exports** (P13-F03). The dashboard builder and the table/report
+exporters are re-exported here, so ``from aidatasetkit.visualization import
+build_dashboard, export_csv`` works; their home modules,
+``aidatasetkit.visualization.dashboard`` and ``aidatasetkit.visualization.exports``,
+remain importable and are the same objects. Neither imports a plotting library at
+import time (PDF export resolves matplotlib only when called).
 """
 
 from aidatasetkit.visualization.advisor import VisualizationAdvisor
 from aidatasetkit.visualization.config import ScoringWeights, VisualizationConfig
 from aidatasetkit.visualization.context import VisualizationContext
+from aidatasetkit.visualization.dashboard import (
+    DASHBOARD_SCHEMA_VERSION,
+    LABEL_POLICIES,
+    Dashboard,
+    DashboardLimits,
+    DashboardPanel,
+    build_dashboard,
+    export_dashboard_json,
+    panel_from_comparison,
+    panel_from_financial,
+    panel_from_frequencies,
+    panel_from_temporal,
+)
+from aidatasetkit.visualization.exports import (
+    FORMULA_PREFIXES,
+    ExportResult,
+    export_csv,
+    export_excel,
+    export_pdf_report,
+    neutralize_formula_text,
+    write_markdown_report,
+    write_neutralized_csv,
+)
 from aidatasetkit.visualization.service import VisualizationService
 from aidatasetkit.visualization.types import (
     ChartScore,
@@ -51,9 +81,16 @@ from aidatasetkit.visualization.types import (
 )
 
 __all__ = [
+    "DASHBOARD_SCHEMA_VERSION",
+    "FORMULA_PREFIXES",
+    "LABEL_POLICIES",
     "ChartScore",
     "ChartSpec",
     "ChartType",
+    "Dashboard",
+    "DashboardLimits",
+    "DashboardPanel",
+    "ExportResult",
     "PlanMetadata",
     "PreparedChart",
     "SamplingInfo",
@@ -66,4 +103,16 @@ __all__ = [
     "VisualizationReason",
     "VisualizationService",
     "VisualizationWarning",
+    "build_dashboard",
+    "export_csv",
+    "export_dashboard_json",
+    "export_excel",
+    "export_pdf_report",
+    "neutralize_formula_text",
+    "panel_from_comparison",
+    "panel_from_financial",
+    "panel_from_frequencies",
+    "panel_from_temporal",
+    "write_markdown_report",
+    "write_neutralized_csv",
 ]

@@ -1,0 +1,38 @@
+# New R3-A tests run against baseline 8741f0b (aidatasetkit/ from git archive + only cli/__main__.py added so 'python -m aidatasetkit.cli' resolves); py3.12 pandas 3.0.5
+PASSED integration/test_r3a_cli_transform.py::test_arch002_cli_maps_library_errors_to_one_line[{"ops": []}-ConfigurationError: transform recipe must be an object]
+PASSED integration/test_r3a_cli_transform.py::test_arch002_cli_maps_library_errors_to_one_line[{"operations": [{"operation_id": "filter_rows", "parameters": {"predicates": [{"column": "amount", "op": 
+PASSED integration/test_r3a_cli_transform.py::test_arch002_cli_os_error_is_one_line
+PASSED unit/test_r3a_cli_terminal_and_api.py::test_sec009_error_line_is_terminal_safe
+PASSED unit/test_r3a_cli_terminal_and_api.py::test_sec009_usage_error_is_terminal_safe
+PASSED unit/test_r3a_cli_terminal_and_api.py::test_p13f03_every_all_name_resolves_and_star_import_works
+PASSED unit/test_r3a_cli_terminal_and_api.py::test_p13f03_import_still_loads_no_plotting_library
+ERROR unit/test_r3a_exports.py
+FAILED integration/test_r3a_cli_transform.py::test_arch001_transform_subprocess_rc0_with_lineage
+FAILED integration/test_r3a_cli_transform.py::test_arch001_transform_main_filter_and_lineage_out
+FAILED integration/test_r3a_cli_transform.py::test_sec010_cli_output_neutralises_formula_text
+FAILED integration/test_r3a_cli_transform.py::test_sec010_cli_opt_out_writes_verbatim
+FAILED integration/test_r3a_cli_transform.py::test_arch002_cli_maps_library_errors_to_one_line[{not json-ConfigurationError: transform recipe r.json is not valid JSON]
+FAILED integration/test_r3a_cli_transform.py::test_arch002_cli_maps_library_errors_to_one_line[{"operations": [{"operation_id": "nope", "parameters": {}}]}-ConfigurationError: Unknown transform operat
+FAILED integration/test_r3a_cli_transform.py::test_arch002_cli_maps_library_errors_to_one_line[{"operations": [{"operation_id": "drop_columns", "parameters": {"columns": ["zz"]}}]}-ValidationError: dr
+FAILED integration/test_r3a_cli_transform.py::test_arch002_cli_maps_library_errors_to_one_line[{"operations": [{"operation_id": "cast_columns", "parameters": {"casts": [{"column": "note", "to": "integ
+FAILED integration/test_r3a_cli_transform.py::test_arch002_cli_maps_library_errors_to_one_line[{"operations": [{"operation_id": "drop_columns", "parameters": {"columns": ["note"]}}, {"operation_id": "
+FAILED integration/test_r3a_cli_transform.py::test_cto039_resource_limit_refusal_rc1_no_output
+FAILED integration/test_r3a_cli_transform.py::test_cto039_previous_output_survives_a_failed_run
+FAILED integration/test_r3a_cli_transform.py::test_arch002_cli_recipe_not_utf8
+FAILED integration/test_r3a_cli_transform.py::test_arch002_cli_missing_input_names_the_path
+FAILED integration/test_r3a_cli_transform.py::test_cli_transform_refuses_to_overwrite_its_input
+FAILED integration/test_r3a_cli_transform.py::test_arch002_cli_unexpected_error_has_no_traceback
+FAILED integration/test_r3a_cli_transform.py::test_cli_transform_stdout_is_terminal_safe
+FAILED integration/test_r3a_cli_transform.py::test_arch002_os_error_names_its_type_not_internal
+FAILED unit/test_r3a_cli_terminal_and_api.py::test_sec009_terminal_safe[plain-plain]
+FAILED unit/test_r3a_cli_terminal_and_api.py::test_sec009_terminal_safe[\x1b[31mred-\\x1b[31mred]
+FAILED unit/test_r3a_cli_terminal_and_api.py::test_sec009_terminal_safe[a\x07b-a\\x07b]
+FAILED unit/test_r3a_cli_terminal_and_api.py::test_sec009_terminal_safe[a\nb\rc\td-a\\x0ab\\x0dc\\x09d]
+FAILED unit/test_r3a_cli_terminal_and_api.py::test_sec009_terminal_safe[\x9b1m-\\x9b1m]
+FAILED unit/test_r3a_cli_terminal_and_api.py::test_sec009_terminal_safe[x\x7fy-x\\x7fy]
+FAILED unit/test_r3a_cli_terminal_and_api.py::test_sec009_terminal_safe[\u202eevil-\\u202eevil]
+FAILED unit/test_r3a_cli_terminal_and_api.py::test_sec009_terminal_safe[\u2066iso\u2069-\\u2066iso\\u2069]
+FAILED unit/test_r3a_cli_terminal_and_api.py::test_sec009_terminal_safe[\u0627\u0644\u062e\u0631\u0637\u0648\u0645 \u200f-\u0627\u0644\u062e\u0631\u0637\u0648\u0645 \u200f]
+FAILED unit/test_r3a_cli_terminal_and_api.py::test_sec009_audit_summary_has_no_raw_controls
+FAILED unit/test_r3a_cli_terminal_and_api.py::test_p13f03_documented_names_are_reexported
+28 failed, 7 passed, 1 error in 43.28s
