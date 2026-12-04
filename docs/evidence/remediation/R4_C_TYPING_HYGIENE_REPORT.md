@@ -212,7 +212,16 @@ context, api guide, r3b fuzz, frequency, d028 tracks): 251 passed on both.
 
 ## 9. Full suite
 
-FULL_SUITE_PLACEHOLDER
+- Reference (py3.12 / pandas 3.0.5), on 8eeabec: **7872 passed, 45 skipped**
+  (`R4_C/pytest_full_reference.tail`). An earlier reference run caught one
+  failure of the R3-B static error-contract gate (`contracts/loader.py` raised a
+  bare `ValueError` internally for the non-string type check); fixed in 8eeabec
+  by raising `ValidationError` directly, with the same message.
+- Minimum (py3.11 / pandas 2.1.4): **7665 passed, 73 skipped**
+  (`R4_C/pytest_full_minimum.tail`), run on the tree before 8eeabec; the files
+  8eeabec touches (r3b error contracts, R4-C typing tests, contract tests) were
+  rerun on both stacks after it: 394 passed / 2 skipped (reference),
+  392 passed / 4 skipped (minimum).
 
 ## 10. New defects
 
