@@ -10,6 +10,7 @@ calling the target directly. ``transform`` stays in ``NOT_MIRRORED`` of
 from __future__ import annotations
 
 import inspect
+import types
 import typing
 from typing import Any
 
@@ -17,6 +18,7 @@ import pandas as pd
 import pytest
 
 from aidatasetkit.core.exceptions import LibraryResourceLimitError, ValidationError
+from aidatasetkit.core import timeout as timeout_module
 from aidatasetkit.core.timeout import OperationTimeoutError
 from aidatasetkit.facade import AIDataFacade
 from aidatasetkit.transform import apply_transform, drop_missing_operation, executor
@@ -62,7 +64,15 @@ def test_the_value_reaches_apply_transform_unchanged(
     assert result.frame.equals(apply_transform(_frame(), _operation()).frame)
 
 
-def test_expired_deadline_behaves_as_the_target_and_is_recorded() -> None:
+def test_expired_deadline_behaves_as_the_target_and_is_recorded(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # A deterministic clock that advances 1 s per reading: on Windows
+    # time.monotonic ticks every ~15.6 ms, so a 1e-12 s deadline read at the
+    # same tick has not passed yet. The deadline semantics are unchanged.
+    ticks = iter(range(10**6))
+    clock = types.SimpleNamespace(monotonic=lambda: float(next(ticks)))
+    monkeypatch.setattr(timeout_module, "time", clock)
     with pytest.raises(OperationTimeoutError) as direct:
         apply_transform(_frame(), _operation(), timeout_seconds=1e-12)
     facade = AIDataFacade.for_analytics()
