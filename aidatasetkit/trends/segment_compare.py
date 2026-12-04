@@ -51,7 +51,18 @@ class SegmentComparisonResult:
     assumptions: tuple[str, ...] = ()
 
     def to_dict(self) -> dict[str, Any]:
+        """The comparison's evidence: parameters, fingerprints, warnings, counts.
+
+        The compared values themselves (``a_value``, ``b_value``, the changes)
+        live in :attr:`frame` and are not repeated here, because ``to_dict`` is
+        what a context or artifact serialises by default and the frame can hold
+        segment labels. ``values_location`` says so explicitly (DEF-G12-003): to
+        give an AI context the numbers, pass
+        ``aidatasetkit.evidence.result_payload(result)``, which exports the
+        table under the default-deny privacy policy.
+        """
         return {
+            "values_location": "frame; export with evidence.result_payload()",
             "operation_id": self.operation_id,
             "parameters": dict(self.parameters),
             "input_fingerprint": self.input_fingerprint,
