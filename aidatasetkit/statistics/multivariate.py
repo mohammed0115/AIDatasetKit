@@ -113,27 +113,7 @@ def multivariate_summary(
         working = working.iloc[idx]
         limitations.append(f"Used evenly spaced subset of {_MAX_ROWS} rows.")
 
-    matrix: list[list[float | None]] = []
-    for left in range(len(names)):
-        row: list[float | None] = []
-        for right in range(len(names)):
-            if positions[left] == positions[right]:
-                row.append(1.0)
-                continue
-            try:
-                row.append(
-                    float(
-                        correlation(
-                            working.iloc[:, left],
-                            working.iloc[:, right],
-                            method=method,
-                            nan_policy="omit",
-                        )
-                    )
-                )
-            except Exception:
-                row.append(None)
-        matrix.append(row)
+    matrix = _correlation_matrix(working, positions, method)
 
     vif_pairs: list[tuple[str, float]] = []
     if include_vif and len(names) >= 2:
@@ -186,3 +166,34 @@ def _position(frame: pd.DataFrame, label: Any) -> int:
             "column. Rename the duplicates first."
         )
     return found
+
+def _correlation_matrix(
+    working: pd.DataFrame, positions: list[int], method: CorrelationMethod
+) -> list[list[float | None]]:
+    """Pairwise correlations of ``working``'s columns, addressed by position.
+
+    ``positions`` are the columns' positions in the caller's frame; two equal
+    positions are the same column and get 1.0, as the diagonal does.
+    """
+    matrix: list[list[float | None]] = []
+    for left in range(len(positions)):
+        row: list[float | None] = []
+        for right in range(len(positions)):
+            if positions[left] == positions[right]:
+                row.append(1.0)
+                continue
+            try:
+                row.append(
+                    float(
+                        correlation(
+                            working.iloc[:, left],
+                            working.iloc[:, right],
+                            method=method,
+                            nan_policy="omit",
+                        )
+                    )
+                )
+            except Exception:
+                row.append(None)
+        matrix.append(row)
+    return matrix
