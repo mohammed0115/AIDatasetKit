@@ -1,0 +1,7 @@
+int order_by cutoff=9: training_rows=9 (oracle 9) forecast=[9.0, 9.0] (oracle [9.0, 9.0])
+int order_by cutoff=9.0: training_rows=9 (oracle 9) forecast=[9.0, 9.0] (oracle [9.0, 9.0])
+int order_by cutoff='9': refuses ValidationError: train_cutoff '9' cannot be compared with order_by 'i': numeric order column needs a number. Pass a cutoff of t
+int order_by cutoff=np.int64(9): training_rows=9 (oracle 9) forecast=[9.0, 9.0] (oracle [9.0, 9.0])
+tz-aware cutoff=Timestamp('2024-03-12 00:00:00-0400', tz='America/New_York'): training_rows=6 (oracle 6) forecast_at=['2024-03-13']
+tz-aware cutoff=Timestamp('2024-03-12 00:00:00'): refuses ValidationError: train_cutoff Timestamp('2024-03-12 00:00:00') cannot be compared with order_by 't': tz-aware and tz-naive time
+tz-aware cutoff='2024-03-12': refuses ValidationError: train_cutoff '2024-03-12' cannot be compared with order_by 't': tz-aware and tz-naive timestamps are ambiguous

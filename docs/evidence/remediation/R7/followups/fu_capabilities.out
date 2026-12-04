@@ -1,0 +1,15 @@
+label_policy=digest: labels=['sha256:ed55fc5416332bdd6fc313748e927877', 'sha256:86d25e52dbfd44aaedbb186cee39cfcc', 'sha256:073301c38033545e6c9ea568d4ec460d', 'sha256:e7d39f4fb28d0fa74a463e6e304167d5'] distinct=4 (oracle 4) | RLM in context: False
+label_policy=clear: labels=['الخرطوم', 'بحري', 'بحري\u200f', 'جدة'] distinct=4 (oracle 4) | RLM in context: True
+reader ok=22140 bad=0 none=0 none_started_after_first_publish=0 (oracle 0)
+reader ok=22739 bad=0 none=0 none_started_after_first_publish=0 (oracle 0)
+published runs: 30 (oracle 30)
+label_policy=digest: labels=['sha256:ed55fc5416332bdd6fc313748e927877', 'sha256:86d25e52dbfd44aaedbb186cee39cfcc', 'sha256:073301c38033545e6c9ea568d4ec460d', 'sha256:e7d39f4fb28d0fa74a463e6e304167d5'] distinct=4 (oracle 4) | RLM in context: False
+label_policy=clear: labels=['الخرطوم', 'بحري', 'بحري\u200f', 'جدة'] distinct=4 (oracle 4) | RLM in context: True
+reader ok=20413 bad=0 none=768 none_started_after_first_publish=0 (oracle 0)
+reader ok=21661 bad=0 none=0 none_started_after_first_publish=0 (oracle 0)
+published runs: 30 (oracle 30)
+label_policy=digest: labels=['sha256:ed55fc5416332bdd6fc313748e927877', 'sha256:86d25e52dbfd44aaedbb186cee39cfcc', 'sha256:073301c38033545e6c9ea568d4ec460d', 'sha256:e7d39f4fb28d0fa74a463e6e304167d5'] distinct=4 (oracle 4) | RLM in context: False
+label_policy=clear: labels=['الخرطوم', 'بحري', 'بحري\u200f', 'جدة'] distinct=4 (oracle 4) | RLM in context: True
+reader ok=19934 bad=0 none=1839 none_started_after_first_publish=0 (oracle 0)
+reader ok=21587 bad=0 none=0 none_started_after_first_publish=0 (oracle 0)
+published runs: 30 (oracle 30)
