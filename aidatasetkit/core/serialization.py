@@ -20,6 +20,20 @@ The module lives in :mod:`aidatasetkit.core` because
 :mod:`aidatasetkit.core.fingerprint` needs it and the layers below evidence
 fingerprint their data (ARCH-007). ``aidatasetkit.evidence.serialization``
 re-exports it unchanged.
+
+**Non-finite numbers (ARCH-005, R5-B).** Every JSON output of the library
+follows one rule: NaN, ``pd.NA`` and ``pd.NaT`` are missing values and become
+``null``; an infinity is a real value, so it is never silently written as
+``null``. It is refused with a library error unless the output has a declared
+field that counts the replaced cells. Per site:
+
+* :func:`canonical` (audit artifacts, fingerprints): refuses with
+  :class:`~aidatasetkit.core.exceptions.SerializationError`.
+* ``visualization.dashboard`` panel cells (via :func:`json_scalar`): refuses
+  with ``ValidationError``; a panel has no field that could disclose it.
+* ``evidence.context_builder.json_cell`` (agent-context result tables, via
+  :func:`json_scalar`): writes ``null`` and counts the cell in the payload's
+  ``non_finite_cells`` (NaN and infinities together).
 """
 
 from __future__ import annotations
@@ -31,11 +45,15 @@ from collections.abc import Mapping, Sequence
 from enum import Enum
 from typing import Any
 
+import numpy as np
+import pandas as pd
+
 from aidatasetkit.core.exceptions import SerializationError
 
 __all__ = [
     "canonical",
     "canonical_json",
+    "json_scalar",
     "label_token",
     "text_key",
     "type_name",
@@ -197,3 +215,32 @@ def canonical_json(value: Any, *, indent: int | None = 2) -> str:
         ensure_ascii=False,
         separators=(",", ": ") if indent is not None else (",", ":"),
     )
+
+
+def json_scalar(value: Any) -> Any:
+    """One result-table cell as a JSON scalar; an infinity is left to the caller.
+
+    The cell conversion shared by dashboard panels and agent-context result
+    tables (ARCH-005, R5-B). ``None``, ``pd.NA``, ``pd.NaT`` and NaN become
+    ``None``; timestamps and periods their text; numpy booleans and integers the
+    Python equivalents; other floats a Python ``float``; ``int`` and ``str`` are
+    kept; anything else becomes ``str(value)``.
+
+    ``+inf`` and ``-inf`` come back as Python floats, because what an infinity
+    becomes is the caller's documented decision (see the module docstring): the
+    dashboard refuses it, the agent context writes ``null`` and counts it.
+    """
+    if value is None or value is pd.NA or value is pd.NaT:
+        return None
+    if isinstance(value, (pd.Timestamp, pd.Period)):
+        return str(value)
+    if isinstance(value, (bool, np.bool_)):
+        return bool(value)
+    if isinstance(value, np.integer):
+        return int(value)
+    if isinstance(value, (float, np.floating)):
+        number = float(value)
+        return None if math.isnan(number) else number
+    if isinstance(value, (int, str)):
+        return value
+    return str(value)
