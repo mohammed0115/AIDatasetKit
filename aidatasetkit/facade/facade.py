@@ -33,6 +33,7 @@ path, not to become the only path.
 
 from __future__ import annotations
 
+from collections.abc import Hashable
 from typing import TYPE_CHECKING, Any, Literal, TypeVar
 
 import pandas as pd
@@ -337,7 +338,7 @@ class AIDataFacade:
     def _reset_from_load(self) -> None:
         """Discard everything derived from a loaded frame."""
         self._profile: DatasetProfile | None = None
-        self._statistics: dict[str, DescriptiveSummary] | None = None
+        self._statistics: dict[Hashable, DescriptiveSummary] | None = None
         self._quality: QualityReport | None = None
         self._verdict: Verdict | None = None
         self._verdict_reasons: tuple[str, ...] = ()
@@ -1788,8 +1789,13 @@ class AIDataFacade:
             )
         return self._profile
 
-    def statistics(self) -> dict[str, DescriptiveSummary]:
-        """Describe every numeric column quantitatively.
+    def statistics(self) -> dict[Hashable, DescriptiveSummary]:
+        """Describe every numeric column quantitatively, keyed by the column's label.
+
+        Keys are the frame's real column labels (RV4-001, R5-B): columns ``0``
+        and ``"0"`` get two summaries. Before R5-B keys were ``str(label)``, so
+        one of two such columns was dropped silently; a non-string label is now
+        its own key (``stats[0]``, not ``stats["0"]``).
 
         A thin adapter over :class:`~aidatasetkit.statistics.engine.StatisticsEngine`,
         which works one column at a time. The facade chooses *which* columns --
@@ -1809,7 +1815,7 @@ class AIDataFacade:
 
             from aidatasetkit.core.types import ColumnKind
 
-            summaries: dict[str, DescriptiveSummary] = {}
+            summaries: dict[Hashable, DescriptiveSummary] = {}
             for name in self.profile().columns_of_kind(ColumnKind.NUMERIC):
                 present = train[name].dropna()
                 finite = present[
@@ -1817,7 +1823,7 @@ class AIDataFacade:
                 ]
                 if finite.empty:
                     continue
-                summaries[str(name)] = StatisticsEngine(finite).describe()
+                summaries[name] = StatisticsEngine(finite).describe()
             self._statistics = summaries
         return dict(self._statistics)
 
