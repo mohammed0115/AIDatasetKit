@@ -56,6 +56,7 @@ __all__ = [
     "json_scalar",
     "label_token",
     "text_key",
+    "text_keyed",
     "type_name",
 ]
 
@@ -116,6 +117,19 @@ def text_key(key: Any, seen: dict[str, Any], *, path: str) -> str:
         )
     seen[text] = key
     return text
+
+
+def text_keyed(mapping: Mapping[Any, Any], *, path: str) -> dict[str, Any]:
+    """``{str(key): value}`` in the mapping's order, refusing keys that share a text form.
+
+    For JSON-bound mappings keyed by data labels (class counts, ratios): ``0``
+    and ``"0"`` would otherwise merge and one value would be lost (RV4-002).
+
+    Raises:
+        SerializationError: Two keys of ``mapping`` read the same as text.
+    """
+    seen: dict[str, Any] = {}
+    return {text_key(key, seen, path=path): value for key, value in mapping.items()}
 
 
 def canonical(value: Any, *, path: str = "$") -> Any:

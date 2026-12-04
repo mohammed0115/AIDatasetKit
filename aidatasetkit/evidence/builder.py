@@ -42,7 +42,7 @@ from aidatasetkit.core.types import (
     QualityReport,
     TargetProfile,
 )
-from aidatasetkit.evidence.serialization import canonical
+from aidatasetkit.evidence.serialization import canonical, text_keyed
 from aidatasetkit.evidence.fingerprint import (
     ALGORITHM,
     config_fingerprint,
@@ -739,10 +739,15 @@ class AuditBuilder:
             task_type=target.task_type,
             n_classes=target.n_classes,
             is_binary=target.is_binary,
-            class_labels=tuple(str(label) for label in (target.classes or ())),
-            class_counts={
-                str(label): int(count) for label, count in (target.class_counts or {}).items()
-            },
+            # RV4-002: labels sharing a text form (0 and "0") are refused, not merged.
+            class_labels=tuple(
+                text_keyed({label: None for label in (target.classes or ())},
+                           path="target.class_labels")
+            ),
+            class_counts=text_keyed(
+                {label: int(count) for label, count in (target.class_counts or {}).items()},
+                path="target.class_counts",
+            ),
             imbalance_ratio=target.imbalance_ratio,
             positive_label=None if target.positive_label is None else str(target.positive_label),
             positive_label_resolved=bool(target.positive_label_resolved),

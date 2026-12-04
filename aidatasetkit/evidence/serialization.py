@@ -15,6 +15,7 @@ from aidatasetkit.core.serialization import (
     json_scalar,
     label_token,
     text_key,
+    text_keyed,
     type_name,
 )
 
@@ -24,5 +25,6 @@ __all__ = [
     "json_scalar",
     "label_token",
     "text_key",
+    "text_keyed",
     "type_name",
 ]

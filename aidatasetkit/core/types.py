@@ -21,6 +21,7 @@ import pandas as pd
 
 from aidatasetkit.core.exceptions import SchemaError, ValidationError
 from aidatasetkit.core.provenance import EnvironmentVersions, capture_environment
+from aidatasetkit.core.serialization import text_keyed
 
 __all__ = [
     "TaskType",
@@ -293,7 +294,9 @@ class ColumnKinds:
 
     def to_dict(self) -> dict[str, str]:
         """Return a JSON-serialisable mapping of column name to kind."""
-        return {str(name): kind.value for name, kind in self.mapping.items()}
+        return text_keyed(
+            {name: kind.value for name, kind in self.mapping.items()}, path="column_kinds"
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -713,12 +716,18 @@ class TargetProfile:
             "class_counts": (
                 None
                 if self.class_counts is None
-                else {str(label): int(count) for label, count in self.class_counts.items()}
+                else text_keyed(
+                    {label: int(count) for label, count in self.class_counts.items()},
+                    path="target.class_counts",
+                )
             ),
             "class_ratios": (
                 None
                 if self.class_ratios is None
-                else {str(label): float(share) for label, share in self.class_ratios.items()}
+                else text_keyed(
+                    {label: float(share) for label, share in self.class_ratios.items()},
+                    path="target.class_ratios",
+                )
             ),
             "positive_label": jsonable(self.positive_label),
             "positive_label_resolved": self.positive_label_resolved,

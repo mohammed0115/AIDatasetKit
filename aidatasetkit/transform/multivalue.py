@@ -23,6 +23,7 @@ import pandas as pd
 
 from aidatasetkit.core.arguments import is_option, require_instance, require_label
 from aidatasetkit.core.exceptions import TransformResourceLimitError, ValidationError
+from aidatasetkit.core.serialization import text_keyed
 
 __all__ = [
     "MultiValueLimits",
@@ -170,7 +171,8 @@ class MultiValueFrequencies:
         return {
             "operation_id": "multi_value_frequencies",
             "group_column": self.group_column,
-            "denominators": {str(key): value for key, value in self.denominators.items()},
+            # Groups 0 and "0" are refused here, not merged (R5-B sweep).
+            "denominators": text_keyed(self.denominators, path="multi_value.denominators"),
             "rows_missing_group": self.rows_missing_group,
             "split": self.split.summary(),
         }

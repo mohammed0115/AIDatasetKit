@@ -35,7 +35,13 @@ from aidatasetkit.evidence.context_types import (
     SectionStatus,
     as_mapping,
 )
-from aidatasetkit.evidence.serialization import canonical, canonical_json, json_scalar, text_key
+from aidatasetkit.evidence.serialization import (
+    canonical,
+    canonical_json,
+    json_scalar,
+    text_key,
+    text_keyed,
+)
 from aidatasetkit.evidence.types import AuditArtifact
 
 #: Analytical sections a retained visualization plan may refer to.
@@ -806,6 +812,8 @@ class ResultTablePolicy:
         if not isinstance(column_roles, (Mapping, type(None))):
             raise ValidationError("column_roles must be a mapping of column name to role.")
         columns = [str(c) for c in frame.columns]
+        # Rows are keyed by column text: columns 0 and "0" would merge (R5-B sweep).
+        text_keyed(dict.fromkeys(frame.columns), path="result_columns")
         allowed = _string_sequence(allow_columns, name="allow_columns")
         unknown = [c for c in allowed if c not in columns]
         if unknown:

@@ -25,7 +25,11 @@ import pandas as pd
 import pytest
 
 from aidatasetkit.core.arguments import require_instance, require_label
-from aidatasetkit.core.exceptions import TransformResourceLimitError, ValidationError
+from aidatasetkit.core.exceptions import (
+    SerializationError,
+    TransformResourceLimitError,
+    ValidationError,
+)
 from aidatasetkit.transform import multivalue
 from aidatasetkit.transform.multivalue import (
     MultiValueFrequencies,
@@ -313,7 +317,7 @@ def _observe(function: Any, frame: pd.DataFrame, kwargs: dict[str, Any]) -> Any:
         return ("error", type(error).__name__, str(error))
     table, split = result.table, result.split.values
     return (
-        repr(result.to_dict()),
+        _evidence(result),
         [(str(c), str(table[c].dtype)) for c in table.columns],
         _typed(table),
         repr(result.to_records()),
@@ -321,6 +325,26 @@ def _observe(function: Any, frame: pd.DataFrame, kwargs: dict[str, Any]) -> Any:
         _typed(split),
         repr(result.split.summary()),
     )
+
+
+def _evidence(result: Any) -> str:
+    """``to_dict()``, or the refusal R5-B added for denominators sharing a text form.
+
+    The sweep after PERF-005 made ``to_dict`` refuse groups such as ``1`` and
+    ``"1"`` (which the old implementation merged into one JSON key). So a
+    refusal on either side is normalised to the same marker exactly when two
+    denominator keys share a text form; every other ``to_dict`` must be equal.
+    """
+    texts = [str(key) for key in result.denominators]
+    collides = len(set(texts)) != len(texts)
+    try:
+        payload = result.to_dict()
+    except SerializationError:
+        assert collides
+        return "refused: denominators share a text form"
+    if collides:  # only the old implementation gets here
+        return "refused: denominators share a text form"
+    return repr(payload)
 
 
 _POLICIES: list[dict[str, Any]] = [
