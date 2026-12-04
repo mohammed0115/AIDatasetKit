@@ -25,6 +25,15 @@ applied by the loader before this function opens the workbook. Row, column,
 cell, and field-length budgets apply to the selected worksheet only, before a
 DataFrame is built. xlrd may parse that worksheet inside the accepted byte
 budget; this is not a streaming reader.
+
+Two amplifications are closed (R5-A). xlrd is opened with ``ragged_rows``: by
+default it pads every row to the widest one, so a 5 KB file holding one cell
+at the last row and column made it allocate 16.7 million padding cells (about
+190 MB) before the cell limit could refuse it. The rows are padded here, with
+missing cells, only after the shape is accepted. And the text of the selected
+cells is measured against the cell-text budget (:mod:`.decoded`): one shared
+string referenced from every cell is stored once in the file but copied per
+cell by pandas 3, so a 700 KB file asked for over 600 MB.
 """
 
 from __future__ import annotations
@@ -46,7 +55,8 @@ from aidatasetkit.core.exceptions import (
     MissingDependencyError,
     RowLimitError,
 )
-from aidatasetkit.ingestion.excel import _frame, _reject_long_fields
+from aidatasetkit.ingestion.decoded import cell_text_budget, cell_text_limit_error, text_length
+from aidatasetkit.ingestion.excel import _bounded_frame, _reject_long_fields
 from aidatasetkit.ingestion.types import (
     IngestionLimits,
     LoadOptions,
@@ -88,7 +98,7 @@ def read_xls(
         chosen = _choose_sheet(path, book, sheet)
         try:
             _check_dimensions(path, chosen, limits)
-            rows = _materialize(path, book, chosen)
+            rows = _materialize(path, book, chosen, limits)
         except (RowLimitError, ColumnLimitError, CellLimitError, FieldLengthLimitError):
             raise  # xls refusal publishes nothing
         title = chosen.name
@@ -96,7 +106,7 @@ def read_xls(
         if book is not None:
             book.release_resources()
     _reject_long_fields(path, rows, limits)  # selected xls cells
-    return _frame(path, rows), SourceSelector(kind="sheet", name=title)  # xls sheet evidence
+    return _bounded_frame(path, rows, limits), SourceSelector(kind="sheet", name=title)  # xls sheet evidence
 
 
 def _require_xlrd() -> None:
@@ -130,7 +140,11 @@ def _reject_disguised(path: Path) -> None:
 
 
 def _open_book(path: Path):
-    """The workbook. formatting_info distinguishes date cells from numbers."""
+    """The workbook. formatting_info distinguishes date cells from numbers.
+
+    ``ragged_rows`` keeps xlrd from padding every row to the widest one before
+    the shape is checked; :func:`_materialize` pads after it is accepted.
+    """
     import xlrd
 
     try:
@@ -138,6 +152,7 @@ def _open_book(path: Path):
             filename=str(path),
             formatting_info=True,
             on_demand=True,
+            ragged_rows=True,
             logfile=io.StringIO(),
         )
     except Exception as error:
@@ -202,16 +217,27 @@ def _check_dimensions(path: Path, sheet, limits: IngestionLimits) -> None:
         )
 
 
-def _materialize(path: Path, book, sheet) -> list[tuple[Any, ...]]:
-    """Cached cell values. The formula expression is not read."""
+def _materialize(path: Path, book, sheet, limits: IngestionLimits) -> list[tuple[Any, ...]]:
+    """Cached cell values, each row padded to the sheet width with missing cells.
+
+    The formula expression is not read. The rows are ragged (see
+    :func:`_open_book`); a cell past a row's end is empty, which xlrd would
+    have stored as an empty cell, read as missing.
+    """
     rows: list[tuple[Any, ...]] = []
     width = sheet.ncols
+    text = 0
+    text_budget = cell_text_budget(limits)
     for row_index in range(sheet.nrows):
-        values = [
+        length = sheet.row_len(row_index)
+        values = tuple(
             _cached_value(path, book, sheet.cell(row_index, column_index), row_index, column_index)
-            for column_index in range(width)
-        ]
-        rows.append(tuple(values))
+            for column_index in range(length)
+        ) + (None,) * (width - length)
+        text += text_length(values)
+        if text_budget is not None and text > text_budget:
+            raise cell_text_limit_error(path, text_budget, text)
+        rows.append(values)
     return rows
 
 
