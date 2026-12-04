@@ -293,7 +293,8 @@ def test_pending_other_stream_entries_still_leak() -> None:
         assert any(line.startswith(prefix) for line in leaks), (
             f"{key} no longer leaks: delete it from PENDING_OTHER_STREAM"
         )
-    pytest.xfail(f"{len(leaks)} raw error(s) pending in files other streams own")
+    if PENDING_OTHER_STREAM:
+        pytest.xfail(f"{len(leaks)} raw error(s) pending in files other streams own")
 
 
 if __name__ == "__main__":  # pragma: no cover - triage helper
