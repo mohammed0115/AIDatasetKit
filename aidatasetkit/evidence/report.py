@@ -20,6 +20,20 @@ from typing import Any
 
 __all__ = ["render_report"]
 
+#: Characters that reach the page only as a visible escape (NEW-R3A-001): every
+#: C0 control (tab and newline included), DEL, every C1 control, and the Unicode
+#: bidirectional embeddings, overrides and isolates (U+202A..U+202E,
+#: U+2066..U+2069). HTML escaping leaves them untouched, so an ``ESC [ 31 m`` in
+#: a column name used to survive into ``report.html`` and act on a terminal the
+#: file was printed to, and an override could reorder what a reader sees. Plain
+#: right-to-left text and the LRM/RLM marks are left alone. The set is the CLI's
+#: terminal filter (``aidatasetkit.cli.main._UNSAFE_TERMINAL``, SEC-009); a test
+#: keeps the two equal. The artifact JSON is not affected: only the page is.
+_UNSAFE_TEXT = frozenset(
+    [*range(0x00, 0x20), 0x7F, *range(0x80, 0xA0)]
+    + [*range(0x202A, 0x202F), *range(0x2066, 0x206A)]
+)
+
 #: Section order, chosen to answer a reader's questions in the order they occur:
 #: what was looked at, what needs attention, what would be done to the data, what
 #: happens to each column, and whether any of it can be reproduced.
@@ -554,5 +568,23 @@ def _review_items(artifact: Mapping[str, Any]) -> list[str]:
 
 
 def _e(value: Any) -> str:
-    """Escape a value for HTML. Everything reaching the page goes through here."""
-    return html.escape("" if value is None else str(value), quote=True)
+    """Escape a value for HTML. Everything reaching the page goes through here.
+
+    Control and bidirectional-override characters are shown as visible
+    ``\\xNN`` / ``\\uNNNN`` text rather than written raw (NEW-R3A-001).
+    """
+    return html.escape(_visible_controls("" if value is None else str(value)), quote=True)
+
+
+def _visible_controls(text: str) -> str:
+    """Replace each character of :data:`_UNSAFE_TEXT` by a visible escape."""
+    if not any(ord(ch) in _UNSAFE_TEXT for ch in text):
+        return text
+    out = []
+    for ch in text:
+        code = ord(ch)
+        if code in _UNSAFE_TEXT:
+            out.append(f"\\x{code:02x}" if code < 0x100 else f"\\u{code:04x}")
+        else:
+            out.append(ch)
+    return "".join(out)
