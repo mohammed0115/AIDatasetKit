@@ -7,10 +7,10 @@ and ``"0"``) with a library error. Oracles are numpy / plain Python, computed
 from the input directly.
 
 ``1`` and ``True`` are *equal* in Python, so dicts, ``value_counts`` and
-``groupby`` treat them as one key. Where the library still merges them the
-case is a recorded residual (NEW-R5B-001), marked ``xfail(strict=True)`` so a
-fix shows up; likewise the segmentation and trends sites outside R5-B
-ownership (NEW-R5B-002, NEW-R5B-003).
+``groupby`` treat them as one key. R5-B recorded the remaining merges as
+strict xfails (NEW-R5B-001..003); R5-C fixed them (policy D-064: a bool is
+never merged with a number; text never merges with a number), so every case
+below now passes.
 """
 
 from __future__ import annotations
@@ -196,10 +196,6 @@ def _zero_filled() -> dict[Any, int]:
     return dict(scored.attrs["missing_values_treated_as_zero"])
 
 
-R5B_001 = "NEW-R5B-001: 1 == True, so equality-keyed counting merges them"
-R5B_002 = "NEW-R5B-002: segmentation (not R5-B ownership)"
-R5B_003 = "NEW-R5B-003: compare_datasets matches columns by text (trends, not R5-B ownership)"
-
 # name -> (call, expected); expected is "refused" or the oracle value.
 CASES: dict[str, tuple[Callable[[], Any], Any]] = {
     "facade.statistics 0/'0' columns": (
@@ -225,31 +221,21 @@ CASES: dict[str, tuple[Callable[[], Any], Any]] = {
         lambda: dict(zip(*ChartPreparer()._category_counts(ONE_TRUE)[:2])),
         {"1": 2, "True": 2, "0": 1}),
     "group_aggregate 0/'0' keys": (lambda: _group_sums(_VALS), _GROUPED_SUM_ZERO),
-    "TaskDetector 1/True target": (
-        pytest.param(lambda: _target_counts(ONE_TRUE), marks=pytest.mark.xfail(strict=True, reason=R5B_001)),
-        _typed_counts(ONE_TRUE)),
-    "FrequencyTable 1/True": (
-        pytest.param(lambda: {(type(v).__name__, str(v)): int(c) for v, c in zip(
-            FrequencyTable(ONE_TRUE).to_frame()["value"], FrequencyTable(ONE_TRUE).to_frame()["count"])},
-            marks=pytest.mark.xfail(strict=True, reason=R5B_001)),
-        _typed_counts(ONE_TRUE)),
+    # R5-C (D-064): a bool is never the same category as a number. Results
+    # keyed by value in a dict cannot hold both 1 and True, so they refuse;
+    # group_aggregate returns a frame and keeps them as separate groups.
+    "TaskDetector 1/True target": (lambda: _target_counts(ONE_TRUE), "refused"),
+    "FrequencyTable 1/True": (lambda: FrequencyTable(ONE_TRUE), "refused"),
     "multi_value_frequencies by 1/True": (
-        pytest.param(lambda: _mv_denominators(pd.Series([1, True, 1, True, 0], dtype=object)),
-                     marks=pytest.mark.xfail(strict=True, reason=R5B_001)),
-        {("int", "1"): 2, ("bool", "True"): 2, ("int", "0"): 1}),
-    "group_aggregate 1/True keys": (
-        pytest.param(lambda: _group_sums(_BOOLS), marks=pytest.mark.xfail(strict=True, reason=R5B_001)),
-        _GROUPED_SUM_BOOL),
-    "assign_categorical_segments 0/'0'": (
-        pytest.param(lambda: _segment_sizes(_VALS), marks=pytest.mark.xfail(strict=True, reason=R5B_002)),
-        3),
-    "deterministic_score zero_filled 0/'0' columns": (
-        pytest.param(_zero_filled, marks=pytest.mark.xfail(strict=True, reason=R5B_002)),
-        {0: 1, "0": 1}),
+        lambda: _mv_denominators(pd.Series([1, True, 1, True, 0], dtype=object)), "refused"),
+    "group_aggregate 1/True keys": (lambda: _group_sums(_BOOLS), _GROUPED_SUM_BOOL),
+    # R5-C (NEW-R5B-002): segment labels are text, so 0 and "0" are refused.
+    "assign_categorical_segments 0/'0'": (lambda: _segment_sizes(_VALS), "refused"),
+    "deterministic_score zero_filled 0/'0' columns": (_zero_filled, {0: 1, "0": 1}),
+    # R5-C (NEW-R5B-003): columns matched by text, so 0 vs "0" is refused.
     "compare_datasets 0 vs '0' columns": (
-        pytest.param(lambda: compare_datasets(pd.DataFrame({0: [1.0, 2.0]}),
-                                              pd.DataFrame({"0": [5.0, 6.0]})).to_dict(),
-                     marks=pytest.mark.xfail(strict=True, reason=R5B_003)),
+        lambda: compare_datasets(pd.DataFrame({0: [1.0, 2.0]}),
+                                 pd.DataFrame({"0": [5.0, 6.0]})).to_dict(),
         "refused"),
 }
 
