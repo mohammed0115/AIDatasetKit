@@ -1,0 +1,2454 @@
+{
+ "environment": {
+  "python": "3.12.14",
+  "pandas": "3.0.5",
+  "numpy": "2.5.2",
+  "scipy": "1.18.0",
+  "sklearn": "1.9.0",
+  "cpu": "Intel(R) Core(TM) i5-3210M CPU @ 2.50GHz",
+  "ram_gib": 7.2,
+  "os": "Linux-7.0.0-43-generic-x86_64-with-glibc2.43",
+  "interpreter": "~/.venvs/aidk-r1/bin/python"
+ },
+ "mem_cap_mb": 1536,
+ "results": [
+  {
+   "case": "A1_breast_cancer",
+   "status": "pass",
+   "checks": [
+    {
+     "check": "rows x columns",
+     "kind": "value",
+     "oracle": [
+      569,
+      31
+     ],
+     "aidk": [
+      569,
+      31
+     ],
+     "match": true,
+     "oracle_how": "sklearn Bunch.data.shape (+target)"
+    },
+    {
+     "check": "task",
+     "kind": "value",
+     "oracle": "classification",
+     "aidk": "classification",
+     "match": true,
+     "oracle_how": "target has 2 labels"
+    },
+    {
+     "check": "mean radius mean/std/min/max/median",
+     "kind": "value",
+     "oracle": [
+      14.127291739894552,
+      3.5240488262120775,
+      6.981,
+      28.11,
+      13.37
+     ],
+     "aidk": [
+      14.127291739894552,
+      3.5240488262120775,
+      6.981,
+      28.11,
+      13.37
+     ],
+     "match": true,
+     "oracle_how": "numpy on Bunch.data, ddof=1"
+    },
+    {
+     "check": "Welch t statistic / p",
+     "kind": "value",
+     "oracle": [
+      22.208797758464527,
+      1.6844591259582815e-64
+     ],
+     "aidk": [
+      22.208797758464527,
+      1.6844591259582815e-64
+     ],
+     "match": true,
+     "oracle_how": "scipy.stats.ttest_ind(equal_var=False)"
+    },
+    {
+     "check": "eval rows",
+     "kind": "value",
+     "oracle": 114,
+     "aidk": 114,
+     "match": true,
+     "oracle_how": "len(split.evaluation_positions)"
+    },
+    {
+     "check": "accuracy / f1 / roc_auc",
+     "kind": "value",
+     "oracle": [
+      0.9824561403508771,
+      0.9861111111111112,
+      0.9953703703703703
+     ],
+     "aidk": [
+      0.9824561403508771,
+      0.9861111111111112,
+      0.9953703703703703
+     ],
+     "match": true,
+     "oracle_how": "sklearn.metrics on the facade's own held-out positions and model outputs"
+    }
+   ],
+   "notes": [],
+   "n_checks": 6,
+   "n_failed": 0,
+   "inprocess_seconds": 8.07,
+   "peak_rss_mb": 209.6,
+   "peak_rss_grandchildren_mb": 0.0,
+   "wall_seconds": 8.83,
+   "_children_maxrss_kb": 216832
+  },
+  {
+   "case": "A2_wine_quality",
+   "status": "pass",
+   "checks": [
+    {
+     "check": "red: delimiter detected",
+     "kind": "value",
+     "oracle": ";",
+     "aidk": ";",
+     "match": true,
+     "oracle_how": "file inspection"
+    },
+    {
+     "check": "red: rows x cols",
+     "kind": "value",
+     "oracle": [
+      1599,
+      12
+     ],
+     "aidk": [
+      1599,
+      12
+     ],
+     "match": true,
+     "oracle_how": "stdlib csv"
+    },
+    {
+     "check": "red: alcohol mean/std/q25/q75",
+     "kind": "value",
+     "oracle": [
+      10.422983114446529,
+      1.0656675818473949,
+      9.5,
+      11.1
+     ],
+     "aidk": [
+      10.422983114446529,
+      1.0656675818473946,
+      9.5,
+      11.1
+     ],
+     "match": true,
+     "oracle_how": "stdlib fsum; pandas linear quantile"
+    },
+    {
+     "check": "red: segment quality 5 vs 6 mean alcohol",
+     "kind": "value",
+     "oracle": [
+      9.899706314243758,
+      10.629519331243468,
+      0.7298130169997101
+     ],
+     "aidk": [
+      9.899706314243758,
+      10.629519331243468,
+      0.7298130169997101
+     ],
+     "match": true,
+     "oracle_how": "stdlib grouping"
+    },
+    {
+     "check": "white: delimiter detected",
+     "kind": "value",
+     "oracle": ";",
+     "aidk": ";",
+     "match": true,
+     "oracle_how": "file inspection"
+    },
+    {
+     "check": "white: rows x cols",
+     "kind": "value",
+     "oracle": [
+      4898,
+      12
+     ],
+     "aidk": [
+      4898,
+      12
+     ],
+     "match": true,
+     "oracle_how": "stdlib csv"
+    },
+    {
+     "check": "white: alcohol mean/std/q25/q75",
+     "kind": "value",
+     "oracle": [
+      10.5142670477746,
+      1.230620567757318,
+      9.5,
+      11.4
+     ],
+     "aidk": [
+      10.514267047774602,
+      1.230620567757318,
+      9.5,
+      11.4
+     ],
+     "match": true,
+     "oracle_how": "stdlib fsum; pandas linear quantile"
+    },
+    {
+     "check": "white: segment quality 5 vs 6 mean alcohol",
+     "kind": "value",
+     "oracle": [
+      9.808840082361016,
+      10.575371549893843,
+      0.7665314675328272
+     ],
+     "aidk": [
+      9.808840082361016,
+      10.575371549893841,
+      0.7665314675328254
+     ],
+     "match": true,
+     "oracle_how": "stdlib grouping"
+    },
+    {
+     "check": "red vs white mean alcohol",
+     "kind": "value",
+     "oracle": [
+      10.422983114446529,
+      10.514267047774602
+     ],
+     "aidk": [
+      10.422983114446529,
+      10.514267047774602
+     ],
+     "match": true,
+     "oracle_how": "plain pandas mean"
+    },
+    {
+     "check": "red regression r2 / mae",
+     "kind": "value",
+     "oracle": [
+      0.403180341279622,
+      0.5035304415524375
+     ],
+     "aidk": [
+      0.403180341279622,
+      0.5035304415524375
+     ],
+     "match": true,
+     "oracle_how": "sklearn.metrics on facade split"
+    }
+   ],
+   "notes": [],
+   "n_checks": 10,
+   "n_failed": 0,
+   "inprocess_seconds": 7.14,
+   "peak_rss_mb": 213.1,
+   "peak_rss_grandchildren_mb": 0.0,
+   "wall_seconds": 8.22,
+   "_children_maxrss_kb": 218488
+  },
+  {
+   "case": "A3_bike_sharing",
+   "status": "pass",
+   "checks": [
+    {
+     "check": "dteday dtype after load (load does not convert dates)",
+     "kind": "observation",
+     "aidk": "str",
+     "match": null,
+     "note": ""
+    },
+    {
+     "check": "rows",
+     "kind": "value",
+     "oracle": 731,
+     "aidk": 731,
+     "match": true,
+     "oracle_how": "stdlib csv"
+    },
+    {
+     "check": "monthly cnt sums (24 periods)",
+     "kind": "value",
+     "oracle": {
+      "_digest_sha256": "8e906b5fed58fb7b",
+      "_items": 24
+     },
+     "aidk": {
+      "_digest_sha256": "8e906b5fed58fb7b",
+      "_items": 24
+     },
+     "match": true,
+     "oracle_how": "stdlib dict by YYYY-MM"
+    },
+    {
+     "check": "monthly OLS slope (cnt/month) + direction",
+     "kind": "value",
+     "oracle": [
+      5452.938695652175,
+      "up"
+     ],
+     "aidk": [
+      5452.938695652175,
+      "up"
+     ],
+     "match": true,
+     "oracle_how": "scipy.stats.linregress"
+    },
+    {
+     "check": "daily OLS slope on the real datetime axis (unit: per day)",
+     "kind": "value",
+     "oracle": 5.7688183284113785,
+     "aidk": 5.7688183284113785,
+     "match": true,
+     "oracle_how": "scipy.stats.linregress on day offsets"
+    },
+    {
+     "check": "naive forecast = last training value (x7)",
+     "kind": "value",
+     "oracle": [
+      5191.0,
+      5191.0,
+      5191.0,
+      5191.0,
+      5191.0,
+      5191.0,
+      5191.0
+     ],
+     "aidk": [
+      5191.0,
+      5191.0,
+      5191.0,
+      5191.0,
+      5191.0,
+      5191.0,
+      5191.0
+     ],
+     "match": true,
+     "oracle_how": "hand: y[t<=700][-1]"
+    },
+    {
+     "check": "naive backtest MAE (h=1, min_train=30)",
+     "kind": "value",
+     "oracle": [
+      701,
+      747.2567760342369
+     ],
+     "aidk": [
+      701,
+      747.2567760342369
+     ],
+     "match": true,
+     "oracle_how": "hand mean |y_t - y_{t-1}| for t>=30"
+    },
+    {
+     "check": "hour.csv -> daily sum == day.csv cnt (731 days)",
+     "kind": "value",
+     "oracle": {
+      "_digest_sha256": "2c3d18bf2d96141d",
+      "_items": 731
+     },
+     "aidk": {
+      "_digest_sha256": "2c3d18bf2d96141d",
+      "_items": 731
+     },
+     "match": true,
+     "oracle_how": "day.csv via stdlib csv"
+    },
+    {
+     "check": "weekly seasonality strength (lag-7 Pearson r)",
+     "kind": "value",
+     "oracle": 0.7566325495091861,
+     "aidk": 0.7566325495091861,
+     "match": true,
+     "oracle_how": "numpy.corrcoef(y[:-7], y[7:])"
+    }
+   ],
+   "notes": [],
+   "n_checks": 8,
+   "n_failed": 0,
+   "inprocess_seconds": 6.96,
+   "peak_rss_mb": 217.1,
+   "peak_rss_grandchildren_mb": 0.0,
+   "wall_seconds": 7.81,
+   "_children_maxrss_kb": 223028
+  },
+  {
+   "case": "A4_student_performance",
+   "status": "pass",
+   "checks": [
+    {
+     "check": "mat: rows x cols",
+     "kind": "value",
+     "oracle": [
+      395,
+      33
+     ],
+     "aidk": [
+      395,
+      33
+     ],
+     "match": true,
+     "oracle_how": "stdlib csv"
+    },
+    {
+     "check": "mat: G1 dtype (quoted digits in source)",
+     "kind": "observation",
+     "aidk": "int64",
+     "match": null,
+     "note": ""
+    },
+    {
+     "check": "mat: mean G3 F vs M",
+     "kind": "value",
+     "oracle": [
+      9.966346153846153,
+      10.914438502673796
+     ],
+     "aidk": [
+      9.966346153846153,
+      10.914438502673796
+     ],
+     "match": true,
+     "oracle_how": "stdlib"
+    },
+    {
+     "check": "mat: Mann-Whitney U / p",
+     "kind": "value",
+     "oracle": [
+      17138.0,
+      0.040653027692554924
+     ],
+     "aidk": [
+      17138.0,
+      0.040653027692554924
+     ],
+     "match": true,
+     "oracle_how": "scipy.stats.mannwhitneyu"
+    },
+    {
+     "check": "mat: school x higher contingency",
+     "kind": "value",
+     "oracle": [
+      [
+       17,
+       332
+      ],
+      [
+       3,
+       43
+      ]
+     ],
+     "aidk": [
+      [
+       17,
+       332
+      ],
+      [
+       3,
+       43
+      ]
+     ],
+     "match": true,
+     "oracle_how": "hand count"
+    },
+    {
+     "check": "mat: chi2 (Yates) / p / Cramer V",
+     "kind": "value",
+     "oracle": [
+      0.014947209418213486,
+      0.9026940754121637,
+      0.024150360218334294
+     ],
+     "aidk": [
+      0.014947209418213486,
+      0.9026940754121637,
+      0.024150360218334294
+     ],
+     "match": true,
+     "oracle_how": "scipy.stats.chi2_contingency(correction=True); contingency.association(cramer)"
+    },
+    {
+     "check": "por: rows x cols",
+     "kind": "value",
+     "oracle": [
+      649,
+      33
+     ],
+     "aidk": [
+      649,
+      33
+     ],
+     "match": true,
+     "oracle_how": "stdlib csv"
+    },
+    {
+     "check": "por: G1 dtype (quoted digits in source)",
+     "kind": "observation",
+     "aidk": "int64",
+     "match": null,
+     "note": ""
+    },
+    {
+     "check": "por: mean G3 F vs M",
+     "kind": "value",
+     "oracle": [
+      12.2532637075718,
+      11.406015037593985
+     ],
+     "aidk": [
+      12.2532637075718,
+      11.406015037593985
+     ],
+     "match": true,
+     "oracle_how": "stdlib"
+    },
+    {
+     "check": "por: Mann-Whitney U / p",
+     "kind": "value",
+     "oracle": [
+      58916.5,
+      0.0006316613877703309
+     ],
+     "aidk": [
+      58916.5,
+      0.0006316613877703309
+     ],
+     "match": true,
+     "oracle_how": "scipy.stats.mannwhitneyu"
+    },
+    {
+     "check": "por: school x higher contingency",
+     "kind": "value",
+     "oracle": [
+      [
+       32,
+       391
+      ],
+      [
+       37,
+       189
+      ]
+     ],
+     "aidk": [
+      [
+       32,
+       391
+      ],
+      [
+       37,
+       189
+      ]
+     ],
+     "match": true,
+     "oracle_how": "hand count"
+    },
+    {
+     "check": "por: chi2 (Yates) / p / Cramer V",
+     "kind": "value",
+     "oracle": [
+      11.114728554949389,
+      0.0008564485828869608,
+      0.13611235999740562
+     ],
+     "aidk": [
+      11.114728554949389,
+      0.0008564485828869608,
+      0.13611235999740562
+     ],
+     "match": true,
+     "oracle_how": "scipy.stats.chi2_contingency(correction=True); contingency.association(cramer)"
+    }
+   ],
+   "notes": [],
+   "n_checks": 10,
+   "n_failed": 0,
+   "inprocess_seconds": 4.5,
+   "peak_rss_mb": 206.6,
+   "peak_rss_grandchildren_mb": 0.0,
+   "wall_seconds": 5.29,
+   "_children_maxrss_kb": 223028
+  },
+  {
+   "case": "A5_heart_cleveland",
+   "status": "pass",
+   "checks": [
+    {
+     "check": ".data suffix refused",
+     "kind": "expected_refusal",
+     "oracle": [
+      "UnsupportedFormatError"
+     ],
+     "aidk": "UnsupportedFormatError",
+     "match": true,
+     "message": ".data is not a supported format. Supported now: .csv, .tsv, .json, .jsonl, .ndjson, .parquet, .feather, .arrow, .xlsx, .xls, .sqlite, .sqlite3, .xml, .yaml and .yml files, or a pandas DataFrame or a list of records from Python.",
+     "why": "documented: only listed suffixes are read; the operator must name the format"
+    },
+    {
+     "check": "rows x cols",
+     "kind": "value",
+     "oracle": [
+      303,
+      14
+     ],
+     "aidk": [
+      303,
+      14
+     ],
+     "match": true,
+     "oracle_how": "stdlib csv"
+    },
+    {
+     "check": "'?' tokens in ca / thal",
+     "kind": "value",
+     "oracle": [
+      4,
+      2
+     ],
+     "aidk": [
+      4,
+      2
+     ],
+     "match": true,
+     "oracle_how": "hand count"
+    },
+    {
+     "check": "ca/thal kind before cleaning ('?' is not guessed as missing)",
+     "kind": "observation",
+     "aidk": [
+      "categorical",
+      "categorical"
+     ],
+     "match": null,
+     "note": ""
+    },
+    {
+     "check": "transforms on header=False integer labels",
+     "kind": "observation",
+     "aidk": {
+      "replace_values": "ValidationError",
+      "rename_columns": "ValidationError"
+     },
+     "match": null,
+     "note": "see NEW-R6-003: no library path names header=False columns"
+    },
+    {
+     "check": "missing after explicit '?'->NaN",
+     "kind": "value",
+     "oracle": [
+      4,
+      2
+     ],
+     "aidk": [
+      4,
+      2
+     ],
+     "match": true,
+     "oracle_how": "hand count of '?'"
+    },
+    {
+     "check": "ca count/mean/std after cleaning",
+     "kind": "value",
+     "oracle": [
+      299,
+      0.6722408026755853,
+      0.9374383177242163
+     ],
+     "aidk": [
+      299,
+      0.6722408026755853,
+      0.9374383177242163
+     ],
+     "match": true,
+     "oracle_how": "numpy on non-'?' values"
+    },
+    {
+     "check": "target classes (num 0..4)",
+     "kind": "value",
+     "oracle": {
+      "0": 164,
+      "1": 55,
+      "2": 36,
+      "3": 35,
+      "4": 13
+     },
+     "aidk": {
+      "0": 164,
+      "1": 55,
+      "2": 36,
+      "3": 35,
+      "4": 13
+     },
+     "match": true,
+     "oracle_how": "Counter"
+    },
+    {
+     "check": "quality verdict on cleaned Cleveland",
+     "kind": "observation",
+     "aidk": "review_required",
+     "match": null,
+     "note": ""
+    }
+   ],
+   "notes": [],
+   "n_checks": 6,
+   "n_failed": 0,
+   "inprocess_seconds": 5.22,
+   "peak_rss_mb": 206.6,
+   "peak_rss_grandchildren_mb": 0.0,
+   "wall_seconds": 6.08,
+   "_children_maxrss_kb": 223028
+  },
+  {
+   "case": "A6_air_quality",
+   "status": "pass",
+   "checks": [
+    {
+     "check": "CSV with two empty trailing headers refused",
+     "kind": "expected_refusal",
+     "oracle": [
+      "DuplicateHeadersError"
+     ],
+     "aidk": "DuplicateHeadersError",
+     "match": true,
+     "message": "AirQualityUCI.csv has duplicate column headers (). pandas would rename them to make them unique, and an audit of renamed columns would describe a dataset that does not exist. Give each column its own name first.",
+     "why": "two ';;' trailing empty header cells are duplicate names"
+    },
+    {
+     "check": "names given to the two blank xlsx header cells (no load warning)",
+     "kind": "observation",
+     "aidk": {
+      "columns": [
+       "__column_15",
+       "__column_16"
+      ],
+      "warnings": []
+     },
+     "match": null,
+     "note": "CSV twin refused as duplicate blank headers; see NEW-R6-002"
+    },
+    {
+     "check": "sheet rows / non-empty rows / cols",
+     "kind": "value",
+     "oracle": [
+      9471,
+      9357,
+      17
+     ],
+     "aidk": [
+      9471,
+      9357,
+      17
+     ],
+     "match": true,
+     "oracle_how": "openpyxl read_only"
+    },
+    {
+     "check": "CO(GT) == -200 sentinel count",
+     "kind": "value",
+     "oracle": 1683,
+     "aidk": 1683,
+     "match": true,
+     "oracle_how": "openpyxl"
+    },
+    {
+     "check": "daily mean CO(GT), -200 masked",
+     "kind": "value",
+     "oracle": {
+      "_digest_sha256": "cfa815b3548736e4",
+      "_items": 391
+     },
+     "aidk": {
+      "_digest_sha256": "c581575078c85a0a",
+      "_items": 391
+     },
+     "match": true,
+     "oracle_how": "openpyxl + stdlib"
+    },
+    {
+     "check": "daily count CO(GT)",
+     "kind": "value",
+     "oracle": {
+      "_digest_sha256": "e82206be03264171",
+      "_items": 391
+     },
+     "aidk": {
+      "_digest_sha256": "e82206be03264171",
+      "_items": 391
+     },
+     "match": true,
+     "oracle_how": "openpyxl + stdlib"
+    }
+   ],
+   "notes": [],
+   "n_checks": 5,
+   "n_failed": 0,
+   "inprocess_seconds": 12.51,
+   "peak_rss_mb": 233.4,
+   "peak_rss_grandchildren_mb": 0.0,
+   "wall_seconds": 13.67,
+   "_children_maxrss_kb": 239020
+  },
+  {
+   "case": "A7_online_shoppers",
+   "status": "pass",
+   "checks": [
+    {
+     "check": "rows x cols",
+     "kind": "value",
+     "oracle": [
+      12330,
+      18
+     ],
+     "aidk": [
+      12330,
+      18
+     ],
+     "match": true,
+     "oracle_how": "stdlib csv"
+    },
+    {
+     "check": "conversion rate",
+     "kind": "value",
+     "oracle": 0.15474452554744525,
+     "aidk": 0.15474452554744525,
+     "match": true,
+     "oracle_how": "stdlib count of 'TRUE'"
+    },
+    {
+     "check": "mean PageValues weekend vs weekday",
+     "kind": "value",
+     "oracle": [
+      6.294020289637727,
+      5.766571470759987
+     ],
+     "aidk": [
+      6.294020289637727,
+      5.766571470759987
+     ],
+     "match": true,
+     "oracle_how": "stdlib"
+    },
+    {
+     "check": "percentile ranks PageValues (max abs diff)",
+     "kind": "value",
+     "oracle": 0.0,
+     "aidk": 0.0,
+     "match": true,
+     "oracle_how": "scipy.stats.rankdata/n*100"
+    },
+    {
+     "check": "CLI audit exit code",
+     "kind": "observation",
+     "aidk": 0,
+     "match": null,
+     "note": ""
+    },
+    {
+     "check": "audit.json row/column/duplicate-row count",
+     "kind": "value",
+     "oracle": [
+      12330,
+      18,
+      125
+     ],
+     "aidk": [
+      12330,
+      18,
+      125
+     ],
+     "match": true,
+     "oracle_how": "stdlib csv; duplicates = rows - distinct rows"
+    },
+    {
+     "check": "audit.json target class balance",
+     "kind": "value",
+     "oracle": 5.462264150943,
+     "aidk": 5.462264150943,
+     "match": true,
+     "oracle_how": "count FALSE / count TRUE"
+    },
+    {
+     "check": "audit verdict",
+     "kind": "observation",
+     "aidk": "review_required",
+     "match": null,
+     "note": ""
+    },
+    {
+     "check": "audit/lineage/report/manifest carry no category values by default",
+     "kind": "value",
+     "oracle": [],
+     "aidk": [],
+     "match": true,
+     "oracle_how": "substring scan of every artefact"
+    },
+    {
+     "check": "run_record carries no category values",
+     "kind": "value",
+     "oracle": [],
+     "aidk": [],
+     "match": true,
+     "oracle_how": "substring scan"
+    }
+   ],
+   "notes": [],
+   "n_checks": 8,
+   "n_failed": 0,
+   "inprocess_seconds": 10.15,
+   "peak_rss_mb": 229.3,
+   "peak_rss_grandchildren_mb": 216.8,
+   "wall_seconds": 10.79,
+   "_children_maxrss_kb": 239020
+  },
+  {
+   "case": "A8_palmer_penguins",
+   "status": "pass",
+   "checks": [
+    {
+     "check": "rows x cols",
+     "kind": "value",
+     "oracle": [
+      344,
+      8
+     ],
+     "aidk": [
+      344,
+      8
+     ],
+     "match": true,
+     "oracle_how": "stdlib csv"
+    },
+    {
+     "check": "missing per column ('NA' token)",
+     "kind": "value",
+     "oracle": {
+      "species": 0,
+      "island": 0,
+      "bill_length_mm": 2,
+      "bill_depth_mm": 2,
+      "flipper_length_mm": 2,
+      "body_mass_g": 2,
+      "sex": 11,
+      "year": 0
+     },
+     "aidk": {
+      "species": 0,
+      "island": 0,
+      "bill_length_mm": 2,
+      "bill_depth_mm": 2,
+      "flipper_length_mm": 2,
+      "body_mass_g": 2,
+      "sex": 11,
+      "year": 0
+     },
+     "match": true,
+     "oracle_how": "stdlib count of literal 'NA'"
+    },
+    {
+     "check": "load warnings when 'NA' text became missing",
+     "kind": "observation",
+     "aidk": [],
+     "match": null,
+     "note": "pandas default na_values apply; see finding NEW-R6-001"
+    },
+    {
+     "check": "body_mass_g count/mean/std",
+     "kind": "value",
+     "oracle": [
+      342,
+      4201.754385964912,
+      801.9545356980955
+     ],
+     "aidk": [
+      342,
+      4201.754385964912,
+      801.9545356980955
+     ],
+     "match": true,
+     "oracle_how": "stdlib on non-'NA' values"
+    },
+    {
+     "check": "bar chart counts (species)",
+     "kind": "value",
+     "oracle": {
+      "Adelie": 152,
+      "Gentoo": 124,
+      "Chinstrap": 68
+     },
+     "aidk": {
+      "Adelie": 152,
+      "Gentoo": 124,
+      "Chinstrap": 68
+     },
+     "match": true,
+     "oracle_how": "collections.Counter"
+    },
+    {
+     "check": "visualization plan chart types",
+     "kind": "observation",
+     "aidk": [
+      "target_distribution",
+      "missing_values",
+      "grouped_bar",
+      "grouped_box",
+      "grouped_box",
+      "grouped_box",
+      "grouped_box",
+      "grouped_box",
+      "grouped_bar",
+      "scatter"
+     ],
+     "match": null,
+     "note": ""
+    },
+    {
+     "check": "segment sizes",
+     "kind": "value",
+     "oracle": {
+      "Adelie": 152,
+      "Chinstrap": 68,
+      "Gentoo": 124
+     },
+     "aidk": {
+      "Adelie": 152,
+      "Chinstrap": 68,
+      "Gentoo": 124
+     },
+     "match": true,
+     "oracle_how": "Counter"
+    },
+    {
+     "check": "segment total_missing_count",
+     "kind": "value",
+     "oracle": {
+      "Adelie": 10,
+      "Chinstrap": 0,
+      "Gentoo": 9
+     },
+     "aidk": {
+      "Adelie": 10,
+      "Chinstrap": 0,
+      "Gentoo": 9
+     },
+     "match": true,
+     "oracle_how": "stdlib 'NA' count"
+    },
+    {
+     "check": "segment mean body_mass_g",
+     "kind": "value",
+     "oracle": {
+      "Adelie": 3700.662251655629,
+      "Chinstrap": 3733.0882352941176,
+      "Gentoo": 5076.016260162602
+     },
+     "aidk": {
+      "Adelie": 3700.662251655629,
+      "Chinstrap": 3733.0882352941176,
+      "Gentoo": 5076.016260162602
+     },
+     "match": true,
+     "oracle_how": "stdlib grouping"
+    }
+   ],
+   "notes": [],
+   "n_checks": 7,
+   "n_failed": 0,
+   "inprocess_seconds": 3.92,
+   "peak_rss_mb": 206.9,
+   "peak_rss_grandchildren_mb": 0.0,
+   "wall_seconds": 4.56,
+   "_children_maxrss_kb": 239020
+  },
+  {
+   "case": "A9_world_bank_gdp",
+   "status": "pass",
+   "checks": [
+    {
+     "check": "WB CSV with 4-line preamble refused",
+     "kind": "expected_refusal",
+     "oracle": [
+      "MalformedInputError"
+     ],
+     "aidk": "MalformedInputError",
+     "match": true,
+     "message": "wb_gdp.csv has records with different numbers of fields under every supported delimiter (under ',': between 3 and 71 fields). Fix the rows, or name the delimiter explicitly to see which record breaks.",
+     "why": "preamble rows have a different field count than the table"
+    },
+    {
+     "check": "BOM -> utf-8-sig",
+     "kind": "value",
+     "oracle": "utf-8-sig",
+     "aidk": "utf-8-sig",
+     "match": true,
+     "oracle_how": "first bytes EF BB BF"
+    },
+    {
+     "check": "rows x cols",
+     "kind": "value",
+     "oracle": [
+      266,
+      71
+     ],
+     "aidk": [
+      266,
+      71
+     ],
+     "match": true,
+     "oracle_how": "stdlib csv"
+    },
+    {
+     "check": "trailing empty header cell becomes column name",
+     "kind": "observation",
+     "aidk": [
+      "Unnamed: 70"
+     ],
+     "match": null,
+     "note": "see finding NEW-R6-002"
+    },
+    {
+     "check": "unpivot rows",
+     "kind": "value",
+     "oracle": 17556,
+     "aidk": 17556,
+     "match": true,
+     "oracle_how": "rows x year columns"
+    },
+    {
+     "check": "note",
+     "kind": "observation",
+     "aidk": "unpivot output aggregated with plain pandas; oracle is stdlib csv",
+     "match": null,
+     "note": ""
+    },
+    {
+     "check": "sum of GDP per year across all rows (unpivoted)",
+     "kind": "value",
+     "oracle": {
+      "_digest_sha256": "5576215a4d209c21",
+      "_items": 66
+     },
+     "aidk": {
+      "_digest_sha256": "b59aa33b38f44704",
+      "_items": 66
+     },
+     "match": true,
+     "oracle_how": "stdlib float sum"
+    },
+    {
+     "check": "period_over_period columns",
+     "kind": "observation",
+     "aidk": [
+      "comparison_period",
+      "comparison_value",
+      "baseline_period",
+      "baseline_value",
+      "absolute_change",
+      "percentage_change",
+      "absolute_status",
+      "percentage_status",
+      "comparison_fairness"
+     ],
+     "match": null,
+     "note": ""
+    },
+    {
+     "check": "SAU GDP year-over-year % change",
+     "kind": "value",
+     "oracle": {
+      "_digest_sha256": "062a32c285fd9162",
+      "_items": 65
+     },
+     "aidk": {
+      "_digest_sha256": "e41e6079ada38bb2",
+      "_items": 65
+     },
+     "match": true,
+     "oracle_how": "stdlib (y_t/y_{t-1}-1)*100"
+    }
+   ],
+   "notes": [],
+   "n_checks": 6,
+   "n_failed": 0,
+   "inprocess_seconds": 3.08,
+   "peak_rss_mb": 208.6,
+   "peak_rss_grandchildren_mb": 0.0,
+   "wall_seconds": 3.67,
+   "_children_maxrss_kb": 239020
+  },
+  {
+   "case": "A9b_world_bank_gdp_arabic",
+   "status": "pass",
+   "checks": [
+    {
+     "check": "BOM -> utf-8-sig",
+     "kind": "value",
+     "oracle": "utf-8-sig",
+     "aidk": "utf-8-sig",
+     "match": true,
+     "oracle_how": "first bytes"
+    },
+    {
+     "check": "rows x cols",
+     "kind": "value",
+     "oracle": [
+      266,
+      71
+     ],
+     "aidk": [
+      266,
+      71
+     ],
+     "match": true,
+     "oracle_how": "stdlib csv"
+    },
+    {
+     "check": "Arabic country names round-trip (266 codes)",
+     "kind": "value",
+     "oracle": {
+      "_digest_sha256": "cd1afa6b64c94cdb",
+      "_items": 266
+     },
+     "aidk": {
+      "_digest_sha256": "cd1afa6b64c94cdb",
+      "_items": 266
+     },
+     "match": true,
+     "oracle_how": "stdlib csv utf-8-sig"
+    },
+    {
+     "check": "empty Arabic names -> missing",
+     "kind": "value",
+     "oracle": 2,
+     "aidk": 2,
+     "match": true,
+     "oracle_how": "stdlib count of ''"
+    },
+    {
+     "check": "cp1256 bytes under default utf-8 refused",
+     "kind": "expected_refusal",
+     "oracle": [
+      "EncodingError"
+     ],
+     "aidk": "EncodingError",
+     "match": true,
+     "message": "wb_gdp_ar_cp1256.csv cannot be decoded as utf-8: an invalid byte sequence at byte offset 529. Encodings are not guessed; pass the one the file was written in (supported: utf-8, utf-8-sig, latin-1, cp1256).",
+     "why": "encodings are never guessed"
+    },
+    {
+     "check": "cp1256 explicit encoding round-trips Arabic names",
+     "kind": "value",
+     "oracle": {
+      "_digest_sha256": "cd1afa6b64c94cdb",
+      "_items": 266
+     },
+     "aidk": {
+      "_digest_sha256": "cd1afa6b64c94cdb",
+      "_items": 266
+     },
+     "match": true,
+     "oracle_how": "stdlib decode"
+    },
+    {
+     "check": "detect_encoding=True picks cp1256",
+     "kind": "value",
+     "oracle": "cp1256",
+     "aidk": "cp1256",
+     "match": true,
+     "oracle_how": "known encoding"
+    }
+   ],
+   "notes": [],
+   "n_checks": 7,
+   "n_failed": 0,
+   "inprocess_seconds": 0.83,
+   "peak_rss_mb": 117.9,
+   "peak_rss_grandchildren_mb": 0.0,
+   "wall_seconds": 1.1,
+   "_children_maxrss_kb": 239020
+  },
+  {
+   "case": "A9c_world_bank_json",
+   "status": "pass",
+   "checks": [
+    {
+     "check": "WB API [meta, records] document refused",
+     "kind": "expected_refusal",
+     "oracle": [
+      "MalformedInputError"
+     ],
+     "aidk": "MalformedInputError",
+     "match": true,
+     "message": "wb_gdp_3.json: record 1 is an array, not an object. Every record of a JSON table maps column names to values.",
+     "why": "top level must be an array of objects"
+    },
+    {
+     "check": "nested records file refused (JSON table must be flat)",
+     "kind": "expected_refusal",
+     "oracle": [
+      "MalformedInputError"
+     ],
+     "aidk": "MalformedInputError",
+     "match": true,
+     "message": "wb_gdp_3_records.json: record 0 holds an object under 'indicator'. A JSON table is flat; restructure the file, or parse it yourself and pass the records from Python.",
+     "why": "documented: nested objects are not flattened implicitly"
+    },
+    {
+     "check": "flatten_records rows",
+     "kind": "value",
+     "oracle": 198,
+     "aidk": 198,
+     "match": true,
+     "oracle_how": "json.loads"
+    },
+    {
+     "check": "nested key country.value flattened",
+     "kind": "value",
+     "oracle": [
+      "Egypt, Arab Rep.",
+      "Saudi Arabia",
+      "Sudan"
+     ],
+     "aidk": [
+      "Egypt, Arab Rep.",
+      "Saudi Arabia",
+      "Sudan"
+     ],
+     "match": true,
+     "oracle_how": "json"
+    },
+    {
+     "check": "flattened JSONL reloads (rows x cols)",
+     "kind": "value",
+     "oracle": [
+      198,
+      10
+     ],
+     "aidk": [
+      198,
+      10
+     ],
+     "match": true,
+     "oracle_how": "json.loads + flatten"
+    },
+    {
+     "check": "sum of GDP per country after flatten + JSONL load",
+     "kind": "value",
+     "oracle": {
+      "EGY": 7477009066596.775,
+      "SAU": 20394623904545.402,
+      "SDN": 1396995083365.5386
+     },
+     "aidk": {
+      "EGY": 7477009066596.774,
+      "SAU": 20394623904545.402,
+      "SDN": 1396995083365.5393
+     },
+     "match": true,
+     "oracle_how": "json + stdlib"
+    },
+    {
+     "check": "null GDP values kept as missing",
+     "kind": "value",
+     "oracle": 0,
+     "aidk": 0,
+     "match": true,
+     "oracle_how": "json null count"
+    }
+   ],
+   "notes": [],
+   "n_checks": 7,
+   "n_failed": 0,
+   "inprocess_seconds": 2.69,
+   "peak_rss_mb": 202.9,
+   "peak_rss_grandchildren_mb": 0.0,
+   "wall_seconds": 3.24,
+   "_children_maxrss_kb": 239020
+  },
+  {
+   "case": "A10_chinook_sqlite",
+   "status": "fail",
+   "checks": [
+    {
+     "check": "multi-table SQLite without table= refused",
+     "kind": "expected_refusal",
+     "oracle": [
+      "MalformedInputError"
+     ],
+     "aidk": "MalformedInputError",
+     "match": true,
+     "message": "chinook.sqlite has 11 tables (Track, MediaType, InvoiceLine, Playlist, Employee, PlaylistTrack, Genre, Album, Invoice, Artist, Customer). Choosing one would be a guess; pass table= to name it.",
+     "why": "choosing one of 11 tables would be a guess"
+    },
+    {
+     "check": "Invoice rows",
+     "kind": "value",
+     "oracle": 412,
+     "aidk": 412,
+     "match": true,
+     "oracle_how": "sqlite3 COUNT(*)"
+    },
+    {
+     "check": "InvoiceLine rows",
+     "kind": "value",
+     "oracle": 2240,
+     "aidk": 2240,
+     "match": true,
+     "oracle_how": "sqlite3 COUNT(*)"
+    },
+    {
+     "check": "Customer rows",
+     "kind": "value",
+     "oracle": 59,
+     "aidk": 59,
+     "match": true,
+     "oracle_how": "sqlite3 COUNT(*)"
+    },
+    {
+     "check": "Track rows",
+     "kind": "value",
+     "oracle": 3503,
+     "aidk": 3503,
+     "match": true,
+     "oracle_how": "sqlite3 COUNT(*)"
+    },
+    {
+     "check": "PlaylistTrack rows",
+     "kind": "value",
+     "oracle": 8715,
+     "aidk": 8715,
+     "match": true,
+     "oracle_how": "sqlite3 COUNT(*)"
+    },
+    {
+     "check": "InvoiceLine dtypes (SQLite read as object)",
+     "kind": "observation",
+     "aidk": {
+      "InvoiceLineId": "object",
+      "InvoiceId": "object",
+      "TrackId": "object",
+      "UnitPrice": "object",
+      "Quantity": "object"
+     },
+     "match": null,
+     "note": ""
+    },
+    {
+     "check": "SQLite REAL column Total profiled as numeric (NEW-R6-004)",
+     "kind": "value",
+     "oracle": {
+      "Total": "numeric"
+     },
+     "aidk": {
+      "Total": "categorical"
+     },
+     "match": false,
+     "oracle_how": "sqlite3 typeof(): {'InvoiceId': ['integer'], 'Total': ['real'], 'CustomerId': ['integer']}"
+    },
+    {
+     "check": "Invoice.Total sum straight from load (no cast)",
+     "kind": "value",
+     "oracle": 2328.6,
+     "aidk": 2328.6,
+     "match": true,
+     "oracle_how": "sqlite3 SUM"
+    },
+    {
+     "check": "Invoice 1:m InvoiceLine verified",
+     "kind": "value",
+     "oracle": "verified",
+     "aidk": "verified",
+     "match": true,
+     "oracle_how": "SQL: InvoiceId unique in Invoice, every InvoiceLine.InvoiceId present"
+    },
+    {
+     "check": "revenue by BillingCountry (24 countries)",
+     "kind": "value",
+     "oracle": {
+      "_digest_sha256": "0c2de30c618c5168",
+      "_items": 24
+     },
+     "aidk": {
+      "_digest_sha256": "0c2de30c618c5168",
+      "_items": 24
+     },
+     "match": true,
+     "oracle_how": "sqlite3 SUM/GROUP BY"
+    },
+    {
+     "check": "no double counting: grand total",
+     "kind": "value",
+     "oracle": 2328.6,
+     "aidk": 2328.5999999999995,
+     "match": true,
+     "oracle_how": "SQL SUM(Total)"
+    },
+    {
+     "check": "declared 1:1 on PlaylistTrack->Track not verified; observed many_to_one",
+     "kind": "value",
+     "oracle": [
+      "not verified",
+      "many_to_one"
+     ],
+     "aidk": [
+      "not verified",
+      "many_to_one"
+     ],
+     "match": true,
+     "oracle_how": "SQL: 3503 TrackIds repeat in PlaylistTrack, TrackId unique in Track"
+    },
+    {
+     "check": "status for the violated 1:1 contract",
+     "kind": "observation",
+     "aidk": "invalid",
+     "match": null,
+     "note": ""
+    },
+    {
+     "check": "many-to-many aggregate refused (double counting)",
+     "kind": "expected_refusal",
+     "oracle": [
+      "ValidationError",
+      "RelationshipError",
+      "ContractViolationError",
+      "AggregationError",
+      "TransformError",
+      "SchemaError",
+      "RelationshipViolationError"
+     ],
+     "aidk": "ValidationError",
+     "match": true,
+     "message": "cross_dataset_aggregate refuses many_to_many relationships (double-counting risk).",
+     "why": "aggregating across m:n multiplies fact rows"
+    },
+    {
+     "check": "audit context sections (Customer)",
+     "kind": "observation",
+     "aidk": {
+      "audit": "present",
+      "statistics": "absent",
+      "temporal": "absent",
+      "forecasts": "absent",
+      "segments": "absent",
+      "comparisons": "absent",
+      "relationships": "absent",
+      "visualization_plan": "absent"
+     },
+     "match": null,
+     "note": ""
+    },
+    {
+     "check": "AI context leaks no customer email/phone/name/address values",
+     "kind": "value",
+     "oracle": 0,
+     "aidk": 0,
+     "match": true,
+     "oracle_how": "substring scan of every Customer value"
+    },
+    {
+     "check": "segments keyed by Email: default context redacts every email",
+     "kind": "value",
+     "oracle": 0,
+     "aidk": 0,
+     "match": true,
+     "oracle_how": "substring scan of 59 emails"
+    },
+    {
+     "check": "control: redact_values=False exposes labels (scan has teeth)",
+     "kind": "value",
+     "oracle": true,
+     "aidk": true,
+     "match": true,
+     "oracle_how": "opt-out should show values"
+    },
+    {
+     "check": "context sections",
+     "kind": "observation",
+     "aidk": {
+      "audit": "absent",
+      "statistics": "absent",
+      "temporal": "absent",
+      "forecasts": "absent",
+      "segments": "absent",
+      "comparisons": "absent",
+      "relationships": "present",
+      "visualization_plan": "absent"
+     },
+     "match": null,
+     "note": ""
+    }
+   ],
+   "notes": [],
+   "n_checks": 16,
+   "n_failed": 1,
+   "inprocess_seconds": 4.98,
+   "peak_rss_mb": 210.5,
+   "peak_rss_grandchildren_mb": 0.0,
+   "wall_seconds": 5.47,
+   "_children_maxrss_kb": 239020
+  },
+  {
+   "case": "A10b_chinook_json",
+   "status": "pass",
+   "checks": [
+    {
+     "check": "object-of-tables JSON refused",
+     "kind": "expected_refusal",
+     "oracle": [
+      "MalformedInputError"
+     ],
+     "aidk": "MalformedInputError",
+     "match": true,
+     "message": "chinook_data.json: the top level of a JSON table is an array of objects; this document is an object.",
+     "why": "top level must be an array of records; which table to take would be a guess"
+    },
+    {
+     "check": "Track records",
+     "kind": "value",
+     "oracle": 3503,
+     "aidk": 3503,
+     "match": true,
+     "oracle_how": "json.loads"
+    },
+    {
+     "check": "sum Milliseconds",
+     "kind": "value",
+     "oracle": 1378778040.0,
+     "aidk": 1378778040.0,
+     "match": true,
+     "oracle_how": "stdlib fsum"
+    },
+    {
+     "check": "Composer nulls",
+     "kind": "value",
+     "oracle": 0,
+     "aidk": 0,
+     "match": true,
+     "oracle_how": "json null count"
+    }
+   ],
+   "notes": [],
+   "n_checks": 4,
+   "n_failed": 0,
+   "inprocess_seconds": 0.97,
+   "peak_rss_mb": 119.4,
+   "peak_rss_grandchildren_mb": 0.0,
+   "wall_seconds": 1.27,
+   "_children_maxrss_kb": 239020
+  },
+  {
+   "case": "B1_uk_hmt_spend",
+   "status": "pass",
+   "checks": [
+    {
+     "check": "hmt_2024_01.csv: BOM -> utf-8-sig, rows x cols",
+     "kind": "value",
+     "oracle": [
+      "utf-8-sig",
+      53,
+      9
+     ],
+     "aidk": [
+      "utf-8-sig",
+      53,
+      9
+     ],
+     "match": true,
+     "oracle_how": "stdlib csv"
+    },
+    {
+     "check": "hmt_2024_01.csv: Amount text preserved verbatim (no silent parse of ' 632,000 ')",
+     "kind": "value",
+     "oracle": {
+      "_digest_sha256": "77031efc1c5c1a9a",
+      "_items": 53
+     },
+     "aidk": {
+      "_digest_sha256": "77031efc1c5c1a9a",
+      "_items": 53
+     },
+     "match": true,
+     "oracle_how": "stdlib csv field text"
+    },
+    {
+     "check": "hmt_2024_03.csv: BOM -> utf-8-sig, rows x cols",
+     "kind": "value",
+     "oracle": [
+      "utf-8-sig",
+      102,
+      9
+     ],
+     "aidk": [
+      "utf-8-sig",
+      102,
+      9
+     ],
+     "match": true,
+     "oracle_how": "stdlib csv"
+    },
+    {
+     "check": "hmt_2024_03.csv: Amount text preserved verbatim (no silent parse of ' 632,000 ')",
+     "kind": "value",
+     "oracle": {
+      "_digest_sha256": "db88844ad4a839f1",
+      "_items": 102
+     },
+     "aidk": {
+      "_digest_sha256": "db88844ad4a839f1",
+      "_items": 102
+     },
+     "match": true,
+     "oracle_how": "stdlib csv field text"
+    },
+    {
+     "check": "cast_columns(number) on ' 632,000 ' refused, not mis-parsed",
+     "kind": "expected_refusal",
+     "oracle": [
+      "ValidationError"
+     ],
+     "aidk": "ValidationError",
+     "match": true,
+     "message": "cast_columns could not convert 53 value(s) to number.",
+     "why": "thousands separators are documented as unsupported; refusing beats guessing"
+    },
+    {
+     "check": "grand total (Decimal, pence)",
+     "kind": "value",
+     "oracle": "29196515.00",
+     "aidk": "29196515.00",
+     "match": true,
+     "oracle_how": "stdlib Decimal"
+    },
+    {
+     "check": "total by account (Decimal, pence)",
+     "kind": "value",
+     "oracle": {
+      "_digest_sha256": "8809975038495b4d",
+      "_items": 40
+     },
+     "aidk": {
+      "_digest_sha256": "8809975038495b4d",
+      "_items": 40
+     },
+     "match": true,
+     "oracle_how": "stdlib Decimal per account description (keys kept verbatim incl. trailing spaces)"
+    },
+    {
+     "check": "total by payment month",
+     "kind": "value",
+     "oracle": {
+      "2024-01": "6404835.00",
+      "2024-03": "22791680.00"
+     },
+     "aidk": {
+      "2024-01": "6404835.00",
+      "2024-03": "22791680.00"
+     },
+     "match": true,
+     "oracle_how": "stdlib Decimal"
+    },
+    {
+     "check": "voucher numbers appearing more than once",
+     "kind": "value",
+     "oracle": 0,
+     "aidk": 0,
+     "match": true,
+     "oracle_how": "Counter"
+    },
+    {
+     "check": "exact duplicate rows",
+     "kind": "value",
+     "oracle": 0,
+     "aidk": 0,
+     "match": true,
+     "oracle_how": "rows - distinct rows"
+    }
+   ],
+   "notes": [],
+   "n_checks": 10,
+   "n_failed": 0,
+   "inprocess_seconds": 3.28,
+   "peak_rss_mb": 207.4,
+   "peak_rss_grandchildren_mb": 0.0,
+   "wall_seconds": 3.86,
+   "_children_maxrss_kb": 239020
+  },
+  {
+   "case": "B2_uk_hmrc_spend",
+   "status": "pass",
+   "checks": [
+    {
+     "check": "Windows-1252 bytes under default utf-8 refused",
+     "kind": "expected_refusal",
+     "oracle": [
+      "EncodingError"
+     ],
+     "aidk": "EncodingError",
+     "match": true,
+     "message": "hmrc_2024_11.csv cannot be decoded as utf-8: an invalid byte sequence at byte offset 25267. Encodings are not guessed; pass the one the file was written in (supported: utf-8, utf-8-sig, latin-1, cp1256).",
+     "why": "encodings are never guessed"
+    },
+    {
+     "check": "detect_encoding=True label for an English Windows-1252 file",
+     "kind": "observation",
+     "aidk": "cp1256",
+     "match": null,
+     "note": "cp1252 is not a supported encoding; the probe answers cp1256 (Arabic). See NEW-R6-006"
+    },
+    {
+     "check": "rows x cols (explicit latin-1)",
+     "kind": "value",
+     "oracle": [
+      955,
+      10
+     ],
+     "aidk": [
+      955,
+      10
+     ],
+     "match": true,
+     "oracle_how": "stdlib csv latin-1"
+    },
+    {
+     "check": "Amount parsed exactly (every row, pence)",
+     "kind": "value",
+     "oracle": {
+      "_digest_sha256": "bb444e985f2fea3e",
+      "_items": 955
+     },
+     "aidk": {
+      "_digest_sha256": "bb444e985f2fea3e",
+      "_items": 955
+     },
+     "match": true,
+     "oracle_how": "Decimal(text)"
+    },
+    {
+     "check": "debits / credits / net (Decimal)",
+     "kind": "value",
+     "oracle": [
+      "174242841.43",
+      "-1451794.35",
+      "172791047.08"
+     ],
+     "aidk": [
+      "174242841.43",
+      "-1451794.35",
+      "172791047.08"
+     ],
+     "match": true,
+     "oracle_how": "stdlib Decimal"
+    },
+    {
+     "check": "net by expense type",
+     "kind": "value",
+     "oracle": {
+      "_digest_sha256": "71f3345111c4beba",
+      "_items": 110
+     },
+     "aidk": {
+      "_digest_sha256": "71f3345111c4beba",
+      "_items": 110
+     },
+     "match": true,
+     "oracle_how": "stdlib Decimal"
+    },
+    {
+     "check": "transactions split over several lines (count) / their net",
+     "kind": "value",
+     "oracle": [
+      47,
+      "19576012.59"
+     ],
+     "aidk": [
+      47,
+      "19576012.59"
+     ],
+     "match": true,
+     "oracle_how": "stdlib grouping"
+    },
+    {
+     "check": "transaction numbers keep their digits",
+     "kind": "value",
+     "oracle": {
+      "_digest_sha256": "a0fe097aaa30351f",
+      "_items": 895
+     },
+     "aidk": {
+      "_digest_sha256": "a0fe097aaa30351f",
+      "_items": 895
+     },
+     "match": true,
+     "oracle_how": "stdlib text"
+    },
+    {
+     "check": "cells holding U+0096 after explicit latin-1 (documented: latin-1 never fails, may be wrong text)",
+     "kind": "observation",
+     "aidk": 5,
+     "match": null,
+     "note": ""
+    }
+   ],
+   "notes": [],
+   "n_checks": 7,
+   "n_failed": 0,
+   "inprocess_seconds": 3.05,
+   "peak_rss_mb": 205.8,
+   "peak_rss_grandchildren_mb": 0.0,
+   "wall_seconds": 3.56,
+   "_children_maxrss_kb": 239020
+  },
+  {
+   "case": "B3_uci_online_retail",
+   "status": "pass",
+   "checks": [
+    {
+     "check": "rows x cols",
+     "kind": "value",
+     "oracle": [
+      541909,
+      8
+     ],
+     "aidk": [
+      541909,
+      8
+     ],
+     "match": true,
+     "oracle_how": "openpyxl read_only"
+    },
+    {
+     "check": "cancellation invoices ('C' prefix) kept as text",
+     "kind": "value",
+     "oracle": 9288,
+     "aidk": 9288,
+     "match": true,
+     "oracle_how": "openpyxl"
+    },
+    {
+     "check": "numeric InvoiceNo cells stay numeric (as stored)",
+     "kind": "value",
+     "oracle": 532618,
+     "aidk": 532618,
+     "match": true,
+     "oracle_how": "openpyxl cell types"
+    },
+    {
+     "check": "exact duplicate rows",
+     "kind": "value",
+     "oracle": 5268,
+     "aidk": 5268,
+     "match": true,
+     "oracle_how": "set of tuples"
+    },
+    {
+     "check": "net revenue incl. cancellations (Decimal, pence)",
+     "kind": "value",
+     "oracle": "9747747.93",
+     "aidk": "9747747.93",
+     "match": true,
+     "oracle_how": "Decimal(qty) * Decimal(repr(price))"
+    },
+    {
+     "check": "revenue by country (38 countries, pence)",
+     "kind": "value",
+     "oracle": {
+      "_digest_sha256": "6785284c2da1cdb7",
+      "_items": 38
+     },
+     "aidk": {
+      "_digest_sha256": "6785284c2da1cdb7",
+      "_items": 38
+     },
+     "match": true,
+     "oracle_how": "stdlib Decimal"
+    },
+    {
+     "check": "revenue by month (pence)",
+     "kind": "value",
+     "oracle": {
+      "2010-12": "748957.02",
+      "2011-01": "560000.26",
+      "2011-02": "498062.65",
+      "2011-03": "683267.08",
+      "2011-04": "493207.12",
+      "2011-05": "723333.51",
+      "2011-06": "691123.12",
+      "2011-07": "681300.11",
+      "2011-08": "682680.51",
+      "2011-09": "1019687.62",
+      "2011-10": "1070704.67",
+      "2011-11": "1461756.25",
+      "2011-12": "433668.01"
+     },
+     "aidk": {
+      "2010-12": "748957.02",
+      "2011-01": "560000.26",
+      "2011-02": "498062.65",
+      "2011-03": "683267.08",
+      "2011-04": "493207.12",
+      "2011-05": "723333.51",
+      "2011-06": "691123.12",
+      "2011-07": "681300.11",
+      "2011-08": "682680.51",
+      "2011-09": "1019687.62",
+      "2011-10": "1070704.67",
+      "2011-11": "1461756.25",
+      "2011-12": "433668.01"
+     },
+     "match": true,
+     "oracle_how": "stdlib Decimal"
+    }
+   ],
+   "notes": [],
+   "n_checks": 7,
+   "n_failed": 0,
+   "inprocess_seconds": 172.81,
+   "peak_rss_mb": 602.8,
+   "peak_rss_grandchildren_mb": 0.0,
+   "wall_seconds": 173.32,
+   "_children_maxrss_kb": 617232
+  },
+  {
+   "case": "B4_qatar_budget_arabic",
+   "status": "pass",
+   "checks": [
+    {
+     "check": "Arabic headers, BOM, ';' detected",
+     "kind": "value",
+     "oracle": [
+      [
+       "السنة",
+       "البند",
+       "القيمة"
+      ],
+      "utf-8-sig",
+      ";"
+     ],
+     "aidk": [
+      [
+       "السنة",
+       "البند",
+       "القيمة"
+      ],
+      "utf-8-sig",
+      ";"
+     ],
+     "match": true,
+     "oracle_how": "stdlib csv"
+    },
+    {
+     "check": "rows",
+     "kind": "value",
+     "oracle": 54,
+     "aidk": 54,
+     "match": true,
+     "oracle_how": "stdlib csv"
+    },
+    {
+     "check": "every (year, Arabic item) -> amount exact",
+     "kind": "value",
+     "oracle": {
+      "_digest_sha256": "63c9c7c6551221e4",
+      "_items": 54
+     },
+     "aidk": {
+      "_digest_sha256": "63c9c7c6551221e4",
+      "_items": 54
+     },
+     "match": true,
+     "oracle_how": "Decimal(text)"
+    },
+    {
+     "check": "pivot: revenue - expenditure per year (Decimal)",
+     "kind": "value",
+     "oracle": {
+      "2021": "-34628",
+      "2022": "-8339",
+      "2023": "29000",
+      "2024": "1100",
+      "2025": "-13200",
+      "2026": "-21800"
+     },
+     "aidk": {
+      "2021": "-34628",
+      "2022": "-8339",
+      "2023": "29000",
+      "2024": "1100",
+      "2025": "-13200",
+      "2026": "-21800"
+     },
+     "match": true,
+     "oracle_how": "Decimal from text"
+    },
+    {
+     "check": "publisher's own balance line vs revenue - expenditure (data fact, not library)",
+     "kind": "observation",
+     "aidk": {
+      "2021": "0",
+      "2022": "0",
+      "2023": "0",
+      "2024": "0",
+      "2025": "0",
+      "2026": "0"
+     },
+     "match": null,
+     "note": ""
+    },
+    {
+     "check": "xlsx: Arabic headers + rows",
+     "kind": "value",
+     "oracle": [
+      [
+       "السنة",
+       "البند",
+       "القيمة"
+      ],
+      54
+     ],
+     "aidk": [
+      [
+       "السنة",
+       "البند",
+       "القيمة"
+      ],
+      54
+     ],
+     "match": true,
+     "oracle_how": "openpyxl"
+    },
+    {
+     "check": "xlsx and csv carry the same amounts",
+     "kind": "value",
+     "oracle": {
+      "_digest_sha256": "5066a74d90ee401f",
+      "_items": 54
+     },
+     "aidk": {
+      "_digest_sha256": "5066a74d90ee401f",
+      "_items": 54
+     },
+     "match": true,
+     "oracle_how": "openpyxl vs stdlib csv"
+    },
+    {
+     "check": "Arabic-Indic amounts are kept as text, never mis-parsed",
+     "kind": "value",
+     "oracle": {
+      "_digest_sha256": "e6db28ee2a1f42f0",
+      "_items": 54
+     },
+     "aidk": {
+      "_digest_sha256": "e6db28ee2a1f42f0",
+      "_items": 54
+     },
+     "match": true,
+     "oracle_how": "str.translate"
+    },
+    {
+     "check": "cast of Arabic-Indic digits refused (not mis-parsed)",
+     "kind": "expected_refusal",
+     "oracle": [
+      "ValidationError"
+     ],
+     "aidk": "ValidationError",
+     "match": true,
+     "why": "no locale digit folding"
+    },
+    {
+     "check": "cp1256 twin under default utf-8 refused",
+     "kind": "expected_refusal",
+     "oracle": [
+      "EncodingError"
+     ],
+     "aidk": "EncodingError",
+     "match": true,
+     "message": "qa_budget_cp1256.csv cannot be decoded as utf-8: an invalid byte sequence at byte offset 0. Encodings are not guessed; pass the one the file was written in (supported: utf-8, utf-8-sig, latin-1, cp1256).",
+     "why": "never guessed"
+    },
+    {
+     "check": "cp1256 twin: same Arabic items and amounts",
+     "kind": "value",
+     "oracle": {
+      "_digest_sha256": "dbc9baaa0ba57fdd",
+      "_items": 54
+     },
+     "aidk": {
+      "_digest_sha256": "dbc9baaa0ba57fdd",
+      "_items": 54
+     },
+     "match": true,
+     "oracle_how": "stdlib"
+    }
+   ],
+   "notes": [],
+   "n_checks": 10,
+   "n_failed": 0,
+   "inprocess_seconds": 2.73,
+   "peak_rss_mb": 210.8,
+   "peak_rss_grandchildren_mb": 0.0,
+   "wall_seconds": 3.23,
+   "_children_maxrss_kb": 617232
+  },
+  {
+   "case": "B5_insee_geo_codes",
+   "status": "fail",
+   "checks": [
+    {
+     "check": "departements rows x cols",
+     "kind": "value",
+     "oracle": [
+      101,
+      7
+     ],
+     "aidk": [
+      101,
+      7
+     ],
+     "match": true,
+     "oracle_how": "stdlib csv"
+    },
+    {
+     "check": "departements DEP: codes whose leading zeros are lost (NEW-R6-007)",
+     "kind": "value",
+     "oracle": 0,
+     "aidk": 0,
+     "match": true,
+     "oracle_how": "stdlib csv text vs loaded value"
+    },
+    {
+     "check": "departements REG: codes whose leading zeros are lost (NEW-R6-007)",
+     "kind": "value",
+     "oracle": 0,
+     "aidk": 5,
+     "match": false,
+     "oracle_how": "stdlib csv text vs loaded value"
+    },
+    {
+     "check": "departements CHEFLIEU: codes whose leading zeros are lost (NEW-R6-007)",
+     "kind": "value",
+     "oracle": 0,
+     "aidk": 0,
+     "match": true,
+     "oracle_how": "stdlib csv text vs loaded value"
+    },
+    {
+     "check": "communes rows x cols",
+     "kind": "value",
+     "oracle": [
+      37496,
+      12
+     ],
+     "aidk": [
+      37496,
+      12
+     ],
+     "match": true,
+     "oracle_how": "stdlib csv"
+    },
+    {
+     "check": "communes code column dtypes",
+     "kind": "observation",
+     "aidk": {
+      "COM": "str",
+      "REG": "float64",
+      "COMPARENT": "float64"
+     },
+     "match": null,
+     "note": ""
+    },
+    {
+     "check": "communes COM: codes whose leading zeros are lost (NEW-R6-007)",
+     "kind": "value",
+     "oracle": 0,
+     "aidk": 0,
+     "match": true,
+     "oracle_how": "stdlib csv text vs loaded value"
+    },
+    {
+     "check": "communes REG: codes whose leading zeros are lost (NEW-R6-007)",
+     "kind": "value",
+     "oracle": 0,
+     "aidk": 129,
+     "match": false,
+     "oracle_how": "stdlib csv text vs loaded value"
+    },
+    {
+     "check": "communes COMPARENT: codes whose leading zeros are lost (NEW-R6-007)",
+     "kind": "value",
+     "oracle": 0,
+     "aidk": 152,
+     "match": false,
+     "oracle_how": "stdlib csv text vs loaded value"
+    },
+    {
+     "check": "distinct REG codes source vs loaded",
+     "kind": "observation",
+     "aidk": [
+      19,
+      19
+     ],
+     "match": null,
+     "note": ""
+    }
+   ],
+   "notes": [],
+   "n_checks": 8,
+   "n_failed": 3,
+   "inprocess_seconds": 1.41,
+   "peak_rss_mb": 162.2,
+   "peak_rss_grandchildren_mb": 0.0,
+   "wall_seconds": 1.7,
+   "_children_maxrss_kb": 617232
+  },
+  {
+   "case": "C1_accounting_formats_control",
+   "status": "pass",
+   "checks": [
+    {
+     "check": "parentheses: amounts kept verbatim as text",
+     "kind": "value",
+     "oracle": [
+      "(632,000.50)",
+      "(621,000.50)",
+      "(570,914.50)",
+      "(529,770.50)",
+      "(236,352.50)",
+      "(213,386.50)",
+      "(197,042.50)",
+      "(191,479.50)"
+     ],
+     "aidk": [
+      "(632,000.50)",
+      "(621,000.50)",
+      "(570,914.50)",
+      "(529,770.50)",
+      "(236,352.50)",
+      "(213,386.50)",
+      "(197,042.50)",
+      "(191,479.50)"
+     ],
+     "match": true,
+     "oracle_how": "written text"
+    },
+    {
+     "check": "parentheses: cast to number refused",
+     "kind": "expected_refusal",
+     "oracle": [
+      "ValidationError"
+     ],
+     "aidk": "ValidationError",
+     "match": true,
+     "message": "cast_columns could not convert 8 value(s) to number.",
+     "why": "no locale guessing for accounting formats"
+    },
+    {
+     "check": "pound_sign: amounts kept verbatim as text",
+     "kind": "value",
+     "oracle": [
+      "£632,000.50",
+      "£621,000.50",
+      "£570,914.50",
+      "£529,770.50",
+      "£236,352.50",
+      "£213,386.50",
+      "£197,042.50",
+      "£191,479.50"
+     ],
+     "aidk": [
+      "£632,000.50",
+      "£621,000.50",
+      "£570,914.50",
+      "£529,770.50",
+      "£236,352.50",
+      "£213,386.50",
+      "£197,042.50",
+      "£191,479.50"
+     ],
+     "match": true,
+     "oracle_how": "written text"
+    },
+    {
+     "check": "pound_sign: cast to number refused",
+     "kind": "expected_refusal",
+     "oracle": [
+      "ValidationError"
+     ],
+     "aidk": "ValidationError",
+     "match": true,
+     "message": "cast_columns could not convert 8 value(s) to number.",
+     "why": "no locale guessing for accounting formats"
+    },
+    {
+     "check": "european: amounts kept verbatim as text",
+     "kind": "value",
+     "oracle": [
+      "632.000,50",
+      "621.000,50",
+      "570.914,50",
+      "529.770,50",
+      "236.352,50",
+      "213.386,50",
+      "197.042,50",
+      "191.479,50"
+     ],
+     "aidk": [
+      "632.000,50",
+      "621.000,50",
+      "570.914,50",
+      "529.770,50",
+      "236.352,50",
+      "213.386,50",
+      "197.042,50",
+      "191.479,50"
+     ],
+     "match": true,
+     "oracle_how": "written text"
+    },
+    {
+     "check": "european: cast to number refused",
+     "kind": "expected_refusal",
+     "oracle": [
+      "ValidationError"
+     ],
+     "aidk": "ValidationError",
+     "match": true,
+     "message": "cast_columns could not convert 8 value(s) to number.",
+     "why": "no locale guessing for accounting formats"
+    },
+    {
+     "check": "mixed date formats refused by single-format parse_dates",
+     "kind": "expected_refusal",
+     "oracle": [
+      "ValidationError"
+     ],
+     "aidk": "ValidationError",
+     "match": true,
+     "message": "parse_dates could not parse 2 value(s) in column 'd'.",
+     "why": "a date the format does not describe is not guessed"
+    }
+   ],
+   "notes": [
+    "SYNTHETIC control derived from real HMT amounts; not counted as a real-world dataset"
+   ],
+   "n_checks": 7,
+   "n_failed": 0,
+   "inprocess_seconds": 2.34,
+   "peak_rss_mb": 202.1,
+   "peak_rss_grandchildren_mb": 0.0,
+   "wall_seconds": 2.84,
+   "_children_maxrss_kb": 617232
+  }
+ ]
+}
