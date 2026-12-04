@@ -1,0 +1,169 @@
+# R4-A: facade delegate signatures before (a156ea4) and after; oracle = target signature
+
+## aggregate_by_period
+before: (self, frame: 'pd.DataFrame', **kwargs: 'Any') -> 'TemporalResult'
+after:  (self, frame: 'pd.DataFrame', *, time_column: 'str', frequency: 'str', aggregations: 'Sequence[Mapping[str, str]]', group_by: 'Sequence[str] | None' = None, missing_groups: 'str' = 'keep', missing_periods: 'str' = 'omit', timezone_policy: 'str' = 'require_naive', invalid_time: 'str' = 'raise', week_anchor: 'str' = 'MON', period_column: 'str' = 'period', closed_periods_only: 'bool' = False, as_of: 'pd.Timestamp | None' = None, limits: 'TemporalLimits | None' = None) -> 'TemporalResult'
+
+## apply_validated_join
+before: (self, left: 'pd.DataFrame', right: 'pd.DataFrame', contract: 'Any', *, limits: 'Any | None' = None) -> 'ValidatedJoinResult'
+after:  (self, left: 'pd.DataFrame', right: 'pd.DataFrame', contract: 'RelationshipContract', *, limits: 'TransformLimits | None' = None) -> 'ValidatedJoinResult'
+
+## assign_categorical_segments
+before: (self, frame: 'pd.DataFrame', **kwargs: 'Any') -> 'SegmentAssignment'
+after:  (self, frame: 'pd.DataFrame', column: 'str', *, segment_column: 'str' = 'segment') -> 'SegmentAssignment'
+
+## assign_numeric_bins
+before: (self, frame: 'pd.DataFrame', **kwargs: 'Any') -> 'SegmentAssignment'
+after:  (self, frame: 'pd.DataFrame', column: 'str', *, bins: 'int | Sequence[float]' = 5, labels: 'Sequence[str] | None' = None, segment_column: 'str' = 'segment') -> 'SegmentAssignment'
+
+## assign_rule_segments
+before: (self, frame: 'pd.DataFrame', **kwargs: 'Any') -> 'SegmentAssignment'
+after:  (self, frame: 'pd.DataFrame', rules: 'Sequence[Mapping[str, Any]]', *, segment_column: 'str' = 'segment', default_segment: 'str' = 'other') -> 'SegmentAssignment'
+
+## backtest_forecast
+before: (self, frame: 'pd.DataFrame', **kwargs: 'Any') -> 'BacktestResult'
+after:  (self, frame: 'pd.DataFrame', *, value_column: 'str', order_by: 'str', method: 'str', horizon: 'int' = 1, seasonal_period: 'int | None' = None, min_cycles: 'int' = 2, frequency: 'str | None' = None, week_anchor: 'str' = 'MON', missing_target: 'MissingPolicy' = 'raise', min_train: 'int | None' = None, step: 'int' = 1, limits: 'TemporalLimits | None' = None) -> 'BacktestResult'
+
+## build_analytical_context
+before: (self, **kwargs: 'Any') -> 'AnalyticalContext'
+after:  (self, *, audit: 'AuditArtifact | Mapping[str, Any] | None' = None, statistics: 'Any' = None, temporal: 'Any' = None, forecasts: 'Any' = None, segments: 'Any' = None, comparisons: 'Any' = None, relationships: 'Any' = None, visualization_plan: 'Any' = None, section_status: 'Mapping[str, SectionStatus | str] | None' = None, section_kind: 'Mapping[str, AnalyticalKind | str] | None' = None, section_errors: 'Mapping[str, str] | None' = None, limitations: 'Sequence[str]' = (), warnings: 'Sequence[str]' = (), provenance: 'Mapping[str, Any] | None' = None, limits: 'ContextLimits | None' = None, redact_values: 'bool' = True, created_at: 'str | None' = None) -> 'AnalyticalContext'
+
+## build_dashboard
+before: (self, title: 'str', panels: 'Any', **kwargs: 'Any') -> 'Dashboard'
+after:  (self, title: 'str', panels: 'Sequence[DashboardPanel]', *, limits: 'DashboardLimits | None' = None, notes: 'Sequence[str]' = ()) -> 'Dashboard'
+
+## build_eda_report
+before: (self, **kwargs: 'Any') -> 'EdaReport'
+after:  (self, *, quality: 'QualityReport | None' = None, multivariate: 'MultivariateSummary | None' = None, title: 'str' = 'Exploratory data analysis') -> 'EdaReport'
+
+## build_multi_dataset_context
+before: (self, datasets: 'Any', **kwargs: 'Any') -> 'AnalyticalContext'
+after:  (self, datasets: 'Mapping[str, pd.DataFrame]', *, relationships: 'Sequence[DeclaredRelationship]' = (), discover: 'bool' = True, discovery_limits: 'DiscoveryLimits | None' = None, limits: 'MultiDatasetLimits | None' = None, **sections: 'Any') -> 'AnalyticalContext'
+
+## categorical_association
+before: (self, frame: 'pd.DataFrame', **kwargs: 'Any') -> 'CategoricalAssociationResult'
+after:  (self, frame: 'pd.DataFrame', row: 'str', column: 'str', *, correction: 'bool' = True) -> 'CategoricalAssociationResult'
+
+## check_dataset_schema_compatibility
+before: (self, left: 'pd.DataFrame', right: 'pd.DataFrame', **kwargs: 'Any') -> 'tuple[RelationshipViolation, ...]'
+after:  (self, left: 'pd.DataFrame', right: 'pd.DataFrame', *, left_on: 'Sequence[str]', right_on: 'Sequence[str]', policy: 'SchemaCompatibilityPolicy' = <SchemaCompatibilityPolicy.KEYS_ONLY: 'keys_only'>) -> 'tuple[RelationshipViolation, ...]'
+
+## compare_assigned_segments
+before: (self, assignment: 'Any', **kwargs: 'Any') -> 'SegmentComparisonResult'
+after:  (self, assignment: 'SegmentAssignment', *, value_columns: 'Sequence[str]', segment_a: 'str', segment_b: 'str') -> 'SegmentComparisonResult'
+
+## compare_datasets
+before: (self, left: 'pd.DataFrame', right: 'pd.DataFrame', **kwargs: 'Any') -> 'DatasetComparisonResult'
+after:  (self, left: 'pd.DataFrame', right: 'pd.DataFrame', *, value_columns: 'Sequence[str] | None' = None, statistic: 'str' = 'mean', left_label: 'str' = 'A', right_label: 'str' = 'B', limits: 'TemporalLimits | None' = None) -> 'DatasetComparisonResult'
+
+## compare_periods
+before: (self, frame: 'pd.DataFrame', **kwargs: 'Any') -> 'PeriodComparisonResult'
+after:  (self, frame: 'pd.DataFrame', *, value_column: 'str', baseline_period: 'str', comparison_period: 'str', period_column: 'str' = 'period', group_by: 'Sequence[str] | None' = None, comparison_incomplete: 'bool' = False, baseline_incomplete: 'bool' = False, limits: 'TemporalLimits | None' = None) -> 'PeriodComparisonResult'
+
+## compare_segments
+before: (self, frame: 'pd.DataFrame', **kwargs: 'Any') -> 'SegmentComparisonResult'
+after:  (self, frame: 'pd.DataFrame', *, segment_column: 'str', segment_a: 'Any', segment_b: 'Any', value_columns: 'Sequence[str]', statistic: 'str' = 'mean', weighted: 'bool' = False, weight_column: 'str | None' = None, limits: 'TemporalLimits | None' = None) -> 'SegmentComparisonResult'
+
+## composite_metric
+before: (self, components: 'Any', weights: 'Any', **kwargs: 'Any') -> 'WeightedMetricResult'
+after:  (self, components: 'Mapping[str, float]', weights: 'Mapping[str, float]', *, name: 'str' = 'composite', reduce: "Literal['weighted_sum', 'weighted_mean']" = 'weighted_sum') -> 'WeightedMetricResult'
+
+## cross_dataset_aggregate
+before: (self, left: 'pd.DataFrame', right: 'pd.DataFrame', contract: 'Any', **kwargs: 'Any') -> 'CrossDatasetAggregateResult'
+after:  (self, left: 'pd.DataFrame', right: 'pd.DataFrame', contract: 'RelationshipContract', *, group_by: 'Sequence[str]', aggregations: 'Sequence[Mapping[str, str]]', fact_side: 'str' = 'right', unmatched_facts: 'str' = 'report', limits: 'TransformLimits | None' = None) -> 'CrossDatasetAggregateResult'
+
+## cross_dataset_compare
+before: (self, baseline: 'pd.DataFrame', comparison: 'pd.DataFrame', **kwargs: 'Any') -> 'CrossDatasetCompareResult'
+after:  (self, baseline: 'pd.DataFrame', comparison: 'pd.DataFrame', *, value_columns: 'Sequence[str] | None' = None, statistic: 'str' = 'sum', baseline_label: 'str' = 'baseline', comparison_label: 'str' = 'comparison', require_schema_compatibility: 'bool' = True, unit_columns: 'Sequence[str] | None' = None, limits: 'TemporalLimits | None' = None) -> 'CrossDatasetCompareResult'
+
+## detect_trend
+before: (self, frame: 'pd.DataFrame', **kwargs: 'Any') -> 'TrendResult'
+after:  (self, frame: 'pd.DataFrame', *, value_column: 'str', order_by: 'str', group_by: 'Sequence[str] | None' = None, min_observations: 'int' = 3, flat_epsilon: 'float' = 1e-12, method: 'str' = 'ols_slope', limits: 'TemporalLimits | None' = None) -> 'TrendResult'
+
+## deterministic_score
+before: (self, frame: 'pd.DataFrame', **kwargs: 'Any') -> 'pd.DataFrame'
+after:  (self, frame: 'pd.DataFrame', weights: 'Mapping[str, float]', *, score_column: 'str' = 'score', missing: "Literal['refuse', 'zero']" = 'refuse') -> 'pd.DataFrame'
+
+## discover_relationships
+before: (self, datasets: 'dict[str, pd.DataFrame]', **kwargs: 'Any') -> 'DiscoveryReport'
+after:  (self, datasets: 'Mapping[str, pd.DataFrame]', *, limits: 'DiscoveryLimits | None' = None, include_composites: 'bool' = True, min_overlap_rate: 'float' = 0.05) -> 'DiscoveryReport'
+
+## export_dashboard_json
+before: (self, dashboard: 'Any', path: 'Any') -> 'ExportResult'
+after:  (self, dashboard: 'Dashboard', path: 'str | Path') -> 'ExportResult'
+
+## financial_trend
+before: (self, frame: 'pd.DataFrame', **kwargs: 'Any') -> 'FinancialTrendResult'
+after:  (self, frame: 'pd.DataFrame', *, time_column: 'str', frequency: 'str', revenue_column: 'str', cost_column: 'str', currency_column: 'str | None' = None, group_by: 'Sequence[str] | None' = None, missing_groups: 'str' = 'keep', missing_periods: 'str' = 'omit', limits: 'TemporalLimits | None' = None) -> 'FinancialTrendResult'
+
+## flatten_records
+before: (self, records: 'Any', **kwargs: 'Any') -> 'FlattenedRecords'
+after:  (self, records: 'Iterable[Mapping[str, Any]]', *, separator: 'str' = '.', list_join: 'str | None' = None, limits: 'FlattenLimits | None' = None) -> 'FlattenedRecords'
+
+## forecast
+before: (self, frame: 'pd.DataFrame', **kwargs: 'Any') -> 'ForecastResult'
+after:  (self, frame: 'pd.DataFrame', *, value_column: 'str', order_by: 'str', method: 'str', horizon: 'int', train_cutoff: 'Any', seasonal_period: 'int | None' = None, min_cycles: 'int' = 2, frequency: 'str | None' = None, week_anchor: 'str' = 'MON', missing_target: 'MissingPolicy' = 'raise', limits: 'TemporalLimits | None' = None) -> 'ForecastResult'
+
+## mann_whitney_u
+before: (self, a: 'Any', b: 'Any', **kwargs: 'Any') -> 'ComparisonTestResult'
+after:  (self, a: 'Any', b: 'Any', *, alternative: "Literal['two-sided', 'less', 'greater']" = 'two-sided', nan_policy: 'NanPolicy' = 'omit') -> 'ComparisonTestResult'
+
+## multi_value_frequencies
+before: (self, frame: 'pd.DataFrame', column: 'str', **kwargs: 'Any') -> 'MultiValueFrequencies'
+after:  (self, frame: 'pd.DataFrame', column: 'str', *, by: 'str | None' = None, policy: 'MultiValuePolicy | None' = None, limits: 'MultiValueLimits | None' = None, top: 'int | None' = None) -> 'MultiValueFrequencies'
+
+## multivariate_summary
+before: (self, frame: 'pd.DataFrame', **kwargs: 'Any') -> 'MultivariateSummary'
+after:  (self, frame: 'pd.DataFrame', columns: 'list[str] | tuple[str, ...] | None' = None, *, method: 'CorrelationMethod' = 'pearson', include_vif: 'bool' = True) -> 'MultivariateSummary'
+
+## percentile_ranks
+before: (self, values: 'Any', **kwargs: 'Any') -> 'np.ndarray'
+after:  (self, values: 'Any', *, method: "Literal['average', 'min', 'max', 'dense', 'ordinal']" = 'average') -> 'np.ndarray'
+
+## period_over_period
+before: (self, frame: 'pd.DataFrame', **kwargs: 'Any') -> 'PeriodComparisonResult'
+after:  (self, frame: 'pd.DataFrame', *, value_column: 'str', frequency: 'str', period_column: 'str' = 'period', group_by: 'Sequence[str] | None' = None, lag: 'int' = 1, week_anchor: 'str' = 'MON', comparison_incomplete: 'bool' = False, baseline_incomplete: 'bool' = False, limits: 'TemporalLimits | None' = None) -> 'PeriodComparisonResult'
+
+## prepare_scoring_inputs
+before: (self, frame: 'pd.DataFrame', criteria: 'Any', **kwargs: 'Any') -> 'ScoringInputs'
+after:  (self, frame: 'pd.DataFrame', criteria: 'Mapping[str, Direction]', *, method: 'str' = 'percentile', missing: 'str' = 'refuse') -> 'ScoringInputs'
+
+## profile_segments
+before: (self, assignment: 'Any', **kwargs: 'Any') -> 'tuple[SegmentProfile, ...]'
+after:  (self, assignment: 'SegmentAssignment', *, value_columns: 'Sequence[str] | None' = None) -> 'tuple[SegmentProfile, ...]'
+
+## refuse_postgresql
+before: (self, *args: 'Any', **kwargs: 'Any') -> 'None'
+after:  (self, *_args: 'Any', **_kwargs: 'Any') -> 'None'
+
+## rolling_metrics
+before: (self, frame: 'pd.DataFrame', **kwargs: 'Any') -> 'RollingResult'
+after:  (self, frame: 'pd.DataFrame', *, value_column: 'str', window: 'int', metrics: 'Sequence[str]' = ('mean',), min_periods: 'int | None' = None, order_by: 'str', group_by: 'Sequence[str] | None' = None, center: 'bool' = False, limits: 'TemporalLimits | None' = None) -> 'RollingResult'
+
+## scale_frame
+before: (self, frame: 'pd.DataFrame', **kwargs: 'Any') -> 'tuple[pd.DataFrame, FittedTableScaler]'
+after:  (self, frame: 'pd.DataFrame', columns: 'Sequence[str]', *, method: 'str' = 'standard') -> 'tuple[pd.DataFrame, FittedTableScaler]'
+
+## seasonality_indicators
+before: (self, frame: 'pd.DataFrame', **kwargs: 'Any') -> 'SeasonalityResult'
+after:  (self, frame: 'pd.DataFrame', *, value_column: 'str', order_by: 'str', seasonal_period: 'int', group_by: 'Sequence[str] | None' = None, min_cycles: 'int' = 2, limits: 'TemporalLimits | None' = None) -> 'SeasonalityResult'
+
+## split_multi_value
+before: (self, frame: 'pd.DataFrame', column: 'str', **kwargs: 'Any') -> 'MultiValueSplit'
+after:  (self, frame: 'pd.DataFrame', column: 'str', *, policy: 'MultiValuePolicy | None' = None, id_column: 'str | None' = None, limits: 'MultiValueLimits | None' = None) -> 'MultiValueSplit'
+
+## temporal_anomaly_candidates
+before: (self, frame: 'pd.DataFrame', **kwargs: 'Any') -> 'AnomalyResult'
+after:  (self, frame: 'pd.DataFrame', *, value_column: 'str', order_by: 'str', group_by: 'Sequence[str] | None' = None, method: 'str' = 'zscore', threshold: 'float' = 3.0, min_observations: 'int' = 8, limits: 'TemporalLimits | None' = None) -> 'AnomalyResult'
+
+## ttest_independent
+before: (self, a: 'Any', b: 'Any', **kwargs: 'Any') -> 'ComparisonTestResult'
+after:  (self, a: 'Any', b: 'Any', *, equal_var: 'bool' = False, nan_policy: 'NanPolicy' = 'omit') -> 'ComparisonTestResult'
+
+## validate_relationship
+before: (self, left: 'pd.DataFrame', right: 'pd.DataFrame', contract: 'Any') -> 'RelationshipValidationReport'
+after:  (self, left: 'pd.DataFrame', right: 'pd.DataFrame', contract: 'RelationshipContract') -> 'RelationshipValidationReport'
+
+## weighted_metric
+before: (self, values: 'Any', weights: 'Any', **kwargs: 'Any') -> 'WeightedMetricResult'
+after:  (self, values: 'Any', weights: 'Any', *, metric: "Literal['mean', 'sum']" = 'mean') -> 'WeightedMetricResult'

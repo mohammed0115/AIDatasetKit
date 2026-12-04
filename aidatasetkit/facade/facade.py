@@ -33,10 +33,11 @@ path, not to become the only path.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Literal, TypeVar
 
 import pandas as pd
 
+from aidatasetkit.contracts.relationship import SchemaCompatibilityPolicy
 from aidatasetkit.core.config import KitConfig
 from aidatasetkit.core.exceptions import (
     SchemaError,
@@ -61,49 +62,76 @@ from aidatasetkit.prediction import PredictionResult, predict_frame
 from aidatasetkit.profiling import DataProfiler, DataQualityInspector, TaskDetector
 from aidatasetkit.profiling.task_detector import UNRESOLVED
 from aidatasetkit.statistics import DescriptiveSummary, StatisticsEngine
-from aidatasetkit.training import ComparisonResult, ModelComparator, ModelTrainer
+from aidatasetkit.training import (
+    ClusteringResult,
+    ComparisonResult,
+    DataSplit,
+    ModelComparator,
+    ModelTrainer,
+    TrainingResult,
+)
 
-if TYPE_CHECKING:  # result types of the delegates (ARCH-004); imported lazily at runtime
+if TYPE_CHECKING:  # parameter and result types of the delegates (ARCH-004); imported lazily at runtime
+    from collections.abc import Iterable, Mapping, Sequence
+    from pathlib import Path
+
     import numpy as np
 
-    from aidatasetkit.contracts.discovery import DiscoveryReport
+    from aidatasetkit.contracts.discovery import DiscoveryLimits, DiscoveryReport
     from aidatasetkit.contracts.relationship import (
+        RelationshipContract,
         RelationshipValidationReport,
         RelationshipViolation,
     )
-    from aidatasetkit.evidence.context_types import AnalyticalContext
-    from aidatasetkit.evidence.run_record import OperationRecord, RunRecord
-    from aidatasetkit.ingestion.structured import FlattenedRecords
+    from aidatasetkit.core.arrays import NanPolicy
+    from aidatasetkit.evidence.agent_context import DeclaredRelationship, MultiDatasetLimits
+    from aidatasetkit.evidence.context_types import (
+        AnalyticalContext,
+        AnalyticalKind,
+        ContextLimits,
+        SectionStatus,
+    )
+    from aidatasetkit.evidence.types import AuditArtifact
+    from aidatasetkit.evidence.run_record import OperationRecord, OperationStatus, RunRecord
+    from aidatasetkit.ingestion.structured import FlattenedRecords, FlattenLimits
     from aidatasetkit.segmentation.api import (
         SegmentAssignment,
         SegmentProfile,
         WeightedMetricResult,
     )
-    from aidatasetkit.segmentation.scoring_inputs import ScoringInputs
+    from aidatasetkit.segmentation.scoring_inputs import Direction, ScoringInputs
     from aidatasetkit.statistics.association import CategoricalAssociationResult
+    from aidatasetkit.statistics.bivariate import CorrelationMethod
     from aidatasetkit.statistics.comparison import ComparisonTestResult
     from aidatasetkit.statistics.eda_report import EdaReport
     from aidatasetkit.statistics.multivariate import MultivariateSummary
     from aidatasetkit.transform.cross_dataset import CrossDatasetAggregateResult
     from aidatasetkit.transform.join import JoinResult
     from aidatasetkit.transform.lineage import TransformPipelineResult
-    from aidatasetkit.transform.multivalue import MultiValueFrequencies, MultiValueSplit
+    from aidatasetkit.transform.multivalue import (
+        MultiValueFrequencies,
+        MultiValueLimits,
+        MultiValuePolicy,
+        MultiValueSplit,
+    )
     from aidatasetkit.transform.scaling import FittedTableScaler
-    from aidatasetkit.transform.types import TransformResult
+    from aidatasetkit.transform.types import TransformLimits, TransformResult
     from aidatasetkit.transform.validated_join import ValidatedJoinResult
     from aidatasetkit.trends.compare import ComparisonResult as PeriodComparisonResult
     from aidatasetkit.trends.cross_dataset_compare import CrossDatasetCompareResult
     from aidatasetkit.trends.dataset_compare import DatasetComparisonResult
     from aidatasetkit.trends.financial import FinancialTrendResult
-    from aidatasetkit.trends.forecast import BacktestResult, ForecastResult
+    from aidatasetkit.trends.forecast import BacktestResult, ForecastResult, MissingPolicy
     from aidatasetkit.trends.rolling import RollingResult
     from aidatasetkit.trends.segment_compare import SegmentComparisonResult
     from aidatasetkit.trends.signals import AnomalyResult, SeasonalityResult, TrendResult
-    from aidatasetkit.trends.types import TemporalResult
-    from aidatasetkit.visualization.dashboard import Dashboard
+    from aidatasetkit.trends.types import TemporalLimits, TemporalResult
+    from aidatasetkit.visualization.dashboard import Dashboard, DashboardLimits, DashboardPanel
     from aidatasetkit.visualization.exports import ExportResult
 
 __all__ = ["AIDataFacade", "RECORDED_OPERATIONS"]
+
+_T = TypeVar("_T")
 
 #: Public facade methods that append an operation record (G10-05, ARCH-003).
 #:
@@ -335,12 +363,12 @@ class AIDataFacade:
         kind of "safe by accident" that stops being safe when somebody adds a
         method.
         """
-        self._training: Any = None
+        self._training: TrainingResult | None = None
         self._evaluation: Any = None
         self._predictions: PredictionResult | None = None
-        self._split: Any = None
-        self._trainer: Any = None
-        self._clustering: Any = None
+        self._split: DataSplit | None = None
+        self._trainer: ModelTrainer | None = None
+        self._clustering: ClusteringResult | None = None
         self._final: FinalEvaluation | None = None
 
     @property
@@ -409,8 +437,13 @@ class AIDataFacade:
             return None
         return self._target_profile.task_type.value
 
-    def _require(self, what: Any, operation: str, prerequisite: str) -> Any:
-        """Refuse an operation whose prerequisite is missing, and say which."""
+    def _require(self, what: _T | None, operation: str, prerequisite: str) -> _T:
+        """Refuse an operation whose prerequisite is missing, and say which.
+
+        Returns ``what`` itself, narrowed to "not ``None``", so a caller binds
+        the checked value and reads that rather than the optional attribute
+        (mypy batch B2, R4-A). Nothing is copied or converted.
+        """
         if what is None:
             raise WorkflowStateError(
                 f"Cannot {operation} yet: {prerequisite}. Current stage is "
@@ -577,7 +610,7 @@ class AIDataFacade:
         return result
 
     def validate_relationship(
-        self, left: pd.DataFrame, right: pd.DataFrame, contract: Any
+        self, left: pd.DataFrame, right: pd.DataFrame, contract: RelationshipContract
     ) -> RelationshipValidationReport:
         """Delegate to :func:`~aidatasetkit.contracts.validate_relationship` (G7-W2)."""
         from aidatasetkit.contracts import validate_relationship
@@ -592,7 +625,10 @@ class AIDataFacade:
         self,
         left: pd.DataFrame,
         right: pd.DataFrame,
-        **kwargs: Any,
+        *,
+        left_on: Sequence[str],
+        right_on: Sequence[str],
+        policy: SchemaCompatibilityPolicy = SchemaCompatibilityPolicy.KEYS_ONLY,
     ) -> tuple[RelationshipViolation, ...]:
         """Delegate to :func:`~aidatasetkit.contracts.check_dataset_schema_compatibility`."""
         from aidatasetkit.contracts import check_dataset_schema_compatibility
@@ -601,15 +637,17 @@ class AIDataFacade:
         self._require_frame(right, "schema_compat_right")
         self._require_unique_columns(left, "schema_compat_left")
         self._require_unique_columns(right, "schema_compat_right")
-        return check_dataset_schema_compatibility(left, right, **kwargs)
+        return check_dataset_schema_compatibility(
+            left, right, left_on=left_on, right_on=right_on, policy=policy
+        )
 
     def apply_validated_join(
         self,
         left: pd.DataFrame,
         right: pd.DataFrame,
-        contract: Any,
+        contract: RelationshipContract,
         *,
-        limits: Any | None = None,
+        limits: TransformLimits | None = None,
     ) -> ValidatedJoinResult:
         """Delegate to :func:`~aidatasetkit.transform.apply_validated_join` (G7-W2)."""
         from aidatasetkit.transform import apply_validated_join
@@ -620,7 +658,14 @@ class AIDataFacade:
         self._require_unique_columns(right, "validated_join_right")
         return apply_validated_join(left, right, contract, limits=limits)
 
-    def discover_relationships(self, datasets: dict[str, pd.DataFrame], **kwargs: Any) -> DiscoveryReport:
+    def discover_relationships(
+        self,
+        datasets: Mapping[str, pd.DataFrame],
+        *,
+        limits: DiscoveryLimits | None = None,
+        include_composites: bool = True,
+        min_overlap_rate: float = 0.05,
+    ) -> DiscoveryReport:
         """Delegate to :func:`~aidatasetkit.contracts.discover_relationships` (G7-08)."""
         from aidatasetkit.contracts import discover_relationships
 
@@ -629,14 +674,24 @@ class AIDataFacade:
         for role, frame in datasets.items():
             self._require_frame(frame, f"discover:{role}")
             self._require_unique_columns(frame, f"discover:{role}")
-        return discover_relationships(datasets, **kwargs)
+        return discover_relationships(
+            datasets,
+            limits=limits,
+            include_composites=include_composites,
+            min_overlap_rate=min_overlap_rate,
+        )
 
     def cross_dataset_aggregate(
         self,
         left: pd.DataFrame,
         right: pd.DataFrame,
-        contract: Any,
-        **kwargs: Any,
+        contract: RelationshipContract,
+        *,
+        group_by: Sequence[str],
+        aggregations: Sequence[Mapping[str, str]],
+        fact_side: str = "right",
+        unmatched_facts: str = "report",
+        limits: TransformLimits | None = None,
     ) -> CrossDatasetAggregateResult:
         """Delegate to :func:`~aidatasetkit.transform.cross_dataset_aggregate` (G7-09)."""
         from aidatasetkit.transform import cross_dataset_aggregate
@@ -645,13 +700,29 @@ class AIDataFacade:
         self._require_frame(right, "cross_agg_right")
         self._require_unique_columns(left, "cross_agg_left")
         self._require_unique_columns(right, "cross_agg_right")
-        return cross_dataset_aggregate(left, right, contract, **kwargs)
+        return cross_dataset_aggregate(
+            left,
+            right,
+            contract,
+            group_by=group_by,
+            aggregations=aggregations,
+            fact_side=fact_side,
+            unmatched_facts=unmatched_facts,
+            limits=limits,
+        )
 
     def cross_dataset_compare(
         self,
         baseline: pd.DataFrame,
         comparison: pd.DataFrame,
-        **kwargs: Any,
+        *,
+        value_columns: Sequence[str] | None = None,
+        statistic: str = "sum",
+        baseline_label: str = "baseline",
+        comparison_label: str = "comparison",
+        require_schema_compatibility: bool = True,
+        unit_columns: Sequence[str] | None = None,
+        limits: TemporalLimits | None = None,
     ) -> CrossDatasetCompareResult:
         """Delegate to :func:`~aidatasetkit.trends.cross_dataset_compare` (G7-10)."""
         from aidatasetkit.trends import cross_dataset_compare
@@ -660,70 +731,246 @@ class AIDataFacade:
         self._require_frame(comparison, "cross_compare_comparison")
         self._require_unique_columns(baseline, "cross_compare_baseline")
         self._require_unique_columns(comparison, "cross_compare_comparison")
-        return cross_dataset_compare(baseline, comparison, **kwargs)
+        return cross_dataset_compare(
+            baseline,
+            comparison,
+            value_columns=value_columns,
+            statistic=statistic,
+            baseline_label=baseline_label,
+            comparison_label=comparison_label,
+            require_schema_compatibility=require_schema_compatibility,
+            unit_columns=unit_columns,
+            limits=limits,
+        )
 
     # ------------------------------------------------------------------ #
     # Temporal analytics (G5) — pure delegation
     # ------------------------------------------------------------------ #
 
-    def aggregate_by_period(self, frame: pd.DataFrame, **kwargs: Any) -> TemporalResult:
+    def aggregate_by_period(
+        self,
+        frame: pd.DataFrame,
+        *,
+        time_column: str,
+        frequency: str,
+        aggregations: Sequence[Mapping[str, str]],
+        group_by: Sequence[str] | None = None,
+        missing_groups: str = "keep",
+        missing_periods: str = "omit",
+        timezone_policy: str = "require_naive",
+        invalid_time: str = "raise",
+        week_anchor: str = "MON",
+        period_column: str = "period",
+        closed_periods_only: bool = False,
+        as_of: pd.Timestamp | None = None,
+        limits: TemporalLimits | None = None,
+    ) -> TemporalResult:
         """Delegate to :func:`~aidatasetkit.trends.aggregate_by_period`."""
         from aidatasetkit.trends import aggregate_by_period
 
         self._require_frame(frame, "aggregate_by_period")
         self._require_unique_columns(frame, "aggregate_by_period")
-        return aggregate_by_period(frame, **kwargs)
+        return aggregate_by_period(
+            frame,
+            time_column=time_column,
+            frequency=frequency,
+            aggregations=aggregations,
+            group_by=group_by,
+            missing_groups=missing_groups,
+            missing_periods=missing_periods,
+            timezone_policy=timezone_policy,
+            invalid_time=invalid_time,
+            week_anchor=week_anchor,
+            period_column=period_column,
+            closed_periods_only=closed_periods_only,
+            as_of=as_of,
+            limits=limits,
+        )
 
-    def compare_periods(self, frame: pd.DataFrame, **kwargs: Any) -> PeriodComparisonResult:
+    def compare_periods(
+        self,
+        frame: pd.DataFrame,
+        *,
+        value_column: str,
+        baseline_period: str,
+        comparison_period: str,
+        period_column: str = "period",
+        group_by: Sequence[str] | None = None,
+        comparison_incomplete: bool = False,
+        baseline_incomplete: bool = False,
+        limits: TemporalLimits | None = None,
+    ) -> PeriodComparisonResult:
         """Delegate to :func:`~aidatasetkit.trends.compare_periods`."""
         from aidatasetkit.trends import compare_periods
 
         self._require_frame(frame, "compare_periods")
         self._require_unique_columns(frame, "compare_periods")
-        return compare_periods(frame, **kwargs)
+        return compare_periods(
+            frame,
+            value_column=value_column,
+            baseline_period=baseline_period,
+            comparison_period=comparison_period,
+            period_column=period_column,
+            group_by=group_by,
+            comparison_incomplete=comparison_incomplete,
+            baseline_incomplete=baseline_incomplete,
+            limits=limits,
+        )
 
-    def period_over_period(self, frame: pd.DataFrame, **kwargs: Any) -> PeriodComparisonResult:
+    def period_over_period(
+        self,
+        frame: pd.DataFrame,
+        *,
+        value_column: str,
+        frequency: str,
+        period_column: str = "period",
+        group_by: Sequence[str] | None = None,
+        lag: int = 1,
+        week_anchor: str = "MON",
+        comparison_incomplete: bool = False,
+        baseline_incomplete: bool = False,
+        limits: TemporalLimits | None = None,
+    ) -> PeriodComparisonResult:
         """Delegate to :func:`~aidatasetkit.trends.period_over_period`."""
         from aidatasetkit.trends import period_over_period
 
         self._require_frame(frame, "period_over_period")
         self._require_unique_columns(frame, "period_over_period")
-        return period_over_period(frame, **kwargs)
+        return period_over_period(
+            frame,
+            value_column=value_column,
+            frequency=frequency,
+            period_column=period_column,
+            group_by=group_by,
+            lag=lag,
+            week_anchor=week_anchor,
+            comparison_incomplete=comparison_incomplete,
+            baseline_incomplete=baseline_incomplete,
+            limits=limits,
+        )
 
-    def rolling_metrics(self, frame: pd.DataFrame, **kwargs: Any) -> RollingResult:
+    def rolling_metrics(
+        self,
+        frame: pd.DataFrame,
+        *,
+        value_column: str,
+        window: int,
+        metrics: Sequence[str] = ("mean",),
+        min_periods: int | None = None,
+        order_by: str,
+        group_by: Sequence[str] | None = None,
+        center: bool = False,
+        limits: TemporalLimits | None = None,
+    ) -> RollingResult:
         """Delegate to :func:`~aidatasetkit.trends.rolling_metrics`."""
         from aidatasetkit.trends import rolling_metrics
 
         self._require_frame(frame, "rolling_metrics")
         self._require_unique_columns(frame, "rolling_metrics")
-        return rolling_metrics(frame, **kwargs)
+        return rolling_metrics(
+            frame,
+            value_column=value_column,
+            window=window,
+            metrics=metrics,
+            min_periods=min_periods,
+            order_by=order_by,
+            group_by=group_by,
+            center=center,
+            limits=limits,
+        )
 
-    def detect_trend(self, frame: pd.DataFrame, **kwargs: Any) -> TrendResult:
+    def detect_trend(
+        self,
+        frame: pd.DataFrame,
+        *,
+        value_column: str,
+        order_by: str,
+        group_by: Sequence[str] | None = None,
+        min_observations: int = 3,
+        flat_epsilon: float = 1e-12,
+        method: str = "ols_slope",
+        limits: TemporalLimits | None = None,
+    ) -> TrendResult:
         """Delegate to :func:`~aidatasetkit.trends.detect_trend`."""
         from aidatasetkit.trends import detect_trend
 
         self._require_frame(frame, "detect_trend")
         self._require_unique_columns(frame, "detect_trend")
-        return detect_trend(frame, **kwargs)
+        return detect_trend(
+            frame,
+            value_column=value_column,
+            order_by=order_by,
+            group_by=group_by,
+            min_observations=min_observations,
+            flat_epsilon=flat_epsilon,
+            method=method,
+            limits=limits,
+        )
 
-    def temporal_anomaly_candidates(self, frame: pd.DataFrame, **kwargs: Any) -> AnomalyResult:
+    def temporal_anomaly_candidates(
+        self,
+        frame: pd.DataFrame,
+        *,
+        value_column: str,
+        order_by: str,
+        group_by: Sequence[str] | None = None,
+        method: str = "zscore",
+        threshold: float = 3.0,
+        min_observations: int = 8,
+        limits: TemporalLimits | None = None,
+    ) -> AnomalyResult:
         """Delegate to :func:`~aidatasetkit.trends.temporal_anomaly_candidates`."""
         from aidatasetkit.trends import temporal_anomaly_candidates
 
         self._require_frame(frame, "temporal_anomaly_candidates")
         self._require_unique_columns(frame, "temporal_anomaly_candidates")
-        return temporal_anomaly_candidates(frame, **kwargs)
+        return temporal_anomaly_candidates(
+            frame,
+            value_column=value_column,
+            order_by=order_by,
+            group_by=group_by,
+            method=method,
+            threshold=threshold,
+            min_observations=min_observations,
+            limits=limits,
+        )
 
-    def seasonality_indicators(self, frame: pd.DataFrame, **kwargs: Any) -> SeasonalityResult:
+    def seasonality_indicators(
+        self,
+        frame: pd.DataFrame,
+        *,
+        value_column: str,
+        order_by: str,
+        seasonal_period: int,
+        group_by: Sequence[str] | None = None,
+        min_cycles: int = 2,
+        limits: TemporalLimits | None = None,
+    ) -> SeasonalityResult:
         """Delegate to :func:`~aidatasetkit.trends.seasonality_indicators`."""
         from aidatasetkit.trends import seasonality_indicators
 
         self._require_frame(frame, "seasonality_indicators")
         self._require_unique_columns(frame, "seasonality_indicators")
-        return seasonality_indicators(frame, **kwargs)
+        return seasonality_indicators(
+            frame,
+            value_column=value_column,
+            order_by=order_by,
+            seasonal_period=seasonal_period,
+            group_by=group_by,
+            min_cycles=min_cycles,
+            limits=limits,
+        )
 
     def compare_datasets(
-        self, left: pd.DataFrame, right: pd.DataFrame, **kwargs: Any
+        self,
+        left: pd.DataFrame,
+        right: pd.DataFrame,
+        *,
+        value_columns: Sequence[str] | None = None,
+        statistic: str = "mean",
+        left_label: str = "A",
+        right_label: str = "B",
+        limits: TemporalLimits | None = None,
     ) -> DatasetComparisonResult:
         """Delegate to :func:`~aidatasetkit.trends.compare_datasets` (G5-10)."""
         from aidatasetkit.trends import compare_datasets
@@ -732,192 +979,493 @@ class AIDataFacade:
         self._require_frame(right, "compare_datasets_right")
         self._require_unique_columns(left, "compare_datasets_left")
         self._require_unique_columns(right, "compare_datasets_right")
-        return compare_datasets(left, right, **kwargs)
+        return compare_datasets(
+            left,
+            right,
+            value_columns=value_columns,
+            statistic=statistic,
+            left_label=left_label,
+            right_label=right_label,
+            limits=limits,
+        )
 
-    def compare_segments(self, frame: pd.DataFrame, **kwargs: Any) -> SegmentComparisonResult:
+    def compare_segments(
+        self,
+        frame: pd.DataFrame,
+        *,
+        segment_column: str,
+        segment_a: Any,
+        segment_b: Any,
+        value_columns: Sequence[str],
+        statistic: str = "mean",
+        weighted: bool = False,
+        weight_column: str | None = None,
+        limits: TemporalLimits | None = None,
+    ) -> SegmentComparisonResult:
         """Delegate to :func:`~aidatasetkit.trends.compare_segments` (G5-11)."""
         from aidatasetkit.trends import compare_segments
 
         self._require_frame(frame, "compare_segments")
         self._require_unique_columns(frame, "compare_segments")
-        return compare_segments(frame, **kwargs)
+        return compare_segments(
+            frame,
+            segment_column=segment_column,
+            segment_a=segment_a,
+            segment_b=segment_b,
+            value_columns=value_columns,
+            statistic=statistic,
+            weighted=weighted,
+            weight_column=weight_column,
+            limits=limits,
+        )
 
-    def forecast(self, frame: pd.DataFrame, **kwargs: Any) -> ForecastResult:
+    def forecast(
+        self,
+        frame: pd.DataFrame,
+        *,
+        value_column: str,
+        order_by: str,
+        method: str,
+        horizon: int,
+        train_cutoff: Any,
+        seasonal_period: int | None = None,
+        min_cycles: int = 2,
+        frequency: str | None = None,
+        week_anchor: str = "MON",
+        missing_target: MissingPolicy = "raise",
+        limits: TemporalLimits | None = None,
+    ) -> ForecastResult:
         """Delegate to :func:`~aidatasetkit.trends.forecast`."""
         from aidatasetkit.trends import forecast
 
         self._require_frame(frame, "forecast")
         self._require_unique_columns(frame, "forecast")
-        return forecast(frame, **kwargs)
+        return forecast(
+            frame,
+            value_column=value_column,
+            order_by=order_by,
+            method=method,
+            horizon=horizon,
+            train_cutoff=train_cutoff,
+            seasonal_period=seasonal_period,
+            min_cycles=min_cycles,
+            frequency=frequency,
+            week_anchor=week_anchor,
+            missing_target=missing_target,
+            limits=limits,
+        )
 
-    def backtest_forecast(self, frame: pd.DataFrame, **kwargs: Any) -> BacktestResult:
+    def backtest_forecast(
+        self,
+        frame: pd.DataFrame,
+        *,
+        value_column: str,
+        order_by: str,
+        method: str,
+        horizon: int = 1,
+        seasonal_period: int | None = None,
+        min_cycles: int = 2,
+        frequency: str | None = None,
+        week_anchor: str = "MON",
+        missing_target: MissingPolicy = "raise",
+        min_train: int | None = None,
+        step: int = 1,
+        limits: TemporalLimits | None = None,
+    ) -> BacktestResult:
         """Delegate to :func:`~aidatasetkit.trends.backtest_forecast`."""
         from aidatasetkit.trends import backtest_forecast
 
         self._require_frame(frame, "backtest_forecast")
         self._require_unique_columns(frame, "backtest_forecast")
-        return backtest_forecast(frame, **kwargs)
+        return backtest_forecast(
+            frame,
+            value_column=value_column,
+            order_by=order_by,
+            method=method,
+            horizon=horizon,
+            seasonal_period=seasonal_period,
+            min_cycles=min_cycles,
+            frequency=frequency,
+            week_anchor=week_anchor,
+            missing_target=missing_target,
+            min_train=min_train,
+            step=step,
+            limits=limits,
+        )
 
-    def categorical_association(self, frame: pd.DataFrame, **kwargs: Any) -> CategoricalAssociationResult:
+    def categorical_association(
+        self, frame: pd.DataFrame, row: str, column: str, *, correction: bool = True
+    ) -> CategoricalAssociationResult:
         """Delegate to :func:`~aidatasetkit.statistics.categorical_association` (G4-07)."""
         from aidatasetkit.statistics import categorical_association
 
         self._require_frame(frame, "categorical_association")
-        return categorical_association(frame, **kwargs)
+        return categorical_association(frame, row, column, correction=correction)
 
-    def multivariate_summary(self, frame: pd.DataFrame, **kwargs: Any) -> MultivariateSummary:
+    def multivariate_summary(
+        self,
+        frame: pd.DataFrame,
+        columns: list[str] | tuple[str, ...] | None = None,
+        *,
+        method: CorrelationMethod = "pearson",
+        include_vif: bool = True,
+    ) -> MultivariateSummary:
         """Delegate to :func:`~aidatasetkit.statistics.multivariate_summary` (G4-08)."""
         from aidatasetkit.statistics import multivariate_summary
 
         self._require_frame(frame, "multivariate_summary")
-        return multivariate_summary(frame, **kwargs)
+        return multivariate_summary(
+            frame, columns, method=method, include_vif=include_vif
+        )
 
-    def ttest_independent(self, a: Any, b: Any, **kwargs: Any) -> ComparisonTestResult:
+    def ttest_independent(
+        self,
+        a: Any,
+        b: Any,
+        *,
+        equal_var: bool = False,
+        nan_policy: NanPolicy = "omit",
+    ) -> ComparisonTestResult:
         """Delegate to :func:`~aidatasetkit.statistics.ttest_independent` (G4-09)."""
         from aidatasetkit.statistics import ttest_independent
 
-        return ttest_independent(a, b, **kwargs)
+        return ttest_independent(a, b, equal_var=equal_var, nan_policy=nan_policy)
 
-    def mann_whitney_u(self, a: Any, b: Any, **kwargs: Any) -> ComparisonTestResult:
+    def mann_whitney_u(
+        self,
+        a: Any,
+        b: Any,
+        *,
+        alternative: Literal["two-sided", "less", "greater"] = "two-sided",
+        nan_policy: NanPolicy = "omit",
+    ) -> ComparisonTestResult:
         """Delegate to :func:`~aidatasetkit.statistics.mann_whitney_u` (G4-09)."""
         from aidatasetkit.statistics import mann_whitney_u
 
-        return mann_whitney_u(a, b, **kwargs)
+        return mann_whitney_u(a, b, alternative=alternative, nan_policy=nan_policy)
 
-    def build_eda_report(self, **kwargs: Any) -> EdaReport:
-        """Delegate to :func:`~aidatasetkit.statistics.build_eda_report` (G4-13)."""
+    def build_eda_report(
+        self,
+        *,
+        quality: QualityReport | None = None,
+        multivariate: MultivariateSummary | None = None,
+        title: str = "Exploratory data analysis",
+    ) -> EdaReport:
+        """Delegate to :func:`~aidatasetkit.statistics.build_eda_report` (G4-13).
+
+        The profile argument is this session's :meth:`profile`.
+        """
         from aidatasetkit.statistics import build_eda_report
 
-        return build_eda_report(self.profile(), **kwargs)
+        return build_eda_report(
+            self.profile(), quality=quality, multivariate=multivariate, title=title
+        )
 
-    def assign_categorical_segments(self, frame: pd.DataFrame, **kwargs: Any) -> SegmentAssignment:
+    def assign_categorical_segments(
+        self, frame: pd.DataFrame, column: str, *, segment_column: str = "segment"
+    ) -> SegmentAssignment:
         """Delegate to segmentation.assign_categorical_segments (G6-01)."""
         from aidatasetkit.segmentation import assign_categorical_segments
 
         self._require_frame(frame, "assign_categorical_segments")
-        return assign_categorical_segments(frame, **kwargs)
+        return assign_categorical_segments(frame, column, segment_column=segment_column)
 
-    def assign_numeric_bins(self, frame: pd.DataFrame, **kwargs: Any) -> SegmentAssignment:
+    def assign_numeric_bins(
+        self,
+        frame: pd.DataFrame,
+        column: str,
+        *,
+        bins: int | Sequence[float] = 5,
+        labels: Sequence[str] | None = None,
+        segment_column: str = "segment",
+    ) -> SegmentAssignment:
         """Delegate to segmentation.assign_numeric_bins (G6-02)."""
         from aidatasetkit.segmentation import assign_numeric_bins
 
         self._require_frame(frame, "assign_numeric_bins")
-        return assign_numeric_bins(frame, **kwargs)
+        return assign_numeric_bins(
+            frame, column, bins=bins, labels=labels, segment_column=segment_column
+        )
 
-    def assign_rule_segments(self, frame: pd.DataFrame, **kwargs: Any) -> SegmentAssignment:
+    def assign_rule_segments(
+        self,
+        frame: pd.DataFrame,
+        rules: Sequence[Mapping[str, Any]],
+        *,
+        segment_column: str = "segment",
+        default_segment: str = "other",
+    ) -> SegmentAssignment:
         """Delegate to segmentation.assign_rule_segments (G6-03)."""
         from aidatasetkit.segmentation import assign_rule_segments
 
         self._require_frame(frame, "assign_rule_segments")
-        return assign_rule_segments(frame, **kwargs)
+        return assign_rule_segments(
+            frame,
+            rules,
+            segment_column=segment_column,
+            default_segment=default_segment,
+        )
 
-    def profile_segments(self, assignment: Any, **kwargs: Any) -> tuple[SegmentProfile, ...]:
+    def profile_segments(
+        self,
+        assignment: SegmentAssignment,
+        *,
+        value_columns: Sequence[str] | None = None,
+    ) -> tuple[SegmentProfile, ...]:
         """Delegate to segmentation.profile_segments (G6-05)."""
         from aidatasetkit.segmentation import profile_segments
 
-        return profile_segments(assignment, **kwargs)
+        return profile_segments(assignment, value_columns=value_columns)
 
-    def compare_assigned_segments(self, assignment: Any, **kwargs: Any) -> SegmentComparisonResult:
+    def compare_assigned_segments(
+        self,
+        assignment: SegmentAssignment,
+        *,
+        value_columns: Sequence[str],
+        segment_a: str,
+        segment_b: str,
+    ) -> SegmentComparisonResult:
         """Delegate to segmentation.compare_assigned_segments (G6-06)."""
         from aidatasetkit.segmentation import compare_assigned_segments
 
-        return compare_assigned_segments(assignment, **kwargs)
+        return compare_assigned_segments(
+            assignment,
+            value_columns=value_columns,
+            segment_a=segment_a,
+            segment_b=segment_b,
+        )
 
-    def scale_frame(self, frame: pd.DataFrame, **kwargs: Any) -> tuple[pd.DataFrame, FittedTableScaler]:
+    def scale_frame(
+        self, frame: pd.DataFrame, columns: Sequence[str], *, method: str = "standard"
+    ) -> tuple[pd.DataFrame, FittedTableScaler]:
         """Delegate to segmentation.scale_frame (G6-08)."""
         from aidatasetkit.segmentation import scale_frame
 
         self._require_frame(frame, "scale_frame")
-        return scale_frame(frame, **kwargs)
+        return scale_frame(frame, columns, method=method)
 
-    def percentile_ranks(self, values: Any, **kwargs: Any) -> np.ndarray:
+    def percentile_ranks(
+        self,
+        values: Any,
+        *,
+        method: Literal["average", "min", "max", "dense", "ordinal"] = "average",
+    ) -> np.ndarray:
         """Delegate to segmentation.percentile_ranks (G6-09)."""
         from aidatasetkit.segmentation import percentile_ranks
 
-        return percentile_ranks(values, **kwargs)
+        return percentile_ranks(values, method=method)
 
-    def weighted_metric(self, values: Any, weights: Any, **kwargs: Any) -> WeightedMetricResult:
+    def weighted_metric(
+        self, values: Any, weights: Any, *, metric: Literal["mean", "sum"] = "mean"
+    ) -> WeightedMetricResult:
         """Delegate to segmentation.weighted_metric (G6-10)."""
         from aidatasetkit.segmentation import weighted_metric
 
-        return weighted_metric(values, weights, **kwargs)
+        return weighted_metric(values, weights, metric=metric)
 
-    def composite_metric(self, components: Any, weights: Any, **kwargs: Any) -> WeightedMetricResult:
+    def composite_metric(
+        self,
+        components: Mapping[str, float],
+        weights: Mapping[str, float],
+        *,
+        name: str = "composite",
+        reduce: Literal["weighted_sum", "weighted_mean"] = "weighted_sum",
+    ) -> WeightedMetricResult:
         """Delegate to segmentation.composite_metric (G6-11)."""
         from aidatasetkit.segmentation import composite_metric
 
-        return composite_metric(components, weights, **kwargs)
+        return composite_metric(components, weights, name=name, reduce=reduce)
 
-    def deterministic_score(self, frame: pd.DataFrame, **kwargs: Any) -> pd.DataFrame:
+    def deterministic_score(
+        self,
+        frame: pd.DataFrame,
+        weights: Mapping[str, float],
+        *,
+        score_column: str = "score",
+        missing: Literal["refuse", "zero"] = "refuse",
+    ) -> pd.DataFrame:
         """Delegate to segmentation.deterministic_score (G6-12)."""
         from aidatasetkit.segmentation import deterministic_score
 
         self._require_frame(frame, "deterministic_score")
-        return deterministic_score(frame, **kwargs)
+        return deterministic_score(
+            frame, weights, score_column=score_column, missing=missing
+        )
 
-    def financial_trend(self, frame: pd.DataFrame, **kwargs: Any) -> FinancialTrendResult:
+    def financial_trend(
+        self,
+        frame: pd.DataFrame,
+        *,
+        time_column: str,
+        frequency: str,
+        revenue_column: str,
+        cost_column: str,
+        currency_column: str | None = None,
+        group_by: Sequence[str] | None = None,
+        missing_groups: str = "keep",
+        missing_periods: str = "omit",
+        limits: TemporalLimits | None = None,
+    ) -> FinancialTrendResult:
         """Delegate to trends.financial_trend (G12-06)."""
         from aidatasetkit.trends import financial_trend
 
         self._require_frame(frame, "financial_trend")
-        return financial_trend(frame, **kwargs)
+        return financial_trend(
+            frame,
+            time_column=time_column,
+            frequency=frequency,
+            revenue_column=revenue_column,
+            cost_column=cost_column,
+            currency_column=currency_column,
+            group_by=group_by,
+            missing_groups=missing_groups,
+            missing_periods=missing_periods,
+            limits=limits,
+        )
 
-    def prepare_scoring_inputs(self, frame: pd.DataFrame, criteria: Any, **kwargs: Any) -> ScoringInputs:
+    def prepare_scoring_inputs(
+        self,
+        frame: pd.DataFrame,
+        criteria: Mapping[str, Direction],
+        *,
+        method: str = "percentile",
+        missing: str = "refuse",
+    ) -> ScoringInputs:
         """Delegate to segmentation.prepare_scoring_inputs (G12-05)."""
         from aidatasetkit.segmentation import prepare_scoring_inputs
 
         self._require_frame(frame, "prepare_scoring_inputs")
-        return prepare_scoring_inputs(frame, criteria, **kwargs)
+        return prepare_scoring_inputs(frame, criteria, method=method, missing=missing)
 
-    def build_dashboard(self, title: str, panels: Any, **kwargs: Any) -> Dashboard:
+    def build_dashboard(
+        self,
+        title: str,
+        panels: Sequence[DashboardPanel],
+        *,
+        limits: DashboardLimits | None = None,
+        notes: Sequence[str] = (),
+    ) -> Dashboard:
         """Delegate to visualization.dashboard.build_dashboard (G12-09)."""
         from aidatasetkit.visualization.dashboard import build_dashboard
 
-        return build_dashboard(title, panels, **kwargs)
+        return build_dashboard(title, panels, limits=limits, notes=notes)
 
-    def export_dashboard_json(self, dashboard: Any, path: Any) -> ExportResult:
+    def export_dashboard_json(self, dashboard: Dashboard, path: str | Path) -> ExportResult:
         """Delegate to visualization.dashboard.export_dashboard_json (G12-09)."""
         from aidatasetkit.visualization.dashboard import export_dashboard_json
 
         return export_dashboard_json(dashboard, path)
 
-    def build_multi_dataset_context(self, datasets: Any, **kwargs: Any) -> AnalyticalContext:
-        """Delegate to evidence.build_multi_dataset_context (G12-13)."""
+    def build_multi_dataset_context(
+        self,
+        datasets: Mapping[str, pd.DataFrame],
+        *,
+        relationships: Sequence[DeclaredRelationship] = (),
+        discover: bool = True,
+        discovery_limits: DiscoveryLimits | None = None,
+        limits: MultiDatasetLimits | None = None,
+        **sections: Any,
+    ) -> AnalyticalContext:
+        """Delegate to evidence.build_multi_dataset_context (G12-13).
+
+        ``**sections`` mirrors the target, which forwards them to
+        :func:`~aidatasetkit.evidence.build_analytical_context`.
+        """
         from aidatasetkit.evidence import build_multi_dataset_context
 
         if isinstance(datasets, dict):
             for role, frame in datasets.items():
                 self._require_frame(frame, f"context:{role}")
                 self._require_unique_columns(frame, f"context:{role}")
-        return build_multi_dataset_context(datasets, **kwargs)
+        return build_multi_dataset_context(
+            datasets,
+            relationships=relationships,
+            discover=discover,
+            discovery_limits=discovery_limits,
+            limits=limits,
+            **sections,
+        )
 
-    def flatten_records(self, records: Any, **kwargs: Any) -> FlattenedRecords:
+    def flatten_records(
+        self,
+        records: Iterable[Mapping[str, Any]],
+        *,
+        separator: str = ".",
+        list_join: str | None = None,
+        limits: FlattenLimits | None = None,
+    ) -> FlattenedRecords:
         """Delegate to ingestion.flatten_records (G12-01, G12-07)."""
         from aidatasetkit.ingestion import flatten_records
 
-        return flatten_records(records, **kwargs)
+        return flatten_records(
+            records, separator=separator, list_join=list_join, limits=limits
+        )
 
-    def split_multi_value(self, frame: pd.DataFrame, column: str, **kwargs: Any) -> MultiValueSplit:
+    def split_multi_value(
+        self,
+        frame: pd.DataFrame,
+        column: str,
+        *,
+        policy: MultiValuePolicy | None = None,
+        id_column: str | None = None,
+        limits: MultiValueLimits | None = None,
+    ) -> MultiValueSplit:
         """Delegate to transform.split_multi_value (G12-04)."""
         from aidatasetkit.transform import split_multi_value
 
         self._require_frame(frame, "split_multi_value")
-        return split_multi_value(frame, column, **kwargs)
+        return split_multi_value(
+            frame, column, policy=policy, id_column=id_column, limits=limits
+        )
 
-    def multi_value_frequencies(self, frame: pd.DataFrame, column: str, **kwargs: Any) -> MultiValueFrequencies:
+    def multi_value_frequencies(
+        self,
+        frame: pd.DataFrame,
+        column: str,
+        *,
+        by: str | None = None,
+        policy: MultiValuePolicy | None = None,
+        limits: MultiValueLimits | None = None,
+        top: int | None = None,
+    ) -> MultiValueFrequencies:
         """Delegate to transform.multi_value_frequencies (G12-04)."""
         from aidatasetkit.transform import multi_value_frequencies
 
         self._require_frame(frame, "multi_value_frequencies")
-        return multi_value_frequencies(frame, column, **kwargs)
+        return multi_value_frequencies(
+            frame, column, by=by, policy=policy, limits=limits, top=top
+        )
 
-    def refuse_postgresql(self, *args: Any, **kwargs: Any) -> None:
-        """Delegate to ingestion.refuse_postgresql (G1-15)."""
+    def refuse_postgresql(self, *_args: Any, **_kwargs: Any) -> None:
+        """Delegate to ingestion.refuse_postgresql (G1-15).
+
+        Accepts and ignores any arguments, as the target does: it always raises.
+        """
         from aidatasetkit.ingestion import refuse_postgresql
 
-        return refuse_postgresql(*args, **kwargs)
+        return refuse_postgresql(*_args, **_kwargs)
 
-    def build_analytical_context(self, **kwargs: Any) -> AnalyticalContext:
+    def build_analytical_context(
+        self,
+        *,
+        audit: AuditArtifact | Mapping[str, Any] | None = None,
+        statistics: Any = None,
+        temporal: Any = None,
+        forecasts: Any = None,
+        segments: Any = None,
+        comparisons: Any = None,
+        relationships: Any = None,
+        visualization_plan: Any = None,
+        section_status: Mapping[str, SectionStatus | str] | None = None,
+        section_kind: Mapping[str, AnalyticalKind | str] | None = None,
+        section_errors: Mapping[str, str] | None = None,
+        limitations: Sequence[str] = (),
+        warnings: Sequence[str] = (),
+        provenance: Mapping[str, Any] | None = None,
+        limits: ContextLimits | None = None,
+        redact_values: bool = True,
+        created_at: str | None = None,
+    ) -> AnalyticalContext:
         """Delegate to :func:`~aidatasetkit.evidence.build_analytical_context` (G9).
 
         Assembles a trustworthy analytical context from existing producer
@@ -927,13 +1475,31 @@ class AIDataFacade:
         from aidatasetkit.evidence import build_analytical_context
 
         try:
-            context = build_analytical_context(**kwargs)
+            context = build_analytical_context(
+                audit=audit,
+                statistics=statistics,
+                temporal=temporal,
+                forecasts=forecasts,
+                segments=segments,
+                comparisons=comparisons,
+                relationships=relationships,
+                visualization_plan=visualization_plan,
+                section_status=section_status,
+                section_kind=section_kind,
+                section_errors=section_errors,
+                limitations=limitations,
+                warnings=warnings,
+                provenance=provenance,
+                limits=limits,
+                redact_values=redact_values,
+                created_at=created_at,
+            )
         except Exception as error:
             self._record_failure("build_analytical_context", error, parameters={})
             raise
         self._record_mapping_success(
             "build_analytical_context",
-            parameters={"redact_values": kwargs.get("redact_values", True)},
+            parameters={"redact_values": redact_values},
             result={
                 "schema_version": getattr(context, "schema_version", None),
                 "serialized_bytes": context.serialized_size_bytes()
@@ -989,7 +1555,9 @@ class AIDataFacade:
         from aidatasetkit.evidence.run_record import operation_from_mapping
         from aidatasetkit.core.exceptions import LibraryResourceLimitError
 
-        status = "refused" if isinstance(error, LibraryResourceLimitError) else "failed"
+        status: OperationStatus = (
+            "refused" if isinstance(error, LibraryResourceLimitError) else "failed"
+        )
         record = operation_from_mapping(
             operation,
             status=status,
@@ -1198,10 +1766,10 @@ class AIDataFacade:
 
         Does not check quality, prepare anything, or fit anything.
         """
-        self._require(self._train, "profile", "no data is loaded")
+        train = self._require(self._train, "profile", "no data is loaded")
         if self._profile is None:
             try:
-                self._profile = DataProfiler(self._config).profile(self._train)
+                self._profile = DataProfiler(self._config).profile(train)
             except Exception as error:
                 self._record_failure("profile", error, parameters={})
                 raise
@@ -1230,7 +1798,7 @@ class AIDataFacade:
 
         Cached like :meth:`profile`.
         """
-        self._require(self._train, "compute statistics", "no data is loaded")
+        train = self._require(self._train, "compute statistics", "no data is loaded")
         if self._statistics is None:
             import numpy as np
 
@@ -1238,7 +1806,7 @@ class AIDataFacade:
 
             summaries: dict[str, DescriptiveSummary] = {}
             for name in self.profile().columns_of_kind(ColumnKind.NUMERIC):
-                present = self._train[name].dropna()
+                present = train[name].dropna()
                 finite = present[
                     np.isfinite(present.to_numpy(dtype="float64", na_value=np.nan))
                 ]
@@ -1264,17 +1832,17 @@ class AIDataFacade:
 
         Cached like :meth:`profile`.
         """
-        self._require(self._train, "check quality", "no data is loaded")
+        train = self._require(self._train, "check quality", "no data is loaded")
         if self._quality is None:
             try:
                 report = DataQualityInspector(self._config).inspect(
-                    self._train, profile=self.profile(), target=self._target
+                    train, profile=self.profile(), target=self._target
                 )
             except Exception as error:
                 self._record_failure("check_quality", error, parameters={})
                 raise
             self._quality = report
-            self._verdict, self._verdict_reasons = self._decide(report)
+            self._verdict, self._verdict_reasons = self._decide(train, report)
             self._record_mapping_success(
                 "check_quality",
                 parameters={"target": self._target},
@@ -1285,7 +1853,9 @@ class AIDataFacade:
             )
         return self._quality
 
-    def _decide(self, report: QualityReport) -> tuple[Verdict, tuple[str, ...]]:
+    def _decide(
+        self, train: pd.DataFrame, report: QualityReport
+    ) -> tuple[Verdict, tuple[str, ...]]:
         """Ask the evidence layer for the verdict it would record.
 
         Built through :class:`~aidatasetkit.evidence.builder.AuditBuilder` rather
@@ -1303,15 +1873,15 @@ class AIDataFacade:
         from aidatasetkit.evidence import AuditBuilder
 
         artifact = AuditBuilder(dataset_name=None).build(
-            self._train,
+            train,
             profile=self.profile(),
             quality=report,
             target=self._target_profile,
-            plan=self._plan_for_verdict(),
+            plan=self._plan_for_verdict(train),
         )
         return artifact.verdict, tuple(artifact.verdict_reasons)
 
-    def _plan_for_verdict(self) -> Any:
+    def _plan_for_verdict(self, train: pd.DataFrame) -> Any:
         """A plan for the verdict to read held-back features from.
 
         Any capability profile will do: the decisions that reach the verdict --
@@ -1323,7 +1893,7 @@ class AIDataFacade:
 
         try:
             return planner.plan(
-                self._train,
+                train,
                 self.profile(),
                 PreprocessingProfile(
                     requires_scaling=False,
@@ -1339,10 +1909,9 @@ class AIDataFacade:
     @property
     def verdict(self) -> Verdict:
         """The readiness verdict, once quality has been checked."""
-        self._require(
+        return self._require(
             self._verdict, "report the verdict", "quality has not been checked"
         )
-        return self._verdict  # type: ignore[return-value]
 
     @property
     def verdict_reasons(self) -> tuple[str, ...]:
@@ -1388,7 +1957,7 @@ class AIDataFacade:
         Raises:
             WorkflowStateError: If no data is loaded.
         """
-        self._require(self._train, "prepare", "no data is loaded")
+        train = self._require(self._train, "prepare", "no data is loaded")
         if self._plans is not None:
             return dict(self._plans)
 
@@ -1399,13 +1968,12 @@ class AIDataFacade:
         # matching one; planning on a split half would report decisions that the
         # run never takes.
         if self._is_clustering:
-            rows = self._train
+            rows = train
         else:
             from aidatasetkit.training import split_rows
 
-            rows = split_rows(
-                self._train[self._target], self.task, self._config
-            ).take(self._train)
+            target = self._require(self._target, "prepare", "no data is loaded")
+            rows = split_rows(train[target], self.task, self._config).take(train)
 
         planner = PreprocessingPlanner(self._preprocessing)
         profile = DataProfiler(self._config).profile(rows)
@@ -1461,8 +2029,9 @@ class AIDataFacade:
                 checked and the data is blocked.
             TrainingError: If the run cannot proceed.
         """
-        self._require(self._train, "compare models", "no data is loaded")
+        train = self._require(self._train, "compare models", "no data is loaded")
         self._require_supervised("compare models")
+        target = self._require(self._target, "compare models", "no data is loaded")
         self._refuse_if_frozen("compare models")
         self._refuse_if_blocked("compare models")
 
@@ -1470,8 +2039,8 @@ class AIDataFacade:
             config=self._config,
             preprocessing_config=self._preprocessing,
         ).compare(
-            self._train,
-            target=self._target,
+            train,
+            target=target,
             models=models,
             task=self.task,
             positive_label=self._positive_label,
@@ -1527,20 +2096,22 @@ class AIDataFacade:
             The canonical name, which is what every later step records.
         """
         self._require_supervised("select a model")
-        self._require(self._target_profile, "select a model", "no data is loaded")
+        target_profile = self._require(
+            self._target_profile, "select a model", "no data is loaded"
+        )
         self._refuse_if_frozen("select a model")
         entry = ModelFactory.registration(model, task=self.task)
         entry.require_available()
         # Checked against the resolved target, not merely the task family, so a
         # binary-only model meets a multiclass target here rather than inside a
         # fit several steps later.
-        entry.capabilities.validate_for(self._target_profile)  # type: ignore[arg-type]
+        entry.capabilities.validate_for(target_profile)
 
         if entry.canonical_name == self._selected:
             # Re-affirming the current choice is not a change, and discarding a
             # fit for it would punish saying the same thing twice. The docstring
             # promises "a different model"; this is what makes that true.
-            return self._selected
+            return entry.canonical_name
         self._reset_from_selection()
         self._selected = entry.canonical_name
         return self._selected
@@ -1552,7 +2123,7 @@ class AIDataFacade:
             self._selected, "report the selected model", "no model has been selected"
         )
 
-    def train(self, **model_params: Any) -> Any:
+    def train(self, **model_params: Any) -> TrainingResult:
         """Fit the selected model on the training rows.
 
         Delegates to :class:`~aidatasetkit.training.trainer.ModelTrainer`, which
@@ -1570,23 +2141,25 @@ class AIDataFacade:
             WorkflowStateError: If no model has been selected, or the data is
                 blocked.
         """
-        self._require(self._train, "train", "no data is loaded")
+        train = self._require(self._train, "train", "no data is loaded")
         self._require_supervised("train")
-        self._require(self._selected, "train", "no model has been selected")
+        target = self._require(self._target, "train", "no data is loaded")
+        target_profile = self._require(self._target_profile, "train", "no data is loaded")
+        selected = self._require(self._selected, "train", "no model has been selected")
         self._refuse_if_frozen("train")
         self._refuse_if_blocked("train")
 
         from aidatasetkit.training import split_rows
 
-        split = split_rows(self._train[self._target], self.task, self._config)
+        split = split_rows(train[target], self.task, self._config)
         trainer = ModelTrainer(
             config=self._config, preprocessing_config=self._preprocessing
         )
         training = trainer.train(
-            split.take(self._train),
-            target=self._target,
-            model=self._selected,
-            target_profile=self._target_profile,  # type: ignore[arg-type]
+            split.take(train),
+            target=target,
+            model=selected,
+            target_profile=target_profile,
             model_params=model_params or None,
         )
         # Only now. A fit that raised must not leave a session marked trained.
@@ -1597,7 +2170,7 @@ class AIDataFacade:
         return training
 
     @property
-    def training(self) -> Any:
+    def training(self) -> TrainingResult:
         """The most recent training result."""
         return self._require(
             self._training, "report a training result", "no model has been trained"
@@ -1623,11 +2196,17 @@ class AIDataFacade:
             WorkflowStateError: If no model has been trained.
         """
         self._require_supervised("evaluate")
-        self._require(self._training, "evaluate", "no model has been trained")
-        evaluation = self._trainer.evaluate(
-            self._training,
-            self._split.take(self._train, evaluation=True),
-            target=self._target,
+        training = self._require(self._training, "evaluate", "no model has been trained")
+        # Set together with _training by train(), so these never refuse on
+        # their own; binding them narrows the optional attributes for mypy.
+        trainer = self._require(self._trainer, "evaluate", "no model has been trained")
+        split = self._require(self._split, "evaluate", "no model has been trained")
+        train = self._require(self._train, "evaluate", "no model has been trained")
+        target = self._require(self._target, "evaluate", "no model has been trained")
+        evaluation = trainer.evaluate(
+            training,
+            split.take(train, evaluation=True),
+            target=target,
         )
         self._evaluation = evaluation
         return evaluation
@@ -1668,8 +2247,10 @@ class AIDataFacade:
             TrainingError: If the test frame does not carry the target.
         """
         self._require_supervised("run the final evaluation")
-        self._require(self._training, "run the final evaluation", "no model has been trained")
-        self._require(
+        training = self._require(
+            self._training, "run the final evaluation", "no model has been trained"
+        )
+        test = self._require(
             self._test,
             "run the final evaluation",
             "no test frame was loaded -- pass one to load(train, test)",
@@ -1677,12 +2258,26 @@ class AIDataFacade:
         if self._final is not None:
             return self._final
 
-        report = self._trainer.evaluate(self._training, self._test, target=self._target)
+        # Set together with _training by train(), so these never refuse on
+        # their own; binding them narrows the optional attributes for mypy.
+        trainer = self._require(
+            self._trainer, "run the final evaluation", "no model has been trained"
+        )
+        selected = self._require(
+            self._selected, "run the final evaluation", "no model has been trained"
+        )
+        train = self._require(
+            self._train, "run the final evaluation", "no model has been trained"
+        )
+        target = self._require(
+            self._target, "run the final evaluation", "no model has been trained"
+        )
+        report = trainer.evaluate(training, test, target=target)
         final = FinalEvaluation(
-            model_name=self._selected,  # type: ignore[arg-type]
+            model_name=selected,
             report=report,
-            test_rows=int(len(self._test)),
-            rows_also_in_training=_rows_shared_with(self._test, self._train),
+            test_rows=int(len(test)),
+            rows_also_in_training=_rows_shared_with(test, train),
             validation_used_for_selection=self._validation_used_for_selection(),
         )
         # Only now: an evaluation that raised leaves the session unfrozen.
@@ -1743,15 +2338,15 @@ class AIDataFacade:
                 loaded.
         """
         self._require_supervised("predict for the test frame")
-        self._require(self._training, "predict", "no model has been trained")
-        self._require(
+        training = self._require(self._training, "predict", "no model has been trained")
+        test = self._require(
             self._test,
             "predict for test data",
             "no test frame was loaded -- pass one to load(train, test)",
         )
         predictions = predict_frame(
-            self._training,
-            self._test,
+            training,
+            test,
             id_column=self._id_column,
             with_probabilities=with_probabilities,
         )
@@ -1768,7 +2363,7 @@ class AIDataFacade:
         for an arbitrary frame is not part of this session's story.
         """
         self._require_supervised("predict")
-        self._require(self._training, "predict", "no model has been trained")
+        training = self._require(self._training, "predict", "no model has been trained")
         # Delegated whole, rather than pre-inspecting the frame here. An earlier
         # version wrote ``self._id_column in frame.columns``, which did two wrong
         # things at once: a non-DataFrame died on ``.columns`` with a bare
@@ -1777,7 +2372,7 @@ class AIDataFacade:
         # with no ids at all -- a result nobody could join to anything, reported
         # as a success. Both are the prediction layer's decisions to make.
         return predict_frame(
-            self._training,
+            training,
             frame,
             id_column=self._id_column,
             with_probabilities=with_probabilities,
@@ -1794,7 +2389,7 @@ class AIDataFacade:
     # Clustering
     # ------------------------------------------------------------------ #
 
-    def cluster(self, model: str, **model_params: Any) -> Any:
+    def cluster(self, model: str, **model_params: Any) -> ClusteringResult:
         """Find a partition of the loaded rows, and measure its geometry.
 
         Available only on a session created with ``task="clustering"``. A thin
@@ -1830,7 +2425,7 @@ class AIDataFacade:
             IncompatibleModelError: If the named model is not a clusterer.
         """
         self._require_clustering("cluster")
-        self._require(self._train, "cluster", "no data is loaded")
+        train = self._require(self._train, "cluster", "no data is loaded")
         # The same gate every supervised fit passes. Clustering does not make
         # BLOCKED data safe: a column of infinities or a frame that is 90%
         # missing wrecks a distance exactly as it wrecks a coefficient, and a
@@ -1844,7 +2439,7 @@ class AIDataFacade:
             config=self._config, preprocessing_config=self._preprocessing
         )
         result = runner.run(
-            self._train,
+            train,
             model=model,
             model_params=model_params or None,
             established=(self.profile(), self._quality),
@@ -1854,10 +2449,10 @@ class AIDataFacade:
         # discarded a perfectly good previous partition on its way out.
         self._reset_from_training()
         self._clustering = result
-        return self._clustering
+        return result
 
     @property
-    def clustering(self) -> Any:
+    def clustering(self) -> ClusteringResult:
         """The most recent clustering result."""
         return self._require(
             self._clustering, "report a clustering", "cluster() has not been run"
@@ -1891,11 +2486,13 @@ class AIDataFacade:
         # The profile is refreshed first, because the quality report and the
         # verdict are both read from it -- a stale profile would make a fresh
         # inspection describe the old frame anyway.
-        self._profile = DataProfiler(self._config).profile(self._train)
+        # Every caller has already required a loaded frame; this binds it.
+        train = self._require(self._train, operation, "no data is loaded")
+        self._profile = DataProfiler(self._config).profile(train)
         self._quality = DataQualityInspector(self._config).inspect(
-            self._train, profile=self._profile, target=self._target
+            train, profile=self._profile, target=self._target
         )
-        self._verdict, self._verdict_reasons = self._decide(self._quality)
+        self._verdict, self._verdict_reasons = self._decide(train, self._quality)
         if self._verdict is not Verdict.BLOCKED:
             return
         reasons = "; ".join(self._verdict_reasons) or "see check_quality()"
