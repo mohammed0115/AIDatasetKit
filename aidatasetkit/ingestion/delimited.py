@@ -248,6 +248,8 @@ def _read_sample(path: Path, encoding: str, data: bytes | None = None) -> tuple[
 class _Shape:
     widths: tuple[int, ...]
     broken: bool
+    #: Line on which csv refused the quoting, when ``broken``.
+    broken_line: int | None = None
 
     @property
     def consistent(self) -> bool:
@@ -266,8 +268,10 @@ def _shape(sample: str, complete: bool, delimiter: str, *, raised: bool = True) 
     """
     widths: list[int] = []
     broken = False
+    broken_line: int | None = None
+    reader = csv.reader(io.StringIO(sample), delimiter=delimiter, strict=True)
     try:
-        for record in csv.reader(io.StringIO(sample), delimiter=delimiter, strict=True):
+        for record in reader:
             if record:
                 widths.append(len(record))
     except csv.Error as error:
@@ -276,9 +280,10 @@ def _shape(sample: str, complete: bool, delimiter: str, *, raised: bool = True) 
                 raise _GlobalFieldLimitTooLow from None
             raise
         broken = complete
+        broken_line = reader.line_num if complete else None
     if not complete and widths:
         widths.pop()
-    return _Shape(tuple(widths), broken)
+    return _Shape(tuple(widths), broken, broken_line)
 
 
 def _choose(
@@ -346,6 +351,15 @@ def _choose(
     # plausible one found, so the message points at the broken rows.
     best = max(SUPPORTED_DELIMITERS, key=lambda d: sum(1 for w in shapes[d].widths if w > 1))
     widths = shapes[best].widths
+    if shapes[best].broken and len(set(widths)) <= 1:
+        # Every record before the break has the same width, so the widths are
+        # not the problem: the quoting is (NEW-R3A-002, R4-C). Same wording as
+        # the validating pass gives with the delimiter named explicitly.
+        raise MalformedInputError(
+            f"{path.name}: malformed quoting near line {shapes[best].broken_line} "
+            f"under {_NAMES[best]}, the delimiter the records split on. Check for "
+            "an unclosed or stray quote character."
+        )
     raise MalformedInputError(
         f"{path.name} has records with different numbers of fields under every "
         f"supported delimiter (under {_NAMES[best]}: between {min(widths, default=0)} "
