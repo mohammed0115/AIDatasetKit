@@ -547,6 +547,49 @@ behaviour. They are listed here so nobody relies on them unknowingly.
   three rejects non-finite floats; the inf policy of the evidence serializer,
   the dashboard cell and the AI-context cell is R4-B scope.
 
+## Dependencies and input amplification (R5-A)
+
+- **Dependency floors carry advisories into account, not only tests.** The
+  `parquet` extra starts at pyarrow 17.0.0 (CVE-2024-52338 / PYSEC-2024-161 is
+  listed for pyarrow below 17; its text names the Arrow R package, and the floor
+  was raised rather than argued). The reserved `boosting` extra starts at
+  lightgbm 4.6.0 (PYSEC-2024-231). No model imports lightgbm, xgboost or
+  catboost yet; the floors only decide what an install of the extra may pull in.
+  Advisory feeds list pyarrow 15.0.0 through 23.0.0 (so the 17.0.0 floor) under
+  CVE-2026-25087; the advisory says the affected IPC pre-buffering path is not
+  exposed in Python, so the floor was not raised further (NEW-R5A-004, for the
+  CTO). pytest below 9.0.3 (CVE-2025-71176) remains in both constraint sets;
+  it is a development tool only (DEP-001).
+- **The cell-text budget also applies on pandas 2.** pandas 2 keeps one Python
+  object per shared string, so the fan-out cost memory only on pandas 3; the
+  same budget is enforced on both so the accepted inputs do not depend on the
+  pandas major.
+- **`.xlsx` shared strings.** The streamed cell text of the selected worksheet
+  may total at most the archive budget (8 x `max_source_bytes`, 512 MiB of
+  characters by default); more is a `DecodedSizeLimitError`
+  (`limit_name="max_decoded_bytes"`). The shared string table may hold at most
+  `max_cells` entries; it is counted before openpyxl loads it, and more is a
+  `CellLimitError`. These are bounds on what is held, not a memory ceiling:
+  openpyxl still holds an accepted table at about seven times its XML (10 M
+  short entries, about 1.4 GB), and pandas 3 with pyarrow grows a string
+  buffer by doubling, so text near the budget can need about twice its size
+  while the frame is built. An `ArrowMemoryError` there is reported as
+  `ResourceLimitError` (`limit_name="memory"`). A table that declares a DTD is
+  refused as malformed.
+- **`.xls` is still not streamed.** xlrd reads the whole workbook and parses
+  its shared string table on open (about 9x the file's bytes for many short
+  strings) and the selected worksheet before the row, column and cell limits
+  apply. R5-A removed the padding amplification (a 5 KB file with one far
+  cell no longer allocates 16.7 M padding cells) and applies the cell-text
+  budget, but a worksheet of real blank cells (MULBLANK records) still costs
+  roughly 6x its file size before a cell-limit refusal. For untrusted `.xls`,
+  lower `max_source_bytes` or run under an OS memory limit.
+- **XML entity expansion depends on the interpreter's expat.** Billion-laughs
+  input in a worksheet part is stopped by expat's amplification limits
+  (expat >= 2.4.0, bundled with every supported CPython build; a Linux distro
+  Python links the system expat). The shared string part refuses any DTD by
+  itself.
+
 ## What the artifact records
 
 **A preprocessing decision is a proposal, not a receipt.** The artifact records

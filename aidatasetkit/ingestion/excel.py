@@ -35,6 +35,15 @@ here are strict where the delimited and JSON readers are:
   may not declare a bomb-like compression ratio (:mod:`.decoded`). Python's
   ``zipfile`` never inflates a member past its declared size and checks its
   CRC, so the declaration is an upper bound, not a hint.
+- The shared string table is counted before openpyxl loads it (R5-A): openpyxl
+  holds every entry as a Python string, several times the XML it came from, so
+  a table with more entries than ``max_cells`` is refused with
+  :class:`CellLimitError`. A table carrying a DTD is refused as malformed: OPC
+  parts may not declare one, and an entity could hide entries from the count.
+- The text the streamed cells hold is measured as it arrives (R5-A). One shared
+  string referenced from many cells is one string in the archive but a copy per
+  cell in the frame; the total may not pass the cell-text budget (the archive
+  budget, :mod:`.decoded`), or the load is a :class:`DecodedSizeLimitError`.
 - The worksheet's ``<dimension>`` element is never trusted for what is read: it
   is the file's own claim about itself, and a forged one would truncate rows or
   columns, invent a limit breach, or make a full sheet look empty. The cells
@@ -50,6 +59,7 @@ from __future__ import annotations
 
 import importlib.util
 import io
+import re
 import zipfile
 from pathlib import Path
 from typing import Any
@@ -73,9 +83,12 @@ from aidatasetkit.ingestion.decoded import (
     MAX_COMPRESSION_RATIO,
     RATIO_FLOOR_BYTES,
     archive_budget,
+    cell_text_budget,
+    cell_text_limit_error,
     decoded_limit_error,
     memory_limit_error,
     read_snapshot,
+    text_length,
 )
 from aidatasetkit.ingestion.types import (
     IngestionLimits,
@@ -121,7 +134,7 @@ def read_excel(
         rows, notes = _rows(path, wb, ws, limits)
     finally:
         wb.close()
-    return _frame(path, rows), _sheet_selector(sheet, ws), notes
+    return _bounded_frame(path, rows, limits), _sheet_selector(sheet, ws), notes
 
 
 def _openpyxl(path: Path):
@@ -168,6 +181,7 @@ def _open(path: Path, data: bytes, limits: IngestionLimits):
             "macro-enabled content is refused. Save the data as a plain .xlsx."
         )
     _check_archive_budget(path, members, limits)
+    _check_shared_strings(path, data, limits)
     try:
         return openpyxl.load_workbook(io.BytesIO(data), read_only=True, data_only=True)
     except MemoryError as error:
@@ -204,6 +218,87 @@ def _check_archive_budget(path: Path, members: list[zipfile.ZipInfo], limits: In
                 observed_value=ratio,
                 input_kind=SourceKind.FILE.value,
             )
+
+
+#: A start tag of a shared-string entry, any namespace prefix. Counting is a
+#: superset of what openpyxl collects (it also matches inside comments or
+#: CDATA), so an error in the count can only refuse earlier, never later.
+_SI_TAG = re.compile(rb"<(?:[A-Za-z_][\w.\-]*:)?si[\s/>]")
+_DTD = re.compile(rb"<!(?:DOCTYPE|ENTITY)", re.IGNORECASE)
+_SCAN_CHUNK = 1 << 20
+_SCAN_OVERLAP = 64  # longer than any tag prefix the patterns need to see whole
+
+
+def _shared_strings_part(archive: zipfile.ZipFile) -> "str | None":
+    """The member openpyxl will read as the shared string table, found as openpyxl finds it."""
+    from openpyxl.packaging.manifest import Manifest
+    from openpyxl.xml.constants import ARC_CONTENT_TYPES, SHARED_STRINGS
+    from openpyxl.xml.functions import fromstring
+
+    try:
+        package = Manifest.from_tree(fromstring(archive.read(ARC_CONTENT_TYPES)))
+        part = package.find(SHARED_STRINGS)
+    except Exception:
+        return None  # openpyxl fails on the same manifest; it reports malformed
+    if part is None:
+        return None
+    return str(part.PartName)[1:]
+
+
+def _check_shared_strings(path: Path, data: bytes, limits: IngestionLimits) -> None:
+    """Count the shared string table before openpyxl holds all of it in memory.
+
+    The member is inflated in bounded chunks (``zipfile`` stops at the declared
+    size, which the archive budget has already accepted), so the scan itself
+    needs constant memory.
+    """
+    with zipfile.ZipFile(io.BytesIO(data)) as archive:
+        name = _shared_strings_part(archive)
+        if name is None or name not in archive.NameToInfo:
+            return
+        entries = 0
+        tail = b""
+        try:
+            with archive.open(name) as member:
+                while True:
+                    chunk = member.read(_SCAN_CHUNK)
+                    if not chunk:
+                        break
+                    window = tail + chunk
+                    if _DTD.search(window):
+                        raise MalformedInputError(
+                            f"{path.name}: the shared string table declares a DTD. "
+                            "Office Open XML parts may not, and an entity could "
+                            "expand into entries the size checks never saw."
+                        )
+                    # A tag is counted in the window where it is first complete: one
+                    # that ended inside the carried tail was counted the time before.
+                    entries += sum(1 for match in _SI_TAG.finditer(window) if match.end() > len(tail))
+                    tail = window[-_SCAN_OVERLAP:]
+                    _check_shared_string_count(path, entries, limits)
+        except IngestionError:
+            raise
+        except MemoryError as error:
+            raise memory_limit_error(path, archive_budget(limits), 0) from error
+        except Exception as error:
+            raise MalformedInputError(
+                f"{path.name} is not a readable .xlsx file ({type(error).__name__} "
+                "in the shared string table)."
+            ) from None
+
+
+def _check_shared_string_count(path: Path, entries: int, limits: IngestionLimits) -> None:
+    if limits.max_cells is not None and entries > limits.max_cells:
+        raise CellLimitError(
+            f"{path.name}: the shared string table holds more than {limits.max_cells} "
+            f"entries ({entries} counted so far), more than the cell limit lets a sheet "
+            "use. openpyxl would hold every entry in memory before any cell is read, so "
+            "the workbook is refused first.",
+            limit_name="max_cells",
+            configured_limit=limits.max_cells,
+            observed_value=entries,
+            input_kind=SourceKind.FILE.value,
+        )
 
 
 def _eligible_worksheets(wb) -> list:
@@ -284,6 +379,8 @@ def _rows(
     rows: list[tuple[Any, ...]] = []
     width = 0
     expected = 1
+    text = 0
+    text_budget = cell_text_budget(limits)
     try:
         with ws._get_source() as source:
             parser = WorkSheetParser(
@@ -302,6 +399,9 @@ def _rows(
                     )
                 _check_rows(path, index, limits)
                 values = _row_values(path, index, cells, limits)
+                text += text_length(values)
+                if text_budget is not None and text > text_budget:
+                    raise cell_text_limit_error(path, text_budget, text)
                 width = max(width, len(values))
                 _check_width(path, index, width, limits)
                 rows.extend(() for _ in range(expected, index))
@@ -411,6 +511,20 @@ def _reject_long_fields(path: Path, rows: list[tuple[Any, ...]], limits: Ingesti
         for value in row:
             if _over_field_length(value, limit):
                 raise _field_length_error(path, len(value), limit)
+
+
+def _bounded_frame(path: Path, rows: list[tuple[Any, ...]], limits: IngestionLimits) -> pd.DataFrame:
+    """:func:`_frame`, with running out of memory reported as a resource refusal.
+
+    The cell-text budget bounds what the frame holds, not what pandas and Arrow
+    allocate while building it (a string buffer grows by doubling). Under an OS
+    memory cap that can still fail; it is a resource limit, not a raw
+    ``MemoryError`` or ``ArrowMemoryError`` (R5-A).
+    """
+    try:
+        return _frame(path, rows)
+    except MemoryError as error:
+        raise memory_limit_error(path, cell_text_budget(limits), 0) from error
 
 
 def _frame(path: Path, rows: list[tuple[Any, ...]]) -> pd.DataFrame:

@@ -1,0 +1,57 @@
+{
+ "scanner": "OSV api.osv.dev v1 querybatch",
+ "lock": "constraints/locks/minimum-py311.txt",
+ "scan_time_utc": "2026-12-04T17:45:05+00:00",
+ "packages_scanned": 69,
+ "vulnerable_packages": 2,
+ "findings": {
+  "pyarrow==17.0.0": [
+   {
+    "id": "GHSA-rgxp-2hwp-jwgg",
+    "aliases": [
+     "CVE-2026-25087",
+     "PYSEC-2026-113"
+    ],
+    "fixed": [
+     "23.0.1"
+    ],
+    "summary": "Apache Arrow: Potential use-after-free when reading IPC file with pre-buffering"
+   },
+   {
+    "id": "PYSEC-2026-113",
+    "aliases": [
+     "CVE-2026-25087",
+     "GHSA-rgxp-2hwp-jwgg"
+    ],
+    "fixed": [
+     "23.0.1"
+    ],
+    "summary": ""
+   }
+  ],
+  "pytest==8.0.0": [
+   {
+    "id": "GHSA-6w46-j5rx-g56g",
+    "aliases": [
+     "CVE-2025-71176",
+     "PYSEC-2026-1845"
+    ],
+    "fixed": [
+     "9.0.3"
+    ],
+    "summary": "pytest has vulnerable tmpdir handling"
+   },
+   {
+    "id": "PYSEC-2026-1845",
+    "aliases": [
+     "CVE-2025-71176",
+     "GHSA-6w46-j5rx-g56g"
+    ],
+    "fixed": [
+     "9.0.3"
+    ],
+    "summary": "pytest has vulnerable tmpdir handling"
+   }
+  ]
+ }
+}

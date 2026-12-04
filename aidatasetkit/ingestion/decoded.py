@@ -16,6 +16,13 @@ decoded budgets from the one limit the caller already sets, so raising
   by Excel or openpyxl compresses about 7-15x; a deflate bomb about 1000x.
 * **Payload budget** (Parquet, Feather): the decoded Arrow payload may total at
   most :data:`DECODED_EXPANSION` x ``max_source_bytes``.
+* **Cell-text budget** (``.xlsx``, ``.xls``): the text of the cells a worksheet
+  yields may total at most the archive budget (R5-A). Written inline, cell text
+  sits inside the sheet XML, so the archive budget already bounds it; a shared
+  string table lets one stored string be referenced from every cell, and pandas
+  3 copies each reference into its own string buffer. Without this budget an
+  8 KB ``.xlsx`` (one 1,000,000-character shared string, 1,000 references)
+  asked for a gigabyte.
 
 These are limits on what the file *declares* and on what is measured while it
 is read in bounded steps. They are not a hard ceiling on the process's memory:
@@ -44,10 +51,13 @@ __all__ = [
     "MAX_COMPRESSION_RATIO",
     "RATIO_FLOOR_BYTES",
     "archive_budget",
+    "cell_text_budget",
+    "cell_text_limit_error",
     "decoded_budget",
     "decoded_limit_error",
     "memory_limit_error",
     "read_snapshot",
+    "text_length",
 ]
 
 #: ``.xlsx`` members may declare at most this many times ``max_source_bytes`` in total.
@@ -69,6 +79,34 @@ def archive_budget(limits: IngestionLimits) -> int | None:
     if limits.max_source_bytes is None:
         return None
     return ARCHIVE_EXPANSION * limits.max_source_bytes
+
+
+def cell_text_budget(limits: IngestionLimits) -> int | None:
+    """Characters of cell text one worksheet may yield in total, or ``None``.
+
+    The archive budget: no more text than the archive could have declared had
+    every string been written inline. It binds only when shared strings fan out.
+    """
+    return archive_budget(limits)
+
+
+def text_length(values: tuple[object, ...]) -> int:
+    """Characters (or bytes) of the textual values in one row; other types count 0."""
+    return sum(len(value) for value in values if isinstance(value, (str, bytes, bytearray)))
+
+
+def cell_text_limit_error(path: Path, budget: int, observed: int) -> DecodedSizeLimitError:
+    """The refusal for worksheet cell text past :func:`cell_text_budget`."""
+    return DecodedSizeLimitError(
+        f"{path.name}: the worksheet's cells hold more than {budget} characters of text "
+        f"({observed} so far). Shared strings let one stored string be repeated in every "
+        "cell; the expanded text is refused before a DataFrame is built. Raise "
+        "max_source_bytes to accept more text.",
+        limit_name="max_decoded_bytes",
+        configured_limit=budget,
+        observed_value=observed,
+        input_kind=SourceKind.FILE.value,
+    )
 
 
 def decoded_budget(limits: IngestionLimits) -> int | None:

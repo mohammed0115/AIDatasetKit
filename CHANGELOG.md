@@ -9,6 +9,42 @@ Versions before `1.0` may change public interfaces and the artifact schema; see
 First alpha, not yet released: nothing has been published to PyPI, TestPyPI or
 as a GitHub release, and no version is tagged. Everything below is new.
 
+### R5-A: dependencies and input amplification (r5a-candidate)
+
+- **DEP-003.** The `parquet` extra requires `pyarrow>=17.0.0` (was 14.0.1).
+  Advisory feeds list pyarrow below 17 under CVE-2024-52338 / PYSEC-2024-161.
+  `constraints/minimum.txt` pins 17.0.0. No code or test assumed an older
+  pyarrow.
+- **DEP-002.** The reserved `boosting` extra requires `lightgbm>=4.6.0` (was
+  4.0.0, PYSEC-2024-231). The extra stays: `models/registry.py` maps the
+  boosting import names to it, and CI installs it. xgboost 2.0.0 and catboost
+  1.2 keep their floors; no advisory was reported for them.
+- **Hash-locked installs.** `constraints/locks/` holds hash-pinned,
+  cross-platform (`uv pip compile --universal --generate-hashes`) lock files for
+  the minimum (Python 3.11) and reference (Python 3.12) stacks. CI still
+  installs with `-c constraints/*.txt`; see the R5-A report for the proposed
+  `--require-hashes` job.
+- **NEW-R5A-001 (P1): shared-string fan-out.** One shared string referenced
+  from many cells was copied per cell by pandas 3 (Arrow strings): an 8 KB
+  `.xlsx` (a 1,000,000-character string referenced 1,000 times) asked for 1 GB
+  and ended in a raw `ArrowMemoryError`; a 724 KB `.xls` asked for 655 MB. The
+  streamed cell text of `.xlsx` and `.xls` worksheets is now measured against
+  the archive budget (8 x `max_source_bytes`) and refused with
+  `DecodedSizeLimitError` (`max_decoded_bytes`). Running out of memory while
+  the frame is built is a `ResourceLimitError` (`memory`), not a raw error.
+- **NEW-R5A-002 (P2): `.xlsx` shared string table.** openpyxl holds the whole
+  table as Python strings (about 7x its XML) before any cell is read. It is now
+  counted first (located through `[Content_Types].xml` as openpyxl locates it,
+  any namespace prefix) and refused past `max_cells` with `CellLimitError`. A
+  table declaring a DTD is refused as malformed.
+- **NEW-R5A-003 (P3): `.xls` row padding.** xlrd padded every row to the widest
+  one before the cell limit applied; a 5 KB file with one cell at the last row
+  and column allocated about 190 MB first. xlrd now reads ragged rows and the
+  reader pads with missing cells after the shape is accepted. Values are
+  unchanged.
+- Pinned by `tests/unit/test_r5a_excel_amplification.py` (fixtures generated
+  in the test, a few KB each) and `tests/unit/test_r5a_dependency_locks.py`.
+
 ### R4-A: facade typing (r4a-candidate)
 
 - **ARCH-004 residual.** The 39 facade delegates that forwarded `**kwargs: Any`

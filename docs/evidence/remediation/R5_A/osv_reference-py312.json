@@ -1,0 +1,33 @@
+{
+ "scanner": "OSV api.osv.dev v1 querybatch",
+ "lock": "constraints/locks/reference-py312.txt",
+ "scan_time_utc": "2026-12-04T17:45:09+00:00",
+ "packages_scanned": 73,
+ "vulnerable_packages": 1,
+ "findings": {
+  "pytest==8.3.3": [
+   {
+    "id": "GHSA-6w46-j5rx-g56g",
+    "aliases": [
+     "CVE-2025-71176",
+     "PYSEC-2026-1845"
+    ],
+    "fixed": [
+     "9.0.3"
+    ],
+    "summary": "pytest has vulnerable tmpdir handling"
+   },
+   {
+    "id": "PYSEC-2026-1845",
+    "aliases": [
+     "CVE-2025-71176",
+     "GHSA-6w46-j5rx-g56g"
+    ],
+    "fixed": [
+     "9.0.3"
+    ],
+    "summary": "pytest has vulnerable tmpdir handling"
+   }
+  ]
+ }
+}

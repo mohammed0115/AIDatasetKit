@@ -1,0 +1,40 @@
+before-ref fanout_100.xlsx {"base_mb": 102, "result": "loaded (100, 1)", "dtypes": ["str"], "peak_mb": 296, "secs": 0.91}
+before-ref fanout_300.xlsx {"base_mb": 100, "result": "ArrowMemoryError", "msg": "realloc of size 512000000 failed", "limit": null, "peak_mb": 417, "secs": 1.11}
+before-ref fanout_1k.xlsx {"base_mb": 100, "result": "ArrowMemoryError", "msg": "realloc of size 512000000 failed", "limit": null, "peak_mb": 417, "secs": 1.5}
+before-ref fanout_30k.xlsx {"base_mb": 100, "result": "ArrowMemoryError", "msg": "realloc of size 512000000 failed", "limit": null, "peak_mb": 426, "secs": 1.73}
+before-ref table_2000000.xlsx {"base_mb": 100, "result": "loaded (1, 1)", "dtypes": ["str"], "peak_mb": 388, "secs": 47.48}
+before-ref laughs.xlsx {"base_mb": 100, "result": "MalformedInputError", "msg": "laughs.xlsx is not a readable .xlsx file (ParseError).", "limit": null, "peak_mb": 148, "secs": 0.38}
+before-ref far_cell.xls {"base_mb": 100, "result": "CellLimitError", "msg": "far_cell.xls exceeds the cell limit (16777216 > 10000000).", "limit": "max_cells", "peak_mb": 295, "secs": 0.82}
+before-ref sst_fanout_20k.xls {"base_mb": 100, "result": "ArrowMemoryError", "msg": "realloc of size 536870912 failed", "limit": null, "peak_mb": 435, "secs": 1.27}
+before-ref blanks_4000.xls {"base_mb": 100, "result": "loaded (3999, 256)", "dtypes": ["object"], "peak_mb": 140, "secs": 4.19}
+before-ref sst_table_1m.xls {"base_mb": 100, "result": "loaded (1, 1)", "dtypes": ["float64"], "peak_mb": 170, "secs": 2.36}
+after-ref fanout_100.xlsx {"base_mb": 100, "result": "loaded (100, 1)", "dtypes": ["str"], "peak_mb": 296, "secs": 0.95}
+after-ref fanout_300.xlsx {"base_mb": 100, "result": "ResourceLimitError", "msg": "fanout_300.xlsx could not be decoded within the available memory after 0 decoded bytes. The file is refused as too large to read, not as malformed.", "limit": "memory", "peak_mb": 417, "secs": 1.37}
+after-ref fanout_1k.xlsx {"base_mb": 100, "result": "DecodedSizeLimitError", "msg": "fanout_1k.xlsx: the worksheet's cells hold more than 536870912 characters of text (537000001 so far). Shared strings let one stored string be repeated in every cell; the expanded text is refused befor", "limit": "max_decoded_bytes", "peak_mb": 109, "secs": 0.34}
+after-ref fanout_30k.xlsx {"base_mb": 100, "result": "DecodedSizeLimitError", "msg": "fanout_30k.xlsx: the worksheet's cells hold more than 536870912 characters of text (537000001 so far). Shared strings let one stored string be repeated in every cell; the expanded text is refused befo", "limit": "max_decoded_bytes", "peak_mb": 112, "secs": 1.04}
+after-ref table_2000000.xlsx {"base_mb": 100, "result": "loaded (1, 1)", "dtypes": ["str"], "peak_mb": 388, "secs": 60.77}
+after-ref laughs.xlsx {"base_mb": 100, "result": "MalformedInputError", "msg": "laughs.xlsx: the shared string table declares a DTD. Office Open XML parts may not, and an entity could expand into entries the size checks never saw.", "limit": null, "peak_mb": 107, "secs": 0.26}
+after-ref far_cell.xls {"base_mb": 100, "result": "CellLimitError", "msg": "far_cell.xls exceeds the cell limit (16777216 > 10000000).", "limit": "max_cells", "peak_mb": 117, "secs": 0.29}
+after-ref sst_fanout_20k.xls {"base_mb": 100, "result": "DecodedSizeLimitError", "msg": "sst_fanout_20k.xls: the worksheet's cells hold more than 536870912 characters of text (536887296 so far). Shared strings let one stored string be repeated in every cell; the expanded text is refused b", "limit": "max_decoded_bytes", "peak_mb": 110, "secs": 0.52}
+after-ref blanks_4000.xls {"base_mb": 100, "result": "loaded (3999, 256)", "dtypes": ["object"], "peak_mb": 139, "secs": 8.22}
+after-ref sst_table_1m.xls {"base_mb": 100, "result": "loaded (1, 1)", "dtypes": ["float64"], "peak_mb": 170, "secs": 3.66}
+before-min fanout_100.xlsx {"base_mb": 103, "result": "loaded (100, 1)", "dtypes": ["object"], "peak_mb": 112, "secs": 0.74}
+before-min fanout_300.xlsx {"base_mb": 101, "result": "loaded (300, 1)", "dtypes": ["object"], "peak_mb": 113, "secs": 0.38}
+before-min fanout_1k.xlsx {"base_mb": 101, "result": "loaded (1000, 1)", "dtypes": ["object"], "peak_mb": 113, "secs": 0.42}
+before-min fanout_30k.xlsx {"base_mb": 102, "result": "loaded (30000, 1)", "dtypes": ["object"], "peak_mb": 117, "secs": 2.06}
+before-min table_2000000.xlsx {"base_mb": 102, "result": "loaded (1, 1)", "dtypes": ["object"], "peak_mb": 421, "secs": 68.02}
+before-min laughs.xlsx {"base_mb": 102, "result": "MalformedInputError", "msg": "laughs.xlsx is not a readable .xlsx file (ParseError).", "limit": null, "peak_mb": 151, "secs": 0.32}
+before-min far_cell.xls {"base_mb": 102, "result": "CellLimitError", "msg": "far_cell.xls exceeds the cell limit (16777216 > 10000000).", "limit": "max_cells", "peak_mb": 296, "secs": 1.17}
+before-min sst_fanout_20k.xls {"base_mb": 102, "result": "loaded (20000, 1)", "dtypes": ["object"], "peak_mb": 112, "secs": 0.3}
+before-min blanks_4000.xls {"base_mb": 102, "result": "loaded (3999, 256)", "dtypes": ["object"], "peak_mb": 139, "secs": 4.19}
+before-min sst_table_1m.xls {"base_mb": 102, "result": "loaded (1, 1)", "dtypes": ["float64"], "peak_mb": 187, "secs": 2.33}
+after-min fanout_100.xlsx {"base_mb": 101, "result": "loaded (100, 1)", "dtypes": ["object"], "peak_mb": 113, "secs": 0.17}
+after-min fanout_300.xlsx {"base_mb": 102, "result": "loaded (300, 1)", "dtypes": ["object"], "peak_mb": 113, "secs": 0.17}
+after-min fanout_1k.xlsx {"base_mb": 102, "result": "DecodedSizeLimitError", "msg": "fanout_1k.xlsx: the worksheet's cells hold more than 536870912 characters of text (537000001 so far). Shared strings let one stored string be repeated in every cell; the expanded text is refused befor", "limit": "max_decoded_bytes", "peak_mb": 112, "secs": 0.24}
+after-min fanout_30k.xlsx {"base_mb": 102, "result": "DecodedSizeLimitError", "msg": "fanout_30k.xlsx: the worksheet's cells hold more than 536870912 characters of text (537000001 so far). Shared strings let one stored string be repeated in every cell; the expanded text is refused befo", "limit": "max_decoded_bytes", "peak_mb": 114, "secs": 0.4}
+after-min table_2000000.xlsx {"base_mb": 102, "result": "loaded (1, 1)", "dtypes": ["object"], "peak_mb": 422, "secs": 75.09}
+after-min laughs.xlsx {"base_mb": 101, "result": "MalformedInputError", "msg": "laughs.xlsx: the shared string table declares a DTD. Office Open XML parts may not, and an entity could expand into entries the size checks never saw.", "limit": null, "peak_mb": 109, "secs": 0.36}
+after-min far_cell.xls {"base_mb": 101, "result": "CellLimitError", "msg": "far_cell.xls exceeds the cell limit (16777216 > 10000000).", "limit": "max_cells", "peak_mb": 119, "secs": 0.45}
+after-min sst_fanout_20k.xls {"base_mb": 102, "result": "DecodedSizeLimitError", "msg": "sst_fanout_20k.xls: the worksheet's cells hold more than 536870912 characters of text (536887296 so far). Shared strings let one stored string be repeated in every cell; the expanded text is refused b", "limit": "max_decoded_bytes", "peak_mb": 111, "secs": 0.64}
+after-min blanks_4000.xls {"base_mb": 101, "result": "loaded (3999, 256)", "dtypes": ["object"], "peak_mb": 140, "secs": 13.37}
+after-min sst_table_1m.xls {"base_mb": 102, "result": "loaded (1, 1)", "dtypes": ["float64"], "peak_mb": 187, "secs": 4.78}
