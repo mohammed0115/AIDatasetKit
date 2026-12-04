@@ -9,6 +9,24 @@ Versions before `1.0` may change public interfaces and the artifact schema; see
 First alpha, not yet released: nothing has been published to PyPI, TestPyPI or
 as a GitHub release, and no version is tagged. Everything below is new.
 
+### R5-C: equal values and labels (r5c-candidate)
+
+Policy D-064: a bool is never merged with a number; text never with a number;
+equal numbers of different types (`1`, `1.0`) are one value.
+
+- **NEW-R5B-001 (P2).** `FrequencyTable`, `TaskDetector` (classification
+  profile) and `multi_value_frequencies(by=)` raise `ValidationError` for an
+  object column holding `True` and `1` (or `False` and `0`); they used to count
+  them as one value. `group_aggregate` keeps them as separate groups.
+- **NEW-R5B-002 (P2).** `assign_categorical_segments` raises `SchemaError` when
+  two distinct values share a text form (`0` and `"0"`) instead of merging
+  them into one segment. `deterministic_score`'s
+  `attrs["missing_values_treated_as_zero"]` is keyed by the real column label
+  (API change: an int column `0` is now key `0`, not `"0"`).
+- **NEW-R5B-003 (P3).** `compare_datasets` raises `SchemaError` for column
+  labels sharing a text form (it raised a raw `KeyError`), and compares a
+  non-text label present on both sides (it raised `KeyError` too).
+
 ### R5-A: dependencies and input amplification (r5a-candidate)
 
 - **DEP-003.** The `parquet` extra requires `pyarrow>=17.0.0` (was 14.0.1).
