@@ -141,17 +141,18 @@ def _from_columns_list(
                 f"columns[{index}].role must be 'required' or 'optional', got {role_raw!r}."
             ) from error
         type_raw = entry.get("type")
+        type_message = (
+            f"columns[{index}].type must be one of "
+            f"{[item.value for item in ExpectedType]}, got {type_raw!r}."
+        )
+        if not isinstance(type_raw, str):
+            # The same refusal ExpectedType(type_raw) gives for a non-string;
+            # checked first so the value reaching ExpectedType is typed str.
+            raise ValidationError(type_message)
         try:
-            if not isinstance(type_raw, str):
-                # Same refusal ExpectedType(type_raw) gives for a non-string;
-                # explicit so the value reaching ExpectedType is typed str.
-                raise ValueError(type_raw)
             expected = ExpectedType(type_raw)
         except ValueError as error:
-            raise ValidationError(
-                f"columns[{index}].type must be one of "
-                f"{[item.value for item in ExpectedType]}, got {type_raw!r}."
-            ) from error
+            raise ValidationError(type_message) from error
         allowed = entry.get("allowed_values")
         if allowed is not None and not isinstance(allowed, list):
             raise ValidationError(
