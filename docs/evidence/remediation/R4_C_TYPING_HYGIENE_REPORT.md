@@ -172,6 +172,35 @@ records split on. Check for an unclosed or stray quote character."` instead of
 "between 3 and 3 fields". Ragged rows keep the width message, including ragged
 rows before a stray quote. Test: `tests/unit/test_r4c_delimited_messages.py` (5).
 
+## 7b. NEW-R4B-001 (added by the coordinator): str(label) keying
+
+`statistics/multivariate.py::multivariate_summary` built its column list as
+`str(col)` and then selected `frame.loc[:, names]`, so columns `0` and `"0"`
+both resolved to `"0"` (correlation 1.0 / None instead of numpy's -0.1159 /
+0.0). Fixed: columns are selected by position (`iloc`); explicit `columns=`
+are resolved to the position of their real label, and a label occurring more
+than once is refused with `SchemaError`; equal positions (not equal labels)
+get 1.0; VIF drops the column by position. The `columns` field keeps its
+text form, so a collision adds the warning `column_labels_share_text_form`.
+The correlation loop moved to `_correlation_matrix` (the ARCH-010 ratchet
+caught the function reaching 124 lines).
+
+Same-pattern scan of `statistics/**` and `segmentation/**`:
+
+| Site | Pattern | Action |
+|---|---|---|
+| `segmentation/api.py::assign_rule_segments` | `out[str(column)]` lookup | fixed: real label |
+| `statistics/frequency.py::FrequencyTable.to_dict` | `{str(value): count}`; `1` and `"1"` merged, a count lost (`[1,"1","1",2]` -> `{"1": 1, "2": 1}`) | refused with `ValidationError` (new finding, recorded here as **NEW-R4C-001, P3**, fixed) |
+| `segmentation/api.py::deterministic_score` | `zero_filled[str(column)]` in `frame.attrs` | residual, display only: two weighted columns `0`/`"0"` both with missing values report one count |
+| `segmentation/api.py::assign_numeric_bins` | `str(label)` for bin labels | not a lookup; `1` and `"1"` as labels are refused as non-unique (correct) |
+| `statistics/frequency.py` sort key `str(pair[0])` | ordering only | no defect |
+
+Repro and result: `R4_C/new_r4b_001_multivariate_label_collision.py`,
+`R4_C/new_r4b_001_after.out` (both stacks). Test:
+`tests/unit/test_r4c_label_collisions.py` (6) with `np.corrcoef` as oracle,
+green on both stacks; tests of the touched APIs (facade, r2c statistics, g9
+context, api guide, r3b fuzz, frequency, d028 tracks): 251 passed on both.
+
 ## 8. Gates
 
 - ruff `aidatasetkit tests scripts`: clean (`R4_C/ruff.out`).
@@ -187,6 +216,6 @@ FULL_SUITE_PLACEHOLDER
 
 ## 10. New defects
 
-None found at P0/P1/P2. Observation (not a defect, documented): group-wise
+NEW-R4C-001 (P3, fixed): `FrequencyTable.to_dict` merged values with one text form (section 7b). No P0/P1/P2 found. Observation (not a defect, documented): group-wise
 `fill_missing` leaves rows with a missing group key unfilled (pandas
 `dropna=True` default); recorded in the ARCH-009 policy table and limitations.

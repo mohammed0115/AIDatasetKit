@@ -529,6 +529,17 @@ behaviour. They are listed here so nobody relies on them unknowingly.
 - **Long functions (ARCH-010).** 19 functions remain at 120 lines or more
   (listed in `tests/unit/test_r4c_function_length_ratchet.py`); they may shrink
   but not grow, and no new function may reach 120 lines.
+- **Columns are addressed by position or real label (NEW-R4B-001).**
+  `multivariate_summary` no longer looks columns up by their text form: a frame
+  with columns `0` and `"0"` gets correct correlations (it read `"0"` twice),
+  but `columns` in the result still shows text, so both appear as `"0"`; the
+  warning `column_labels_share_text_form` says so and the order is the frame's.
+  A selected label that occurs more than once in the frame is refused
+  (`SchemaError`). `assign_rule_segments` uses a rule's `column` as the real
+  label (a rule naming `0` no longer matches a column `"0"`).
+  `FrequencyTable.to_dict` refuses (`ValidationError`) a table where distinct
+  values share a text form (`1` and `"1"`), which used to merge them into one
+  key and lose a count; `to_frame` keeps the values.
 - **Helpers kept apart on purpose (ARCH-005).** `segmentation`'s
   frame check (message without the received type), `transform`'s column-name
   check (reports the offending index) and the three module-private `_jsonable`

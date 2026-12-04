@@ -20,6 +20,13 @@ Behaviour changes:
   delimiter auto-detection, is still refused with `MalformedInputError`, but
   the message now names the malformed quoting and its line (as with
   `delimiter=","`) instead of "between 3 and 3 fields".
+- **NEW-R4B-001.** `multivariate_summary` addresses columns by position: on a
+  frame with columns `0` and `"0"` it reported correlation 1.0 and `None` (it
+  read `"0"` twice); it now matches numpy and adds the warning
+  `column_labels_share_text_form`. A duplicated real label in the selection is
+  refused with `SchemaError`. Same pattern fixed in `assign_rule_segments`
+  (real label, not `str(label)`); `FrequencyTable.to_dict` raises
+  `ValidationError` instead of silently merging values with one text form.
 - **mypy B1.** The SQLite `setconfig` hardening is gated on Python 3.12+ (it
   was already skipped on 3.11, now explicitly and disclosed in
   `docs/limitations.md`). `ModelFactory.create` is annotated `Fittable`
