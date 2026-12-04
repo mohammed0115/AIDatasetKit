@@ -315,6 +315,13 @@ def check_id_like_columns(
 # --------------------------------------------------------------------------- #
 
 
+def _holds_text(values: pd.Series) -> bool:
+    """Whether any inspected value is actually a string (not a number held as object)."""
+    if pd.api.types.is_string_dtype(values.dtype) and values.dtype != object:
+        return True
+    return any(isinstance(value, str) for value in values)
+
+
 def check_numeric_stored_as_text(
     frame: pd.DataFrame, context: QualityContext
 ) -> list[QualityIssue]:
@@ -339,9 +346,12 @@ def check_numeric_stored_as_text(
         if profile.detected_kind is not ColumnKind.CATEGORICAL or not profile.count:
             continue
 
-        sample = frame[profile.name].dropna().head(_TEXT_SAMPLE_SIZE).astype(str)
-        if sample.empty:
+        values = frame[profile.name].dropna().head(_TEXT_SAMPLE_SIZE)
+        if values.empty or not _holds_text(values):
+            # Real numbers held in an object column are not "stored as text"
+            # (a SQLite REAL column read as object did that; NEW-R6-004).
             continue
+        sample = values.astype(str)
 
         parsed = pd.to_numeric(sample, errors="coerce")
         numeric_ratio = float(parsed.notna().sum()) / float(len(sample))

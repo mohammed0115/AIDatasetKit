@@ -30,7 +30,8 @@ from aidatasetkit.core.exceptions import (
     UnsupportedFormatError,
 )
 from aidatasetkit.ingestion.columnar import read_columnar
-from aidatasetkit.ingestion.delimited import plan_delimited
+from aidatasetkit.ingestion.decoded import memory_limit_error
+from aidatasetkit.ingestion.delimited import DelimitedPlan, plan_delimited
 from aidatasetkit.ingestion.encoding_detect import detect_text_encoding
 from aidatasetkit.ingestion.excel import read_excel
 from aidatasetkit.ingestion.xls import read_xls
@@ -46,6 +47,12 @@ from aidatasetkit.ingestion.types import (
     _cells_exceed,
 )
 from aidatasetkit.ingestion.sqlite import read_sqlite
+from aidatasetkit.ingestion.text_values import (
+    check_text_columns,
+    csv_value_kwargs,
+    missing_marker_notes,
+    protect_codes,
+)
 from aidatasetkit.ingestion.xml_table import read_xml_table
 from aidatasetkit.ingestion.yaml_table import read_yaml_table
 
@@ -181,6 +188,11 @@ def _from_file(
     if fmt is not TableFormat.SQLITE and table is not None:
         raise InvalidIngestionOptionsError(
             f"table= applies to SQLite files only; {path.name} is {fmt.value}."
+        )
+    if options.reads_text_values and fmt not in (TableFormat.CSV, TableFormat.TSV):
+        raise InvalidIngestionOptionsError(
+            f"na_values and text_columns apply to CSV and TSV; {path.name} is {fmt.value}, "
+            "whose reader keeps every text value as it is and reads only empty cells as missing."
         )
 
     # CSV/TSV: one bounded read of one handle; detection, validation and the
@@ -326,7 +338,7 @@ def _from_file(
             selector=selector,
         )
     if fmt is TableFormat.XLS:
-        frame, selector = read_xls(path, fmt, options, limits, sheet=sheet)
+        frame, selector, xls_notes = read_xls(path, fmt, options, limits, sheet=sheet)
         return LoadedTable(
             frame=frame,
             metadata=LoadMetadata(
@@ -339,31 +351,29 @@ def _from_file(
                 row_count=int(len(frame)),
                 column_count=int(frame.shape[1]),
                 memory_bytes=_memory(frame),
-                warnings=(),
+                warnings=xls_notes,
             ),
             selector=selector,
         )
 
     if snapshot is None or identity is None:  # every delimited format was read above
         snapshot, identity = _read_snapshot(path, limits.max_source_bytes)
+    return _load_delimited(path, fmt, options, limits, snapshot, identity, detect_notes)
+
+
+def _load_delimited(
+    path: Path,
+    fmt: TableFormat,
+    options: LoadOptions,
+    limits: IngestionLimits,
+    snapshot: bytes,
+    identity: tuple[int, ...],
+    detect_notes: tuple[str, ...],
+) -> LoadedTable:
+    """Plan, parse and check a CSV/TSV snapshot; keep codes and marker text (R6-fix)."""
     plan = plan_delimited(path, fmt, options, limits, data=snapshot)
-    try:
-        frame = pd.read_csv(
-            io.BytesIO(snapshot),
-            sep=plan.delimiter,
-            encoding=plan.encoding,
-            header=0 if options.header else None,
-            skip_blank_lines=True,
-        )
-    except UnicodeDecodeError as error:
-        raise EncodingError(
-            f"{path.name} cannot be decoded as {plan.encoding} (byte offset {error.start})."
-        ) from None
-    except (pd.errors.ParserError, pd.errors.EmptyDataError, ValueError) as error:
-        raise MalformedInputError(
-            f"{path.name} passed validation but pandas could not parse it "
-            f"({type(error).__name__}). Refused rather than read differently."
-        ) from None
+    check_text_columns(path.name, options, plan.names)
+    frame = _parse_delimited(path, snapshot, plan, options)
 
     if _file_identity(path) != identity:
         raise MalformedInputError(
@@ -376,6 +386,12 @@ def _from_file(
             f"{plan.columns} column(s), pandas found {len(frame)} and {frame.shape[1]}. "
             "Two parsers disagreeing about a file means it cannot be read reliably."
         )
+    frame, code_notes = protect_codes(
+        frame,
+        snapshot,
+        plan.delimiter,
+        lambda positions: _parse_delimited(path, snapshot, plan, options, text_positions=positions),
+    )
     metadata = LoadMetadata(
         source_kind=SourceKind.FILE,
         format=fmt,
@@ -386,9 +402,50 @@ def _from_file(
         row_count=int(len(frame)),
         column_count=int(frame.shape[1]),
         memory_bytes=_memory(frame),
-        warnings=detect_notes + plan.warnings,
+        warnings=detect_notes + plan.warnings + code_notes + missing_marker_notes(frame, options),
     )
     return LoadedTable(frame=frame, metadata=metadata)
+
+
+def _parse_delimited(
+    path: Path,
+    snapshot: bytes,
+    plan: DelimitedPlan,
+    options: LoadOptions,
+    *,
+    text_positions: list[int] | None = None,
+) -> pd.DataFrame:
+    """One ``pandas.read_csv`` of the snapshot under the plan and the value policy.
+
+    With ``text_positions`` only those columns are read, all as text (the
+    re-read :func:`~aidatasetkit.ingestion.text_values.protect_codes` asks for).
+    """
+    extra: dict[str, Any] = csv_value_kwargs(options)
+    if plan.needs_names:
+        extra["names"] = list(plan.names)
+    if text_positions is not None:
+        extra["usecols"] = text_positions
+        extra["dtype"] = str
+    elif options.text_columns:
+        extra["dtype"] = dict.fromkeys(options.text_columns, str)
+    try:
+        return pd.read_csv(
+            io.BytesIO(snapshot),
+            sep=plan.delimiter,
+            encoding=plan.encoding,
+            header=0 if options.header else None,
+            skip_blank_lines=True,
+            **extra,
+        )
+    except UnicodeDecodeError as error:
+        raise EncodingError(
+            f"{path.name} cannot be decoded as {plan.encoding} (byte offset {error.start})."
+        ) from None
+    except (pd.errors.ParserError, pd.errors.EmptyDataError, ValueError) as error:
+        raise MalformedInputError(
+            f"{path.name} passed validation but pandas could not parse it "
+            f"({type(error).__name__}). Refused rather than read differently."
+        ) from None
 
 
 def _file_identity(path: Path) -> tuple[int, ...]:
@@ -453,7 +510,9 @@ def _read_snapshot(path: Path, limit: int | None) -> tuple[bytes, tuple[int, ...
 
     At most ``limit + 1`` bytes are read from one handle, so a file that grew or
     was swapped for a larger one after the size check is refused without being
-    held whole. The identity is taken from the open handle before and after the
+    held whole. They are read in chunks: ``read(limit + 1)`` would have CPython
+    reserve the whole limit up front for every file, however small (NEW-R6-005).
+    Running out of memory is the library's :class:`ResourceLimitError`. The identity is taken from the open handle before and after the
     read; a file rewritten, truncated or appended to during the read is refused.
     Validation and parsing then use only the returned bytes.
 
@@ -462,7 +521,10 @@ def _read_snapshot(path: Path, limit: int | None) -> tuple[bytes, tuple[int, ...
     """
     with os.fdopen(_open_regular(path), "rb") as handle:
         before = os.fstat(handle.fileno())
-        data = handle.read() if limit is None else handle.read(limit + 1)
+        try:
+            data = handle.read() if limit is None else _read_bounded(handle, limit + 1)
+        except MemoryError as error:
+            raise memory_limit_error(path, limit, 0) from error
         after = os.fstat(handle.fileno())
     if limit is not None and len(data) > limit:
         observed = max(len(data), int(after.st_size))
@@ -486,6 +548,22 @@ def _read_snapshot(path: Path, limit: int | None) -> tuple[bytes, tuple[int, ...
             "stable."
         )
     return data, _identity(on_path)
+
+
+_SNAPSHOT_CHUNK = 1 << 20
+
+
+def _read_bounded(handle: io.BufferedReader, most: int) -> bytes:
+    """At most ``most`` bytes, read in chunks of at most :data:`_SNAPSHOT_CHUNK`."""
+    chunks: list[bytes] = []
+    total = 0
+    while total < most:
+        chunk = handle.read(min(_SNAPSHOT_CHUNK, most - total))
+        if not chunk:
+            break
+        chunks.append(chunk)
+        total += len(chunk)
+    return b"".join(chunks)
 
 
 #: ``os.stat`` and ``os.fstat`` disagree on st_dev/st_ino on Windows.

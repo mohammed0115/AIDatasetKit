@@ -128,9 +128,14 @@ SUPPORTED_DELIMITERS: tuple[str, ...] = (",", ";", "\t", "|")
 
 #: Encodings that may be named. Nothing is guessed: ``utf-8`` is the default,
 #: a UTF-8 byte-order mark switches it to ``utf-8-sig``, and anything else must
-#: be asked for by name. ``latin-1`` decodes every byte sequence, so choosing it
-#: for a file in another encoding cannot fail -- it produces the wrong text.
-SUPPORTED_ENCODINGS: tuple[str, ...] = ("utf-8", "utf-8-sig", "latin-1", "cp1256")
+#: be asked for by name (or probed with ``detect_encoding=True``). ``latin-1``
+#: decodes every byte sequence, so choosing it for a file in another encoding
+#: cannot fail -- it produces the wrong text. ``cp1252`` (Windows-1252, the usual
+#: encoding of Western-European spreadsheet exports) was added in R6-fix.
+SUPPORTED_ENCODINGS: tuple[str, ...] = ("utf-8", "utf-8-sig", "latin-1", "cp1256", "cp1252")
+
+#: Human-readable list used in refusal messages.
+_SUPPORTED_ENCODINGS_TEXT = ", ".join(SUPPORTED_ENCODINGS)
 
 DEFAULT_ENCODING = "utf-8"
 
@@ -149,18 +154,34 @@ class LoadOptions:
         delimiter: ``None`` to detect, or one of :data:`SUPPORTED_DELIMITERS`
             to use that one. An explicit delimiter skips detection, never
             validation.
-        header: Whether the first record names the columns. With ``False`` the
-            columns are numbered from 0 and every record is data.
+        header: Whether the first record names the columns. With ``False``
+            every record is data and the columns are named ``column_1`` ..
+            ``column_n`` (1-based strings, so every transform can address
+            them; R6-fix, NEW-R6-003).
         detect_encoding: When ``True``, attempt a conservative encoding probe
-            (BOM, then utf-8, then cp1256). ``latin-1`` is never auto-selected
-            because it decodes every byte sequence. Default remains explicit
-            ``utf-8`` with no guessing (G1-17).
+            (BOM, then utf-8, then cp1256 *or* cp1252 decided by whether the
+            non-ASCII bytes form Arabic words or sit inside Latin words; an
+            undecidable file is refused naming both). ``latin-1`` is never
+            auto-selected because it decodes every byte sequence. Default
+            remains explicit ``utf-8`` with no guessing (G1-17).
+        na_values: CSV/TSV only. Extra cell texts read as missing values, in
+            addition to empty cells. The default ``()`` treats **only empty
+            cells** as missing: text such as ``NA``, ``None``, ``null`` or
+            ``N/A`` stays text (R6-fix, NEW-R6-001). Pass e.g. ``("NA",)`` for
+            a file that uses ``NA`` as its missing marker.
+        text_columns: CSV/TSV only. Column names (``column_N`` with
+            ``header=False``) read verbatim as text, never as numbers. Columns
+            whose digit strings carry leading zeros are kept as text without
+            being named here (R6-fix, NEW-R6-007); this option forces it for
+            any other column. Every name must exist in the file.
     """
 
     encoding: str = DEFAULT_ENCODING
     delimiter: str | None = None
     header: bool = True
     detect_encoding: bool = False
+    na_values: tuple[str, ...] = ()
+    text_columns: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         if not isinstance(self.encoding, str):
@@ -191,10 +212,31 @@ class LoadOptions:
             raise InvalidIngestionOptionsError(
                 f"detect_encoding must be True or False, got {self.detect_encoding!r}."
             )
+        object.__setattr__(self, "na_values", _string_tuple("na_values", self.na_values))
+        object.__setattr__(self, "text_columns", _string_tuple("text_columns", self.text_columns))
 
     @property
     def is_default(self) -> bool:
         return self == LoadOptions()
+
+    @property
+    def reads_text_values(self) -> bool:
+        """Whether a CSV/TSV-only value option (``na_values``, ``text_columns``) is set."""
+        return bool(self.na_values) or bool(self.text_columns)
+
+
+def _string_tuple(name: str, value: object) -> tuple[str, ...]:
+    """A tuple of distinct strings from a tuple or list; anything else is refused.
+
+    A bare string is refused rather than split into characters.
+    """
+    if isinstance(value, str) or not isinstance(value, (tuple, list)):
+        raise InvalidIngestionOptionsError(
+            f"{name} must be a tuple or list of strings, got {type(value).__name__}."
+        )
+    if not all(isinstance(item, str) for item in value):
+        raise InvalidIngestionOptionsError(f"{name} must contain only strings.")
+    return tuple(dict.fromkeys(value))
 
 
 @dataclass(frozen=True, slots=True)

@@ -11,6 +11,7 @@ from __future__ import annotations
 import sqlite3
 import sys
 from pathlib import Path
+from typing import Any
 
 import pandas as pd
 
@@ -345,7 +346,36 @@ def _fetch_rows(connection: sqlite3.Connection, quoted: str) -> list[tuple]:
 
 
 def _frame(names: list[str], rows: list[tuple]) -> pd.DataFrame:
-    columns = {
-        name: [row[index] for row in rows] for index, name in enumerate(names)
-    }
-    return pd.DataFrame(columns, columns=names, dtype=object)
+    """The table, each column typed by the storage classes it actually holds (NEW-R6-004).
+
+    SQLite types values, not columns: ``typeof()`` of each value is INTEGER,
+    REAL, TEXT, BLOB or NULL, whatever the declared type (its affinity only
+    converts on insert). The value classes are what ``sqlite3`` returns, so:
+
+    * only INTEGER (and NULL) -> ``int64``, or nullable ``Int64`` when a value is NULL;
+    * INTEGER and REAL (and NULL) -> ``float64``, unless an integer is beyond
+      2**53, which float64 cannot hold exactly; then ``object``;
+    * anything with TEXT or BLOB, or only NULL -> ``object``, values as stored.
+    """
+    return pd.DataFrame(
+        {name: _column([row[index] for row in rows]) for index, name in enumerate(names)},
+        columns=names,
+    )
+
+
+_EXACT_FLOAT_INTEGER = 2**53
+
+
+def _column(values: list[Any]) -> pd.Series:
+    present = [value for value in values if value is not None]
+    kinds = {type(value) for value in present}
+    if not present or not kinds <= {int, float}:
+        return pd.Series(values, dtype=object)
+    has_null = len(present) != len(values)
+    if kinds == {int}:
+        if all(-(2**63) <= value < 2**63 for value in present):
+            return pd.Series(values, dtype="Int64" if has_null else "int64")
+        return pd.Series(values, dtype=object)
+    if any(type(value) is int and abs(value) > _EXACT_FLOAT_INTEGER for value in present):
+        return pd.Series(values, dtype=object)
+    return pd.Series([float("nan") if value is None else float(value) for value in values], dtype="float64")

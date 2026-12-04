@@ -79,8 +79,8 @@ def read_xls(
     options: LoadOptions,
     limits: IngestionLimits,
     sheet: "str | None" = None,
-) -> tuple[pd.DataFrame, SourceSelector]:
-    """The frame held by one worksheet of an .xls file, and which worksheet."""
+) -> tuple[pd.DataFrame, SourceSelector, tuple[str, ...]]:
+    """The frame held by one worksheet of an .xls file, which worksheet, and notes."""
     if not isinstance(sheet, str) and sheet is not None:
         raise InvalidIngestionOptionsError(
             f"sheet must name a worksheet, got {type(sheet).__name__}."
@@ -106,7 +106,8 @@ def read_xls(
         if book is not None:
             book.release_resources()
     _reject_long_fields(path, rows, limits)  # selected xls cells
-    return _bounded_frame(path, rows, limits), SourceSelector(kind="sheet", name=title)  # xls sheet evidence
+    frame, notes = _bounded_frame(path, rows, limits)
+    return frame, SourceSelector(kind="sheet", name=title), notes  # xls sheet evidence
 
 
 def _require_xlrd() -> None:
