@@ -250,7 +250,22 @@ def build_analytical_context(
     if _within_budget(context, budget):
         return context
 
+    def reassemble(sections: Mapping[str, ContextSection], dropped: list[str]) -> AnalyticalContext:
+        return _with_visualization_integrity(
+            _assemble(
+                sections=sections,
+                limitations=base_limitations + [f"omitted_sections:{','.join(dropped)}"],
+                warnings=base_warnings,
+                provenance=prov,
+                truth_notes=notes,
+                budget=budget,
+                omitted=tuple(dropped),
+            )
+        )
+
     working = dict(context.sections)
+    present = dict(context.sections)
+    late: list[str] = []
     for key in OMITTABLE_SECTION_KEYS:
         if working[key].status is not SectionStatus.PRESENT:
             continue
@@ -265,26 +280,29 @@ def build_analytical_context(
             ),
             error=None,
         )
-        omitted.append(key)
-        context = _assemble(
-            sections=working,
-            limitations=base_limitations
-            + [f"omitted_sections:{','.join(omitted)}"],
-            warnings=base_warnings,
-            provenance=prov,
-            truth_notes=notes,
-            budget=budget,
-            omitted=tuple(omitted),
-        )
-        context = _with_visualization_integrity(context)
+        late.append(key)
+        context = reassemble(working, omitted + late)
         if _within_budget(context, budget):
+            # Omission follows OMITTABLE_SECTION_KEYS, but a section dropped
+            # earlier may have been dropped only because a later, larger one was
+            # still present. Put each back, most protected first, and keep it
+            # whenever the document still fits (AI-004): a section is omitted
+            # only when the context cannot hold it beside the sections kept.
+            for earlier in reversed(late[:-1]):
+                trial = dict(working)
+                trial[earlier] = present[earlier]
+                kept = [name for name in late if name != earlier]
+                candidate = reassemble(trial, omitted + kept)
+                if _within_budget(candidate, budget):
+                    working, late, context = trial, kept, candidate
             return context
 
     actual = context.serialized_size_bytes()
     raise ContextResourceLimitError(
         "Analytical context exceeds max_serialized_bytes after omitting every "
         f"optional section ({actual} > {budget.max_serialized_bytes}). Mandatory "
-        "fields were not truncated.",
+        f"fields were not truncated. {actual} bytes is the smallest context these "
+        "inputs allow; an empty context alone is about 1.9 KB (AI-005).",
         limit_name="max_serialized_bytes",
         limit_value=budget.max_serialized_bytes,
         actual_value=actual,
@@ -363,7 +381,7 @@ def _initial_section(
     if key in status_overrides:
         status = status_overrides[key]
         if status is SectionStatus.PRESENT and payload is None:
-            raise ValueError(f"section {key!r} marked present but payload is missing")
+            raise ValidationError(f"section {key!r} marked present but payload is missing")
         present = status is SectionStatus.PRESENT
         return ContextSection(
             status=status,
