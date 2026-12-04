@@ -92,7 +92,8 @@ def compare_datasets(
 
     Columns are matched by their text. Two distinct labels that read the same
     (column ``0`` and column ``"0"``, on one side or across the two) would be
-    matched or reported as one column, so they are refused (NEW-R5B-003, R5-C).
+    matched or reported as one column, so they are refused (NEW-R5B-003, R5-C);
+    a non-text label present on both sides (column ``0``) is compared.
 
     Raises:
         SchemaError: Two distinct column labels share a text form.
@@ -108,7 +109,7 @@ def compare_datasets(
     )
     _enforce(left, policy, "left")
     _enforce(right, policy, "right")
-    _refuse_shared_text_labels(left, right)
+    by_text = _labels_by_text(left, right)
 
     left_fp = dataset_fingerprint(left)
     right_fp = dataset_fingerprint(right)
@@ -139,13 +140,14 @@ def compare_datasets(
 
     rows: list[dict[str, Any]] = []
     for col in candidates:
+        label = by_text.get(col, col)  # a shared text name back to its real label
         if not (
-            pd.api.types.is_numeric_dtype(left[col])
-            and pd.api.types.is_numeric_dtype(right[col])
+            pd.api.types.is_numeric_dtype(left[label])
+            and pd.api.types.is_numeric_dtype(right[label])
         ):
             continue
-        left_stat = _stat(left[col], statistic)
-        right_stat = _stat(right[col], statistic)
+        left_stat = _stat(left[label], statistic)
+        right_stat = _stat(right[label], statistic)
         pair = percentage_change(left_stat, right_stat)
         abs_pair = absolute_change(left_stat, right_stat)
         rows.append(
@@ -223,11 +225,12 @@ def compare_datasets(
     )
 
 
-def _refuse_shared_text_labels(left: pd.DataFrame, right: pd.DataFrame) -> None:
-    """Refuse two distinct column labels, on either side, with the same text.
+def _labels_by_text(left: pd.DataFrame, right: pd.DataFrame) -> dict[str, Any]:
+    """Each column's text mapped to its label, refusing two labels with one text.
 
-    With no such pair, matching by text is matching by label, so the result is
-    unchanged. A repeated label (the same label twice) is not a collision here.
+    With no such pair, matching by text is matching by label, and the shared
+    text names are read back through this map (a column ``0`` on both sides is
+    compared, not a ``KeyError``). A repeated label is not a collision here.
     """
     by_text: dict[str, Any] = {}
     for side, frame in (("left", left), ("right", right)):
@@ -240,6 +243,7 @@ def _refuse_shared_text_labels(left: pd.DataFrame, right: pd.DataFrame) -> None:
                     f"and {label!r} ({side}) both read {text!r}. Rename one so the "
                     "columns are not merged."
                 )
+    return by_text
 
 
 def _same_label(a: Any, b: Any) -> bool:
