@@ -126,15 +126,15 @@ class TransformPipeline:
                         raise ValidationError(
                             "join_tables requires frames['right'] in TransformPipeline.run."
                         )
-                    result = apply_join(
+                    joined = apply_join(
                         working, right, operation, limits=self.limits
                     )
-                    record = _from_join(index, result)
-                    working = result.frame
+                    record = _from_join(index, joined)
+                    working = joined.frame
                 else:
-                    result = apply_transform(working, operation, limits=self.limits)
-                    record = _from_transform(index, result)
-                    working = result.frame
+                    transformed = apply_transform(working, operation, limits=self.limits)
+                    record = _from_transform(index, transformed)
+                    working = transformed.frame
                 records.append(record)
             except Exception as exc:  # noqa: BLE001 — record failure then re-raise
                 evidence = operation_evidence(operation)
@@ -157,7 +157,7 @@ class TransformPipeline:
                 self._steps = records
                 raise
         self._steps = records
-        from aidatasetkit.evidence.fingerprint import (
+        from aidatasetkit.core.fingerprint import (
             dataset_fingerprint,
             schema_fingerprint,
         )

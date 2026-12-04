@@ -342,7 +342,8 @@ def _validate_datetime_evidence(value: Mapping[str, Any]) -> None:
     timezone = value["timezone"]
     if timezone is not None and (not isinstance(timezone, str) or not timezone):
         raise EvidenceError("Datetime evidence timezone must be a non-empty string or null.")
-    if minimum is not None:
+    # Both are present here: the check above rejects exactly one being null.
+    if minimum is not None and maximum is not None:
         endpoints_aware = minimum[1]
         if maximum[1] != endpoints_aware:
             raise EvidenceError("Datetime evidence endpoints disagree on timezone awareness.")
@@ -365,7 +366,11 @@ def _validate_datetime_evidence(value: Mapping[str, Any]) -> None:
         raise EvidenceError("Datetime evidence spacing is inconsistent with interval_count.")
     if (minimum_spacing is None) != (maximum_spacing is None):
         raise EvidenceError("Datetime evidence spacing bounds must both be null or present.")
-    if minimum_spacing is not None and minimum_spacing > maximum_spacing:
+    if (
+        minimum_spacing is not None
+        and maximum_spacing is not None
+        and minimum_spacing > maximum_spacing
+    ):
         raise EvidenceError("Datetime evidence minimum_spacing exceeds maximum_spacing.")
 
     regular = value["is_regular"]
