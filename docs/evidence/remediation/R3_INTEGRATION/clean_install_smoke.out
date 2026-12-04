@@ -1,0 +1,43 @@
+# wheel: aidatasetkit-0.1.0a1-py3-none-any.whl built from f475254; clean venv py3.12; installed console script
+import ~/.cache/aidk-clean-r3/lib/python3.12/site-packages/aidatasetkit/__init__.py 0.1.0a1
+star import ok; visualization names 34
+$ aidatasetkit transform t.csv --recipe ok.json --output out.csv
+wrote out.csv
+wrote out.lineage.json
+rc=0
+--- out.csv
+value,note
+10,a
+-5,"'=HYPERLINK(""x"")"
+7,c
+--- lineage steps
+['drop_columns', 'rename_columns']
+$ aidatasetkit transform missing.csv --recipe ok.json --output o2.csv
+error: File not found: missing.csv
+rc=1
+$ aidatasetkit transform t.csv --recipe broken.json --output o3.csv
+error: ConfigurationError: transform recipe broken.json is not valid JSON: Expecting value (line 2, column 1).
+rc=1
+$ aidatasetkit transform t.csv --recipe badcol.json --output o4.csv
+error: ValidationError: drop_columns references missing column(s): ['nope'].
+rc=1
+$ aidatasetkit transform t.csv --recipe ok.json --output o5.csv --max-rows 1
+error: RowLimitError: t.csv exceeds the row limit (2 > 1).
+rc=1
+(eval):17: no matches found: o2*
+--- partial outputs left: 0
+$ aidatasetkit audit ctrl.csv --output-dir aud
+usage: aidatasetkit [-h] [--version] {audit,transform} ...
+error: unrecognized arguments: --output-dir aud
+rc=1
+$ aidatasetkit audit ctrl.csv (column name contains ESC [31m)
+rc=0
+raw ESC bytes in CLI output: 0
+AIDatasetKit audit
+
+Dataset:  ctrl.csv
+          1 rows x 2 columns
+          fingerprint c949f83433c3b133
+
+Verdict:  READY WITH WARNINGS
+          warning finding constant_column on h\x1b[31m

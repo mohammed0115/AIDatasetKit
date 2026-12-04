@@ -45,6 +45,10 @@ NEW = [
       affected_capabilities="G5-11;G7-04", source_location="trends/segment_compare.py:compare_segments; contracts/relationship.py:check_dataset_schema_compatibility",
       fixed_in_sha=SHA, verification="tests/unit/test_r3b_public_fuzz.py (pending list emptied)",
       notes="Found at R3 integration: 49 raw TypeError/ValueError/AttributeError/NotImplementedError escaped compare_segments and check_dataset_schema_compatibility for wrong argument kinds (hidden by R3-B's temporary pending list). Now ValidationTypeError."),
+ dict(finding_id="NEW-R3I-002", severity="P3", release_blocking="NO", status="FIXED", planned_wave="R3-integration",
+      affected_capabilities="", source_location="aidatasetkit/evidence/fingerprint.py:dataset_fingerprint (pandas < 2.2 hashing)",
+      fixed_in_sha=SHA, verification="docs/evidence/remediation/R3_INTEGRATION/pytest_full_minimum.out",
+      notes="Found at R3 integration (pre-existing on 8741f0b): on pandas 2.1.4 hash_pandas_object can emit numpy 'invalid value encountered in cast' for mixed-type object columns; under strict warning filters test_r1c_join_guard failed intermittently (2-5 failures per run of tests/unit/test_r1*.py). Warning suppressed only around that call; hash unchanged."),
 ]
 p = ROOT / "docs/cto/OPEN_FINDINGS_REGISTER.csv"
 rows = list(csv.DictReader(p.open(encoding="utf-8")))
@@ -73,7 +77,7 @@ sev = collections.Counter(r["severity"] for r in nc)
 blk = sorted(r["finding_id"] for r in nc if r["release_blocking"] == "YES")
 print(dict(st), "| not closed", len(nc), dict(sorted(sev.items())), "| blocking", blk)
 print("partially fixed:", sorted(r["finding_id"] for r in rows if r["status"] == "PARTIALLY_FIXED"))
-assert st["FIXED"] == 60 + 18 + 3 and st["PARTIALLY_FIXED"] == 2 and st["OPEN"] == 28 - 19 + 2, st
+assert st["FIXED"] == 60 + 18 + 4 and st["PARTIALLY_FIXED"] == 2 and st["OPEN"] == 28 - 19 + 2, st
 assert sev.get("P0", 0) == 0 and sev.get("P1", 0) == 0 and blk == [], (sev, blk)
 cp = ROOT / "docs/cto/CERTIFICATION_STATUS_REGISTER.csv"
 caps = list(csv.DictReader(cp.open(encoding="utf-8")))
