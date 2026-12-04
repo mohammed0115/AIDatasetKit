@@ -247,14 +247,7 @@ def build_analytical_context(
     base_limitations = list(extra_limitations)
     if early_omitted:
         base_limitations.append(f"omitted_sections:{','.join(early_omitted)}")
-    base_warnings = list(extra_warnings)
-    if redact_values:
-        # RV3-001: caller-supplied warnings and limitations are free text too.
-        scrubbed = [_scrub_caller_text(text) for text in base_warnings + base_limitations]
-        if any(new != old for new, old in zip(scrubbed, base_warnings + base_limitations)):
-            base_warnings = scrubbed[: len(base_warnings)]
-            base_limitations = scrubbed[len(base_warnings) :]
-            base_limitations.append(CALLER_TEXT_REDACTION_NOTE)
+    base_warnings = _scrub_caller_text_in(extra_warnings, base_limitations, redact_values)
     prov: dict[str, Any] = {
         "context_schema_id": CONTEXT_SCHEMA_ID,
         "context_schema_version": CONTEXT_SCHEMA_VERSION,
@@ -697,6 +690,20 @@ def _scrub_caller_text(text: str) -> str:
     """Withhold e-mails and identifier-like digit runs inside caller free text."""
     text = _EMAIL_PATTERN.sub(REDACTED, text)
     return _EMBEDDED_DIGIT_RUN.sub(REDACTED, text)
+
+
+def _scrub_caller_text_in(
+    warnings: Sequence[str], limitations: list[str], redact: bool
+) -> list[str]:
+    """RV3-001: redact caller free text; returns warnings, edits ``limitations`` in place."""
+    if not redact:
+        return list(warnings)
+    new_warnings = [_scrub_caller_text(text) for text in warnings]
+    new_limitations = [_scrub_caller_text(text) for text in limitations]
+    if new_warnings != list(warnings) or new_limitations != limitations:
+        new_limitations.append(CALLER_TEXT_REDACTION_NOTE)
+    limitations[:] = new_limitations
+    return new_warnings
 
 
 def label_digest(value: Any) -> str:
