@@ -657,6 +657,9 @@ def deterministic_score(
 
 
 def _require_frame(frame: pd.DataFrame) -> None:
+    # Same check as trends._validation.require_frame, but its message has
+    # never named the received type; kept as is so segmentation errors do not
+    # change (ARCH-005, R4-C).
     if not isinstance(frame, pd.DataFrame):
         raise ValidationError("A pandas DataFrame is required.")
 

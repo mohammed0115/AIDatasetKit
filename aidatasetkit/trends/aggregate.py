@@ -34,6 +34,7 @@ from aidatasetkit.trends.types import (
     TemporalLimits,
     TemporalResult,
 )
+from aidatasetkit.trends._validation import unique_names as _unique_names
 
 __all__ = [
     "TIME_AGGREGATE",
@@ -427,25 +428,3 @@ def _enforce_input_limits(frame: pd.DataFrame, limits: TemporalLimits) -> None:
             configured_limit=limits.max_cells,
             observed_value=cells,
         )
-
-
-def _unique_names(
-    names: Sequence[str],
-    *,
-    field: str,
-    allow_empty: bool,
-) -> tuple[str, ...]:
-    if not isinstance(names, Sequence) or isinstance(names, (str, bytes)):
-        raise ValidationError(f"{field} must be a sequence of strings.")
-    cleaned: list[str] = []
-    seen: set[str] = set()
-    for name in names:
-        if not isinstance(name, str) or not name:
-            raise ValidationError(f"{field} entries must be non-empty strings.")
-        if name in seen:
-            raise ValidationError(f"Duplicate {field} entry {name!r}.")
-        seen.add(name)
-        cleaned.append(name)
-    if not cleaned and not allow_empty:
-        raise ValidationError(f"{field} must not be empty.")
-    return tuple(cleaned)

@@ -452,6 +452,11 @@ def _unique_names(  # noqa: PLW0603 — shared helper for transform builders
     field: str,
     allow_empty: bool,
 ) -> tuple[str, ...]:
+    # Not merged with trends._validation.unique_names (ARCH-005, R4-C): this
+    # one reports the offending index, refuses emptiness before inspecting
+    # entries and words its messages differently. Merging would change the
+    # public error text of every transform builder, which ARCH-005 does not
+    # call for, so the difference is kept.
     if not isinstance(columns, Sequence) or isinstance(columns, (str, bytes)):
         raise ValidationError(f"{field} must be a sequence of column names.")
     names = tuple(columns)
@@ -482,6 +487,16 @@ def _freeze(value: Any) -> Any:
 
 
 def _jsonable(value: Any) -> Any:
+    """Recursively turn mappings into dicts and tuples into lists; leave scalars.
+
+    One of three module-private ``_jsonable`` helpers with deliberately
+    different contracts (ARCH-005, R4-C): this one only reshapes containers of
+    already-validated operation parameters. ``trends.forecast._jsonable``
+    converts numpy and Timestamp scalars; ``trends.segment_compare._jsonable``
+    unwraps any ``.item()``. None of the three rejects or rewrites a non-finite
+    float: ``inf``/``nan`` pass through, and the evidence serializer applies
+    its own policy afterwards.
+    """
     if isinstance(value, Mapping):
         return {str(key): _jsonable(item) for key, item in value.items()}
     if isinstance(value, tuple):

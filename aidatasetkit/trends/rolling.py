@@ -23,6 +23,7 @@ from aidatasetkit.core.exceptions import (
 )
 from aidatasetkit.evidence.fingerprint import dataset_fingerprint
 from aidatasetkit.trends.types import TemporalLimits
+from aidatasetkit.trends._validation import require_frame as _require_frame, unique_names as _unique_names
 
 __all__ = [
     "ROLLING_METRICS",
@@ -248,13 +249,6 @@ def _unique_metric_fns(metrics: Sequence[str]) -> tuple[str, ...]:
     return tuple(cleaned)
 
 
-def _require_frame(frame: pd.DataFrame) -> None:
-    if not isinstance(frame, pd.DataFrame):
-        raise ValidationError(
-            f"A pandas DataFrame is required, got {type(frame).__name__}."
-        )
-
-
 def _require_columns(frame: pd.DataFrame, columns: Sequence[str]) -> None:
     missing = missing_labels(frame.columns, columns, name="column")
     if missing:
@@ -286,25 +280,3 @@ def _enforce_input_limits(frame: pd.DataFrame, limits: TemporalLimits) -> None:
             configured_limit=limits.max_cells,
             observed_value=cells,
         )
-
-
-def _unique_names(
-    names: Sequence[str],
-    *,
-    field: str,
-    allow_empty: bool,
-) -> tuple[str, ...]:
-    if not isinstance(names, Sequence) or isinstance(names, (str, bytes)):
-        raise ValidationError(f"{field} must be a sequence of strings.")
-    cleaned: list[str] = []
-    seen: set[str] = set()
-    for name in names:
-        if not isinstance(name, str) or not name:
-            raise ValidationError(f"{field} entries must be non-empty strings.")
-        if name in seen:
-            raise ValidationError(f"Duplicate {field} entry {name!r}.")
-        seen.add(name)
-        cleaned.append(name)
-    if not cleaned and not allow_empty:
-        raise ValidationError(f"{field} must not be empty.")
-    return tuple(cleaned)

@@ -23,6 +23,7 @@ from aidatasetkit.core.exceptions import (
 from aidatasetkit.core.timeout import check_deadline
 from aidatasetkit.evidence.fingerprint import dataset_fingerprint
 from aidatasetkit.trends.types import PERIOD_FREQUENCIES, PeriodSpec, TemporalLimits
+from aidatasetkit.trends._validation import require_frame as _require_frame
 
 __all__ = [
     "METHOD_NAIVE",
@@ -1008,6 +1009,13 @@ def _coerce_cutoff(series: pd.Series, train_cutoff: Any, *, order_by: str) -> An
 
 
 def _jsonable(value: Any) -> Any:
+    """Convert numpy / Timestamp scalars to plain Python; leave others.
+
+    Deliberately not the same helper as ``transform.types._jsonable`` or
+    ``trends.segment_compare._jsonable`` (ARCH-005, R4-C): it is not recursive
+    and touches only the scalar kinds a forecast row holds. Non-finite floats
+    pass through unchanged.
+    """
     if isinstance(value, (pd.Timestamp, np.datetime64)):
         return str(pd.Timestamp(value))
     if isinstance(value, (np.integer,)):
@@ -1015,13 +1023,6 @@ def _jsonable(value: Any) -> Any:
     if isinstance(value, (np.floating,)):
         return float(value)
     return value
-
-
-def _require_frame(frame: pd.DataFrame) -> None:
-    if not isinstance(frame, pd.DataFrame):
-        raise ValidationError(
-            f"A pandas DataFrame is required, got {type(frame).__name__}."
-        )
 
 
 def _require_columns(frame: pd.DataFrame, columns: Sequence[str]) -> None:
