@@ -39,6 +39,7 @@ from aidatasetkit.core.types import (
     TaskType,
 )
 from aidatasetkit.statistics.engine import StatisticsEngine
+from aidatasetkit.statistics.frequency import require_no_bool_number_merge
 
 __all__ = ["TaskDetector", "UNRESOLVED"]
 
@@ -102,7 +103,9 @@ class TaskDetector:
             A :class:`~aidatasetkit.core.types.TargetProfile`.
 
         Raises:
-            ValidationError: If ``y`` is unusable or the hint is not a task name.
+            ValidationError: If ``y`` is unusable or the hint is not a task name,
+                or a classification target holds ``True`` and ``1`` (or
+                ``False`` and ``0``) as classes (D-064).
             EmptyDataError: If no non-missing values remain.
             AmbiguousTaskError: If the target could reasonably be either classes
                 or a continuous quantity and no hint was given.
@@ -332,7 +335,14 @@ class TaskDetector:
         note: str,
         positive_label: Any,
     ) -> TargetProfile:
-        """Summarise a classification target."""
+        """Summarise a classification target.
+
+        Raises:
+            ValidationError: The classes include ``True`` and ``1`` (or
+                ``False`` and ``0``), which ``class_counts`` cannot keep apart
+                (D-064, NEW-R5B-001).
+        """
+        require_no_bool_number_merge(present, what="The classification target")
         counted = value_counts(present)
         class_counts = {_plain(label): int(count) for label, count in counted.items()}
         total = sum(class_counts.values())

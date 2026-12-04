@@ -15,6 +15,7 @@ from aidatasetkit.core.exceptions import (
     ValidationError,
 )
 from aidatasetkit.core.timeout import check_deadline
+from aidatasetkit.statistics.frequency import bool_number_overlap
 from aidatasetkit.transform.output import HandlerOutput
 from aidatasetkit.transform.types import (
     GROUP_AGGREGATE,
@@ -234,7 +235,8 @@ def group_aggregate(
     working, missing_key_rows, dropped, warnings = _apply_missing_groups(
         frame, list(keys), missing_groups
     )
-    grouped = working.groupby(list(keys), dropna=False, sort=False, observed=True)
+    group_keys, tagged = _bool_safe_keys(working, keys)
+    grouped = working.groupby(group_keys, dropna=False, sort=False, observed=True)
     pieces: dict[str, pd.Series] = {}
     unknown_sums = 0
     skipped = 0
@@ -248,7 +250,7 @@ def group_aggregate(
         unknown_sums += groups_unknown
         skipped += rows_skipped
 
-    out = pd.concat(pieces, axis=1).reset_index()
+    out = _untag_bool_keys(pd.concat(pieces, axis=1).reset_index(), tagged)
     # Stable column order: keys then aggregation names in declaration order.
     ordered = list(keys) + [spec["name"] for spec in aggregations]
     out = out.loc[:, ordered]
@@ -407,6 +409,54 @@ def unpivot(
             }
         ),
     )
+
+
+class _BoolKey:
+    """A bool group key that no number equals, so ``True`` and ``1`` stay apart (D-064)."""
+
+    __slots__ = ("value",)
+
+    def __init__(self, value: Any) -> None:
+        self.value = value  # the caller's object (bool or numpy bool), put back after
+
+    def __eq__(self, other: object) -> bool:
+        return isinstance(other, _BoolKey) and bool(other.value) == bool(self.value)
+
+    def __hash__(self) -> int:
+        return hash((_BoolKey, bool(self.value)))
+
+
+def _bool_safe_keys(frame: pd.DataFrame, keys: Sequence[Any]) -> tuple[list[Any], list[Any]]:
+    """Group keys for ``frame`` under which a bool never shares a group with a number.
+
+    ``groupby`` hashes values, and ``True == 1``, so ``[1, True]`` would be one
+    group (NEW-R5B-001). A key column holding a bool and a number equal to it
+    is replaced, for grouping only, by a copy whose bools are :class:`_BoolKey`;
+    every other key stays a column label, so the grouping is unchanged. ``1``
+    and ``1.0`` stay one group (one numeric value). Returns the keys and the
+    labels of the key columns that were replaced.
+    """
+    group_keys: list[Any] = []
+    tagged: list[Any] = []
+    for key in keys:
+        column = frame[key]
+        if not bool_number_overlap(column):
+            group_keys.append(key)
+            continue
+        wrapped = [
+            _BoolKey(v) if isinstance(v, (bool, np.bool_)) else v for v in column.tolist()
+        ]
+        group_keys.append(pd.Series(wrapped, index=column.index, dtype=object, name=key))
+        tagged.append(key)
+    return group_keys, tagged
+
+
+def _untag_bool_keys(out: pd.DataFrame, tagged: Sequence[Any]) -> pd.DataFrame:
+    """Put the original bools back in the key columns :func:`_bool_safe_keys` replaced."""
+    for key in tagged:
+        restored = [v.value if isinstance(v, _BoolKey) else v for v in out[key].tolist()]
+        out[key] = pd.Series(restored, index=out.index, dtype=object)
+    return out
 
 
 def _freeze_aggregations(

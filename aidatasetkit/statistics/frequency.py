@@ -13,6 +13,7 @@ only meaningful along an ordering of the values themselves.
 
 from __future__ import annotations
 
+import numbers
 from collections.abc import Mapping
 from typing import Any, Literal
 
@@ -45,6 +46,64 @@ FrequencySort = Literal["value", "count"]
 _VALID_POLICIES = ("raise", "omit", "include")
 _VALID_SORTS = ("value", "count")
 
+#: ``infer_dtype`` results under which an object column may hold a bool next to
+#: a number; every other result names a single kind of value.
+_MAY_MIX_BOOL_AND_NUMBER = frozenset({"mixed", "mixed-integer"})
+
+
+def bool_number_overlap(values: pd.Series) -> frozenset[bool]:
+    """The bools of ``values`` that a non-bool number of ``values`` equals (D-064).
+
+    ``True == 1`` and ``False == 0`` in Python, so a dict, ``value_counts`` or
+    ``groupby`` counts them as one value. Policy D-064 (R5-C, NEW-R5B-001): a
+    bool is never the same category as a number. Numbers of different types
+    that are equal (``1`` and ``1.0``) *are* one numeric value and are not
+    reported here. Only an object column can mix the two; anything else, or an
+    object column whose inferred kind is a single one, answers at once.
+    """
+    if values.dtype != object:
+        return frozenset()
+    if pd.api.types.infer_dtype(values, skipna=True) not in _MAY_MIX_BOOL_AND_NUMBER:
+        return frozenset()
+    bools: set[bool] = set()
+    equals: set[bool] = set()
+    for value in values.tolist():
+        if isinstance(value, (bool, np.bool_)):
+            bools.add(bool(value))
+        elif isinstance(value, numbers.Number):
+            for flag in (False, True):
+                if _equals(value, int(flag)):
+                    equals.add(flag)
+    return frozenset(bools & equals)
+
+
+def require_no_bool_number_merge(values: pd.Series, *, what: str) -> None:
+    """Refuse ``values`` when a bool and an equal number would count as one (D-064).
+
+    For results keyed by value in a dict, where ``1`` and ``True`` cannot be
+    two keys: separate counts are impossible, so the merge is refused.
+
+    Raises:
+        ValidationError: ``values`` holds ``True``/``False`` and a number equal
+            to it.
+    """
+    shared = bool_number_overlap(values)
+    if shared:
+        pairs = ", ".join(f"{flag} and {int(flag)}" for flag in sorted(shared))
+        raise ValidationError(
+            f"{what} holds both a boolean and a number equal to it ({pairs}). They are "
+            "distinct categories, but a result keyed by value would count them as one. "
+            "Convert the booleans or the numbers first (for example to text)."
+        )
+
+
+def _equals(value: Any, target: int) -> bool:
+    """``value == target`` for one number, ``False`` when the comparison fails."""
+    try:
+        return bool(value == target)
+    except (TypeError, ValueError, ArithmeticError):
+        return False
+
 
 class FrequencyTable:
     """Counts, proportions, and cumulative totals over a sample of any dtype.
@@ -60,7 +119,10 @@ class FrequencyTable:
             descending frequency, with ties broken by value.
 
     Raises:
-        ValidationError: If an argument is invalid or the input is unusable.
+        ValidationError: If an argument is invalid or the input is unusable,
+            including a sample that holds ``True`` and ``1`` (or ``False`` and
+            ``0``): they are distinct categories but would share one key of
+            :meth:`counts` (D-064). ``1`` and ``1.0`` are one value.
         EmptyDataError: If no observations remain.
         MissingValueError: If values are missing and ``nan_policy="raise"``.
 
@@ -89,6 +151,7 @@ class FrequencyTable:
             )
 
         series = self._as_series(data)
+        require_no_bool_number_merge(series, what="data")
         missing = int(series.isna().sum())
 
         if missing:
