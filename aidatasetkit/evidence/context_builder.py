@@ -162,8 +162,17 @@ def build_analytical_context(
         "visualization_plan": visualization_plan,
     }
     raw_payloads: dict[str, Mapping[str, Any] | None] = {"audit": _audit_payload(audit)}
+    withheld: dict[str, Any] = {}
     for key, value in supplied.items():
-        raw_payloads[key] = _producer_payload(value, path=key, redact=redact_values)
+        raw_payloads[key] = _producer_payload(
+            value, path=key, redact=redact_values, hidden_out=withheld
+        )
+    if withheld:
+        # A value withheld from one result table is withheld everywhere: the same
+        # identifier repeated in another section's payload is replaced as well.
+        for key, payload in raw_payloads.items():
+            if payload is not None:
+                raw_payloads[key] = dict(scrub_evidence(payload, withheld)[0])
     if raw_payloads["relationships"] is not None:
         # Report objects nested in a mapping are evidence for the truth class
         # (derived from the original argument below) and data in the payload.
@@ -611,6 +620,9 @@ _VALUE_KEYS = frozenset({"value", "values", "topvalue", "topvalues"})
 
 _EMAIL_PATTERN = re.compile(r"[^\s@]+@[^\s@]+\.[^\s@]+")
 _PHONE_LIKE = re.compile(r"\+?[\d\s().\-]{9,}")
+#: Nine or more consecutive digits inside longer text ("call 0912345678"), not
+#: part of a decimal number or of a word, hex digest or timestamp token (CTO-039 B).
+_EMBEDDED_DIGIT_RUN = re.compile(r"(?<![\w.])\+?\d{9,}(?![\w.])")
 
 
 def key_tokens(name: object) -> tuple[str, ...]:
@@ -659,7 +671,7 @@ def looks_like_personal_value(value: str) -> bool:
     stripped = value.strip()
     if _PHONE_LIKE.fullmatch(stripped):
         return sum(ch.isdigit() for ch in stripped) >= 9
-    return False
+    return bool(_EMBEDDED_DIGIT_RUN.search(value))
 
 
 def label_digest(value: Any) -> str:
@@ -1018,14 +1030,24 @@ def export_result_table(
     return rows, dict(scrubbed), manifest, non_finite
 
 
-def _producer_payload(value: Any, *, path: str, redact: bool) -> Mapping[str, Any] | None:
-    """A producer result as a mapping; its evidence is scrubbed by the table policy."""
+def _producer_payload(
+    value: Any, *, path: str, redact: bool, hidden_out: dict[str, Any] | None = None
+) -> Mapping[str, Any] | None:
+    """A producer result as a mapping; its evidence is scrubbed by the table policy.
+
+    ``hidden_out`` collects the table values the policy withheld, so the builder
+    can scrub them from every other section too (CTO-039 B).
+    """
     if value is None:
         return None
     mapping = as_mapping(value, path=path)
     frame = result_frame(value)
     if not redact or frame is None or mapping is None:
         return mapping
+    if hidden_out is not None:
+        policy = ResultTablePolicy(frame, result=value, evidence=mapping)
+        for text, replacement in policy.hidden_values(frame).items():
+            hidden_out.setdefault(text, replacement)
     _, scrubbed, manifest, _ = export_result_table(value, frame, mapping)
     if manifest["evidence_values_replaced"]:
         scrubbed["result_privacy"] = {
