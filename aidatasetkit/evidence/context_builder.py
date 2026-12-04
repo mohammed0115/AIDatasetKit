@@ -248,6 +248,13 @@ def build_analytical_context(
     if early_omitted:
         base_limitations.append(f"omitted_sections:{','.join(early_omitted)}")
     base_warnings = list(extra_warnings)
+    if redact_values:
+        # RV3-001: caller-supplied warnings and limitations are free text too.
+        scrubbed = [_scrub_caller_text(text) for text in base_warnings + base_limitations]
+        if any(new != old for new, old in zip(scrubbed, base_warnings + base_limitations)):
+            base_warnings = scrubbed[: len(base_warnings)]
+            base_limitations = scrubbed[len(base_warnings) :]
+            base_limitations.append(CALLER_TEXT_REDACTION_NOTE)
     prov: dict[str, Any] = {
         "context_schema_id": CONTEXT_SCHEMA_ID,
         "context_schema_version": CONTEXT_SCHEMA_VERSION,
@@ -678,6 +685,18 @@ def looks_like_personal_value(value: str) -> bool:
     if _PHONE_LIKE.fullmatch(stripped):
         return sum(ch.isdigit() for ch in stripped) >= 9
     return bool(_EMBEDDED_DIGIT_RUN.search(value))
+
+
+CALLER_TEXT_REDACTION_NOTE = (
+    "caller_text_redacted: e-mail addresses and digit runs of 9 or more in "
+    "caller-supplied warnings/limitations were redacted"
+)
+
+
+def _scrub_caller_text(text: str) -> str:
+    """Withhold e-mails and identifier-like digit runs inside caller free text."""
+    text = _EMAIL_PATTERN.sub(REDACTED, text)
+    return _EMBEDDED_DIGIT_RUN.sub(REDACTED, text)
 
 
 def label_digest(value: Any) -> str:
@@ -1255,17 +1274,18 @@ class RelationshipEvidence(dict[str, Any]):
     which is not trusted.
     """
 
-    __slots__ = ("__weakref__", "_issued_digest")
-
-    def __init__(self, *args: Any, **kwargs: Any) -> None:
-        super().__init__(*args, **kwargs)
-        self._issued_digest = ""
+    __slots__ = ("__weakref__",)
 
 
-#: Payloads issued in this process and still alive, by ``id``.
+#: Payloads issued in this process and still alive, by ``id``, with the digest
+#: of their content at issue time. The digest is kept here, not on the object,
+#: so editing the payload and recomputing a digest on it cannot re-verify it
+#: (RV3-002). In-process trust model: code that rewrites this module's private
+#: state is out of scope; no cryptographic authenticity is claimed.
 _ISSUED_PAYLOADS: weakref.WeakValueDictionary[int, RelationshipEvidence] = (
     weakref.WeakValueDictionary()
 )
+_ISSUED_DIGESTS: dict[int, str] = {}
 
 
 def _payload_digest(payload: Mapping[str, Any]) -> str:
@@ -1277,8 +1297,10 @@ def _payload_digest(payload: Mapping[str, Any]) -> str:
 def issue_relationship_evidence(payload: Mapping[str, Any]) -> RelationshipEvidence:
     """Register a payload the library built from its own validations. Library use."""
     issued = RelationshipEvidence(payload)
-    issued._issued_digest = _payload_digest(issued)
-    _ISSUED_PAYLOADS[id(issued)] = issued
+    key = id(issued)
+    _ISSUED_PAYLOADS[key] = issued
+    _ISSUED_DIGESTS[key] = _payload_digest(issued)
+    weakref.finalize(issued, _ISSUED_DIGESTS.pop, key, None)
     return issued
 
 
@@ -1286,7 +1308,7 @@ def _is_issued_payload(value: object) -> bool:
     return (
         isinstance(value, RelationshipEvidence)
         and _ISSUED_PAYLOADS.get(id(value)) is value
-        and value._issued_digest == _payload_digest(value)
+        and _ISSUED_DIGESTS.get(id(value)) == _payload_digest(value)
     )
 
 
