@@ -55,12 +55,18 @@ dependencies = [
 # Optional model backends. These are never required: a model that needs one is
 # always visible in the catalog, but raises MissingDependencyError on create().
 [project.optional-dependencies]
-boosting = ["xgboost>=2.0.0", "lightgbm>=4.0.0", "catboost>=1.2"]
+# Reserved: no model uses these yet. The floors still decide what an install of
+# the extra may pull in, so lightgbm starts at 4.6.0, the fix for PYSEC-2024-231
+# / GHSA-2586-f3p4-hq84 (R5-A, DEP-002); 4.0.0 through 4.5.0 are never acceptable.
+boosting = ["xgboost>=2.0.0", "lightgbm>=4.6.0", "catboost>=1.2"]
 viz = ["matplotlib>=3.9.0"]
-# Parquet and Feather readers. 14.0.1 is the first release with the fix for
+# Parquet and Feather readers. 14.0.1 was the first release with the fix for
 # CVE-2023-47248, arbitrary code execution while deserializing a malicious
-# Parquet or Arrow IPC file; older pyarrow is never acceptable.
-parquet = ["pyarrow>=14.0.1"]
+# Parquet or Arrow IPC file. The floor is 17.0.0 (R5-A, DEP-003): advisory feeds
+# list pyarrow below 17.0.0 under CVE-2024-52338 (PYSEC-2024-161), untrusted
+# deserialization in the IPC and Parquet readers. The advisory text names the
+# Arrow R package; the floor is raised rather than argued. Older is never acceptable.
+parquet = ["pyarrow>=17.0.0"]
 # Excel readers. openpyxl reads .xlsx. xlrd 2.x reads BIFF .xls only; 1.x also
 # reads .xlsx and is not acceptable. The upper bound keeps that split.
 excel = ["openpyxl>=3.1.0", "xlrd>=2.0.2,<3"]
