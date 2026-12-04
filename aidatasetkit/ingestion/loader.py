@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import dataclasses
+import io
 import os
+import stat as stat_module
 from collections.abc import AsyncIterable, AsyncIterator, Iterable, Iterator, Mapping, Sequence
 from pathlib import Path
 from types import GeneratorType
-from typing import Any
+from typing import Any, cast
 
 import pandas as pd
 
@@ -181,6 +183,13 @@ def _from_file(
             f"table= applies to SQLite files only; {path.name} is {fmt.value}."
         )
 
+    # CSV/TSV: one bounded read of one handle; detection, validation and the
+    # pandas parse all see these bytes and nothing else (RV-005).
+    snapshot: bytes | None = None
+    identity: tuple[int, ...] | None = None
+    if fmt in (TableFormat.CSV, TableFormat.TSV):
+        snapshot, identity = _read_snapshot(path, limits.max_source_bytes)
+
     detect_notes: tuple[str, ...] = ()
     if options.detect_encoding and fmt in (
         TableFormat.CSV,
@@ -190,7 +199,17 @@ def _from_file(
         TableFormat.YAML,
         TableFormat.XML,
     ):
-        detected, detect_notes = detect_text_encoding(path)
+        probe = (
+            snapshot[:_DETECT_PROBE_BYTES]
+            if snapshot is not None
+            else _read_probe(path, _DETECT_PROBE_BYTES)
+        )
+        # detect_text_encoding reads ``path.read_bytes()`` and ``path.name`` only;
+        # it is handed the bounded probe so it never reads the file a second
+        # time, or whole.
+        detected, detect_notes = detect_text_encoding(
+            cast(Path, _BoundedProbe(path.name, probe))
+        )
         options = dataclasses.replace(
             options, encoding=detected, detect_encoding=False
         )
@@ -325,11 +344,12 @@ def _from_file(
             selector=selector,
         )
 
-    identity = _file_identity(path)
-    plan = plan_delimited(path, fmt, options, limits)
+    if snapshot is None or identity is None:  # every delimited format was read above
+        snapshot, identity = _read_snapshot(path, limits.max_source_bytes)
+    plan = plan_delimited(path, fmt, options, limits, data=snapshot)
     try:
         frame = pd.read_csv(
-            path,
+            io.BytesIO(snapshot),
             sep=plan.delimiter,
             encoding=plan.encoding,
             header=0 if options.header else None,
@@ -377,8 +397,86 @@ def _file_identity(path: Path) -> tuple[int, ...]:
     ``st_ctime_ns`` moves on every content or metadata change and cannot be set
     back by the file's owner, so a rewrite followed by ``os.utime`` is still seen.
     """
-    stat = os.stat(path)
-    return (stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns)
+    return _identity(os.stat(path))
+
+
+def _identity(result: os.stat_result) -> tuple[int, ...]:
+    return (
+        result.st_dev,
+        result.st_ino,
+        result.st_size,
+        result.st_mtime_ns,
+        result.st_ctime_ns,
+    )
+
+
+#: Bytes :func:`detect_text_encoding` inspects; it never looks further.
+_DETECT_PROBE_BYTES = 64 * 1024
+
+
+class _BoundedProbe:
+    """The two members of ``Path`` that :func:`detect_text_encoding` uses."""
+
+    def __init__(self, name: str, data: bytes) -> None:
+        self.name = name
+        self._data = data
+
+    def read_bytes(self) -> bytes:
+        return self._data
+
+
+def _open_regular(path: Path) -> int:
+    """Open ``path`` for reading and prove it is a regular file, without blocking.
+
+    ``O_NONBLOCK`` keeps a FIFO swapped in for the file from hanging the open;
+    the ``fstat`` then refuses anything that is not a regular file (FIFO,
+    device, socket) before a byte is read.
+    """
+    flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NONBLOCK", 0)
+    descriptor = os.open(path, flags)
+    try:
+        if not stat_module.S_ISREG(os.fstat(descriptor).st_mode):
+            raise InputNotFoundError(f"{path.name} is not a regular file.")
+    except BaseException:
+        os.close(descriptor)
+        raise
+    return descriptor
+
+
+def _read_probe(path: Path, size: int) -> bytes:
+    with os.fdopen(_open_regular(path), "rb") as handle:
+        return handle.read(size)
+
+
+def _read_snapshot(path: Path, limit: int | None) -> tuple[bytes, tuple[int, ...]]:
+    """Read a delimited file once, bounded, and return its bytes and identity (RV-005).
+
+    At most ``limit + 1`` bytes are read from one handle, so a file that grew or
+    was swapped for a larger one after the size check is refused without being
+    held whole. The identity is taken from the open handle before and after the
+    read; a file rewritten, truncated or appended to during the read is refused.
+    Validation and parsing then use only the returned bytes.
+
+    With ``max_source_bytes=None`` the caller has lifted the byte limit, and the
+    whole file is held in memory for the duration of the load.
+    """
+    with os.fdopen(_open_regular(path), "rb") as handle:
+        before = os.fstat(handle.fileno())
+        data = handle.read() if limit is None else handle.read(limit + 1)
+        after = os.fstat(handle.fileno())
+    if limit is not None and len(data) > limit:
+        observed = max(len(data), int(after.st_size))
+        raise FileSizeLimitError(
+            f"{path.name} exceeds the source byte limit ({observed} > {limit}).",
+            limit_name="max_source_bytes", configured_limit=limit,
+            observed_value=observed, input_kind=SourceKind.FILE.value,
+        )
+    if _identity(before) != _identity(after) or len(data) != after.st_size:
+        raise MalformedInputError(
+            f"{path.name} changed while it was being read. Load it again once it is "
+            "stable."
+        )
+    return data, _identity(before)
 
 
 def _reject_long_values(path: Path, records: Sequence[Mapping[str, Any]], limits: IngestionLimits) -> None:
