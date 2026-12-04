@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import numbers
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Literal
@@ -139,7 +140,17 @@ def assign_categorical_segments(
     *,
     segment_column: str = "segment",
 ) -> SegmentAssignment:
-    """G6-01: group rows by an existing categorical column."""
+    """G6-01: group rows by an existing categorical column.
+
+    Segment labels are the text of the observed values. Two distinct values
+    that read the same as text (``0`` and ``"0"``) would become one segment, so
+    they are refused (NEW-R5B-002, R5-C) rather than merged. ``1`` and ``True``
+    read differently and stay two segments.
+
+    Raises:
+        SchemaError: Two distinct values of ``column`` share a text form.
+        ValidationError: For an invalid ``segment_column`` or too many segments.
+    """
     _require_frame(frame)
     _require_column(frame, column)
     require_label(segment_column, name="segment_column")
@@ -149,6 +160,7 @@ def assign_categorical_segments(
         )
     out = frame.copy()
     labels = out[column].astype("string").fillna("<missing>")
+    _refuse_shared_text(out[column], labels, column)
     out[segment_column] = labels
     sizes = {str(k): int(v) for k, v in labels.value_counts(dropna=False).items()}
     if len(sizes) > _MAX_SEGMENTS:
@@ -611,7 +623,8 @@ def deterministic_score(
     ``score = sum(weight * column)``. A missing value is never silently zero
     (DEF-G12-001): under the default ``missing="refuse"`` it raises. With the
     explicit ``missing="zero"`` it counts as 0 and the per-column count is
-    recorded in ``result.attrs["missing_values_treated_as_zero"]``. Text and
+    recorded in ``result.attrs["missing_values_treated_as_zero"]``, keyed by
+    the column label as given in ``weights`` (R5-C; was its text). Text and
     infinities are refused under both policies.
 
     Raises:
@@ -629,7 +642,8 @@ def deterministic_score(
         )
     out = frame.copy()
     score = np.zeros(len(out), dtype="float64")
-    zero_filled: dict[str, int] = {}
+    # Keyed by the real column label: columns 0 and "0" are two entries (NEW-R5B-002).
+    zero_filled: dict[Any, int] = {}
     for column, weight in weights.items():
         _require_column(out, column)
         factor = _finite_number(weight, f"weight {column!r}")
@@ -647,7 +661,7 @@ def deterministic_score(
                     "value is never scored as 0. Pass missing='zero' to opt in, or "
                     "use prepare_scoring_inputs."
                 )
-            zero_filled[str(column)] = n_missing
+            zero_filled[column] = n_missing
             array = np.where(np.isnan(array), 0.0, array)
         with np.errstate(over="ignore", invalid="ignore"):
             score = score + factor * array
@@ -656,6 +670,43 @@ def deterministic_score(
     out[score_column] = score
     out.attrs["missing_values_treated_as_zero"] = zero_filled
     return out
+
+
+def _refuse_shared_text(values: pd.Series, labels: pd.Series, column: Any) -> None:
+    """Refuse distinct values of ``values`` whose segment ``labels`` (text) coincide.
+
+    Only an object column can hold values of different types. Within one kind
+    (bool, number, text, or one other type) equal text means an equal value --
+    ``1`` and ``numpy.int64(1)`` are one number -- so two (kind, label) pairs
+    with the same label are two values merged into one segment. Missing rows
+    carry the reserved label and are not compared.
+    """
+    if values.dtype != object:
+        return
+    present = values.notna()
+    pairs = pd.DataFrame(
+        {
+            "kind": [_value_kind(v) for v in values[present].tolist()],
+            "label": labels[present].to_numpy(dtype=object),
+        }
+    ).drop_duplicates()
+    shared = pairs.loc[pairs["label"].duplicated(keep=False), "label"]
+    if len(shared):
+        raise SchemaError(
+            f"Column {column!r} holds distinct values that read the same as text "
+            f"({shared.iloc[0]!r}), so they would merge into one segment. Convert "
+            "the column to one type first."
+        )
+
+
+def _value_kind(value: Any) -> str:
+    if isinstance(value, (bool, np.bool_)):
+        return "bool"
+    if isinstance(value, numbers.Number):
+        return "number"
+    if isinstance(value, str):
+        return "str"
+    return type(value).__qualname__
 
 
 def _require_frame(frame: pd.DataFrame) -> None:

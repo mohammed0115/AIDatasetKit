@@ -6,15 +6,18 @@ structured undefined statuses. Does not implement G7 relationship discovery.
 
 from __future__ import annotations
 
+import numbers
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import Any
 
+import numpy as np
 import pandas as pd
 
 from aidatasetkit.core.arguments import is_option, require_instance, require_label_list
 from aidatasetkit.core.exceptions import (
+    SchemaError,
     TrendsResourceLimitError,
     ValidationError,
 )
@@ -86,6 +89,7 @@ def compare_datasets(
 
     ``statistic`` is one of mean/sum/count applied per shared numeric column.
     Missing columns on either side are reported; values are never zero-filled.
+    Columns are matched by text; see :func:`_match_columns` (``SchemaError``).
     """
     if not isinstance(left, pd.DataFrame) or not isinstance(right, pd.DataFrame):
         raise ValidationError("compare_datasets requires two pandas DataFrames.")
@@ -104,11 +108,7 @@ def compare_datasets(
     left_schema = schema_fingerprint(left)
     right_schema = schema_fingerprint(right)
 
-    left_cols = [str(c) for c in left.columns]
-    right_cols = [str(c) for c in right.columns]
-    shared = sorted(set(left_cols) & set(right_cols))
-    only_left = sorted(set(left_cols) - set(right_cols))
-    only_right = sorted(set(right_cols) - set(left_cols))
+    shared, only_left, only_right, by_text = _match_columns(left, right)
 
     if value_columns is None:
         candidates = shared
@@ -128,13 +128,14 @@ def compare_datasets(
 
     rows: list[dict[str, Any]] = []
     for col in candidates:
+        label = by_text.get(col, col)  # a shared text name back to its real label
         if not (
-            pd.api.types.is_numeric_dtype(left[col])
-            and pd.api.types.is_numeric_dtype(right[col])
+            pd.api.types.is_numeric_dtype(left[label])
+            and pd.api.types.is_numeric_dtype(right[label])
         ):
             continue
-        left_stat = _stat(left[col], statistic)
-        right_stat = _stat(right[col], statistic)
+        left_stat = _stat(left[label], statistic)
+        right_stat = _stat(right[label], statistic)
         pair = percentage_change(left_stat, right_stat)
         abs_pair = absolute_change(left_stat, right_stat)
         rows.append(
@@ -210,6 +211,55 @@ def compare_datasets(
             "descriptive_not_causal",
         ),
     )
+
+
+def _match_columns(
+    left: pd.DataFrame, right: pd.DataFrame
+) -> tuple[list[str], list[str], list[str], dict[str, Any]]:
+    """Shared, left-only and right-only column texts, and each text's real label.
+
+    Columns are matched by text. Two distinct labels that read the same
+    (``0`` and ``"0"``, on one side or across the two) would be matched or
+    reported as one column, so they are refused (NEW-R5B-003, R5-C). With no
+    such pair, matching by text is matching by label, and a shared text is read
+    back through the map (a column ``0`` on both sides is compared, not a
+    ``KeyError``). A repeated label is not a collision here.
+
+    Raises:
+        SchemaError: Two distinct column labels share a text form.
+    """
+    by_text: dict[str, Any] = {}
+    for side, frame in (("left", left), ("right", right)):
+        for label in frame.columns:
+            text = str(label)
+            first = by_text.setdefault(text, label)
+            if not _same_label(first, label):
+                raise SchemaError(
+                    f"compare_datasets matches columns by text, and labels {first!r} "
+                    f"and {label!r} ({side}) both read {text!r}. Rename one so the "
+                    "columns are not merged."
+                )
+    left_cols = {str(c) for c in left.columns}
+    right_cols = {str(c) for c in right.columns}
+    return (
+        sorted(left_cols & right_cols),
+        sorted(left_cols - right_cols),
+        sorted(right_cols - left_cols),
+        by_text,
+    )
+
+
+def _same_label(a: Any, b: Any) -> bool:
+    """Whether two labels with the same text are one label (``0`` and ``numpy.int64(0)``)."""
+    if type(a) is type(b) or (isinstance(a, str) and isinstance(b, str)):
+        return True
+    numeric = (
+        isinstance(a, numbers.Number)
+        and isinstance(b, numbers.Number)
+        and not isinstance(a, (bool, np.bool_))
+        and not isinstance(b, (bool, np.bool_))
+    )
+    return numeric
 
 
 def _stat(series: pd.Series, statistic: str) -> float | None:

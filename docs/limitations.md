@@ -663,15 +663,38 @@ behaviour. They are listed here so nobody relies on them unknowingly.
   denominators, and agent-context result tables whose columns include `0` and
   `"0"`. Charts refuse (`InvalidVisualizationRequest`) a category or class
   column where a text and a non-text value read the same; grouped bars now keep
-  `1` and `True` as separate categories. Still merged, recorded and not fixed
-  in R5-B: values equal in Python (`1 == True`, `0 == False`) are one key for
-  `groupby`, `value_counts` and dicts, so target class counts, frequency
-  tables, multi-value groups and grouped aggregates merge them (NEW-R5B-001);
-  `assign_categorical_segments` casts values to text and merges `0` and `"0"`,
-  and `deterministic_score` records zero-filled counts by text
-  (NEW-R5B-002); `compare_datasets` matches columns by text and raises a raw
-  `KeyError` for `0` versus `"0"` (NEW-R5B-003). Cast such columns to one type
-  first.
+  `1` and `True` as separate categories. The residuals the sweep recorded
+  (NEW-R5B-001..003) are fixed in R5-C, below.
+
+## Equality and labels (R5-C)
+
+Policy D-064: a bool is never the same category as a number; text is never the
+same label as a number; numbers of different types that are equal (`1`, `1.0`,
+`numpy.int64(1)`) are one numeric value.
+
+- **`True`/`1` and `False`/`0` (NEW-R5B-001).** Python treats them as equal,
+  so a dict, `value_counts` or `groupby` would count them as one. Results keyed
+  by value in a dict cannot hold both, so these refuse a column (object dtype)
+  holding a bool and a number equal to it, with `ValidationError`:
+  `FrequencyTable`, `TaskDetector` for a classification target, and
+  `multi_value_frequencies(by=...)` for the grouping column. A bool next to a
+  number it does not equal (`True` and `2`) is counted as before.
+  `group_aggregate` returns a frame and keeps them as separate groups (the bool
+  key value comes back as the caller's bool). Not changed: `1` and `1.0` stay one
+  value at these sites; `pivot` and other `groupby` sites outside this finding
+  still treat `1` and `True` as one key. Cast such columns to one type first.
+- **Segments (NEW-R5B-002).** `assign_categorical_segments` labels segments by
+  the text of the values, so two distinct values with one text form (`0` and
+  `"0"`) are refused with `SchemaError`. `1` and `True` read differently and
+  stay two segments. A real value equal to the reserved `<missing>` label is
+  still one segment with missing rows (open). `deterministic_score` records
+  `attrs["missing_values_treated_as_zero"]` by the column label as given in
+  `weights` (was its text).
+- **Dataset comparison (NEW-R5B-003).** `compare_datasets` matches columns by
+  text. Two distinct labels with one text form, on one side or across the two
+  (`0` versus `"0"`), are refused with `SchemaError` instead of a raw
+  `KeyError`; a non-text label present on both sides (column `0`) is now
+  compared. The result frame and parameters still name columns by text.
 
 ## What the artifact records
 

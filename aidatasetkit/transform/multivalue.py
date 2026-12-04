@@ -24,6 +24,7 @@ import pandas as pd
 from aidatasetkit.core.arguments import is_option, require_instance, require_label
 from aidatasetkit.core.exceptions import TransformResourceLimitError, ValidationError
 from aidatasetkit.core.serialization import text_keyed
+from aidatasetkit.statistics.frequency import require_no_bool_number_merge
 
 __all__ = [
     "MultiValueLimits",
@@ -434,11 +435,18 @@ def multi_value_frequencies(
     Rows whose ``by`` value is missing form no group: they are excluded from
     grouped counts and their number is reported in ``rows_missing_group``. ``top`` keeps the first ``top`` values per group
     after deterministic ordering.
+
+    Raises:
+        ValidationError: Among other argument errors, when ``by`` holds
+            ``True`` and ``1`` (or ``False`` and ``0``): they are distinct groups
+            (D-064) but ``denominators`` is keyed by group and would merge them.
     """
     if by is not None and require_label(by, name="by") not in frame.columns:
         raise ValidationError(f"Column {by!r} is not in the frame.")
     if by is not None and by == column:
         raise ValidationError("The grouping column must differ from the value column.")
+    if by is not None:
+        require_no_bool_number_merge(frame[by], what=f"Grouping column {by!r}")
     if top is not None and (type(top) is not int or top < 1):
         raise ValidationError("top must be a positive integer.")
     split = split_multi_value(frame, column, policy=policy, limits=limits)

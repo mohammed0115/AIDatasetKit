@@ -30,6 +30,7 @@ from aidatasetkit.core.exceptions import (
     TransformResourceLimitError,
     ValidationError,
 )
+from aidatasetkit.statistics.frequency import bool_number_overlap
 from aidatasetkit.transform import multivalue
 from aidatasetkit.transform.multivalue import (
     MultiValueFrequencies,
@@ -377,8 +378,15 @@ def test_frequencies_identical_to_the_pre_r5b_implementation(seed: int) -> None:
             frame["s"] = text_only.astype("string")
         for kwargs in _POLICIES:
             expected = _observe(_old_multi_value_frequencies, frame, kwargs)
-            assert _observe(multi_value_frequencies, frame, kwargs) == expected, (seed, trial)
+            observed = _observe(multi_value_frequencies, frame, kwargs)
             compared += 1
+            if "by" in kwargs and bool_number_overlap(frame["g"]):
+                # R5-C (D-064, NEW-R5B-001): True and 1 (False and 0) as groups
+                # are refused before splitting; the old code merged them.
+                assert observed[:2] == ("error", "ValidationError"), (seed, trial)
+                assert "boolean and a number equal to it" in observed[2]
+                continue
+            assert observed == expected, (seed, trial)
             errors += expected[0] == "error"
     assert compared == 60 * len(_POLICIES)
     assert 0 < errors < compared  # both paths are exercised
