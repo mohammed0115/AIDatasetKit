@@ -63,6 +63,50 @@ Structure (no behaviour change):
   by field, and endpoint/spacing checks narrow explicitly. The example golden
   files are byte-identical on pandas 3 and pandas 2.
 
+### R4-C: typing debt and architecture hygiene (r4c-candidate)
+
+Behaviour changes:
+
+- **LEG-001.** Profile text-length statistics (`ColumnProfile.text`) measure
+  genuine strings only; non-string values in a categorical column are no longer
+  measured via `astype(str)`, and `b""` no longer counts as an empty string.
+- **NEW-R3A-002.** A CSV with a stray quote in an unquoted field, read with
+  delimiter auto-detection, is still refused with `MalformedInputError`, but
+  the message now names the malformed quoting and its line (as with
+  `delimiter=","`) instead of "between 3 and 3 fields".
+- **NEW-R4B-001.** `multivariate_summary` addresses columns by position: on a
+  frame with columns `0` and `"0"` it reported correlation 1.0 and `None` (it
+  read `"0"` twice); it now matches numpy and adds the warning
+  `column_labels_share_text_form`. A duplicated real label in the selection is
+  refused with `SchemaError`. Same pattern fixed in `assign_rule_segments`
+  (real label, not `str(label)`); `FrequencyTable.to_dict` raises
+  `ValidationError` instead of silently merging values with one text form.
+- **mypy B1.** The SQLite `setconfig` hardening is gated on Python 3.12+ (it
+  was already skipped on 3.11, now explicitly and disclosed in
+  `docs/limitations.md`). `ModelFactory.create` is annotated `Fittable`
+  (was `Estimator`); `ModelStrategy.validate_for` accepts `None`. The trainer
+  and `ClusteringResult.predict` refuse an estimator without `predict` with
+  `TrainingError` (unreachable for the built-in catalogue).
+- `transform` `filter_rows`, called directly with a label that selects two
+  columns, raises `ValidationError` (through the executor duplicate labels were
+  already refused earlier with `SchemaError`).
+
+Typing and hygiene (no behaviour change):
+
+- mypy: 40 first-party errors fixed in 19 files; baseline 89 -> 49 (the rest
+  are in `facade`, `evidence`, `visualization` and `transform/lineage.py`,
+  owned by R4-A/R4-B). No `# type: ignore`, no `cast`, no `Any` widening.
+  pandas-stubs is already pinned in `constraints/quality.txt` (dev tooling
+  only); no new pin was needed.
+- **ARCH-005.** One `trends._validation` module replaces four identical
+  copies of `_require_frame` and `_unique_names`; differing helpers documented.
+- **ARCH-008.** The architecture boundary test covers every package: no
+  phantom `datasets` layer, every package in a forbidden pair, and an exact
+  package-level dependency table.
+- **ARCH-009.** groupby policy pinned per site (assessed, not merged).
+- **ARCH-010.** `check_multicollinearity` and `measure_callable` split
+  (bit-identical results); function-length ratchet test.
+
 ### R3-A: CLI, exports and visualization API (r3a-candidate)
 
 Behaviour changes:

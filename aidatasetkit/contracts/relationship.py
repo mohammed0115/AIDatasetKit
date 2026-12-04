@@ -344,7 +344,7 @@ def validate_relationship(
         "observed_cardinality_reported_separately",
         "raw_key_values_omitted_from_evidence",
     )
-    limitations = (
+    limitations: tuple[str, ...] = (
         "validation_does_not_execute_join",
         "relationship_discovery_is_g7_w3",
     )

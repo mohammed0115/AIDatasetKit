@@ -497,6 +497,56 @@ behaviour. They are listed here so nobody relies on them unknowingly.
   at run time or methods on objects of unknown type; a clean scan means none of
   the listed patterns is spelled in the source.
 
+## Typing and architecture hygiene (R4-C)
+
+- **SQLite hardening needs Python 3.12 (B1).** The SQLite reader applies
+  `SQLITE_DBCONFIG_DEFENSIVE=1`, `SQLITE_DBCONFIG_TRUSTED_SCHEMA=0` and
+  `SQLITE_DBCONFIG_ENABLE_LOAD_EXTENSION=0` through `Connection.setconfig`,
+  which CPython provides from 3.12. On Python 3.11 these three settings are
+  **not applied** (they were silently skipped before R4-C; the code now gates
+  on `sys.version_info >= (3, 12)`). On every version the file is still opened
+  `mode=ro` with `PRAGMA query_only=ON`, only one ordinary table is read, no
+  caller SQL is accepted, and the library never calls `enable_load_extension`.
+  Use Python 3.12+ when reading SQLite files you do not trust.
+- **Text-length statistics cover genuine strings only (LEG-001).** In a
+  categorical column, `text.min_length`, `max_length`, `mean_length` and
+  `empty_string_count` are measured over `str` values only. Booleans, numbers,
+  dates, `Decimal`, bytes and numeric category values are no longer measured
+  through their text form, and `b""` is not an empty string. A categorical
+  column holding no strings at all reports no lengths and an empty-string count
+  of 0. Lengths are Unicode code points (`len`), so a combining sequence counts
+  each code point. The audit golden fixtures carry no text summary and are
+  unchanged.
+- **`ModelFactory.create` is typed `Fittable` (B1).** It was annotated
+  `Estimator`, which was wrong for `dbscan`, `optics` and `agglomerative`
+  (no `predict`). The returned object is unchanged; type-checked callers that
+  call `predict` should narrow with `isinstance(estimator, Estimator)`.
+- **Grouped reductions are not one kernel (ARCH-009).** The 14 `.groupby`
+  calls in 11 modules stay separate, each with an explicit null-key (`dropna`)
+  and ordering (`sort`) policy recorded in `tests/unit/test_r4c_groupby_policy.py`;
+  all pass `observed=True`. Group-wise `fill_missing` (ffill/bfill with
+  `group_by`) leaves rows whose group key is missing unfilled.
+- **Long functions (ARCH-010).** 19 functions remain at 120 lines or more
+  (listed in `tests/unit/test_r4c_function_length_ratchet.py`); they may shrink
+  but not grow, and no new function may reach 120 lines.
+- **Columns are addressed by position or real label (NEW-R4B-001).**
+  `multivariate_summary` no longer looks columns up by their text form: a frame
+  with columns `0` and `"0"` gets correct correlations (it read `"0"` twice),
+  but `columns` in the result still shows text, so both appear as `"0"`; the
+  warning `column_labels_share_text_form` says so and the order is the frame's.
+  A selected label that occurs more than once in the frame is refused
+  (`SchemaError`). `assign_rule_segments` uses a rule's `column` as the real
+  label (a rule naming `0` no longer matches a column `"0"`).
+  `FrequencyTable.to_dict` refuses (`ValidationError`) a table where distinct
+  values share a text form (`1` and `"1"`), which used to merge them into one
+  key and lose a count; `to_frame` keeps the values.
+- **Helpers kept apart on purpose (ARCH-005).** `segmentation`'s
+  frame check (message without the received type), `transform`'s column-name
+  check (reports the offending index) and the three module-private `_jsonable`
+  helpers differ in behaviour and are documented, not merged. None of those
+  three rejects non-finite floats; the inf policy of the evidence serializer,
+  the dashboard cell and the AI-context cell is R4-B scope.
+
 ## What the artifact records
 
 **A preprocessing decision is a proposal, not a receipt.** The artifact records

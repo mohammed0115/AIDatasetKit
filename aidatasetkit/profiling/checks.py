@@ -571,27 +571,12 @@ def check_multicollinearity(
     issues: list[QualityIssue] = []
 
     for position, column in enumerate(columns):
-        target_values = matrix[:, position]
-        predictors = np.delete(matrix, position, axis=1)
-        design = np.column_stack([np.ones(len(predictors)), predictors])
-
-        coefficients, _, _, _ = np.linalg.lstsq(design, target_values, rcond=None)
-        residuals = target_values - design @ coefficients
-
-        total_variance = float(np.sum((target_values - target_values.mean()) ** 2))
-        if not np.isfinite(total_variance) or total_variance == 0.0:
+        measured = _variance_inflation(matrix, position)
+        if measured is None:
             continue
-
-        unexplained = float(np.sum(residuals**2)) / total_variance
-        if not np.isfinite(unexplained):
-            # Never reached on centred, bounded data; kept so that a NaN can only
-            # ever mean "not measured" and never be written as a VIF.
-            continue
-        r_squared = min(max(1.0 - unexplained, 0.0), 1.0)
-        vif = 1.0 / max(1.0 - r_squared, _MIN_UNEXPLAINED_VARIANCE)
+        r_squared, vif = measured
         if vif < threshold:
             continue
-
         issues.append(
             QualityIssue(
                 code="possible_multicollinearity",
@@ -612,16 +597,48 @@ def check_multicollinearity(
                     "rows_used": int(len(complete)),
                     "rows_available": int(available_rows),
                 },
-                recommendation=(
-                    "High collinearity does not hurt a model's predictions by "
-                    "itself, but it destabilises coefficients in linear models "
-                    "and makes per-feature importance unreliable. Consider "
-                    "dropping or combining one of the correlated features if "
-                    "you need to interpret coefficients."
-                ),
+                recommendation=_MULTICOLLINEARITY_RECOMMENDATION,
             )
         )
     return issues
+
+
+_MULTICOLLINEARITY_RECOMMENDATION = (
+    "High collinearity does not hurt a model's predictions by "
+    "itself, but it destabilises coefficients in linear models "
+    "and makes per-feature importance unreliable. Consider "
+    "dropping or combining one of the correlated features if "
+    "you need to interpret coefficients."
+)
+
+
+def _variance_inflation(matrix: np.ndarray, position: int) -> tuple[float, float] | None:
+    """``(r_squared, vif)`` of column ``position`` against the others, or None.
+
+    Extracted unchanged from :func:`check_multicollinearity` (ARCH-010, R4-C):
+    the same operations in the same order, so every value is bit-identical.
+    None means "not measured" (zero or non-finite total variance, or a
+    non-finite unexplained share) and is never written as a VIF.
+    """
+    target_values = matrix[:, position]
+    predictors = np.delete(matrix, position, axis=1)
+    design = np.column_stack([np.ones(len(predictors)), predictors])
+
+    coefficients, _, _, _ = np.linalg.lstsq(design, target_values, rcond=None)
+    residuals = target_values - design @ coefficients
+
+    total_variance = float(np.sum((target_values - target_values.mean()) ** 2))
+    if not np.isfinite(total_variance) or total_variance == 0.0:
+        return None
+
+    unexplained = float(np.sum(residuals**2)) / total_variance
+    if not np.isfinite(unexplained):
+        # Never reached on centred, bounded data; kept so that a NaN can only
+        # ever mean "not measured" and never be written as a VIF.
+        return None
+    r_squared = min(max(1.0 - unexplained, 0.0), 1.0)
+    vif = 1.0 / max(1.0 - r_squared, _MIN_UNEXPLAINED_VARIANCE)
+    return r_squared, vif
 
 
 def _as_finite_float(series: pd.Series) -> np.ndarray | None:

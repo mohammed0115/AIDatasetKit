@@ -49,7 +49,7 @@ __all__ = ["ExtraTreesClassifierStrategy", "RandomForestClassifierStrategy"]
 #: Shared by both forests: every capability below is a property of averaging
 #: randomised trees, and both were verified independently rather than one being
 #: copied from the other.
-_FOREST_CAPABILITIES = dict(
+_FOREST_CAPABILITIES = ModelCapabilities(
     task_type=TaskType.CLASSIFICATION,
     backend=Backend.SKLEARN,
     # Verified: the mean of the per-tree leaf frequencies, in [0, 1], summing to 1.
@@ -103,7 +103,7 @@ class RandomForestClassifierStrategy(_ForestStrategy):
 
     name: ClassVar[str] = "random_forest_classifier"
 
-    capabilities: ClassVar[ModelCapabilities] = ModelCapabilities(**_FOREST_CAPABILITIES)
+    capabilities: ClassVar[ModelCapabilities] = _FOREST_CAPABILITIES
 
     def build(self, **params: Any) -> Estimator:
         """Construct a new, unfitted :class:`~sklearn.ensemble.RandomForestClassifier`."""
@@ -122,7 +122,7 @@ class ExtraTreesClassifierStrategy(_ForestStrategy):
 
     name: ClassVar[str] = "extra_trees_classifier"
 
-    capabilities: ClassVar[ModelCapabilities] = ModelCapabilities(**_FOREST_CAPABILITIES)
+    capabilities: ClassVar[ModelCapabilities] = _FOREST_CAPABILITIES
 
     def build(self, **params: Any) -> Estimator:
         """Construct a new, unfitted :class:`~sklearn.ensemble.ExtraTreesClassifier`."""

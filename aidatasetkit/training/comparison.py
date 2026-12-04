@@ -188,11 +188,13 @@ class ComparisonResult:
         order, dict order and hash order are all invisible to a reader and all
         capable of changing between runs.
         """
-        scored = [
+        candidates = [
             (outcome, outcome.ranking_value(self.ranking_metric))
             for outcome in self.succeeded
         ]
-        scored = [(outcome, value) for outcome, value in scored if value is not None]
+        scored: list[tuple[ModelOutcome, float]] = [
+            (outcome, value) for outcome, value in candidates if value is not None
+        ]
         higher = self.ranking_direction is MetricDirection.HIGHER_IS_BETTER
         return tuple(
             outcome

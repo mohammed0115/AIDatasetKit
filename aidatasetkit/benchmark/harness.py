@@ -642,6 +642,29 @@ def measure_callable(
         base.notes = ("failed after a successful cold call",)
         return base
 
+    _record_success(
+        base,
+        samples,
+        rss=(rss_base, rss_peak, rss_count),
+        trace_peak=trace_peak,
+        digests=(cold_digest, warm_digest),
+        digested=digest_fn is not None,
+    )
+    return base
+
+
+def _record_success(
+    base: BenchmarkCaseResult,
+    samples: list[float],
+    *,
+    rss: tuple[int | None, int | None, int],
+    trace_peak: int | None,
+    digests: tuple[str | None, str | None],
+    digested: bool,
+) -> None:
+    """Fill a successful result; extracted unchanged from measure_callable (ARCH-010)."""
+    rss_base, rss_peak, rss_count = rss
+    cold_digest, warm_digest = digests
     base.status = "success"
     base.warm_seconds = samples
     base.median_seconds = statistics.median(samples)
@@ -657,8 +680,7 @@ def measure_callable(
     base.process_high_water_rss_bytes = peak_rss_bytes()
     base.tracemalloc_peak_bytes = trace_peak
     base.digest = cold_digest
-    base.deterministic = None if digest_fn is None else cold_digest == warm_digest
-    return base
+    base.deterministic = None if not digested else cold_digest == warm_digest
 
 
 def _refused(

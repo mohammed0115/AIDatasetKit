@@ -209,9 +209,9 @@ class TargetLabelEncoder:
                 "Every value must name a class."
             )
         if not np.all(values == np.floor(values)):
-            offenders = sorted({float(v) for v in values[values != np.floor(values)]})[:5]
+            fractional = sorted({float(v) for v in values[values != np.floor(values)]})[:5]
             raise PreprocessingError(
-                f"Encoded class labels must be whole numbers, got {offenders}. "
+                f"Encoded class labels must be whole numbers, got {fractional}. "
                 "Rounding them here would answer with a class the caller never named; "
                 "decode a prediction, not a probability."
             )

@@ -188,7 +188,7 @@ class StatisticsEngine:
         finding, and more useful than returning the whole sample.
         """
         distinct, counts = np.unique(self._values, return_counts=True)
-        highest = int(counts.max())
+        highest = int(np.max(counts))
         if highest == 1:
             return ()
         return tuple(float(value) for value in distinct[counts == highest])

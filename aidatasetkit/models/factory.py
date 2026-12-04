@@ -22,7 +22,7 @@ from __future__ import annotations
 from typing import Any
 
 from aidatasetkit.core.config import KitConfig
-from aidatasetkit.core.types import Estimator, TargetProfile, TaskType
+from aidatasetkit.core.types import Fittable, TargetProfile, TaskType
 from aidatasetkit.models.base import ModelStrategy
 from aidatasetkit.models.registry import (
     ModelRegistration,
@@ -65,7 +65,7 @@ class ModelFactory:
         config: KitConfig | None = None,
         registry: ModelRegistry | None = None,
         **params: Any,
-    ) -> Estimator:
+    ) -> Fittable:
         """Build a new, unfitted estimator for the named model.
 
         Args:
@@ -82,7 +82,16 @@ class ModelFactory:
             **params: Parameters for the underlying estimator.
 
         Returns:
-            A fresh, unfitted estimator.
+            A fresh, unfitted estimator. Typed as
+            :class:`~aidatasetkit.core.types.Fittable`, the same contract as
+            :meth:`ModelStrategy.build`: every supervised model and ``kmeans``,
+            ``minibatch_kmeans`` and ``birch`` also satisfy
+            :class:`~aidatasetkit.core.types.Estimator` (they have
+            ``predict``), while ``dbscan``, ``optics`` and ``agglomerative`` do
+            not. Narrow with ``isinstance(estimator, Estimator)`` before calling
+            ``predict``. (Until R4-C this was annotated ``Estimator``, which
+            was wrong for those three clusterers; the runtime object is
+            unchanged.)
 
         Raises:
             UnknownModelError: If nothing is registered under ``name``.

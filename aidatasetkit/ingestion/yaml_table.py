@@ -55,7 +55,7 @@ def _parse_restricted_yaml(
     text: str, source_name: str, limits: IngestionLimits
 ) -> tuple[list[Mapping[str, Any]], list[str]]:
     lines = text.splitlines()
-    records: list[dict[str, Any]] = []
+    records: list[Mapping[str, Any]] = []
     names: list[str] = []
     seen: set[str] = set()
     current: dict[str, Any] | None = None

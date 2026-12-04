@@ -6,7 +6,7 @@ forecasts, causal explanations, or automatic data-cleaning actions.
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Hashable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import Any
@@ -24,6 +24,7 @@ from aidatasetkit.core.exceptions import (
 from aidatasetkit.core.fingerprint import dataset_fingerprint
 from aidatasetkit.statistics import StatisticsEngine
 from aidatasetkit.trends.types import TemporalLimits
+from aidatasetkit.trends._validation import require_frame as _require_frame, unique_names as _unique_names
 
 __all__ = [
     "DETECT_TREND",
@@ -210,6 +211,7 @@ def detect_trend(
     axis_kind = _time_axis_kind(work[order_by])
     rows: list[dict[str, Any]] = []
     counts = {"missing": 0, "nonfinite": 0, "degenerate": 0}
+    grouped: Iterable[tuple[Hashable, pd.DataFrame]]
     if groups:
         grouped = work.groupby(list(groups), sort=False, dropna=False, observed=True)
     else:
@@ -360,6 +362,7 @@ def temporal_anomaly_candidates(
     work["anomaly_status"] = STATUS_INSUFFICIENT
 
     warnings: list[str] = ["anomaly_candidate_not_automatic_error"]
+    iterator: Iterable[tuple[Hashable, pd.DataFrame]]
     if groups:
         iterator = work.groupby(list(groups), sort=False, dropna=False, observed=True)
     else:
@@ -495,6 +498,7 @@ def seasonality_indicators(
 
     rows: list[dict[str, Any]] = []
     warnings: list[str] = ["seasonality_indicator_not_forecasting_model"]
+    iterator: Iterable[tuple[Hashable, pd.DataFrame]]
     if groups:
         iterator = work.groupby(list(groups), sort=False, dropna=False, observed=True)
     else:
@@ -707,13 +711,6 @@ def _signal_warnings(
     return tuple(dict.fromkeys(out))
 
 
-def _require_frame(frame: pd.DataFrame) -> None:
-    if not isinstance(frame, pd.DataFrame):
-        raise ValidationError(
-            f"A pandas DataFrame is required, got {type(frame).__name__}."
-        )
-
-
 def _require_columns(frame: pd.DataFrame, columns: Sequence[str]) -> None:
     missing = missing_labels(frame.columns, columns, name="column")
     if missing:
@@ -745,25 +742,3 @@ def _enforce_input_limits(frame: pd.DataFrame, limits: TemporalLimits) -> None:
             configured_limit=limits.max_cells,
             observed_value=cells,
         )
-
-
-def _unique_names(
-    names: Sequence[str],
-    *,
-    field: str,
-    allow_empty: bool,
-) -> tuple[str, ...]:
-    if not isinstance(names, Sequence) or isinstance(names, (str, bytes)):
-        raise ValidationError(f"{field} must be a sequence of strings.")
-    cleaned: list[str] = []
-    seen: set[str] = set()
-    for name in names:
-        if not isinstance(name, str) or not name:
-            raise ValidationError(f"{field} entries must be non-empty strings.")
-        if name in seen:
-            raise ValidationError(f"Duplicate {field} entry {name!r}.")
-        seen.add(name)
-        cleaned.append(name)
-    if not cleaned and not allow_empty:
-        raise ValidationError(f"{field} must not be empty.")
-    return tuple(cleaned)

@@ -8,6 +8,8 @@ ingestion limits.
 
 from __future__ import annotations
 
+from typing import Literal
+
 import numpy as np
 import pandas as pd
 
@@ -17,7 +19,11 @@ from aidatasetkit.core.types import DatetimeSummary
 
 __all__ = ["summarize_datetime"]
 
-_SUPPORTED_UNITS = frozenset({"s", "ms", "us", "ns"})
+_DatetimeUnit = Literal["s", "ms", "us", "ns"]
+#: Maps each supported resolution string to itself, typed as the Literal the
+#: pandas stubs expect for ``Timedelta(unit=...)`` and ``as_unit``.
+_UNITS: dict[str, _DatetimeUnit] = {"s": "s", "ms": "ms", "us": "us", "ns": "ns"}
+_SUPPORTED_UNITS = frozenset(_UNITS)
 
 
 def summarize_datetime(
@@ -27,17 +33,22 @@ def summarize_datetime(
     if not isinstance(series.array, pd.arrays.DatetimeArray):
         return None
 
-    unit = str(series.array.unit)
-    if not is_option(unit, _SUPPORTED_UNITS, name="unit"):
+    raw_unit = str(series.array.unit)
+    if not is_option(raw_unit, _SUPPORTED_UNITS, name="unit"):
         raise ConfigurationError(
-            f"Datetime resolution {unit!r} is unsupported. Supported resolutions: "
+            f"Datetime resolution {raw_unit!r} is unsupported. Supported resolutions: "
             f"{sorted(_SUPPORTED_UNITS)}."
         )
+    unit = _UNITS[raw_unit]
 
     total_count = int(len(series))
     missing_count = int(series.isna().sum())
     valid_count = total_count - missing_count
-    coordinates = np.unique(series.array.asi8[series.array.asi8 != np.iinfo("int64").min])
+    # view("i8") is the stub-visible spelling of asi8: the same int64 epoch
+    # offsets at the column's resolution, NaT as int64 min (equal on pandas
+    # 2.1.4 and 3.0.5 for s/ms/us/ns, naive and tz-aware).
+    epoch = series.array.view("i8")
+    coordinates = np.unique(epoch[epoch != np.iinfo("int64").min])
     distinct_valid_count = int(coordinates.size)
     duplicate_count = valid_count - distinct_valid_count
     minimum = series.min() if valid_count else None
@@ -83,7 +94,7 @@ def summarize_datetime(
     )
 
 
-def _duration(value: int, unit: str) -> str:
+def _duration(value: int, unit: _DatetimeUnit) -> str:
     try:
         return pd.Timedelta(value, unit=unit).isoformat()
     except (OverflowError, ValueError) as error:
@@ -93,7 +104,7 @@ def _duration(value: int, unit: str) -> str:
         ) from error
 
 
-def _cadence_units(cadence: str | None, unit: str) -> int | None:
+def _cadence_units(cadence: str | None, unit: _DatetimeUnit) -> int | None:
     if cadence is None:
         return None
     message = (

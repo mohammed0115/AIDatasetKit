@@ -302,6 +302,12 @@ def _segment_stat(
 
 
 def _jsonable(value: Any) -> Any:
+    """Unwrap any scalar exposing ``.item()``, falling back to ``str``.
+
+    Deliberately not the same helper as ``transform.types._jsonable`` or
+    ``trends.forecast._jsonable`` (ARCH-005, R4-C). Non-finite floats pass
+    through unchanged.
+    """
     if hasattr(value, "item"):
         try:
             return value.item()

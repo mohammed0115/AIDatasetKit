@@ -127,7 +127,15 @@ def filter_rows(
                 f"filter_rows references missing column {column!r}."
             )
         op = pred["op"]
-        series = frame[column]
+        selected = frame[column]
+        if not isinstance(selected, pd.Series):
+            # Unreachable through the executor, which refuses duplicate column
+            # labels before any handler runs; a duplicated label would select
+            # a DataFrame here and the mask below would be meaningless.
+            raise ValidationError(
+                f"filter_rows column {column!r} selects more than one column."
+            )
+        series = selected
         if op == "is_null":
             clause = series.isna()
         elif op == "is_not_null":

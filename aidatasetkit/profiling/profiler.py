@@ -258,14 +258,33 @@ class DataProfiler:
 
     @staticmethod
     def _text_summary(present: pd.Series, kind: ColumnKind) -> TextSummary | None:
-        """Measure text lengths and empty-string counts for categorical columns."""
+        """Measure text lengths and empty-string counts for categorical columns.
+
+        Only genuine strings are measured (LEG-001, R4-C). A categorical column
+        can hold booleans, numbers, dates, bytes or numeric categories, and
+        rendering those with ``str()`` measured their repr instead (``True`` as
+        4 characters, ``b''`` as an empty string). Non-string values are now
+        left out of the length statistics and the empty-string count; when a
+        column holds no strings at all, the lengths are ``None`` and the count
+        is 0.
+        """
         if kind is not ColumnKind.CATEGORICAL or present.empty:
             return None
-        as_text = present.astype(str)
-        empty_mask = as_text.str.len().eq(0) | as_text.eq("")
-        # pandas StringDtype / object empty strings after dropna remain '' .
-        empty_count = int(empty_mask.sum())
-        lengths = as_text.str.len().to_numpy(dtype="int64")
+        values = present
+        if isinstance(values.dtype, pd.CategoricalDtype):
+            # Measure the category values themselves, not their text form.
+            values = values.astype(object)
+        if isinstance(values.dtype, pd.StringDtype):
+            strings = values
+        else:
+            is_text = np.fromiter(
+                (isinstance(value, str) for value in values),
+                dtype=bool,
+                count=len(values),
+            )
+            strings = values[is_text]
+        lengths = strings.astype(object).map(len).to_numpy(dtype="int64")
+        empty_count = int((lengths == 0).sum())
         if lengths.size == 0:
             return TextSummary(empty_string_count=empty_count)
         return TextSummary(

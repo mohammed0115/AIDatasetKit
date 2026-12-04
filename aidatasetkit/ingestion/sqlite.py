@@ -9,6 +9,7 @@ not tables this reader will load. No SQL text is accepted from the caller.
 from __future__ import annotations
 
 import sqlite3
+import sys
 from pathlib import Path
 
 import pandas as pd
@@ -98,8 +99,17 @@ def _connect(path: Path) -> sqlite3.Connection:
     return connection
 
 
+# ``Connection.setconfig`` and the ``SQLITE_DBCONFIG_*`` constants exist from
+# CPython 3.12. On 3.11 the DEFENSIVE / TRUSTED_SCHEMA / load-extension
+# settings below are not applied; ``mode=ro`` and ``PRAGMA query_only=ON``
+# stay in force, and this module never calls ``enable_load_extension``.
+# Disclosed in docs/limitations.md (R4-C).
+
+
 def _harden(connection: sqlite3.Connection) -> None:
     """Defense in depth. Missing constants leave mode=ro and query_only in force."""
+    if sys.version_info < (3, 12):
+        return
     if not callable(getattr(connection, "setconfig", None)):
         return
     _set_if_available(connection, "SQLITE_DBCONFIG_DEFENSIVE", 1)
@@ -108,6 +118,8 @@ def _harden(connection: sqlite3.Connection) -> None:
 
 
 def _set_if_available(connection: sqlite3.Connection, name: str, value: int) -> None:
+    if sys.version_info < (3, 12):
+        return
     constant = getattr(sqlite3, name, None)
     if constant is None:
         return
