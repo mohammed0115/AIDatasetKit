@@ -577,7 +577,8 @@ behaviour. They are listed here so nobody relies on them unknowingly.
 - **Multi-value frequencies are still pure Python per value (PERF-005).**
   R5-B removed per-key row sets, repeated Unicode normalisation of identical
   pieces and redundant missing-value checks; outputs are identical to the
-  previous implementation (verified against it on both stacks). On the R5-B
+  previous implementation (verified against it on both stacks), except that
+  `to_dict()` now refuses groups sharing a text form (see the sweep below). On the R5-B
   test machine (Linux, shared with other processes; indicative medians of 10
   runs) the grouped workload of `t13_sqlite_context_perf.py` went from 3.8–4.2 s
   to 2.3–2.5 s at 200k rows on pandas 3.0.5 (about 1.7x) and from 5.5 s to
@@ -608,6 +609,26 @@ behaviour. They are listed here so nobody relies on them unknowingly.
   (`0` and `"0"`) is refused with `SchemaError`; it used to give both features
   the outputs of one of them. The planner already refused such frames, so the
   standard audit path is unchanged.
+
+- **Labels that share a text form are never merged silently (R5-B sweep,
+  RV4-001..003).** `AIDataFacade.statistics()` is keyed by the real column
+  label: columns `0` and `"0"` get two summaries, and a non-string label is
+  its own key (`stats[0]`, no longer `stats["0"]`). Text-keyed JSON mappings
+  refuse two labels of one text form with `SerializationError`:
+  `TargetProfile.to_dict` class counts and ratios, the audit artifact's target
+  class labels and counts, `ColumnKinds.to_dict`, `MultiValueFrequencies.to_dict`
+  denominators, and agent-context result tables whose columns include `0` and
+  `"0"`. Charts refuse (`InvalidVisualizationRequest`) a category or class
+  column where a text and a non-text value read the same; grouped bars now keep
+  `1` and `True` as separate categories. Still merged, recorded and not fixed
+  in R5-B: values equal in Python (`1 == True`, `0 == False`) are one key for
+  `groupby`, `value_counts` and dicts, so target class counts, frequency
+  tables, multi-value groups and grouped aggregates merge them (NEW-R5B-001);
+  `assign_categorical_segments` casts values to text and merges `0` and `"0"`,
+  and `deterministic_score` records zero-filled counts by text
+  (NEW-R5B-002); `compare_datasets` matches columns by text and raises a raw
+  `KeyError` for `0` versus `"0"` (NEW-R5B-003). Cast such columns to one type
+  first.
 
 ## What the artifact records
 

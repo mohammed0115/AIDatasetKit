@@ -36,6 +36,16 @@ as a GitHub release, and no version is tagged. Everything below is new.
   lineage with two distinct labels sharing a text form (`0` and `"0"`), which
   used to give both the same lineage outputs.
 
+- **RV4-001..003 and label-collision sweep.** `AIDataFacade.statistics()` is
+  keyed by the real column label (**changed**: an integer-labelled column is
+  `stats[0]`, not `stats["0"]`); it used to drop one of columns `0` and `"0"`.
+  `TargetProfile.to_dict`, the artifact's target evidence, `ColumnKinds.to_dict`,
+  `MultiValueFrequencies.to_dict` and agent-context result tables refuse labels
+  that share a text form (`SerializationError`) instead of merging them
+  (new helper `core.serialization.text_keyed`). Charts refuse such category
+  columns (`InvalidVisualizationRequest`); grouped bars keep `1` and `True`
+  apart. Residuals NEW-R5B-001..003 in `docs/limitations.md`.
+
 ### R4-A: facade typing (r4a-candidate)
 
 - **ARCH-004 residual.** The 39 facade delegates that forwarded `**kwargs: Any`
