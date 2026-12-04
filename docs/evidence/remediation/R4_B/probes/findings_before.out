@@ -1,0 +1,7 @@
+ARCH-011 -> {'1': 'b'}
+ARCH-011 -> {'1': 'b'}
+ARCH-007 import aidatasetkit.core.fingerprint: packages not importable: ModuleNotFoundError: No module named 'aidatasetkit.core.fingerprint'
+ARCH-007 import aidatasetkit.evidence.fingerprint: packages ['contracts', 'core', 'evidence', 'ingestion', 'profiling', 'statistics']
+ARCH-007 import aidatasetkit.transform: packages ['contracts', 'core', 'evidence', 'ingestion', 'profiling', 'statistics', 'transform']
+ARCH-007 import aidatasetkit.trends: packages ['contracts', 'core', 'evidence', 'ingestion', 'profiling', 'statistics', 'transform', 'trends']
+NEW-R3A-001 raw ESC bytes in report.html: 1 | raw U+202E: 1 | visible escapes: 0
