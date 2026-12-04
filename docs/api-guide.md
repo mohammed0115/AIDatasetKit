@@ -41,6 +41,26 @@ to install; nothing is imported until the feature is used.
 `AIDataFacade` also delegates to most of the functions above (72 public
 members); the facade and the direct calls produce identical results.
 
+## Loading text tables
+
+`load_table(Path("data.csv"), options=LoadOptions(...))` reads CSV/TSV under
+one value policy (R6-fix; details in `docs/limitations.md`, "Values, codes and
+names on load"):
+
+| Option | Default | Effect |
+|---|---|---|
+| `encoding` | `"utf-8"` | utf-8, utf-8-sig, latin-1, cp1256, cp1252 (Windows-1252) |
+| `detect_encoding` | `False` | BOM, utf-8, then cp1256 vs cp1252 from the bytes; refuses when undecidable |
+| `delimiter` | detected | comma, semicolon, tab or pipe |
+| `header` | `True` | `False` names the columns `column_1` .. `column_n` |
+| `na_values` | `()` | only empty cells are missing; `("NA",)` also reads `NA` as missing |
+| `text_columns` | `()` | named columns are read as text; digit codes with leading zeros are kept as text without it |
+
+A blank header cell is named `column_<position>`. Every such decision is in
+`LoadedTable.metadata.warnings`, by column name, never by cell value.
+`na_values` and `text_columns` are refused for formats that are not delimited
+text: those readers already keep every string they are given.
+
 ## Errors
 
 Every library error derives from `aidatasetkit.core.exceptions.AIDatasetKitError`.
