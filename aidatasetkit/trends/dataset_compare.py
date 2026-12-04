@@ -6,15 +6,18 @@ structured undefined statuses. Does not implement G7 relationship discovery.
 
 from __future__ import annotations
 
+import numbers
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import Any
 
+import numpy as np
 import pandas as pd
 
 from aidatasetkit.core.arguments import is_option, require_instance, require_label_list
 from aidatasetkit.core.exceptions import (
+    SchemaError,
     TrendsResourceLimitError,
     ValidationError,
 )
@@ -86,6 +89,13 @@ def compare_datasets(
 
     ``statistic`` is one of mean/sum/count applied per shared numeric column.
     Missing columns on either side are reported; values are never zero-filled.
+
+    Columns are matched by their text. Two distinct labels that read the same
+    (column ``0`` and column ``"0"``, on one side or across the two) would be
+    matched or reported as one column, so they are refused (NEW-R5B-003, R5-C).
+
+    Raises:
+        SchemaError: Two distinct column labels share a text form.
     """
     if not isinstance(left, pd.DataFrame) or not isinstance(right, pd.DataFrame):
         raise ValidationError("compare_datasets requires two pandas DataFrames.")
@@ -98,6 +108,7 @@ def compare_datasets(
     )
     _enforce(left, policy, "left")
     _enforce(right, policy, "right")
+    _refuse_shared_text_labels(left, right)
 
     left_fp = dataset_fingerprint(left)
     right_fp = dataset_fingerprint(right)
@@ -210,6 +221,38 @@ def compare_datasets(
             "descriptive_not_causal",
         ),
     )
+
+
+def _refuse_shared_text_labels(left: pd.DataFrame, right: pd.DataFrame) -> None:
+    """Refuse two distinct column labels, on either side, with the same text.
+
+    With no such pair, matching by text is matching by label, so the result is
+    unchanged. A repeated label (the same label twice) is not a collision here.
+    """
+    by_text: dict[str, Any] = {}
+    for side, frame in (("left", left), ("right", right)):
+        for label in frame.columns:
+            text = str(label)
+            first = by_text.setdefault(text, label)
+            if not _same_label(first, label):
+                raise SchemaError(
+                    f"compare_datasets matches columns by text, and labels {first!r} "
+                    f"and {label!r} ({side}) both read {text!r}. Rename one so the "
+                    "columns are not merged."
+                )
+
+
+def _same_label(a: Any, b: Any) -> bool:
+    """Whether two labels with the same text are one label (``0`` and ``numpy.int64(0)``)."""
+    if type(a) is type(b) or (isinstance(a, str) and isinstance(b, str)):
+        return True
+    numeric = (
+        isinstance(a, numbers.Number)
+        and isinstance(b, numbers.Number)
+        and not isinstance(a, (bool, np.bool_))
+        and not isinstance(b, (bool, np.bool_))
+    )
+    return numeric
 
 
 def _stat(series: pd.Series, statistic: str) -> float | None:
