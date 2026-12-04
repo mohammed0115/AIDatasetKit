@@ -98,6 +98,7 @@ Behaviour changes, exactly:
 - **Exceptions.** `ContextLimits`, `as_mapping`, `RelationshipContract` and
   `compare_segments` raise `ValidationError` instead of `ValueError`/`TypeError`
   (R3-B makes `ValidationError` a `ValueError`; `as_mapping` was a `TypeError`).
+
 ### R3-B: public API and error contracts (CTO-039 §9)
 
 Branch `r3b-candidate`, cut from `r2-candidate` (8741f0b). Not merged.

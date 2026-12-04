@@ -15,6 +15,7 @@ from typing import Any
 
 import pandas as pd
 
+from aidatasetkit.core.arguments import require_label_list
 from aidatasetkit.core.exceptions import ValidationError
 
 __all__ = [
@@ -260,8 +261,8 @@ def check_dataset_schema_compatibility(
     if not isinstance(left, pd.DataFrame) or not isinstance(right, pd.DataFrame):
         raise ValidationError("schema compatibility requires two pandas DataFrames.")
     violations: list[RelationshipViolation] = []
-    left_keys = tuple(left_on)
-    right_keys = tuple(right_on)
+    left_keys = tuple(require_label_list(left_on, name="left_on"))
+    right_keys = tuple(require_label_list(right_on, name="right_on"))
     if len(left_keys) != len(right_keys):
         violations.append(
             RelationshipViolation(

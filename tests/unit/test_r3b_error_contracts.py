@@ -49,14 +49,7 @@ PERMANENT_ALLOWLIST: dict[tuple[str, str], int] = {}
 #: on the R3-B base (8741f0b). The integrator deletes each entry once the
 #: owning stream's conversion has merged; the test fails if a count grows,
 #: and asks for the entry to be deleted once it reaches zero.
-PENDING_OTHER_STREAM: dict[tuple[str, str], int] = {
-    ("aidatasetkit/contracts/relationship.py", "ValueError"): 9,
-    ("aidatasetkit/evidence/context_builder.py", "ValueError"): 1,
-    ("aidatasetkit/evidence/context_types.py", "TypeError"): 2,
-    ("aidatasetkit/evidence/context_types.py", "ValueError"): 2,
-    ("aidatasetkit/evidence/types.py", "ValueError"): 9,
-    ("aidatasetkit/trends/segment_compare.py", "ValueError"): 5,
-}
+PENDING_OTHER_STREAM: dict[tuple[str, str], int] = {}
 
 
 def _builtin_raises() -> dict[tuple[str, str], int]:
@@ -260,7 +253,7 @@ def test_resource_limit_errors_raised_in_handlers_keep_their_cause() -> None:
 #: Resource refusals raised ``from None`` in files R3-C owns (a
 #: FieldLengthLimitError built from a ``csv.Error``). Temporary; the integrator
 #: empties it once R3-C has merged.
-PENDING_CAUSE_OTHER_STREAM: tuple[str, ...] = ("aidatasetkit/ingestion/delimited.py",)
+PENDING_CAUSE_OTHER_STREAM: tuple[str, ...] = ()
 
 
 # --------------------------------------------------------------------------- #

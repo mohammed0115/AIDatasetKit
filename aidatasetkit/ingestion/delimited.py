@@ -438,7 +438,7 @@ def _validate(
                     f"{path.name} exceeds the field-length limit.",
                     limit_name="max_field_length", configured_limit=field_limit,
                     observed_value=_UNBOUNDED_FIELD_CHARS, input_kind="file",
-                ) from None
+                ) from error  # csv's field-limit message quotes no file content
             raise MalformedInputError(
                 f"{path.name}: malformed quoting near line {reader.line_num}. "
                 "Check for an unclosed or stray quote character."

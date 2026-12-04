@@ -19,6 +19,13 @@ from aidatasetkit.core.exceptions import (
     SchemaError,
     TrendsResourceLimitError,
     ValidationError,
+    ValidationTypeError,
+)
+from aidatasetkit.core.arguments import (
+    is_option,
+    require_instance,
+    require_label,
+    require_label_list,
 )
 from aidatasetkit.evidence.fingerprint import dataset_fingerprint
 from aidatasetkit.statistics import StatisticsEngine
@@ -103,7 +110,19 @@ def compare_segments(
     """
     if not isinstance(frame, pd.DataFrame):
         raise ValidationError("compare_segments requires a pandas DataFrame.")
-    if statistic not in {"mean", "sum", "count"}:
+    require_label(segment_column, name="segment_column")
+    for name, segment in (("segment_a", segment_a), ("segment_b", segment_b)):
+        if not pd.api.types.is_scalar(segment):
+            raise ValidationTypeError(
+                f"{name} must be a single segment value (a scalar), "
+                f"got {type(segment).__name__}."
+            )
+    value_columns = require_label_list(value_columns, name="value_columns")
+    if weight_column is not None:
+        require_label(weight_column, name="weight_column")
+    if limits is not None:
+        require_instance(limits, TemporalLimits, name="limits")
+    if not is_option(statistic, ("mean", "sum", "count"), name="statistic"):
         raise ValidationError("statistic must be one of mean/sum/count.")
     if weighted:
         if weight_column is None:

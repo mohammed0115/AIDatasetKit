@@ -164,15 +164,7 @@ def _calls() -> dict[str, tuple[tuple[Any, ...], dict[str, Any]]]:
 #: parameter of the method. The integrator empties this after merging; the
 #: pending test below fails as soon as an entry stops leaking, so a stale
 #: entry cannot hide a regression elsewhere.
-PENDING_OTHER_STREAM: dict[tuple[str, str], str] = {
-    ("compare_segments", "*"): "R3-C: aidatasetkit/trends/segment_compare.py",
-    ("check_dataset_schema_compatibility", "left_on"): (
-        "R3-C: aidatasetkit/contracts/relationship.py (tuple(left_on) on a non-iterable)"
-    ),
-    ("check_dataset_schema_compatibility", "right_on"): (
-        "R3-C: aidatasetkit/contracts/relationship.py (tuple(right_on) on a non-iterable)"
-    ),
-}
+PENDING_OTHER_STREAM: dict[tuple[str, str], str] = {}
 
 
 def _pending(method: str, param: str) -> bool:
