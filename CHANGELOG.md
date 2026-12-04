@@ -37,6 +37,32 @@ as a GitHub release, and no version is tagged. Everything below is new.
 - Pinned by `tests/unit/test_r4a_facade_signatures.py`. Its oracle is
   `inspect.signature` and `typing.get_type_hints` on each target.
 
+### R4-B: evidence and visualization structure (r4b-candidate)
+
+Behaviour changes:
+
+- **ARCH-011.** `canonical`/`canonical_json` and `build_analytical_context`
+  refuse a mapping whose keys share a text form (`{1: "a", "1": "b"}`) with
+  `SerializationError`; they used to keep one value and silently drop the other.
+  New helper `aidatasetkit.evidence.serialization.text_key`.
+- **NEW-R3A-001.** `report.html` shows control characters (C0, DEL, C1) and bidi
+  embeddings/overrides/isolates from data as visible `\xNN` / `\uNNNN` text, the
+  same set the CLI filters (SEC-009). The artifact JSON is unchanged.
+
+Structure (no behaviour change):
+
+- **ARCH-007.** The fingerprint and canonical-JSON code moved to
+  `aidatasetkit.core.fingerprint` and `aidatasetkit.core.serialization`;
+  `transform` and `trends` import from there and no longer load the evidence
+  layer. `aidatasetkit.evidence.fingerprint` is the same module object under its
+  old name, and `aidatasetkit.evidence.serialization` re-exports every public name.
+- **mypy batch B5.** Zero first-party errors left in `evidence/**`,
+  `visualization/**` and `transform/lineage.py` (25 fixed): `_prepare_line` and
+  `_prepare_time_series` are real `ChartPreparer` methods instead of a
+  monkey-patch (two `# type: ignore` removed), `IngestionEvidence` is built field
+  by field, and endpoint/spacing checks narrow explicitly. The example golden
+  files are byte-identical on pandas 3 and pandas 2.
+
 ### R3-A: CLI, exports and visualization API (r3a-candidate)
 
 Behaviour changes:

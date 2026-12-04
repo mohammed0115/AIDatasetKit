@@ -14,7 +14,7 @@ from aidatasetkit.core.exceptions import (
     ValidationError,
     ValidationTypeError,
 )
-from aidatasetkit.evidence.fingerprint import dataset_fingerprint
+from aidatasetkit.core.fingerprint import dataset_fingerprint
 from aidatasetkit.transform import (
     TransformLimits,
     apply_transform,

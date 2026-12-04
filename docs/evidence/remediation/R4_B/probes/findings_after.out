@@ -1,0 +1,7 @@
+ARCH-011 raises SerializationError
+ARCH-011 raises SerializationError
+ARCH-007 import aidatasetkit.core.fingerprint: packages ['core']
+ARCH-007 import aidatasetkit.evidence.fingerprint: packages ['contracts', 'core', 'evidence', 'ingestion', 'profiling', 'statistics']
+ARCH-007 import aidatasetkit.transform: packages ['contracts', 'core', 'statistics', 'transform']
+ARCH-007 import aidatasetkit.trends: packages ['contracts', 'core', 'statistics', 'transform', 'trends']
+NEW-R3A-001 raw ESC bytes in report.html: 0 | raw U+202E: 0 | visible escapes: 1

@@ -1,0 +1,9 @@
+# a156ea4 via git archive (partial tree), reference stack py3.12/pandas 3.0.5
+FAILED tests/unit/test_evidence_artifact.py::TestAnalystSuppliedValuesAreRecordedAndDocumented::test_the_privacy_document_says_so_too
+FAILED tests/unit/test_evidence_artifact.py::TestAnalystSuppliedValuesAreRecordedAndDocumented::test_and_does_not_promise_include_values_controls_it
+FAILED tests/unit/test_dependency_contract.py::TestTheReferenceSet::test_the_release_notes_name_both_sets[numpy]
+FAILED tests/unit/test_dependency_contract.py::TestTheReferenceSet::test_the_release_notes_name_both_sets[pandas]
+FAILED tests/unit/test_dependency_contract.py::TestTheReferenceSet::test_the_release_notes_name_both_sets[scipy]
+FAILED tests/unit/test_dependency_contract.py::TestTheReferenceSet::test_the_release_notes_name_both_sets[scikit-learn]
+FAILED tests/integration/test_audit_end_to_end.py::TestExitCodeTwoMeansThresholdMet::test_the_documented_table_matches_the_code
+7 failed, 1753 passed, 1 skipped in 709.02s (0:11:49)

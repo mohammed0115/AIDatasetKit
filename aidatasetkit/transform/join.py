@@ -14,7 +14,7 @@ from aidatasetkit.core.exceptions import (
     TransformResourceLimitError,
     ValidationError,
 )
-from aidatasetkit.evidence.fingerprint import dataset_fingerprint, schema_fingerprint
+from aidatasetkit.core.fingerprint import dataset_fingerprint, schema_fingerprint
 from aidatasetkit.transform.types import (
     JOIN_TABLES,
     TransformLimits,

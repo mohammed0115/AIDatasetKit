@@ -418,10 +418,22 @@ class AuditBuilder:
                 f"{len(frame)} and {frame.shape[1]}. An artifact cannot record how one "
                 "table was read beside the evidence about another."
             )
-        return IngestionEvidence(**{
-            key: tuple(value) if key == "warnings" else value
-            for key, value in metadata.to_dict().items()
-        })
+        # Field by field, with the same plain values ``LoadMetadata.to_dict`` writes
+        # (enum members as their string values), so the record stays typed.
+        return IngestionEvidence(
+            source_kind=metadata.source_kind.value,
+            format=None if metadata.format is None else metadata.format.value,
+            encoding=metadata.encoding,
+            delimiter=metadata.delimiter,
+            delimiter_source=(
+                None if metadata.delimiter_source is None else metadata.delimiter_source.value
+            ),
+            header=metadata.header,
+            row_count=metadata.row_count,
+            column_count=metadata.column_count,
+            memory_bytes=metadata.memory_bytes,
+            warnings=tuple(metadata.warnings),
+        )
 
     # ------------------------------------------------------------------ #
     # Per-section recording
@@ -491,6 +503,10 @@ class AuditBuilder:
         """
         if value is None:
             return None
+        return self._represent(value)
+
+    def _represent(self, value: Any) -> str:
+        """:meth:`_dominant` for a value known not to be ``None``."""
         if not self._redact:
             return str(value)
         digest = hashlib.sha256(f"{type(value).__name__}:{value}".encode()).hexdigest()
@@ -566,24 +582,25 @@ class AuditBuilder:
         if isinstance(value, str) or (
             numbers_too and isinstance(value, (int, float)) and not isinstance(value, bool)
         ):
-            digest = self._dominant(value)
+            digest = self._represent(value)
             return digest, [(value, digest)]
+        removed: list[tuple[Any, str]] = []
         if isinstance(value, (list, tuple)):
-            out, removed = [], []
+            items: list[Any] = []
             for item in value:
                 redacted, pairs = self._redact_detail(item, numbers_too=numbers_too)
-                out.append(redacted)
+                items.append(redacted)
                 removed.extend(pairs)
-            return out, removed
+            return items, removed
         if isinstance(value, Mapping):
-            out, removed = {}, []
+            mapping: dict[Any, Any] = {}
             for key, item in value.items():
                 redacted, pairs = self._redact_detail(
                     item, numbers_too=numbers_too or _names_a_data_value(str(key))
                 )
-                out[key] = redacted
+                mapping[key] = redacted
                 removed.extend(pairs)
-            return out, removed
+            return mapping, removed
         return value, []
 
     @staticmethod

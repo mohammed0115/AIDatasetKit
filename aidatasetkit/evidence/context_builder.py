@@ -35,7 +35,7 @@ from aidatasetkit.evidence.context_types import (
     SectionStatus,
     as_mapping,
 )
-from aidatasetkit.evidence.serialization import canonical, canonical_json
+from aidatasetkit.evidence.serialization import canonical, canonical_json, text_key
 from aidatasetkit.evidence.types import AuditArtifact
 
 #: Analytical sections a retained visualization plan may refer to.
@@ -963,8 +963,9 @@ def scrub_evidence(
         nonlocal count
         if isinstance(node, Mapping):
             out: dict[str, Any] = {}
+            original: dict[str, Any] = {}
             for key, item in node.items():
-                name = str(key)
+                name = text_key(key, original, path="evidence")
                 if name in hidden:
                     count += 1
                     replacement = hidden[name]
@@ -1155,8 +1156,9 @@ def _redact_mapping(payload: Mapping[str, Any]) -> tuple[dict[str, Any], tuple[s
         if isinstance(node, Mapping):
             inner_trusted = _trusted_result_columns(node)
             out: dict[str, Any] = {}
+            original: dict[str, Any] = {}
             for index, (key, item) in enumerate(node.items()):
-                name = str(key)
+                name = text_key(key, original, path=path or "$")
                 shown = name
                 if looks_like_personal_value(name):
                     shown = f"[redacted_key_{index}]"

@@ -37,7 +37,7 @@ from aidatasetkit.core.exceptions import (
     TrendsResourceLimitError,
     ValidationError,
 )
-from aidatasetkit.evidence.fingerprint import dataset_fingerprint
+from aidatasetkit.core.fingerprint import dataset_fingerprint
 from aidatasetkit.transform import TransformLimits, apply_join, join_tables_operation
 from aidatasetkit.trends.types import PERIOD_FREQUENCIES, PeriodSpec, TemporalLimits
 

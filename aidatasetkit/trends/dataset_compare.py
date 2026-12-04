@@ -18,7 +18,7 @@ from aidatasetkit.core.exceptions import (
     TrendsResourceLimitError,
     ValidationError,
 )
-from aidatasetkit.evidence.fingerprint import dataset_fingerprint, schema_fingerprint
+from aidatasetkit.core.fingerprint import dataset_fingerprint, schema_fingerprint
 from aidatasetkit.statistics import StatisticsEngine
 from aidatasetkit.trends.compare import absolute_change, percentage_change
 from aidatasetkit.trends.types import TemporalLimits

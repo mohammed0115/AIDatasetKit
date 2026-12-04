@@ -1,17 +1,7 @@
 # Known mypy errors, compared by scripts/mypy_ratchet.py (file, code, message).
-# 65 errors in 25 files. Fix errors and run `python scripts/mypy_ratchet.py --update`; never add lines by hand.
+# 40 errors in 19 files. Fix errors and run `python scripts/mypy_ratchet.py --update`; never add lines by hand.
 aidatasetkit/contracts/loader.py: [arg-type] Argument 1 to "ExpectedType" has incompatible type "Any | None"; expected "str"
 aidatasetkit/contracts/relationship.py: [assignment] Incompatible types in assignment (expression has type "tuple[str, str, str]", variable has type "tuple[str, str]")
-aidatasetkit/evidence/builder.py: [arg-type] Argument 1 to "IngestionEvidence" has incompatible type "**dict[str, tuple[Any, ...] | Any]"; expected "bool | None"
-aidatasetkit/evidence/builder.py: [arg-type] Argument 1 to "IngestionEvidence" has incompatible type "**dict[str, tuple[Any, ...] | Any]"; expected "int | None"
-aidatasetkit/evidence/builder.py: [arg-type] Argument 1 to "IngestionEvidence" has incompatible type "**dict[str, tuple[Any, ...] | Any]"; expected "int"
-aidatasetkit/evidence/builder.py: [arg-type] Argument 1 to "IngestionEvidence" has incompatible type "**dict[str, tuple[Any, ...] | Any]"; expected "str | None"
-aidatasetkit/evidence/builder.py: [arg-type] Argument 1 to "IngestionEvidence" has incompatible type "**dict[str, tuple[Any, ...] | Any]"; expected "str"
-aidatasetkit/evidence/builder.py: [assignment] Incompatible types in assignment (expression has type "dict[Never, Never]", variable has type "list[Any]")
-aidatasetkit/evidence/builder.py: [list-item] List item 0 has incompatible type "tuple[str | int | float, str | None]"; expected "tuple[Any, str]"
-aidatasetkit/evidence/types.py: [index] Value of type "tuple[int, bool] | None" is not indexable
-aidatasetkit/evidence/types.py: [operator] No overload variant of "__gt__" of "Timedelta" matches argument type "None"
-aidatasetkit/evidence/types.py: [operator] Unsupported operand types for > ("tuple[int, bool]" and "None")
 aidatasetkit/ingestion/sqlite.py: [attr-defined] "Connection" has no attribute "setconfig"
 aidatasetkit/ingestion/yaml_table.py: [return-value] Incompatible return value type (got "tuple[list[dict[str, Any]], list[str]]", expected "tuple[list[Mapping[str, Any]], list[str]]")
 aidatasetkit/models/classification/forest.py: [arg-type] Argument 1 to "ModelCapabilities" has incompatible type "**dict[str, object]"; expected "Backend"
@@ -45,23 +35,8 @@ aidatasetkit/training/clustering.py: [arg-type] Argument 1 to "validate_for" of 
 aidatasetkit/training/clustering.py: [attr-defined] "Fittable" has no attribute "predict"
 aidatasetkit/training/comparison.py: [operator] Unsupported operand type for unary - ("float | None")
 aidatasetkit/training/trainer.py: [arg-type] Argument "estimator" to "TrainingResult" has incompatible type "Fittable"; expected "Estimator"
-aidatasetkit/transform/lineage.py: [arg-type] Argument 2 to "_from_transform" has incompatible type "JoinResult"; expected "TransformResult"
-aidatasetkit/transform/lineage.py: [assignment] Incompatible types in assignment (expression has type "TransformResult", variable has type "JoinResult")
 aidatasetkit/transform/operations.py: [assignment] Incompatible types in assignment (expression has type "DataFrame", variable has type "Series[bool]")
 aidatasetkit/trends/cross_dataset_compare.py: [assignment] Incompatible types in assignment (expression has type "tuple[RelationshipViolation, ...]", variable has type "tuple[()]")
 aidatasetkit/trends/signals.py: [assignment] Incompatible types in assignment (expression has type "list[tuple[None, DataFrame]]", variable has type "DataFrameGroupBy[tuple[Hashable, ...], Literal[True]]")
 aidatasetkit/trends/signals.py: [assignment] Incompatible types in assignment (expression has type "list[tuple[tuple[()], DataFrame]]", variable has type "DataFrameGroupBy[tuple[Hashable, ...], Literal[True]]")
 aidatasetkit/trends/signals.py: [assignment] Incompatible types in assignment (expression has type "list[tuple[tuple[()], DataFrame]]", variable has type "DataFrameGroupBy[tuple[Hashable, ...], Literal[True]]")
-aidatasetkit/visualization/candidates.py: [assignment] Incompatible types in assignment (expression has type "float | None", target has type "int | str")
-aidatasetkit/visualization/candidates.py: [union-attr] Item "None" of "NumericSummary | None" has no attribute "iqr"
-aidatasetkit/visualization/candidates.py: [union-attr] Item "None" of "NumericSummary | None" has no attribute "q25"
-aidatasetkit/visualization/candidates.py: [union-attr] Item "None" of "NumericSummary | None" has no attribute "q75"
-aidatasetkit/visualization/preparation.py: [attr-defined] "type[ChartPreparer]" has no attribute "_prepare_line"
-aidatasetkit/visualization/preparation.py: [attr-defined] "type[ChartPreparer]" has no attribute "_prepare_line"
-aidatasetkit/visualization/preparation.py: [attr-defined] "type[ChartPreparer]" has no attribute "_prepare_time_series"
-aidatasetkit/visualization/preparation.py: [attr-defined] "type[ChartPreparer]" has no attribute "_prepare_time_series"
-aidatasetkit/visualization/preparation.py: [has-type] Cannot determine type of "class_value"
-aidatasetkit/visualization/preparation.py: [has-type] Cannot determine type of "label_value"
-aidatasetkit/visualization/preparation.py: [index] Invalid index type "tuple[Series[bool], Hashable]" for "_LocIndexerFrame[DataFrame]"; expected type "tuple[Expression, str | bytes | date | datetime | timedelta | <7 more items> | complex | integer[Any] | floating[Any] | complexfloating[Any, Any]]"
-aidatasetkit/visualization/preparation.py: [misc] "Hashable" object is not iterable
-aidatasetkit/visualization/redundancy.py: [arg-type] Argument 1 to "add" of "set" has incompatible type "tuple[str, tuple[tuple[str, str], ...]]"; expected "tuple[str, tuple[str, ...]]"

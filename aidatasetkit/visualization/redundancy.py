@@ -38,7 +38,7 @@ class RedundancyFilter:
         """
         kept: list[ChartSpec] = []
         dropped: list[SuppressedCandidate] = []
-        seen_identities: set[tuple[str, tuple[str, ...]]] = set()
+        seen_identities: set[tuple[str, tuple[tuple[str, str], ...]]] = set()
         distribution_columns: set[str] = set()
 
         for spec in specs:

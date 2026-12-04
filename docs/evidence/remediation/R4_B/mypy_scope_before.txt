@@ -1,0 +1,35 @@
+aidatasetkit/evidence/types.py:347: error: Value of type "tuple[int, bool] | None" is not indexable  [index]
+aidatasetkit/evidence/types.py:351: error: Unsupported operand types for > ("tuple[int, bool]" and "None")  [operator]
+aidatasetkit/evidence/types.py:351: note: Right operand is of type "tuple[int, bool] | None"
+aidatasetkit/evidence/types.py:368: error: No overload variant of "__gt__" of "Timedelta" matches argument type "None"  [operator]
+aidatasetkit/evidence/types.py:368: note: Possible overload variants:
+aidatasetkit/evidence/types.py:368: note:     def __gt__(self, timedelta | timedelta64[Any] | Timedelta, /) -> bool
+aidatasetkit/evidence/types.py:368: note:     def __gt__(self, TimedeltaIndex, /) -> ndarray[tuple[int], dtype[numpy.bool[builtins.bool]]]
+aidatasetkit/evidence/types.py:368: note:     def [ShapeT: tuple[int, ...]] __gt__(self, ndarray[ShapeT, dtype[timedelta64[Any]]], /) -> ndarray[ShapeT, dtype[numpy.bool[builtins.bool]]]
+aidatasetkit/evidence/types.py:368: note:     def __gt__(self, Series[Timedelta], /) -> Series[bool]
+aidatasetkit/evidence/types.py:368: note: Right operand is of type "Timedelta | None"
+aidatasetkit/visualization/redundancy.py:64: error: Argument 1 to "add" of "set" has incompatible type "tuple[str, tuple[tuple[str, str], ...]]"; expected "tuple[str, tuple[str, ...]]"  [arg-type]
+aidatasetkit/visualization/preparation.py:363: error: Invalid index type "tuple[Series[bool], Hashable]" for "_LocIndexerFrame[DataFrame]"; expected type "tuple[Expression, str | bytes | date | datetime | timedelta | <7 more items> | complex | integer[Any] | floating[Any] | complexfloating[Any, Any]]"  [index]
+aidatasetkit/visualization/preparation.py:404: error: "Hashable" object is not iterable  [misc]
+aidatasetkit/visualization/preparation.py:405: error: Cannot determine type of "label_value"  [has-type]
+aidatasetkit/visualization/preparation.py:405: error: Cannot determine type of "class_value"  [has-type]
+aidatasetkit/visualization/preparation.py:751: error: "type[ChartPreparer]" has no attribute "_prepare_line"  [attr-defined]
+aidatasetkit/visualization/preparation.py:751: note: Error code "attr-defined" not covered by "type: ignore[method-assign]" comment
+aidatasetkit/visualization/preparation.py:752: error: "type[ChartPreparer]" has no attribute "_prepare_time_series"  [attr-defined]
+aidatasetkit/visualization/preparation.py:752: note: Error code "attr-defined" not covered by "type: ignore[method-assign]" comment
+aidatasetkit/visualization/preparation.py:760: error: "type[ChartPreparer]" has no attribute "_prepare_line"  [attr-defined]
+aidatasetkit/visualization/preparation.py:761: error: "type[ChartPreparer]" has no attribute "_prepare_time_series"  [attr-defined]
+aidatasetkit/visualization/candidates.py:348: error: Incompatible types in assignment (expression has type "float | None", target has type "int | str")  [assignment]
+aidatasetkit/visualization/candidates.py:411: error: Item "None" of "NumericSummary | None" has no attribute "iqr"  [union-attr]
+aidatasetkit/visualization/candidates.py:411: error: Item "None" of "NumericSummary | None" has no attribute "q25"  [union-attr]
+aidatasetkit/visualization/candidates.py:411: error: Item "None" of "NumericSummary | None" has no attribute "q75"  [union-attr]
+aidatasetkit/evidence/builder.py:421: error: Argument 1 to "IngestionEvidence" has incompatible type "**dict[str, tuple[Any, ...] | Any]"; expected "str"  [arg-type]
+aidatasetkit/evidence/builder.py:421: error: Argument 1 to "IngestionEvidence" has incompatible type "**dict[str, tuple[Any, ...] | Any]"; expected "str | None"  [arg-type]
+aidatasetkit/evidence/builder.py:421: error: Argument 1 to "IngestionEvidence" has incompatible type "**dict[str, tuple[Any, ...] | Any]"; expected "bool | None"  [arg-type]
+aidatasetkit/evidence/builder.py:421: error: Argument 1 to "IngestionEvidence" has incompatible type "**dict[str, tuple[Any, ...] | Any]"; expected "int"  [arg-type]
+aidatasetkit/evidence/builder.py:421: error: Argument 1 to "IngestionEvidence" has incompatible type "**dict[str, tuple[Any, ...] | Any]"; expected "int | None"  [arg-type]
+aidatasetkit/evidence/builder.py:570: error: List item 0 has incompatible type "tuple[str | int | float, str | None]"; expected "tuple[Any, str]"  [list-item]
+aidatasetkit/evidence/builder.py:579: error: Incompatible types in assignment (expression has type "dict[Never, Never]", variable has type "list[Any]")  [assignment]
+aidatasetkit/transform/lineage.py:135: error: Incompatible types in assignment (expression has type "TransformResult", variable has type "JoinResult")  [assignment]
+aidatasetkit/transform/lineage.py:136: error: Argument 2 to "_from_transform" has incompatible type "JoinResult"; expected "TransformResult"  [arg-type]
+aidatasetkit/visualization/service.py:539: note: By default the bodies of untyped functions are not checked, consider using --check-untyped-defs  [annotation-unchecked]
