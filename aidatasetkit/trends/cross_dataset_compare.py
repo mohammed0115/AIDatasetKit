@@ -81,15 +81,17 @@ def cross_dataset_compare(
         )
 
     key_probe = shared[:1] if shared else []
-    schema_violations = ()
-    if key_probe:
-        schema_violations = check_dataset_schema_compatibility(
+    schema_violations = (
+        check_dataset_schema_compatibility(
             baseline,
             comparison,
             left_on=key_probe,
             right_on=key_probe,
             policy=SchemaCompatibilityPolicy.SHARED_COLUMNS,
         )
+        if key_probe
+        else ()
+    )
     schema_compatible = len(schema_violations) == 0
     if require_schema_compatibility and not schema_compatible:
         raise ValidationError(

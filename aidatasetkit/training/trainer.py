@@ -270,7 +270,17 @@ class ModelTrainer:
         matrix = preprocessor.fit_transform(features)
         y, encoding = self._encode(labels, target_profile)
 
-        estimator = strategy.build(**(model_params or {}))
+        built = strategy.build(**(model_params or {}))
+        if not isinstance(built, Estimator):
+            # Unreachable for the built-in catalogue: the strategy was resolved
+            # against a supervised target above, and every supervised model
+            # exposes predict. A third-party registration that does not is
+            # refused here instead of failing later at prediction time.
+            raise TrainingError(
+                f"{strategy.name!r} built an estimator without predict, so it "
+                "cannot serve a supervised target."
+            )
+        estimator = built
         estimator.fit(matrix, y)
         elapsed = time.perf_counter() - started
 

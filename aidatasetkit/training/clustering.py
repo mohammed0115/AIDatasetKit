@@ -48,7 +48,7 @@ import pandas as pd
 
 from aidatasetkit.core.config import KitConfig
 from aidatasetkit.core.exceptions import TrainingError
-from aidatasetkit.core.types import Fittable, PreprocessingProfile, TaskType
+from aidatasetkit.core.types import Estimator, Fittable, PreprocessingProfile, TaskType
 from aidatasetkit.evaluation import NOISE_LABEL, evaluate_clustering
 from aidatasetkit.models import ModelFactory, ModelRegistry
 from aidatasetkit.preprocessing import (
@@ -176,7 +176,16 @@ class ClusteringResult:
                 "kmeans, minibatch_kmeans or birch -- if new rows must be "
                 "assigned."
             )
-        return np.asarray(self.estimator.predict(self.preprocessor.transform(X)))
+        estimator = self.estimator
+        if not isinstance(estimator, Estimator):
+            # Unreachable for the built-in catalogue: every model reporting
+            # supports_out_of_sample_assignment exposes predict. Kept as a
+            # refusal rather than an assumption for third-party registrations.
+            raise TrainingError(
+                f"{self.model_name!r} reports supports_out_of_sample_assignment "
+                "but the fitted estimator has no predict method."
+            )
+        return np.asarray(estimator.predict(self.preprocessor.transform(X)))
 
     def to_dict(self) -> dict[str, Any]:
         """Return a JSON-serialisable description of the run.

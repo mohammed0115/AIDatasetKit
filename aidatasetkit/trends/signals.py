@@ -6,7 +6,7 @@ forecasts, causal explanations, or automatic data-cleaning actions.
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Hashable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import Any
@@ -210,6 +210,7 @@ def detect_trend(
     axis_kind = _time_axis_kind(work[order_by])
     rows: list[dict[str, Any]] = []
     counts = {"missing": 0, "nonfinite": 0, "degenerate": 0}
+    grouped: Iterable[tuple[Hashable, pd.DataFrame]]
     if groups:
         grouped = work.groupby(list(groups), sort=False, dropna=False, observed=True)
     else:
@@ -360,6 +361,7 @@ def temporal_anomaly_candidates(
     work["anomaly_status"] = STATUS_INSUFFICIENT
 
     warnings: list[str] = ["anomaly_candidate_not_automatic_error"]
+    iterator: Iterable[tuple[Hashable, pd.DataFrame]]
     if groups:
         iterator = work.groupby(list(groups), sort=False, dropna=False, observed=True)
     else:
@@ -495,6 +497,7 @@ def seasonality_indicators(
 
     rows: list[dict[str, Any]] = []
     warnings: list[str] = ["seasonality_indicator_not_forecasting_model"]
+    iterator: Iterable[tuple[Hashable, pd.DataFrame]]
     if groups:
         iterator = work.groupby(list(groups), sort=False, dropna=False, observed=True)
     else:

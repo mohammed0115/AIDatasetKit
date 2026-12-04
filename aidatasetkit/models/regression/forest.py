@@ -50,7 +50,7 @@ __all__ = ["ExtraTreesRegressorStrategy", "RandomForestRegressorStrategy"]
 #: Shared by both forests: every capability below is a property of averaging
 #: randomised trees, and both were verified independently rather than one being
 #: copied from the other.
-_FOREST_CAPABILITIES = dict(
+_FOREST_CAPABILITIES = ModelCapabilities(
     task_type=TaskType.REGRESSION,
     backend=Backend.SKLEARN,
     supports_predict_proba=False,
@@ -111,7 +111,7 @@ class RandomForestRegressorStrategy(_ForestStrategy):
 
     name: ClassVar[str] = "random_forest_regressor"
 
-    capabilities: ClassVar[ModelCapabilities] = ModelCapabilities(**_FOREST_CAPABILITIES)
+    capabilities: ClassVar[ModelCapabilities] = _FOREST_CAPABILITIES
 
     def build(self, **params: Any) -> Estimator:
         """Construct a new, unfitted :class:`~sklearn.ensemble.RandomForestRegressor`."""
@@ -130,7 +130,7 @@ class ExtraTreesRegressorStrategy(_ForestStrategy):
 
     name: ClassVar[str] = "extra_trees_regressor"
 
-    capabilities: ClassVar[ModelCapabilities] = ModelCapabilities(**_FOREST_CAPABILITIES)
+    capabilities: ClassVar[ModelCapabilities] = _FOREST_CAPABILITIES
 
     def build(self, **params: Any) -> Estimator:
         """Construct a new, unfitted :class:`~sklearn.ensemble.ExtraTreesRegressor`."""

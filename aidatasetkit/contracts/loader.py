@@ -142,6 +142,10 @@ def _from_columns_list(
             ) from error
         type_raw = entry.get("type")
         try:
+            if not isinstance(type_raw, str):
+                # Same refusal ExpectedType(type_raw) gives for a non-string;
+                # explicit so the value reaching ExpectedType is typed str.
+                raise ValueError(type_raw)
             expected = ExpectedType(type_raw)
         except ValueError as error:
             raise ValidationError(

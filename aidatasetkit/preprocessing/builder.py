@@ -20,7 +20,7 @@ and never joins the learned vocabulary.
 from __future__ import annotations
 
 import logging
-from collections.abc import Hashable, Sequence
+from collections.abc import Hashable, Mapping, Sequence
 from typing import Any
 
 import numpy as np
@@ -654,7 +654,7 @@ class PreprocessorBuilder:
         self, plan: PreprocessingPlan, columns: list[str], profile: Any
     ) -> Pipeline:
         """Apply the analyst's own value-to-number mapping."""
-        mappings = {}
+        mappings: dict[Hashable, Mapping[Any, Any]] = {}
         normalisation = plan.label_normalisation
         for name in columns:
             original = normalisation.original(name)

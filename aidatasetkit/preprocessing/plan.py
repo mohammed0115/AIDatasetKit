@@ -592,7 +592,7 @@ def _plan_label_normalisation(frame: pd.DataFrame) -> LabelNormalisation:
         return LabelNormalisation()
 
     types = sorted({type(label).__name__ for label in labels})
-    mapping = {label: str(label) for label in labels}
+    mapping: dict[Hashable, str] = {label: str(label) for label in labels}
     if len(set(mapping.values())) != len(mapping):
         collisions = sorted(
             {value for value in mapping.values() if list(mapping.values()).count(value) > 1}

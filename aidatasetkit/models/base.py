@@ -74,8 +74,12 @@ class ModelStrategy(ABC):
         """Merge caller overrides over the defaults."""
         return {**self.default_params(), **overrides}
 
-    def validate_for(self, target: TargetProfile) -> None:
+    def validate_for(self, target: TargetProfile | None) -> None:
         """Check this model against a resolved target, before any fitting.
+
+        ``None`` means there is no target at all (clustering); it is passed
+        through to :meth:`ModelCapabilities.validate_for`, which already
+        accepts it.
 
         Raises:
             IncompatibleModelError: If the model cannot serve this target.
