@@ -1,0 +1,3 @@
+FAILED AIDatasetKit-r3c/tests/unit/test_g9_r_analytical_context.py::test_context_limits_reject_invalid_budgets
+FAILED AIDatasetKit-r3c/tests/unit/test_r2a_aggregation.py::test_num024_resolved_policy_is_recorded
+2 failed, 1737 passed, 1 skipped in 243.11s (0:04:03)

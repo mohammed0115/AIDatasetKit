@@ -294,3 +294,20 @@ After that merge, the two `as_mapping` sites (formerly `TypeError`) could become
 - Ruff: clean, on `aidatasetkit`, the R3-C tests, the two edited tests and the probes.
 - `scripts/mypy_ratchet.py`: 89 errors, baseline 89, exit 0. No new errors and no new ignores.
 - Targeted tests: see the final section below.
+
+## Targeted test results (both stacks)
+
+The 41 files listed in `R3_C/outputs/targeted_tests_files.txt`: the R3-C tests plus the existing tests of every module changed (publication, ingestion, R1-A/B/C, R2, relationship/join, context, agent context, security guards, statistics, trends, facade, architecture boundaries).
+
+| Stack | Result |
+|---|---|
+| py3.12, pandas 3.0.5 | 1737 passed, 1 skipped, 2 failed |
+| py3.11, pandas 2.1.4, scipy 1.11.4 | 1575 passed, 7 skipped, 2 failed |
+
+The same 2 tests fail on both stacks:
+- `test_g9_r_analytical_context.py::test_context_limits_reject_invalid_budgets`
+- `test_r2a_aggregation.py::test_num024_resolved_policy_is_recorded`
+
+Both use `pytest.raises(ValueError)` against sites now converted to `ValidationError`. With R3-B's `core/exceptions.py` overlaid, both pass on both stacks (75 passed in those two files on py3.11; 116 passed on py3.12 together with the R3-C context and relationship tests).
+
+R3-C new tests: 107 (publication 24, ingestion snapshot 13, relationships 22, sum 12, offline scan 8, context 19, plus parametrisations). On the baseline tree, 9/24, 10/13, 9/12 and 9/19 of them fail, and the relationship and scan modules fail at import or on 15 of the 16 fixtures. These are the "failing before, passing after" criteria.
