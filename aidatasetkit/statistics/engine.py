@@ -646,7 +646,7 @@ def _exact_sum(values: np.ndarray) -> float:
     try:
         return float(exact)
     except OverflowError:
-        return math.copysign(math.inf, total)
+        return math.inf if total > 0 else -math.inf
 
 
 def _representable(value: float, what: str) -> float:
