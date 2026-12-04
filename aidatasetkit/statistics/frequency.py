@@ -266,7 +266,24 @@ class FrequencyTable:
         )
 
     def to_dict(self) -> dict[str, Mapping[str, Any]]:
-        """Return a JSON-serialisable view of the table."""
+        """Return a JSON-serialisable view of the table.
+
+        Keys are the text form of each value. Two distinct values with the same
+        text form (``1`` and ``"1"``) would silently share one key and lose a
+        count, so that table is refused here (R4-C); :meth:`to_frame` keeps the
+        values themselves.
+
+        Raises:
+            ValidationError: If two distinct values share a text form.
+        """
+        texts = [str(value) for value in self._counts]
+        if len(set(texts)) != len(texts):
+            collided = sorted({text for text in texts if texts.count(text) > 1})
+            raise ValidationError(
+                f"Distinct values share the text form(s) {collided}, so they cannot "
+                "be keyed by text without merging their counts. Use to_frame(), "
+                "which keeps the values themselves."
+            )
         return {
             "counts": {str(value): count for value, count in self._counts.items()},
             "relative": {str(value): share for value, share in self.relative().items()},

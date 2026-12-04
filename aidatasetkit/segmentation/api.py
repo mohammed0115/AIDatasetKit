@@ -307,8 +307,10 @@ def assign_rule_segments(
         value = rule.get("value")
         if column is None or op is None:
             raise ValidationError(f"rules[{index}] requires column and op.")
-        _require_column(frame, str(column))
-        series = out[str(column)]
+        # The real label, never str(label): 0 and "0" are different columns
+        # (NEW-R4B-001 pattern, R4-C).
+        _require_column(frame, column)
+        series = out[column]
         mask = _apply_op(series, str(op), value) & remaining
         assigned = assigned.mask(mask, name)
         remaining = remaining & ~mask
