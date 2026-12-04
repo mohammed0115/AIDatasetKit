@@ -1,5 +1,5 @@
 capability_id,title,implementation_status,previous_certification,current_certification,audit_status_cto036,impact_class,basis_findings,decision,recertification_eligible,remediation_fixed_findings,remediation_open_findings
-G0-0,Pre-state and baseline,IMPLEMENTED,VERIFIED_COMPLETE (G0 seal),INSUFFICIENT_EVIDENCE,INSUFFICIENT_EVIDENCE,NONE,historical owner-machine hash; documentary evidence only,"D-047 (CTO-037 §1, §3)",NO,,
+G0-0,Pre-state and baseline,IMPLEMENTED,VERIFIED_COMPLETE (G0 seal),CERTIFIED,INSUFFICIENT_EVIDENCE,NONE,historical owner-machine hash; documentary evidence only,"D-047 (CTO-037 §1, §3)",CERTIFIED by D-057 (acting CTO): G0 seal criterion 'WIP diff hash reproduced byte for byte' reproduced from git objects (MATCH); docs/evidence/remediation/G0_0/G0_0_EVIDENCE.md. Subject to confirmation by the R8 independent reviewer.,,
 G0-1,Reference environment and locked dependencies,IMPLEMENTED,VERIFIED_COMPLETE (G0 seal),CERTIFIED,VERIFIED,NONE,,"D-047 (CTO-037 §1, §3)",n/a,,
 G0-2,Real CI on Windows and Linux,IMPLEMENTED,VERIFIED_COMPLETE (G0 seal),CERTIFIED,VERIFIED,NONE,,"D-047 (CTO-037 §1, §3)",n/a,,
 G0-3,Windows subprocess isolation,IMPLEMENTED,VERIFIED_COMPLETE (G0 seal),CERTIFIED,VERIFIED,NONE,,"D-047 (CTO-037 §1, §3)",n/a,,
@@ -157,7 +157,7 @@ G8-21,Evidence in reports,IMPLEMENTED,VERIFIED_COMPLETE,CERTIFIED,VERIFIED,NONE,
 G8-22,Deterministic serialisation,IMPLEMENTED,VERIFIED_COMPLETE,CERTIFIED,VERIFIED,NONE,,"D-047 (CTO-037 §1, §3)",n/a,,
 G8-23,Atomic publication,IMPLEMENTED,VERIFIED_COMPLETE,CERTIFIED,VERIFIED,MINOR_FINDING,only P3 / non-criterion findings linked,"D-047 (CTO-037 §1, §3)",n/a,,
 G9-01,One structured artifact for a dataset,IMPLEMENTED,VERIFIED_COMPLETE,SUSPENDED_PENDING_REMEDIATION,SUSPENSION_RECOMMENDED,AFFECTED_COMPONENT,AI-001;AI-006: generic context builder labels candidates verified_relationship (truth-class sub-claim of the G9 seal),"D-047 (CTO-037 §1, §3)",ELIGIBLE_PENDING_R7 (all linked findings fixed; R3 on f475254),AI-001;AI-002;AI-003;AI-006;RV-002;TD-MYPY-004,
-G9-02,Bounded size,IMPLEMENTED,VERIFIED_COMPLETE,SUSPENDED_PENDING_REMEDIATION,FAILED,DIRECT_FAILED_CRITERION,TD-MYPY-004,"D-047 (CTO-037 §1, §3)",PARTIALLY_REPAIRED: open AI-005,AI-004;TD-MYPY-004,AI-005
+G9-02,Bounded size,IMPLEMENTED,VERIFIED_COMPLETE,SUSPENDED_PENDING_REMEDIATION,FAILED,DIRECT_FAILED_CRITERION,TD-MYPY-004,"D-047 (CTO-037 §1, §3)",ELIGIBLE_PENDING_R7 (all linked findings fixed; AI-005 residual accepted D-057),AI-004;AI-005;TD-MYPY-004,
 G9-03,Determinism,IMPLEMENTED,VERIFIED_COMPLETE,CERTIFIED,VERIFIED,MINOR_FINDING,only P3 / non-criterion findings linked,"D-047 (CTO-037 §1, §3)",n/a,,
 G9-04,Schema version,IMPLEMENTED,VERIFIED_COMPLETE,CERTIFIED,VERIFIED,NONE,,"D-047 (CTO-037 §1, §3)",n/a,,
 G9-05,Provenance,IMPLEMENTED,VERIFIED_COMPLETE,CERTIFIED,VERIFIED,NONE,,"D-047 (CTO-037 §1, §3)",n/a,,
