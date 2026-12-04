@@ -1,0 +1,20 @@
+facade.statistics cols: {0: 2.5, '0': 25.0}
+profile.to_dict cols: ['0', '0', 'g']
+FrequencyTable 0/'0' to_dict: REFUSED ValidationError: Distinct values share the text form(s) ['0'], so they cannot be keyed by text without merging their counts. Us
+FrequencyTable 1/True to_frame: [{'value': 0, 'count': 1, 'relative': 0.2, 'percentage': 20.0, 'cumulative': 1, 'cumulative_relative': 0.2}, {'value': 1, 'count': 4, 'relative': 0.8, 'percentage': 80.0, 'cumulative': 5, 'cumulative_relative': 1.0}]
+multi_value_frequencies by 0/'0' table: [{'g': 0, 'value': 'a', 'occurrences': 1, 'rows': 1, 'row_share': 0.5}, {'g': '0', 'value': 'a', 'occurrences': 1, 'rows': 1, 'row_share': 1.0}, {'g': 0, 'value': 'b', 'occurrences': 1, 'rows': 1, 'row_share': 0.5}, {'g': 1, 'value': 'a', 'occurrences': 1, 'rows': 1, 'row_share': 1.0}]
+multi_value_frequencies by 0/'0' to_dict: REFUSED SerializationError: multi_value.denominators has two keys that both read '0' as text (int and str). A JSON object cannot hold both
+multi_value_frequencies by 1/True: {1: 3, 0: 1}
+result_payload cols: REFUSED SerializationError: result_columns has two keys that both read '0' as text (int and str). A JSON object cannot hold both, and keep
+TargetProfile.to_dict: REFUSED SerializationError: target.class_counts has two keys that both read '0' as text (int and str). A JSON object cannot hold both, and
+TaskDetector target 0/'0': {0: 15, '0': 15}
+TaskDetector target 1/True: {1: 20, 0: 10}
+ChartPreparer._category_counts 0/'0': REFUSED InvalidVisualizationRequest: Column k holds text and non-text values that read the same (1 such value(s)), so their categories cannot be to
+ChartPreparer._category_counts 1/True: (['1', 'True', '0'], [2, 2, 1], 0, 5)
+assign_categorical_segments 0/'0': {'0': 4, '1': 1}
+assign_categorical_segments 1/True: {'1': 2, 'True': 2, '0': 1}
+compare_datasets 0 vs '0': RAW KeyError: '0'
+group_aggregate 0/'0': [{'k': 0, 't': 4.0}, {'k': '0', 't': 6.0}, {'k': 1, 't': 5.0}]
+group_aggregate 1/True: [{'k': 1, 't': 10.0}, {'k': 0, 't': 5.0}]
+ColumnKinds.to_dict cols: REFUSED SerializationError: column_kinds has two keys that both read '0' as text (int and str). A JSON object cannot hold both, and keepin
+deterministic_score zero_filled cols: {0: {0: 1.0, 1: nan}, '0': {0: nan, 1: 2.0}, 'score': {0: 1.0, 1: 2.0}}
