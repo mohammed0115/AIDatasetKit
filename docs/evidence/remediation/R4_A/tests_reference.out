@@ -1,0 +1,30 @@
+# R4-A reference stack: py3.12 / pandas 3.0.5; files: 23 facade-importing test files + tests/unit/test_r4a_facade_signatures.py (on 307f7c5 facade code)
+tests/integration/test_clustering_end_to_end.py
+tests/integration/test_facade.py
+tests/integration/test_final_evaluation.py
+tests/unit/test_api_guide.py
+tests/unit/test_g10_final_security_gates.py
+tests/unit/test_g10_w3_run_records.py
+tests/unit/test_g11_cto030_gates.py
+tests/unit/test_g12_w1_structured_records.py
+tests/unit/test_g12_w2_business_analytics.py
+tests/unit/test_g12_w3_dashboard.py
+tests/unit/test_g12_w4_agent_context.py
+tests/unit/test_g7_w2_relationship_join.py
+tests/unit/test_g7_w3_cross_dataset.py
+tests/unit/test_g9_r_analytical_context.py
+tests/unit/test_ingestion_limits.py
+tests/unit/test_r1b_privacy_truth.py
+tests/unit/test_r1c_null_group_keys.py
+tests/unit/test_r1c_orphan_facts.py
+tests/unit/test_r3b_facade.py
+tests/unit/test_r3b_public_fuzz.py
+tests/unit/test_record_iterables.py
+tests/unit/test_transform_w5_closure.py
+tests/unit/test_trends_w4_closure.py
+tests/unit/test_r4a_facade_signatures.py
+
+........................................................................ [ 83%]
+........................................................................ [ 94%]
+.......................................                                  [100%]
+687 passed in 381.87s (0:06:21)

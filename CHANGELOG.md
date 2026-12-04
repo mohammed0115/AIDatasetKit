@@ -9,6 +9,34 @@ Versions before `1.0` may change public interfaces and the artifact schema; see
 First alpha, not yet released: nothing has been published to PyPI, TestPyPI or
 as a GitHub release, and no version is tagged. Everything below is new.
 
+### R4-A: facade typing (r4a-candidate)
+
+- **ARCH-004 residual.** The 39 facade delegates that forwarded `**kwargs: Any`
+  now declare the target function's parameters: same names, kinds, defaults
+  and types. IDEs and mypy see the real signature. Existing keyword calls
+  work unchanged. Where the target accepts an argument by position (for
+  example `categorical_association(frame, row, column)`), the facade now
+  accepts it by position as well. Two delegates keep `**`, because their target
+  declares it: `build_multi_dataset_context(**sections)` and
+  `refuse_postgresql(*_args, **_kwargs)`, which always raises. Pure delegates
+  that took `Any` (`validate_relationship`, `apply_validated_join`,
+  `export_dashboard_json`, `profile_segments`, and others) now carry the
+  target's parameter types.
+- `train()` and `training` are typed `TrainingResult`, and `cluster()` and
+  `clustering` are typed `ClusteringResult`. Both were `Any` before.
+- **mypy batch B2.** The facade has no mypy errors now (24 before), and the
+  package ratchet went from 89 to 65 errors. `_require` is generic
+  (`T | None -> T`) and the refusal status is typed `OperationStatus`. The
+  facade's four `# type: ignore` comments are gone, and none were added.
+- Only one observable difference: invalid calls are now refused in a
+  different order. A missing required argument or an unknown keyword is a
+  `TypeError` raised at the facade call, before the facade's own frame
+  checks. Before, a call that also passed a non-DataFrame got `SchemaError`
+  first. A call that is valid, or invalid in only one way, raises the same
+  exception class as before.
+- Pinned by `tests/unit/test_r4a_facade_signatures.py`. Its oracle is
+  `inspect.signature` and `typing.get_type_hints` on each target.
+
 ### R3-A: CLI, exports and visualization API (r3a-candidate)
 
 Behaviour changes:
