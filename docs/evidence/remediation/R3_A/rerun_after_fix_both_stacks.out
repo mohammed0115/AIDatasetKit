@@ -1,0 +1,6 @@
+== /home/mohammed/.venvs/aidk-r1/bin/python
+105 passed in 57.25s
+== /home/mohammed/.cache/aidk-r1c-min/bin/python
+SKIPPED [1] tests/unit/test_r3a_exports.py:124: could not import 'openpyxl': No module named 'openpyxl'
+SKIPPED [1] tests/unit/test_d028_track_c.py:40: could not import 'matplotlib': No module named 'matplotlib'
+103 passed, 2 skipped in 41.18s
