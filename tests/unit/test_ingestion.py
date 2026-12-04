@@ -166,7 +166,7 @@ class TestDelimiterDetection:
 
     def test_no_header_numbers_the_columns(self, tmp_path):
         loaded = load_table(write(tmp_path, "nh.csv", "1,2\n3,4\n"), options=LoadOptions(header=False))
-        assert columns(loaded) == [0, 1]
+        assert columns(loaded) == ["column_1", "column_2"]  # R6-fix, NEW-R6-003
         assert loaded.frame.shape == (2, 2)
         assert loaded.metadata.header is False
 
@@ -246,7 +246,7 @@ class TestEncodings:
     def test_aliases_map_to_the_canonical_label(self, alias):
         assert LoadOptions(encoding=alias).encoding in ("utf-8", "latin-1")
 
-    @pytest.mark.parametrize("unsupported", ["cp1252", "utf-16", "shift_jis", "no-such-codec"])
+    @pytest.mark.parametrize("unsupported", ["cp1250", "utf-16", "shift_jis", "no-such-codec"])
     def test_other_encodings_are_refused(self, unsupported):
         with pytest.raises(InvalidIngestionOptionsError, match="not supported"):
             LoadOptions(encoding=unsupported)

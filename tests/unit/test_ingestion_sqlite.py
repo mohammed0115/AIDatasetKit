@@ -509,8 +509,11 @@ class TestValues:
         loaded = load_table(_people(tmp_path / "types.sqlite"))
         first = loaded.frame.iloc[0].tolist()
         assert first == [1, "a", 1.5, b"\x00\x01"]
-        assert [type(value) for value in first] == [int, str, float, bytes]
-        assert loaded.frame.iloc[1].tolist() == [None, None, None, None]
+        # R6-fix (NEW-R6-004): columns are typed by the storage classes they hold.
+        assert [str(dtype) for dtype in loaded.frame.dtypes] == ["Int64", "object", "float64", "object"]
+        assert isinstance(first[1], str) and isinstance(first[2], float) and isinstance(first[3], bytes)
+        assert loaded.frame.iloc[1].isna().all()
+        assert loaded.frame["label"].iloc[1] is None and loaded.frame["blob"].iloc[1] is None
 
     def test_column_order_follows_the_catalog(self, tmp_path: Path):
         path = _write(

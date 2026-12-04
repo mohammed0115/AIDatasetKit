@@ -322,6 +322,11 @@ def _csv_rows(path: Path, delimiter: str = ",", encoding: str = "utf-8") -> tupl
     return rows[0], rows[1:]
 
 
+def _csv_rows_text(text: str, delimiter: str = ",") -> tuple[list[str], list[list[str]]]:
+    rows = [r for r in csv.reader(io.StringIO(text, newline=""), delimiter=delimiter) if r]
+    return rows[0], rows[1:]
+
+
 def _col(header: list[str], rows: list[list[str]], name: str) -> list[str]:
     i = header.index(name)
     return [r[i] for r in rows]
@@ -573,26 +578,19 @@ def case_a5_heart(c: Case) -> None:
     c.eq("rows x cols", [len(rows), len(rows[0])], list(frame.shape), oracle_how="stdlib csv")
     q_ca = sum(1 for r in rows if r[11] == "?")
     q_thal = sum(1 for r in rows if r[12] == "?")
+    c.eq("header=False column names (NEW-R6-003)", [f"column_{i}" for i in range(1, len(rows[0]) + 1)],
+         [str(x) for x in frame.columns], oracle_how="R6-fix rule column_<position>, 1-based")
     c.eq("'?' tokens in ca / thal", [q_ca, q_thal],
-         [int((frame[11] == "?").sum()), int((frame[12] == "?").sum())], oracle_how="hand count")
+         [int((frame["column_12"] == "?").sum()), int((frame["column_13"] == "?").sum())], oracle_how="hand count")
     prof = DataProfiler().profile(frame)
     c.observe("ca/thal kind before cleaning ('?' is not guessed as missing)",
-              [str(prof.column(11).detected_kind), str(prof.column(12).detected_kind)])
+              [str(prof.column("column_12").detected_kind), str(prof.column("column_13").detected_kind)])
     fa = AIDataFacade.for_analytics()
-    # header=False numbers the columns 0..13 (ints); the transform layer only addresses str names.
-    try:
-        fa.transform(frame, replace_values_operation([11], sentinels=["?"]))
-        int_labels = "accepted"
-    except Exception as error:  # noqa: BLE001
-        int_labels = type(error).__name__
-    try:
-        fa.transform(frame, rename_columns_operation({0: "age"}))  # type: ignore[dict-item]
-        int_rename = "accepted"
-    except Exception as error:  # noqa: BLE001
-        int_rename = type(error).__name__
-    c.observe("transforms on header=False integer labels", {"replace_values": int_labels,
-              "rename_columns": int_rename}, "see NEW-R6-003: no library path names header=False columns")
-    named = frame.set_axis(CLEVELAND_NAMES, axis=1)  # names from heart-disease.names, plain pandas
+    # R6-fix: header=False names are strings, so the library itself names the columns.
+    named = fa.transform(frame, rename_columns_operation(
+        {f"column_{i}": name for i, name in enumerate(CLEVELAND_NAMES, start=1)})).frame
+    c.eq("rename header=False columns inside the library (NEW-R6-003)", CLEVELAND_NAMES,
+         [str(x) for x in named.columns], oracle_how="heart-disease.names")
     cleaned = fa.transform(named, replace_values_operation(["ca", "thal"], sentinels=["?"])).frame
     cleaned = fa.transform(cleaned, cast_columns_operation([{"column": "ca", "to": "number"},
                                                             {"column": "thal", "to": "number"}])).frame
@@ -620,8 +618,13 @@ def case_a6_air_quality(c: Case) -> None:
     from aidatasetkit.ingestion import load_table
     from aidatasetkit.transform import replace_values_operation
 
-    c.refusal("CSV with two empty trailing headers refused", lambda: load_table(EXT / "AirQualityUCI.csv"),
-              ("DuplicateHeadersError",), "two ';;' trailing empty header cells are duplicate names")
+    csv_header, _csv_body = _csv_rows(EXT / "AirQualityUCI.csv", delimiter=";")
+    blank_names = [f"column_{i}" for i, h in enumerate(csv_header, start=1) if h == ""]
+    t_csv = load_table(EXT / "AirQualityUCI.csv")
+    c.eq("CSV blank trailing headers named by position, with a warning (NEW-R6-002)",
+         [blank_names, True],
+         [[str(x) for x in t_csv.frame.columns if str(x) in blank_names],
+          any("blank" in w for w in t_csv.metadata.warnings)], oracle_how="stdlib csv header cells")
     path = EXT / "AirQualityUCI.xlsx"
     wb = openpyxl.load_workbook(path, read_only=True, data_only=True)
     ws = wb.worksheets[0]
@@ -632,9 +635,10 @@ def case_a6_air_quality(c: Case) -> None:
     nonempty = [r for r in body if any(v is not None for v in r)]
     t = load_table(path)
     frame = t.frame
-    c.observe("names given to the two blank xlsx header cells (no load warning)",
-              {"columns": [str(x) for x in frame.columns[-2:]], "warnings": list(t.metadata.warnings)},
-              "CSV twin refused as duplicate blank headers; see NEW-R6-002")
+    xlsx_blank = [f"column_{i}" for i, h in enumerate(header, start=1) if h is None or h == ""]
+    c.eq("xlsx blank header cells named by position, with a warning (NEW-R6-002)", [xlsx_blank, True],
+         [[str(x) for x in frame.columns if str(x) in xlsx_blank], any("blank" in w for w in t.metadata.warnings)],
+         oracle_how="openpyxl header cells")
     c.eq("sheet rows / non-empty rows / cols", [len(body), len(nonempty), len(header)],
          [len(frame), int(frame.notna().any(axis=1).sum()), frame.shape[1]], oracle_how="openpyxl read_only")
     co = header.index("CO(GT)")
@@ -729,19 +733,24 @@ def case_a7_online_shoppers(c: Case) -> None:
 
 def case_a8_penguins(c: Case) -> None:
     from aidatasetkit import AIDataFacade
-    from aidatasetkit.ingestion import load_table
+    from aidatasetkit.ingestion import LoadOptions, load_table
     from aidatasetkit.visualization import VisualizationService
 
     path = RAW / "penguins.csv"
     header, rows = _csv_rows(path)
-    t = load_table(path)
+    na_oracle = {h: sum(1 for r in rows if r[i] == "NA") for i, h in enumerate(header)}
+    default = load_table(path)
+    c.eq("default load keeps 'NA' as text and names those columns (NEW-R6-001)",
+         [{k: v for k, v in na_oracle.items() if v}, 0, sorted(k for k, v in na_oracle.items() if v)],
+         [{k: int((default.frame[k] == "NA").sum()) for k, v in na_oracle.items() if v},
+          int(default.frame.isna().sum().sum()),
+          sorted(k for k in header if any(f"Column {k!r}" in w for w in default.metadata.warnings))],
+         oracle_how="stdlib count of literal 'NA'; only empty cells are missing")
+    t = load_table(path, options=LoadOptions(na_values=("NA",)))
     frame = t.frame
     c.eq("rows x cols", [len(rows), len(header)], list(frame.shape), oracle_how="stdlib csv")
-    na_oracle = {h: sum(1 for r in rows if r[i] == "NA") for i, h in enumerate(header)}
     c.eq("missing per column ('NA' token)", na_oracle, {k: int(v) for k, v in frame.isna().sum().items()},
-         oracle_how="stdlib count of literal 'NA'")
-    c.observe("load warnings when 'NA' text became missing", list(t.metadata.warnings),
-              "pandas default na_values apply; see finding NEW-R6-001")
+         oracle_how="stdlib count of literal 'NA', read with na_values=('NA',)")
     session = AIDataFacade(target="species")
     session.load(frame)
     prof = session.profile()
@@ -1132,9 +1141,13 @@ def case_b2_uk_hmrc_spend(c: Case) -> None:
     c.refusal("Windows-1252 bytes under default utf-8 refused", lambda: load_table(path), ("EncodingError",),
               "encodings are never guessed")
     detected = load_table(path, options=LoadOptions(detect_encoding=True))
-    c.observe("detect_encoding=True label for an English Windows-1252 file", detected.metadata.encoding,
-              "cp1252 is not a supported encoding; the probe answers cp1256 (Arabic). See NEW-R6-006")
     raw = path.read_bytes()
+    _h1252, rows1252 = _csv_rows_text(raw.decode("cp1252"))
+    c.eq("detect_encoding=True: cp1252, cells equal stdlib cp1252 decode (NEW-R6-006)",
+         ["cp1252", sorted({v for r in rows1252 for v in r if not v.isascii()})],
+         [detected.metadata.encoding, sorted({v for col in detected.frame.columns for v in detected.frame[col].dropna()
+                                              if isinstance(v, str) and not v.isascii()})],
+         oracle_how="stdlib csv over bytes.decode('cp1252'); every non-ASCII cell")
     text = raw.decode("latin-1")  # same codec the library is asked to use, so text keys compare 1:1
     header, rows = text.splitlines()[0].split(","), list(csv.reader(io.StringIO(text)))[1:]
     rows = [r for r in rows if r]
