@@ -45,6 +45,21 @@ as a GitHub release, and no version is tagged. Everything below is new.
 - Pinned by `tests/unit/test_r5a_excel_amplification.py` (fixtures generated
   in the test, a few KB each) and `tests/unit/test_r5a_dependency_locks.py`.
 
+### R6: real-world dataset validation, Stage A (r6-candidate-work)
+
+- No library change. `scripts/real_world_stage_a.py` downloads 19 public files
+  (UCI, Palmer Penguins, World Bank WDI, Chinook, GOV.UK spend ledgers, Qatar
+  Ministry of Finance budget, INSEE geographic codes). It checks each file's
+  pinned sha256, keeps the data outside the repository, and runs 19 cases.
+  Each case runs in its own memory-capped subprocess and is checked against
+  independent oracles: stdlib `csv`/`sqlite3`/`decimal`, openpyxl, numpy,
+  scipy and scikit-learn.
+- `tests/real_world/test_stage_a.py` replays the cases and skips when the
+  data cache is absent, as it is in CI. `tests/real_world/test_r6_findings.py`
+  holds synthetic strict-`xfail` repros of NEW-R6-001..007.
+- Evidence: `docs/evidence/remediation/R6_STAGE_A_REPORT.md` and
+  `R6/STAGE_A_MANIFEST.csv` (licence, sha256 and size for each source).
+
 ### R4-A: facade typing (r4a-candidate)
 
 - **ARCH-004 residual.** The 39 facade delegates that forwarded `**kwargs: Any`
