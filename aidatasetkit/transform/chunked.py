@@ -128,7 +128,43 @@ def chunking_refusal(operation: TransformOperation) -> str | None:
             isinstance(item, Mapping) and item.get("to") == "date" for item in casts
         ):
             return "casting to date infers a format from the values seen, which differs by chunk"
+    if op_id == PARSE_DATES:
+        formats = parameters.get("formats")
+        if isinstance(formats, tuple) and len(formats) > 1:
+            return (
+                "parse_dates with several formats reports mixed formats over the "
+                "whole column, which no single chunk sees"
+            )
     return None
+
+
+#: Warnings of the form ``<prefix>:<column>:<count>`` whose counts add up across
+#: chunks, so a chunked run reports the same totals as a whole-frame run.
+_COUNTED_WARNINGS = frozenset(
+    {
+        "cast_failed",
+        "cast_non_ascii_digits",
+        "cast_phone_like",
+        "parse_dates_failed",
+    }
+)
+
+
+def _merge_counted(warnings: list[str]) -> tuple[str, ...]:
+    """Deduplicate, summing the counts of :data:`_COUNTED_WARNINGS` per column."""
+    totals: dict[str, int] = {}
+    merged: list[str] = []
+    for warning in warnings:
+        prefix = warning.split(":", 1)[0]
+        head, _, tail = warning.rpartition(":")
+        if prefix in _COUNTED_WARNINGS and head and tail.isdigit():
+            if head not in totals:
+                merged.append(head)
+                totals[head] = 0
+            totals[head] += int(tail)
+        elif warning not in merged:
+            merged.append(warning)
+    return tuple(f"{item}:{totals[item]}" if item in totals else item for item in merged)
 
 
 def is_chunkable_operation(operation: TransformOperation | str) -> bool:
@@ -223,7 +259,7 @@ def apply_transform_chunked(
             output_fingerprint=dataset_fingerprint(combined),
             input_schema_fingerprint=schema_fingerprint(frame),
             output_schema_fingerprint=schema_fingerprint(combined),
-            warnings=tuple(dict.fromkeys(warnings)),
+            warnings=_merge_counted(warnings),
             metrics=MappingProxyType(metrics),
         )
 

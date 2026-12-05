@@ -364,10 +364,30 @@ def cast_columns_operation(
     casts: Sequence[Mapping[str, str]],
     *,
     on_error: str = "raise",
+    normalize_digits: bool = False,
 ) -> TransformOperation:
-    """Cast columns to logical types: text, integer, number, boolean, date."""
+    """Cast columns to logical types: text, integer, number, boolean, date.
+
+    A value that fails a number or integer cast is counted, and the result
+    carries the warning ``cast_failed:<column>:<n>`` (no raw value) when
+    ``on_error='null'`` turned it into a missing value (ADK-1). Text written
+    with Arabic-Indic or Eastern Arabic-Indic digits is such a failure unless
+    ``normalize_digits=True``, which first rewrites those digits, the Arabic
+    decimal separator and the Arabic thousands separator to ASCII
+    (:func:`aidatasetkit.core.digits.normalize_digits`). Without it the
+    warning ``cast_non_ascii_digits:<column>:<n>`` names how many failures
+    were written with such digits.
+
+    A phone-like value -- a ``+`` and 8 to 15 digits, such as ``+966512345678``
+    -- is never cast to a number: it would lose its ``+`` (ADK-7). Under
+    ``on_error='raise'`` the cast is refused; under ``'null'`` the value
+    becomes missing and ``cast_phone_like:<column>:<n>`` is warned. Keep such a
+    column as text.
+    """
     if not is_option(on_error, {"raise", "null"}, name="on_error"):
         raise ValidationError("on_error must be 'raise' or 'null'.")
+    if not isinstance(normalize_digits, bool):
+        raise ValidationError("normalize_digits must be True or False.")
     if not isinstance(casts, Sequence) or isinstance(casts, (str, bytes)) or not casts:
         raise ValidationError("casts must be a non-empty sequence of mappings.")
     frozen: list[dict[str, str]] = []
@@ -389,7 +409,10 @@ def cast_columns_operation(
         frozen.append({"column": column, "to": str(to_type)})
     return TransformOperation(
         operation_id=CAST_COLUMNS,
-        parameters={"casts": tuple(frozen), "on_error": on_error},
+        # normalize_digits is recorded only when on, so operations built
+        # before it existed keep their parameters and fingerprints.
+        parameters={"casts": tuple(frozen), "on_error": on_error}
+        | ({"normalize_digits": True} if normalize_digits else {}),
     )
 
 

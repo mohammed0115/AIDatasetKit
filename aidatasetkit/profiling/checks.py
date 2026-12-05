@@ -25,6 +25,7 @@ from collections.abc import Callable, Hashable
 import numpy as np
 import pandas as pd
 
+from aidatasetkit.core.digits import PHONE_LIKE, has_non_ascii_digits, normalize_digits
 from aidatasetkit.core.types import ColumnKind, QualityIssue, Severity, TaskType
 from aidatasetkit.profiling.context import QualityContext
 from aidatasetkit.statistics.bivariate import correlation
@@ -420,6 +421,15 @@ def check_numeric_stored_as_text(
     ``"02134"`` parses as a number but is not one, and converting it would destroy
     the value. Nothing is converted here regardless.
 
+    Columns holding a phone-like value (a ``+`` and 8 to 15 digits) are exempt
+    for the same reason: as a number it loses its ``+`` (ADK-7).
+
+    Values written with Arabic-Indic or Eastern Arabic-Indic digits count as
+    numbers here, and the finding says how many there are
+    (``non_ascii_digit_count``): pandas does not read them, so a plain cast
+    would turn them into missing values; ``cast_columns(...,
+    normalize_digits=True)`` reads them (ADK-1).
+
     Inspection is bounded to the first 1000 non-missing values per column, so the
     cost is independent of dataset height.
     """
@@ -436,7 +446,11 @@ def check_numeric_stored_as_text(
         stored = _storage_phrase(values)
         sample = values.astype(str)
 
-        parsed = pd.to_numeric(sample, errors="coerce")
+        arabic = sample.map(has_non_ascii_digits).astype(bool)
+        arabic_count = int(arabic.sum())
+        parsed = pd.to_numeric(
+            sample.map(normalize_digits) if arabic_count else sample, errors="coerce"
+        )
         numeric_ratio = float(parsed.notna().sum()) / float(len(sample))
         if numeric_ratio < threshold:
             continue
@@ -444,6 +458,9 @@ def check_numeric_stored_as_text(
         leading_zeros = int(sample.str.match(_LEADING_ZERO_PATTERN).sum())
         if leading_zeros:
             continue
+        if bool(sample.str.fullmatch(PHONE_LIKE.pattern).any()):
+            continue
+        arabic_parsed = int((arabic & parsed.notna()).sum())
 
         non_numeric = sorted({str(value) for value in sample[parsed.isna()]})[:5]
         issues.append(
@@ -455,9 +472,17 @@ def check_numeric_stored_as_text(
                 message=(
                     f"Column {profile.name!r} is {stored} but "
                     f"{numeric_ratio:.1%} of the inspected values parse as numbers."
+                    + (
+                        f" {arabic_parsed} of them are written with Arabic-Indic "
+                        "digits, which a plain numeric cast turns into missing "
+                        "values; cast with normalize_digits=True."
+                        if arabic_parsed
+                        else ""
+                    )
                 ),
                 details={
                     "numeric_ratio": numeric_ratio,
+                    "non_ascii_digit_count": arabic_parsed,
                     "threshold": threshold,
                     "inspected_values": int(len(sample)),
                     "non_numeric_examples": non_numeric,
