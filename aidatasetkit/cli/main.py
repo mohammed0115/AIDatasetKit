@@ -126,6 +126,32 @@ def _terminal_safe(text: object) -> str:
     return "".join(out)
 
 
+def _encoding_safe_streams() -> None:
+    """Never crash on a console that cannot show a character (ADK-9).
+
+    A Windows console in cp1252 cannot encode an Arabic column name, and the
+    first ``print`` of one raised ``UnicodeEncodeError`` after the artifacts were
+    already written. When stdout or stderr uses a non-UTF encoding with strict
+    error handling, it is reconfigured to ``errors="backslashreplace"``: such
+    characters are printed as ``\\uXXXX`` escapes, the encoding itself is left
+    alone, and nothing written to files is affected (artifacts are always
+    UTF-8). UTF-8 streams are not touched.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        encoding = (getattr(stream, "encoding", None) or "").lower().replace("_", "-")
+        if encoding.startswith("utf-8") or encoding in {"utf8", "utf-16", "utf-32"}:
+            continue
+        if getattr(stream, "errors", "strict") != "strict":
+            continue
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is None:
+            continue
+        try:
+            reconfigure(errors="backslashreplace")
+        except (AttributeError, ValueError, OSError):  # pragma: no cover - exotic streams
+            continue
+
+
 def _say(text: object = "", *, file: Any = None) -> None:
     """Print one line, made safe for a terminal first."""
     print(_terminal_safe(text), file=sys.stdout if file is None else file)
@@ -453,8 +479,10 @@ def main(argv: list[str] | None = None) -> int:
     * anything else -> ``error: InternalError: ...`` with a pointer to
       ``--debug``; the original exception is never printed without it.
 
-    Every message is passed through :func:`_terminal_safe` first.
+    Every message is passed through :func:`_terminal_safe` first, and the
+    console streams are made encoding-safe (:func:`_encoding_safe_streams`).
     """
+    _encoding_safe_streams()
     parser = build_parser()
     args = parser.parse_args(argv)
     try:
