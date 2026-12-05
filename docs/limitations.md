@@ -696,8 +696,10 @@ same label as a number; numbers of different types that are equal (`1`, `1.0`,
   number it does not equal (`True` and `2`) is counted as before.
   `group_aggregate` returns a frame and keeps them as separate groups (the bool
   key value comes back as the caller's bool). Not changed: `1` and `1.0` stay one
-  value at these sites; `pivot` and other `groupby` sites outside this finding
-  still treat `1` and `True` as one key. Cast such columns to one type first.
+  value at these sites. `pivot` refuses a key column (index or columns) that
+  holds a bool and a number equal to it (RV8-001, independent R8 review). Other
+  `groupby` sites outside these findings still treat `1` and `True` as one key.
+  Cast such columns to one type first.
 - **Segments (NEW-R5B-002).** `assign_categorical_segments` labels segments by
   the text of the values, so two distinct values with one text form (`0` and
   `"0"`) are refused with `SchemaError`. `1` and `True` read differently and

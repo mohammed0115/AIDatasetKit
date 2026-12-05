@@ -294,6 +294,7 @@ def pivot(
     _require_aggregable(frame[values], aggfunc, column=values)
 
     key_cols = list(index) + [columns]
+    _refuse_bool_number_keys(frame, key_cols, context="pivot")
     working, _, dropped, drop_warnings = _apply_missing_groups(
         frame, key_cols, missing_groups
     )
@@ -506,6 +507,23 @@ def _aggregate(grouped: Any, fn: str) -> pd.Series:
     """Apply one declared reduction to a grouped column (the shared engine)."""
     method, options = _pandas_agg(fn)
     return getattr(grouped, method)(**options)
+
+
+def _refuse_bool_number_keys(
+    frame: pd.DataFrame, key_cols: list[str], *, context: str
+) -> None:
+    """RV8-001 / D-064: a key column holding ``True`` and ``1`` (or ``False`` and ``0``).
+
+    ``groupby`` and ``unstack`` would merge them into one key, and output column
+    names are text, so they cannot stay apart: refuse (values are not echoed).
+    """
+    for name in key_cols:
+        if bool_number_overlap(frame[name]):
+            raise ValidationError(
+                f"{context}: key column {name!r} holds a bool and a number equal to "
+                "it (True/1 or False/0); they would be merged into one key (D-064). "
+                "Cast the column to one type first."
+            )
 
 
 def _require_aggregable(series: pd.Series, fn: str, *, column: str) -> None:
