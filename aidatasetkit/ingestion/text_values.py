@@ -31,6 +31,7 @@ from typing import Any
 
 import pandas as pd
 
+from aidatasetkit.core.digits import PHONE_LIKE
 from aidatasetkit.core.exceptions import DuplicateHeadersError, InvalidIngestionOptionsError
 from aidatasetkit.ingestion.types import LoadOptions
 
@@ -156,7 +157,7 @@ def check_text_columns(file_name: str, options: LoadOptions, names: Sequence[str
 
 def is_code_token(token: str, *, float_column: bool) -> bool:
     """Whether reading ``token`` as a number would lose text a code depends on."""
-    if _LEADING_ZERO.match(token) is not None:
+    if _LEADING_ZERO.match(token) is not None or PHONE_LIKE.fullmatch(token) is not None:
         return True
     return float_column and _LONG_INTEGER.fullmatch(token) is not None
 
@@ -170,18 +171,26 @@ def _count_code_tokens(tokens: list[Any], *, float_column: bool) -> int:
     """
     leading = _LEADING_ZERO.match
     long_integer = _LONG_INTEGER.fullmatch
+    phone = PHONE_LIKE.fullmatch
     count = 0
     for token in tokens:
         text = token if type(token) is str else str(token)
-        if leading(text) is not None or (float_column and long_integer(text) is not None):
+        if (
+            leading(text) is not None
+            or phone(text) is not None
+            or (float_column and long_integer(text) is not None)
+        ):
             count += 1
     return count
 
 
 def _may_hold_codes(data: bytes, delimiter: str) -> bool:
-    """A cheap byte scan: can any field start with a leading zero, or hold 16+ digits?"""
+    """A cheap byte scan: can any field start with a leading zero or a ``+`` and
+    8+ digits (a phone number, ADK-7), or hold 16+ digits?"""
     starts = re.escape(delimiter.encode("ascii"))
-    leading = re.compile(rb'(?:^|[\r\n"' + starts + rb'])[ \t]*[+-]?0[0-9]', re.MULTILINE)
+    leading = re.compile(
+        rb'(?:^|[\r\n"' + starts + rb'])[ \t]*(?:[+-]?0[0-9]|\+[0-9]{8})', re.MULTILINE
+    )
     return leading.search(data) is not None or _LONG_DIGITS_BYTES.search(data) is not None
 
 
@@ -215,9 +224,10 @@ def protect_codes(
             replaced[label] = text[label]
             notes.append(
                 f"Column {label!r} was kept as text: {codes} of its values are digit "
-                "strings with leading zeros or integers longer than a number holds "
-                "exactly (codes such as account or region numbers), which reading it "
-                "as numbers would change. Cast it after loading if it is a quantity."
+                "strings with leading zeros, phone numbers with a leading '+', or "
+                "integers longer than a number holds exactly (codes such as account "
+                "or region numbers), which reading it as numbers would change. Cast "
+                "it after loading if it is a quantity."
             )
     if not replaced:
         return frame, ()
