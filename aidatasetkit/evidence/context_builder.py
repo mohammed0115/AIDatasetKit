@@ -1135,6 +1135,27 @@ def _trusted_result_columns(node: Mapping[str, Any]) -> frozenset[str]:
 
 _MAX_REDACTION_PATHS = 20
 
+#: A column label serialised by ``LabelRef.to_dict()``: ``{"name", "label_type"}``
+#: where ``label_type`` is a Python type name. Its ``name`` is a column name, not a
+#: value, and is kept (ADK-4).
+_LABEL_TYPE = re.compile(r"[A-Za-z_][A-Za-z0-9_.]{0,63}")
+
+#: A ``result_privacy.column_treatment`` decision (``clear:measure``,
+#: ``redacted:personal_name`` ...): policy vocabulary, never data (ADK-4).
+_TREATMENT = re.compile(r"(clear|redacted|digest):[a-z0-9_]{1,64}")
+
+
+def _is_label_ref(node: Mapping[str, Any]) -> bool:
+    """Whether ``node`` is exactly a serialised column label (ADK-4)."""
+    if set(node) != {"name", "label_type"}:
+        return False
+    label_type = node.get("label_type")
+    return (
+        isinstance(node.get("name"), str)
+        and isinstance(label_type, str)
+        and _LABEL_TYPE.fullmatch(label_type) is not None
+    )
+
 
 def _redact_mapping(payload: Mapping[str, Any]) -> tuple[dict[str, Any], tuple[str, ...]]:
     """Defence-in-depth redaction of one section payload; returns the payload and
@@ -1180,6 +1201,33 @@ def _redact_mapping(payload: Mapping[str, Any]) -> tuple[dict[str, Any], tuple[s
         return node
 
     def walk(node: Any, mode: str | None, path: str, trusted: frozenset[str]) -> Any:
+        if isinstance(node, Mapping) and mode != "all" and _is_label_ref(node):
+            # A column name, not a value (ADK-4). A name shaped like an e-mail
+            # address or a phone number is still withheld.
+            name = node["name"]
+            if looks_like_personal_value(name):
+                note(f"{path}.name")
+                name = REDACTED
+            return {"name": name, "label_type": node["label_type"]}
+        if (
+            isinstance(node, Mapping)
+            and mode != "all"
+            and path.endswith("result_privacy.column_treatment")
+        ):
+            # Keys are column names, values policy vocabulary: the privacy record
+            # must survive the redaction it documents (ADK-4).
+            treatment: dict[str, Any] = {}
+            for index, (key, item) in enumerate(node.items()):
+                shown = str(key)
+                if looks_like_personal_value(shown):
+                    shown = f"[redacted_key_{index}]"
+                    note(f"{path}.<key>")
+                if isinstance(item, str) and _TREATMENT.fullmatch(item):
+                    treatment[shown] = item
+                else:
+                    note(f"{path}.{shown}")
+                    treatment[shown] = REDACTED
+            return treatment
         if isinstance(node, Mapping):
             inner_trusted = _trusted_result_columns(node)
             out: dict[str, Any] = {}
