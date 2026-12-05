@@ -88,6 +88,11 @@ class _Weird:
     def __str__(self) -> str:
         return "weird"
 
+    def __repr__(self) -> str:
+        # A stable test ID: the default repr holds a memory address, which
+        # differs between pytest-xdist workers (ADK-10).
+        return "_Weird()"
+
 
 _VALUES: list[Any] = [
     *NON_FINITE, None, pd.NA, pd.NaT, 0.0, -0.0, 1.5, np.float32(2.5), np.float16(1.0),
