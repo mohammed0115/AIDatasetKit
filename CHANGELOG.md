@@ -4,10 +4,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versions before `1.0` may change public interfaces and the artifact schema; see
 [API stability](#api-stability).
 
-## 0.1.0a1 — unreleased
+## 0.1.0a1 — 2026-12-05
 
-First alpha, not yet released: nothing has been published to PyPI, TestPyPI or
-as a GitHub release, and no version is tagged. Everything below is new.
+First alpha, tagged `v0.1.0a1` on GitHub. Install from the tag (see README);
+nothing has been published to PyPI or TestPyPI. Everything below is new.
 
 ### R7: audit probes re-run (r5-candidate)
 
