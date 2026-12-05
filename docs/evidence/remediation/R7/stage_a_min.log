@@ -1,0 +1,20 @@
+A1_breast_cancer             pass   checks=6 failed=0 wall=5.2s rss=190.2MB
+A2_wine_quality              pass   checks=10 failed=0 wall=3.89s rss=195.9MB
+A3_bike_sharing              pass   checks=8 failed=0 wall=3.37s rss=198.3MB
+A4_student_performance       pass   checks=10 failed=0 wall=2.41s rss=188.4MB
+A5_heart_cleveland           pass   checks=8 failed=0 wall=2.7s rss=187.1MB
+A6_air_quality               pass   checks=6 failed=0 wall=6.95s rss=228.0MB
+A7_online_shoppers           pass   checks=8 failed=0 wall=5.85s rss=211.8MB
+A8_palmer_penguins           pass   checks=8 failed=0 wall=2.53s rss=187.5MB
+A9_world_bank_gdp            pass   checks=6 failed=0 wall=2.29s rss=191.2MB
+A9b_world_bank_gdp_arabic    pass   checks=7 failed=0 wall=1.1s rss=116.5MB
+A9c_world_bank_json          pass   checks=7 failed=0 wall=2.02s rss=184.5MB
+A10_chinook_sqlite           pass   checks=16 failed=0 wall=3.93s rss=191.8MB
+A10b_chinook_json            pass   checks=4 failed=0 wall=1.21s rss=118.9MB
+B1_uk_hmt_spend              pass   checks=10 failed=0 wall=2.62s rss=187.7MB
+B2_uk_hmrc_spend             pass   checks=8 failed=0 wall=2.4s rss=189.7MB
+B3_uci_online_retail         pass   checks=7 failed=0 wall=153.92s rss=637.3MB
+B4_qatar_budget_arabic       pass   checks=10 failed=0 wall=2.74s rss=193.9MB
+B5_insee_geo_codes           pass   checks=8 failed=0 wall=2.04s rss=173.2MB
+C1_accounting_formats_control pass   checks=7 failed=0 wall=2.79s rss=184.9MB
+EXIT 0
