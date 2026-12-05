@@ -10,8 +10,11 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from types import MappingProxyType
+import numbers
+from decimal import Decimal
 from typing import Any
 
+import numpy as np
 import pandas as pd
 
 from aidatasetkit.core.arguments import is_option, missing_labels, require_instance
@@ -87,29 +90,19 @@ def rolling_metrics(
     ``window`` is an observation count after sorting by ``order_by`` within each
     group. This is not a calendar-month span unless the input rows are already
     one observation per calendar period.
+
+    The value column must be numeric: text, bytes and booleans are refused,
+    never coerced (NEW-R7-001). A window that holds ``+inf`` or ``-inf`` has no
+    finite mean, sum, std, min or max, so those metrics are ``NaN`` for it and
+    the result warns ``non_finite_values:<column>:<n>``; ``count`` still counts
+    every non-missing observation. Missing values are skipped, as before.
+
+    Raises:
+        ValidationError: For a non-numeric or boolean value column and for
+            invalid window arguments.
     """
     _require_frame(frame)
-    if not isinstance(window, int) or isinstance(window, bool) or window < 1:
-        raise ValidationError("window must be a positive integer (observation count).")
-    if not isinstance(center, bool):
-        raise ValidationTypeError(f"center must be a bool, got {type(center).__name__}.")
-    policy = (
-        TemporalLimits()
-        if limits is None
-        else require_instance(limits, TemporalLimits, name="limits")
-    )
-    if policy.max_window is not None and window > policy.max_window:
-        raise TrendsResourceLimitError(
-            f"window exceeds max_window ({window} > {policy.max_window}).",
-            limit_name="max_window",
-            configured_limit=policy.max_window,
-            observed_value=window,
-        )
-    min_obs = window if min_periods is None else min_periods
-    if not isinstance(min_obs, int) or isinstance(min_obs, bool) or min_obs < 1:
-        raise ValidationError("min_periods must be a positive integer.")
-    if min_obs > window:
-        raise ValidationError("min_periods cannot exceed window.")
+    policy, min_obs = _window_arguments(window, min_periods, center, limits)
 
     fns = _unique_metric_fns(metrics)
     groups = _unique_names(group_by or (), field="group_by", allow_empty=True)
@@ -133,30 +126,23 @@ def rolling_metrics(
     sort_cols = [*groups, order_by]
     work = work.sort_values(sort_cols, kind="mergesort").reset_index(drop=True)
 
-    def _apply(series: pd.Series, fn: str) -> pd.Series:
-        roller = series.rolling(window=window, min_periods=min_obs, center=center)
-        if fn == "mean":
-            return roller.mean()
-        if fn == "sum":
-            return roller.sum()
-        if fn == "std":
-            return roller.std(ddof=1)
-        if fn == "min":
-            return roller.min()
-        if fn == "max":
-            return roller.max()
-        return roller.count().astype("float64")
+    values = _numeric_values(work[value_column], value_column)
+    non_finite = int(np.isinf(values.to_numpy()).sum())
+    if non_finite:
+        warnings.append(f"non_finite_values:{value_column}:{non_finite}")
 
-    if groups:
-        for fn in fns:
-            col = f"rolling_{fn}_{window}"
-            work[col] = (
-                work.groupby(list(groups), sort=False, dropna=False, observed=True)[value_column]
-                .transform(lambda s, f=fn: _apply(s, f))
+    def _apply(series: pd.Series, fn: str) -> pd.Series:
+        return _rolling_series(series, fn, window=window, min_obs=min_obs, center=center)
+
+    for fn in fns:
+        col = f"rolling_{fn}_{window}"
+        if groups:
+            keys = [work[g] for g in groups]
+            work[col] = values.groupby(keys, sort=False, dropna=False, observed=True).transform(
+                lambda s, f=fn: _apply(s, f)
             )
-    else:
-        for fn in fns:
-            work[f"rolling_{fn}_{window}"] = _apply(work[value_column], fn)
+        else:
+            work[col] = _apply(values, fn)
 
     params = MappingProxyType(
         {
@@ -227,6 +213,95 @@ def moving_average(
         metrics=result.metrics,
         assumptions=result.assumptions + ("moving_average_is_rolling_mean",),
     )
+
+
+def _window_arguments(
+    window: int, min_periods: int | None, center: bool, limits: TemporalLimits | None
+) -> tuple[TemporalLimits, int]:
+    """Validate the window arguments; return the limits policy and ``min_periods``."""
+    if not isinstance(window, int) or isinstance(window, bool) or window < 1:
+        raise ValidationError("window must be a positive integer (observation count).")
+    if not isinstance(center, bool):
+        raise ValidationTypeError(f"center must be a bool, got {type(center).__name__}.")
+    policy = (
+        TemporalLimits()
+        if limits is None
+        else require_instance(limits, TemporalLimits, name="limits")
+    )
+    if policy.max_window is not None and window > policy.max_window:
+        raise TrendsResourceLimitError(
+            f"window exceeds max_window ({window} > {policy.max_window}).",
+            limit_name="max_window",
+            configured_limit=policy.max_window,
+            observed_value=window,
+        )
+    min_obs = window if min_periods is None else min_periods
+    if not isinstance(min_obs, int) or isinstance(min_obs, bool) or min_obs < 1:
+        raise ValidationError("min_periods must be a positive integer.")
+    if min_obs > window:
+        raise ValidationError("min_periods cannot exceed window.")
+    return policy, min_obs
+
+
+def _numeric_values(series: pd.Series, column: str) -> pd.Series:
+    """``series`` as float64, refusing text, bytes and booleans (NEW-R7-001).
+
+    Missing values stay ``NaN``; ``+-inf`` is kept so the caller can mark the
+    windows that hold it.
+    """
+    if pd.api.types.is_bool_dtype(series.dtype):
+        raise ValidationError(f"Column {column!r} must be numeric; booleans are not numbers.")
+    if not pd.api.types.is_numeric_dtype(series.dtype):
+        bad = sum(
+            1
+            for value in series.tolist()
+            if not _is_missing(value)
+            and (
+                isinstance(value, (bool, np.bool_, str, bytes, bytearray))
+                or not isinstance(value, (numbers.Real, Decimal))
+            )
+        )
+        if bad:
+            raise ValidationError(
+                f"Column {column!r} contains {bad} non-numeric value(s); text, bytes "
+                "and booleans are never coerced to numbers."
+            )
+    out = pd.Series(
+        [np.nan if _is_missing(v) else float(v) for v in series.tolist()]
+        if not pd.api.types.is_numeric_dtype(series.dtype)
+        else series.astype("float64").to_numpy(),
+        index=series.index,
+        dtype="float64",
+    )
+    return out
+
+
+def _is_missing(value: Any) -> bool:
+    return value is None or value is pd.NA or value is pd.NaT or (
+        isinstance(value, float) and value != value
+    )
+
+
+def _rolling_series(
+    series: pd.Series, fn: str, *, window: int, min_obs: int, center: bool
+) -> pd.Series:
+    """One rolling metric; value metrics are NaN for windows holding +-inf."""
+    roller = series.rolling(window=window, min_periods=min_obs, center=center)
+    if fn == "count":
+        return roller.count().astype("float64")
+    if fn == "mean":
+        out = roller.mean()
+    elif fn == "sum":
+        out = roller.sum()
+    elif fn == "std":
+        out = roller.std(ddof=1)
+    elif fn == "min":
+        out = roller.min()
+    else:
+        out = roller.max()
+    inf_flags = pd.Series(np.isinf(series.to_numpy()).astype("float64"), index=series.index)
+    has_inf = inf_flags.rolling(window=window, min_periods=1, center=center).sum() > 0
+    return out.mask(has_inf)
 
 
 def _unique_metric_fns(metrics: Sequence[str]) -> tuple[str, ...]:

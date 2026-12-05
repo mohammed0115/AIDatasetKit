@@ -9,6 +9,16 @@ Versions before `1.0` may change public interfaces and the artifact schema; see
 First alpha, not yet released: nothing has been published to PyPI, TestPyPI or
 as a GitHub release, and no version is tagged. Everything below is new.
 
+### R7: audit probes re-run (r5-candidate)
+
+- **NEW-R7-001.** `rolling_metrics` and `moving_average` refuse a value column
+  holding text, bytes or booleans (`ValidationError`); they were coerced to
+  numbers, and text such as `"1,000"` leaked a raw pandas `DataError`. A window
+  that holds `+inf` or `-inf` gives `NaN` for mean, sum, std, min and max and the
+  result warns `non_finite_values:<column>:<n>`; such values were treated as
+  missing with no warning (a window `[1, inf]` reported mean 1.0 and max 1.0).
+  `count` still counts every non-missing observation.
+
 ### R5-C: equal values and labels (r5c-candidate)
 
 Policy D-064: a bool is never merged with a number; text never with a number;
