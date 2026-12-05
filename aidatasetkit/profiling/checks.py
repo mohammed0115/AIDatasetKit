@@ -38,6 +38,7 @@ __all__ = [
     "check_near_constant_columns",
     "check_high_cardinality",
     "check_id_like_columns",
+    "check_declared_id_uniqueness",
     "check_numeric_stored_as_text",
     "check_infinite_values",
     "check_outliers",
@@ -328,6 +329,62 @@ def check_id_like_columns(
             )
         )
     return issues
+
+
+def check_declared_id_uniqueness(
+    frame: pd.DataFrame, context: QualityContext
+) -> list[QualityIssue]:
+    """Report a declared ``id_column`` whose values are missing or repeated (ADK-8).
+
+    Not a heuristic: the caller said the column identifies rows, and a repeated
+    or missing identifier contradicts that. Reported as a warning that needs a
+    decision, since a duplicated key silently multiplies rows in a later join.
+    The finding carries counts only, never the repeated values.
+    """
+    column = context.id_column
+    if column is None or column not in frame.columns:
+        return []
+    series = frame[column]
+    present = series.dropna()
+    missing = int(len(series) - len(present))
+    duplicated_rows = int(present.duplicated(keep="first").sum())
+    if not missing and not duplicated_rows:
+        return []
+    repeated_values = int(present[present.duplicated(keep=False)].nunique())
+    rows = len(series)
+    parts = []
+    if duplicated_rows:
+        parts.append(
+            f"{repeated_values} value(s) repeat, adding {duplicated_rows} row(s) "
+            "beyond the first occurrence"
+        )
+    if missing:
+        parts.append(f"{missing} row(s) have no identifier")
+    return [
+        QualityIssue(
+            code="id_column_not_unique",
+            severity=Severity.WARNING,
+            column=column,
+            requires_review=True,
+            message=(
+                f"Declared id column {column!r} does not identify rows uniquely: "
+                + "; ".join(parts)
+                + "."
+            ),
+            details={
+                "repeated_value_count": repeated_values,
+                "duplicate_row_count": duplicated_rows,
+                "missing_count": missing,
+                "row_count": rows,
+            },
+            recommendation=(
+                "Find out why identifiers repeat or are missing before joining or "
+                "deduplicating; a repeated key multiplies rows in a join."
+            ),
+            affected_row_count=duplicated_rows + missing,
+            affected_row_ratio=(float(duplicated_rows + missing) / rows if rows else 0.0),
+        )
+    ]
 
 
 # --------------------------------------------------------------------------- #
@@ -1317,6 +1374,7 @@ DEFAULT_CHECKS: tuple[Check, ...] = (
     check_near_constant_columns,
     check_high_cardinality,
     check_id_like_columns,
+    check_declared_id_uniqueness,
     check_numeric_stored_as_text,
     check_infinite_values,
     check_outliers,
