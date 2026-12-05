@@ -61,9 +61,8 @@ def _stage_a() -> dict[str, dict[str, bool]]:
     out: dict[str, dict[str, bool]] = {}
     for stack in ("main", "min"):
         data = json.loads((R7 / f"stage_a_results_{stack}.json").read_text(encoding="utf-8"))
-        cases = data["cases"] if isinstance(data, dict) and "cases" in data else data
-        for case in cases:
-            ok = case.get("status") == "pass" and not case.get("failed")
+        for case in data["results"]:
+            ok = case["status"] == "pass" and case["n_failed"] == 0 and case["n_checks"] > 0
             out.setdefault(case["case"], {})[stack] = ok
     return out
 
