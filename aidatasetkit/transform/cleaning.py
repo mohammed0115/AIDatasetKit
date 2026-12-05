@@ -206,25 +206,52 @@ def clean_numeric_operation(
 def parse_dates_operation(
     columns: Sequence[str],
     *,
-    format: str,
+    format: str | None = None,
+    formats: Sequence[str] | None = None,
     on_error: str = "raise",
     utc: bool = False,
 ) -> TransformOperation:
-    """Parse dates with an explicit format. Ambiguous day/month guessing is forbidden."""
-    if not isinstance(format, str) or not format:
+    """Parse dates with explicit formats. Day/month guessing is forbidden.
+
+    Give exactly one of ``format`` (one strftime format) or ``formats`` (a
+    list tried in order for each value; the first that parses it wins).
+
+    Nothing fails silently (ADK-3). With ``on_error='null'`` a value no format
+    parses becomes missing and the result warns
+    ``parse_dates_failed:<column>:<n>``. With ``formats``, a column whose
+    values need more than one of the formats warns
+    ``mixed_date_formats:<column>:<i>=<n>,...`` (``i`` is the position in
+    ``formats``), and a value that two formats both parse into *different*
+    dates is ambiguous: refused under ``on_error='raise'``, kept as the first
+    format's reading and warned as ``ambiguous_dates:<column>:<n>`` under
+    ``'null'``. Warnings never quote a value.
+    """
+    if (format is None) == (formats is None):
+        raise ValidationError("parse_dates takes exactly one of format or formats.")
+    if format is not None and (not isinstance(format, str) or not format):
         raise ValidationError("format must be a non-empty strftime format string.")
+    declared: tuple[str, ...] | None = None
+    if formats is not None:
+        if isinstance(formats, (str, bytes)) or not isinstance(formats, Sequence) or not formats:
+            raise ValidationError("formats must be a non-empty list of strftime format strings.")
+        if not all(isinstance(item, str) and item for item in formats):
+            raise ValidationError("formats must hold non-empty strftime format strings.")
+        if len(set(formats)) != len(formats):
+            raise ValidationError("formats lists the same format more than once.")
+        declared = tuple(formats)
     if not is_option(on_error, {"raise", "null"}, name="on_error"):
         raise ValidationError("on_error must be 'raise' or 'null'.")
     names = _unique_names(columns, field="columns", allow_empty=False)
-    return TransformOperation(
-        operation_id=PARSE_DATES,
-        parameters={
-            "columns": names,
-            "format": format,
-            "on_error": on_error,
-            "utc": bool(utc),
-        },
-    )
+    parameters: dict[str, Any] = {"columns": names}
+    # A single format keeps the parameter shape it always had, so existing
+    # operations keep their fingerprints.
+    if declared is None:
+        parameters["format"] = format
+    else:
+        parameters["formats"] = declared
+    parameters["on_error"] = on_error
+    parameters["utc"] = bool(utc)
+    return TransformOperation(operation_id=PARSE_DATES, parameters=parameters)
 
 
 # --------------------------------------------------------------------------- #
@@ -521,42 +548,55 @@ def clean_numeric(frame: pd.DataFrame, parameters: Mapping[str, Any]) -> Handler
 def parse_dates(frame: pd.DataFrame, parameters: Mapping[str, Any]) -> HandlerOutput:
     columns = list(parameters["columns"])
     _require_columns(frame, columns, "parse_dates")
-    fmt = parameters["format"]
+    formats = (
+        tuple(parameters["formats"]) if "formats" in parameters else (parameters["format"],)
+    )
     on_error = parameters["on_error"]
     utc = parameters["utc"]
     out = frame.copy()
     cells = 0
     rows_touched: set[Any] = set()
+    warnings: list[str] = []
     for column in columns:
         series = out[column]
         original_null = series.isna()
-        try:
-            converted = pd.to_datetime(
-                series,
-                format=fmt,
-                errors="coerce",
-                utc=utc,
-            )
-        except (TypeError, ValueError) as error:
-            raise ValidationError(
-                f"parse_dates failed for column {column!r} with the declared format."
-            ) from error
+        readings = [_parse_with(series, column, fmt, utc) for fmt in formats]
+        converted = readings[0]
+        matched = [readings[0].notna()]
+        for reading in readings[1:]:
+            take = converted.isna() & reading.notna()
+            converted = converted.mask(take, reading)
+            matched.append(take)
         failed = converted.isna() & ~original_null
         if failed.any() and on_error == "raise":
             raise ValidationError(
                 f"parse_dates could not parse {int(failed.sum())} value(s) "
                 f"in column {column!r}."
             )
+        if len(readings) > 1:
+            ambiguous = _ambiguous(readings)
+            if ambiguous:
+                if on_error == "raise":
+                    raise ValidationError(
+                        f"parse_dates: {ambiguous} value(s) in column {column!r} parse "
+                        "under more than one of the declared formats into different "
+                        "dates; the formats do not decide them. Narrow the formats."
+                    )
+                warnings.append(f"ambiguous_dates:{column}:{ambiguous}")
+            used = [(i, int(mask.sum())) for i, mask in enumerate(matched) if mask.any()]
+            if len(used) > 1:
+                summary = ",".join(f"{i}={n}" for i, n in used)
+                warnings.append(f"mixed_date_formats:{column}:{summary}")
+        if failed.any():
+            warnings.append(f"parse_dates_failed:{column}:{int(failed.sum())}")
         out[column] = converted
         # Count cells that changed representation (successful parses + nulls from coerce)
         changed = ~original_null
         cells += int(changed.sum())
         rows_touched.update(out.index[changed].tolist())
-        if failed.any() and on_error == "null":
-            # failed already null in converted
-            pass
     return HandlerOutput(
         frame=out,
+        warnings=tuple(warnings),
         metrics=MappingProxyType(
             {
                 "affected_cell_count": int(cells),
@@ -564,6 +604,25 @@ def parse_dates(frame: pd.DataFrame, parameters: Mapping[str, Any]) -> HandlerOu
             }
         ),
     )
+
+
+def _parse_with(series: pd.Series, column: str, fmt: str, utc: bool) -> pd.Series:
+    try:
+        return pd.to_datetime(series, format=fmt, errors="coerce", utc=utc)
+    except (TypeError, ValueError) as error:
+        raise ValidationError(
+            f"parse_dates failed for column {column!r} with the declared format."
+        ) from error
+
+
+def _ambiguous(readings: list[pd.Series]) -> int:
+    """Values two formats both parse, into different instants."""
+    disagree = pd.Series(False, index=readings[0].index)
+    for position, first in enumerate(readings):
+        for second in readings[position + 1 :]:
+            both = first.notna() & second.notna()
+            disagree |= both & (first != second)
+    return int(disagree.sum())
 
 
 def _require_columns(frame: pd.DataFrame, columns: list[str], op: str) -> None:
