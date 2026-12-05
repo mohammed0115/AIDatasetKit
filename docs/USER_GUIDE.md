@@ -1003,8 +1003,22 @@ aidatasetkit transform customers.csv --recipe recipe.json --output clean.csv
 # wrote clean.lineage.json
 ```
 
-A recipe lists every parameter of each operation. The easiest way to get them
-right is to build the operation in Python and print it:
+Each step's `parameters` are the keyword arguments of the matching
+`*_operation()` builder, and the step is built through that builder, so a
+recipe is validated exactly like the same Python call. An optional parameter
+may be left out and takes the builder's documented default:
+`{"operation_id": "drop_duplicates", "parameters": {}}` is
+`drop_duplicates_operation()`, and
+`{"operation_id": "normalize_text", "parameters": {"columns": ["region"]}}` is
+`normalize_text_operation(["region"])`. A missing required parameter or a
+parameter the builder does not take stops the run before anything is written,
+with exit code `1` and one line naming the step:
+
+```text
+error: ValidationError: operations[1] (scale_columns): missing required parameter(s) 'method'.
+```
+
+To see every parameter of an operation, build it in Python and print it:
 `print(normalize_text_operation(["region"], strip=True, case="lower").parameters)`.
 `join_tables` needs two inputs and is Python-only.
 

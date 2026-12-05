@@ -4,6 +4,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versions before `1.0` may change public interfaces and the artifact schema; see
 [API stability](#api-stability).
 
+## Unreleased (changes since 0.1.0a1)
+
+### Fixed
+
+- **NEW-DOC-001.** `aidatasetkit transform`: a recipe step that left out a
+  parameter failed as `InternalError (cause: KeyError)` (for example
+  `normalize_text`, `drop_missing` or `scale_columns` with only `columns`, or
+  `parse_dates` without `format`). Each step is now built through its
+  `*_operation()` builder: an omitted optional parameter takes the builder's
+  documented default, so the output equals the Python API call; a missing
+  required parameter, or a parameter the builder does not take, is a
+  `ValidationError` naming the step index, the operation and the parameter
+  (exit code 1, nothing written). Builder refusals are prefixed with the step
+  the same way. An unknown `operation_id` is reported as before.
+
 ## 0.1.0a1 — 2026-12-05
 
 First alpha, tagged `v0.1.0a1` on GitHub. Install from the tag (see README);
