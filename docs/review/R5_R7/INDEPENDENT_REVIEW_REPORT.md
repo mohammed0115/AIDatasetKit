@@ -26,7 +26,7 @@ An issued relationship payload verifies. Changing `projected_join_rows` from 4 t
 
 A 200,000-row float CSV loaded in 0.72 s on the candidate, which is the same order as the claimed post-fix cost. The 600,000-row run against 2be382c was not done.
 
-`scripts/mypy_baseline.txt` says 0 errors. That file was read, not produced by a new mypy run.
+`scripts/mypy_ratchet.py` reports 0 errors against a baseline of 0. `mypy --python-version 3.12` reports no issues in 174 source files. G11-20's upgrade to an empty baseline is agreed. The register already says so. A sentence in the R7 report still mentions a ratchet of 112; that sentence is stale, and the register row is the one that matches the run.
 
 ## Findings
 
@@ -36,12 +36,18 @@ RV8-002 (P3). `PROBE_TRIAGE.csv` still classifies `numeric_other/c2_new_candidat
 
 No P0 or P1.
 
-## Not re-executed
+## Probes, locks, and the 38
 
-The probe harness writes its outputs under `docs/evidence/`, which this review is not allowed to change, so the 85 rows were judged from the triage file plus the live checks above. The five PROBE_ENV notes describe harness memory caps, not product failures. The INTENDED_CHANGE row is the label-digest export. The 38-capability logs and the mypy ratchet were not run again.
+The 85 probes were re-run on a detached checkout of `b739acb`, then that checkout was removed. Exit codes were 70 rc=0 and 15 rc=1. Every row matches `PROBE_TRIAGE.csv`, including the 23 N/A, PROBE_ENV and INTENDED_CHANGE rows. Ten FIXED rows were re-read and match too. The unicode export still reports `RLM preserved: False`, which is the digest default. The xlsx and large-text probes still die on the harness memory cap after the library cases have already refused the input.
+
+Both lock files hash every pin: 73 packages on the reference lock, 69 on the minimum lock, each with a 64-character sha256 and none missing. A sheet that declares 1,573,053 bytes from 1,704 compressed (ratio 923, limit 100) is refused with `DecodedSizeLimitError` before it is inflated. A two-cell workbook loads.
+
+Of the 38 re-certified capabilities, 37 are agreed. G3-14 is not: its named findings re-ran cleanly, and `pivot` still merges `1` and `True` (RV8-001), so plain CERTIFIED overstates that capability. The 14 with no Stage A case are agreed as synthetic evidence, and the report already says so. Four further rows (G3-17, G5-02, G5-03, G9-02) also have no Stage A case; they are agreed on the probe evidence.
+
+The 600,000-row timing against baseline 2be382c was left optional and was not run. A 200,000-row float CSV on the candidate loaded in 0.72 s.
 
 ## Counts
 
-VERIFIED 18, PARTIAL 4, REFUTED 0. Findings: RV8-001, RV8-002. Neither is release-blocking.
+VERIFIED 23, PARTIAL 1, REFUTED 0. Re-certification: 37 AGREE, 1 DISAGREE (G3-14). Findings: RV8-001, RV8-002. Neither is release-blocking.
 
 REVIEW_VERDICT: ACCEPT_WITH_FINDINGS
