@@ -875,11 +875,15 @@ def _transform(args: argparse.Namespace) -> int:
     passing the :class:`LoadedTable` itself made every recipe fail). The output
     CSV follows the SEC-010 formula policy of
     :func:`aidatasetkit.visualization.exports.export_csv`, and the lineage JSON
-    records which policy applied.
+    records which policy applied. Each recipe step is built through its
+    ``*_operation()`` builder (NEW-DOC-001): omitted optional parameters take
+    the builder's defaults; a missing required or unknown parameter is a
+    ``ValidationError`` naming the step.
     """
     from aidatasetkit.evidence.serialization import canonical_json
     from aidatasetkit.ingestion import load_table
     from aidatasetkit.transform import TransformOperation, TransformPipeline
+    from aidatasetkit.transform.recipe import operation_from_recipe_step
     from aidatasetkit.visualization.exports import write_neutralized_csv
 
     path = args.path
@@ -920,7 +924,7 @@ def _transform(args: argparse.Namespace) -> int:
             raise ConfigurationError(
                 "join_tables requires two inputs; use the Python API apply_join."
             )
-        operations.append(TransformOperation(operation_id=op_id, parameters=params))
+        operations.append(operation_from_recipe_step(index, op_id, params))
 
     loaded = load_table(path, limits=_limits_from(args))
     result = TransformPipeline().run(loaded.frame, operations)
