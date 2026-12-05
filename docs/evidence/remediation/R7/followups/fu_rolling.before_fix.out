@@ -1,0 +1,7 @@
+lib mean  [1.0, 1.0, 3.0, 4.0, 5.0] | oracle [1.0, inf, inf, 4.0, -inf]
+lib max   [1.0, 1.0, 3.0, 5.0, 5.0] | oracle [1.0, inf, inf, 5.0, 5.0]
+lib count [1.0, 2.0, 2.0, 2.0, 2.0] | oracle [1, 2, 2, 2, 2]
+warnings ()
+text -> accepted [1.0, 1.5, 2.5] () (oracle: refusal)
+text '1,000' -> refused DataError No numeric types to aggregate
+bool -> accepted [1.0, 0.5, 0.5] () (oracle: refusal)
