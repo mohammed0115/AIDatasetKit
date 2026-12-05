@@ -7,7 +7,7 @@ from types import MappingProxyType
 
 import pandas as pd
 
-from aidatasetkit.core.arguments import is_option, require_instance
+from aidatasetkit.core.arguments import is_option
 from aidatasetkit.core.exceptions import (
     SchemaError,
     TrendsResourceLimitError,
@@ -15,6 +15,7 @@ from aidatasetkit.core.exceptions import (
     ValidationTypeError,
 )
 from aidatasetkit.core.fingerprint import dataset_fingerprint
+from aidatasetkit.core.limits import KitLimits, resolve_limits
 from aidatasetkit.transform import (
     TransformLimits,
     apply_transform,
@@ -89,7 +90,7 @@ def aggregate_by_period(
     period_column: str = _PERIOD_COLUMN_DEFAULT,
     closed_periods_only: bool = False,
     as_of: pd.Timestamp | None = None,
-    limits: TemporalLimits | None = None,
+    limits: TemporalLimits | KitLimits | None = None,
 ) -> TemporalResult:
     """Aggregate values into calendar periods (G5-06).
 
@@ -149,11 +150,7 @@ def aggregate_by_period(
             raise ValidationError("as_of must be a timestamp or None, got a missing value.")
     _check_arguments(frame, missing_periods, missing_groups, time_column, period_column)
 
-    policy = (
-        TemporalLimits()
-        if limits is None
-        else require_instance(limits, TemporalLimits, name="limits")
-    )
+    policy = resolve_limits(limits, TemporalLimits)
     _enforce_input_limits(frame, policy)
 
     extra_groups = _unique_names(group_by or (), field="group_by", allow_empty=True)

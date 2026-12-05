@@ -14,6 +14,7 @@ from aidatasetkit.contracts.relationship import (
     validate_relationship,
 )
 from aidatasetkit.core.exceptions import ValidationError
+from aidatasetkit.core.limits import KitLimits
 from aidatasetkit.transform.join import JoinResult, apply_join, join_tables_operation
 from aidatasetkit.transform.types import TransformLimits
 
@@ -52,7 +53,7 @@ def apply_validated_join(
     right: pd.DataFrame,
     contract: RelationshipContract,
     *,
-    limits: TransformLimits | None = None,
+    limits: TransformLimits | KitLimits | None = None,
 ) -> ValidatedJoinResult:
     """Validate the declared relationship, then execute via :func:`apply_join`.
 

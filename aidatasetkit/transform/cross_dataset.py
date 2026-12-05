@@ -16,9 +16,10 @@ from aidatasetkit.contracts.relationship import (
     RelationshipContract,
     validate_relationship,
 )
-from aidatasetkit.core.arguments import is_option, require_instance
+from aidatasetkit.core.arguments import is_option
 from aidatasetkit.core.exceptions import ValidationError
 from aidatasetkit.core.fingerprint import dataset_fingerprint
+from aidatasetkit.core.limits import KitLimits, resolve_limits
 from aidatasetkit.transform.executor import apply_transform
 from aidatasetkit.transform.reshape import group_aggregate_operation
 from aidatasetkit.transform.types import TransformLimits
@@ -105,7 +106,7 @@ def cross_dataset_aggregate(
     aggregations: Sequence[Mapping[str, str]],
     fact_side: str = "right",
     unmatched_facts: str = UNMATCHED_FACTS_REPORT,
-    limits: TransformLimits | None = None,
+    limits: TransformLimits | KitLimits | None = None,
 ) -> CrossDatasetAggregateResult:
     """Join via validated relationship, then aggregate at the declared grain (G7-09).
 
@@ -270,11 +271,7 @@ def cross_dataset_aggregate(
         aggregations=agg_specs,
         missing_groups="keep",
     )
-    policy = (
-        TransformLimits()
-        if limits is None
-        else require_instance(limits, TransformLimits, name="limits")
-    )
+    policy = resolve_limits(limits, TransformLimits)
     result = apply_transform(work, op, limits=policy)
     # Engine warnings (unknown sums, skipped missing values); the missing-key
     # count is already reported above.

@@ -29,6 +29,7 @@ from aidatasetkit.core.exceptions import (
     RowLimitError,
     UnsupportedFormatError,
 )
+from aidatasetkit.core.limits import KitLimits, resolve_limits
 from aidatasetkit.ingestion.columnar import read_columnar
 from aidatasetkit.ingestion.decoded import memory_limit_error
 from aidatasetkit.ingestion.delimited import DelimitedPlan, plan_delimited
@@ -63,7 +64,7 @@ def load_table(
     source: Any,
     *,
     options: LoadOptions | None = None,
-    limits: IngestionLimits | None = None,
+    limits: IngestionLimits | KitLimits | None = None,
     sheet: str | None = None,
     table: str | None = None,
 ) -> LoadedTable:
@@ -94,7 +95,7 @@ def load_table(
         IngestionError: One of its subclasses, for every refusal.
     """
     options = options if options is not None else LoadOptions()
-    limits = limits if limits is not None else IngestionLimits()
+    limits = resolve_limits(limits, IngestionLimits)
     if not isinstance(sheet, str) and sheet is not None:
         raise InvalidIngestionOptionsError(
             f"sheet must name a worksheet, got {type(sheet).__name__}."

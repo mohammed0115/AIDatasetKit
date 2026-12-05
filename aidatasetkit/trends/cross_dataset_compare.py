@@ -14,6 +14,7 @@ from aidatasetkit.contracts.relationship import (
 )
 from aidatasetkit.core.arguments import require_label_list
 from aidatasetkit.core.exceptions import ValidationError
+from aidatasetkit.core.limits import KitLimits
 from aidatasetkit.trends.dataset_compare import DatasetComparisonResult, compare_datasets
 from aidatasetkit.trends.types import TemporalLimits
 
@@ -62,7 +63,7 @@ def cross_dataset_compare(
     comparison_label: str = "comparison",
     require_schema_compatibility: bool = True,
     unit_columns: Sequence[str] | None = None,
-    limits: TemporalLimits | None = None,
+    limits: TemporalLimits | KitLimits | None = None,
 ) -> CrossDatasetCompareResult:
     """Compare two datasets with explicit compatibility gates (G7-10).
 

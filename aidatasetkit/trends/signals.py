@@ -14,7 +14,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from aidatasetkit.core.arguments import missing_labels, require_instance
+from aidatasetkit.core.arguments import missing_labels
 from aidatasetkit.core.exceptions import (
     DomainError,
     SchemaError,
@@ -22,6 +22,7 @@ from aidatasetkit.core.exceptions import (
     ValidationError,
 )
 from aidatasetkit.core.fingerprint import dataset_fingerprint
+from aidatasetkit.core.limits import KitLimits, resolve_limits
 from aidatasetkit.statistics import StatisticsEngine
 from aidatasetkit.trends.types import TemporalLimits
 from aidatasetkit.trends._validation import require_frame as _require_frame, unique_names as _unique_names
@@ -164,7 +165,7 @@ def detect_trend(
     min_observations: int = 3,
     flat_epsilon: float = 1e-12,
     method: str = "ols_slope",
-    limits: TemporalLimits | None = None,
+    limits: TemporalLimits | KitLimits | None = None,
 ) -> TrendResult:
     """Descriptive trend direction and magnitude per group (G5-07).
 
@@ -197,11 +198,7 @@ def detect_trend(
     _require_frame(frame)
     groups = _unique_names(group_by or (), field="group_by", allow_empty=True)
     _require_columns(frame, [value_column, order_by, *groups])
-    policy = (
-        TemporalLimits()
-        if limits is None
-        else require_instance(limits, TemporalLimits, name="limits")
-    )
+    policy = resolve_limits(limits, TemporalLimits)
     _enforce_input_limits(frame, policy)
 
     input_fp = dataset_fingerprint(frame)
@@ -322,7 +319,7 @@ def temporal_anomaly_candidates(
     method: str = "zscore",
     threshold: float = 3.0,
     min_observations: int = 8,
-    limits: TemporalLimits | None = None,
+    limits: TemporalLimits | KitLimits | None = None,
 ) -> AnomalyResult:
     """Flag time-ordered anomaly *candidates* without removing rows (G5-08).
 
@@ -347,11 +344,7 @@ def temporal_anomaly_candidates(
     _require_frame(frame)
     groups = _unique_names(group_by or (), field="group_by", allow_empty=True)
     _require_columns(frame, [value_column, order_by, *groups])
-    policy = (
-        TemporalLimits()
-        if limits is None
-        else require_instance(limits, TemporalLimits, name="limits")
-    )
+    policy = resolve_limits(limits, TemporalLimits)
     _enforce_input_limits(frame, policy)
 
     input_fp = dataset_fingerprint(frame)
@@ -460,7 +453,7 @@ def seasonality_indicators(
     seasonal_period: int,
     group_by: Sequence[str] | None = None,
     min_cycles: int = 2,
-    limits: TemporalLimits | None = None,
+    limits: TemporalLimits | KitLimits | None = None,
 ) -> SeasonalityResult:
     """Descriptive seasonality strength at an *explicit* lag (G5-09).
 
@@ -485,11 +478,7 @@ def seasonality_indicators(
     _require_frame(frame)
     groups = _unique_names(group_by or (), field="group_by", allow_empty=True)
     _require_columns(frame, [value_column, order_by, *groups])
-    policy = (
-        TemporalLimits()
-        if limits is None
-        else require_instance(limits, TemporalLimits, name="limits")
-    )
+    policy = resolve_limits(limits, TemporalLimits)
     _enforce_input_limits(frame, policy)
 
     input_fp = dataset_fingerprint(frame)

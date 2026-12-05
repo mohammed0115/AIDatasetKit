@@ -45,6 +45,7 @@ from aidatasetkit.core.exceptions import (
     InvalidIngestionOptionsError,
     MalformedInputError,
 )
+from aidatasetkit.core.limits import KitLimits, resolve_limits
 from aidatasetkit.core.timeout import deadline_steps
 from aidatasetkit.ingestion.delimited import plan_delimited
 from aidatasetkit.ingestion.formats import resolve_format
@@ -243,7 +244,7 @@ def profile_delimited_chunks(
     source: str | Path,
     *,
     options: LoadOptions | None = None,
-    limits: IngestionLimits | None = None,
+    limits: IngestionLimits | KitLimits | None = None,
     chunk_rows: int = 10_000,
     quantile_sample_size: int | None = None,
 ) -> ChunkedProfile:
@@ -273,11 +274,7 @@ def profile_delimited_chunks(
         if options is None
         else require_instance(options, LoadOptions, name="options")
     )
-    limits = (
-        IngestionLimits()
-        if limits is None
-        else require_instance(limits, IngestionLimits, name="limits")
-    )
+    limits = resolve_limits(limits, IngestionLimits)
     _check_chunk_settings(chunk_rows, quantile_sample_size)
     if not path.exists():
         raise InputNotFoundError(f"No such file: {path.name}.")

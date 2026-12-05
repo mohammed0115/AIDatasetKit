@@ -53,9 +53,10 @@ from types import MappingProxyType
 
 import pandas as pd
 
-from aidatasetkit.core.arguments import is_option, require_instance
+from aidatasetkit.core.arguments import is_option
 from aidatasetkit.core.exceptions import ConfigurationError, ValidationError
 from aidatasetkit.core.fingerprint import dataset_fingerprint, schema_fingerprint
+from aidatasetkit.core.limits import KitLimits, resolve_limits
 from aidatasetkit.core.timeout import check_deadline, operation_deadline
 from aidatasetkit.transform.executor import (
     _enforce_limits,
@@ -183,7 +184,7 @@ def apply_transform_chunked(
     operation: TransformOperation,
     *,
     chunk_rows: int = 10_000,
-    limits: TransformLimits | None = None,
+    limits: TransformLimits | KitLimits | None = None,
     timeout_seconds: float | None = None,
 ) -> TransformResult:
     """Apply a row-local transform in chunks; the result equals ``apply_transform``.
@@ -208,11 +209,7 @@ def apply_transform_chunked(
     if not isinstance(chunk_rows, int) or isinstance(chunk_rows, bool) or chunk_rows < 1:
         raise ValidationError("chunk_rows must be a positive integer.")
 
-    policy = (
-        TransformLimits()
-        if limits is None
-        else require_instance(limits, TransformLimits, name="limits")
-    )
+    policy = resolve_limits(limits, TransformLimits)
     _reject_duplicate_columns(frame)
     _enforce_limits(frame, policy)
 

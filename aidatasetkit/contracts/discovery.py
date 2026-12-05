@@ -20,8 +20,9 @@ from aidatasetkit.contracts.relationship import (
     RelationshipStatus,
     validate_relationship,
 )
-from aidatasetkit.core.arguments import require_instance, require_real
+from aidatasetkit.core.arguments import require_real
 from aidatasetkit.core.exceptions import LibraryResourceLimitError, ValidationError
+from aidatasetkit.core.limits import KitLimits, resolve_limits
 from aidatasetkit.core.timeout import deadline_steps
 
 __all__ = [
@@ -177,7 +178,7 @@ class DiscoveryResourceLimitError(LibraryResourceLimitError, ValidationError):
 def discover_relationships(
     datasets: Mapping[str, pd.DataFrame],
     *,
-    limits: DiscoveryLimits | None = None,
+    limits: DiscoveryLimits | KitLimits | None = None,
     include_composites: bool = True,
     min_overlap_rate: float = 0.05,
 ) -> DiscoveryReport:
@@ -189,11 +190,7 @@ def discover_relationships(
     if not isinstance(datasets, Mapping) or not datasets:
         raise ValidationError("discover_relationships requires a non-empty name→frame map.")
     require_real(min_overlap_rate, name="min_overlap_rate")
-    policy = (
-        DiscoveryLimits()
-        if limits is None
-        else require_instance(limits, DiscoveryLimits, name="limits")
-    )
+    policy = resolve_limits(limits, DiscoveryLimits)
     names = tuple(sorted(datasets.keys()))
     frames: dict[str, pd.DataFrame] = {}
     for name in names:

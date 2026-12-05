@@ -6,6 +6,7 @@ depends on it, which is what keeps the dependency graph acyclic.
 
 from aidatasetkit.core.arrays import NanPolicy, to_float_array
 from aidatasetkit.core.config import KitConfig
+from aidatasetkit.core.limits import KitLimits
 from aidatasetkit.core.exceptions import (
     AIDatasetKitError,
     AmbiguousFeatureRoleError,
@@ -99,6 +100,7 @@ __all__ = [
     "InvalidModelParameterError",
     "InvalidVisualizationRequest",
     "KitConfig",
+    "KitLimits",
     "MissingDependencyError",
     "MissingOrdinalOrderError",
     "MissingValueError",

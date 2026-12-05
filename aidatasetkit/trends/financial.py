@@ -47,6 +47,7 @@ import pandas as pd
 
 from aidatasetkit.core.arguments import missing_labels, require_label_list
 from aidatasetkit.core.exceptions import ValidationError
+from aidatasetkit.core.limits import KitLimits
 from aidatasetkit.trends.aggregate import aggregate_by_period
 from aidatasetkit.trends.types import TemporalLimits, TemporalResult
 
@@ -133,7 +134,7 @@ def financial_trend(
     group_by: Sequence[str] | None = None,
     missing_groups: str = "keep",
     missing_periods: str = "omit",
-    limits: TemporalLimits | None = None,
+    limits: TemporalLimits | KitLimits | None = None,
 ) -> FinancialTrendResult:
     """Aggregate revenue and cost per period and derive margin safely.
 

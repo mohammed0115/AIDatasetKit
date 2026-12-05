@@ -11,7 +11,6 @@ from types import MappingProxyType
 
 import pandas as pd
 
-from aidatasetkit.core.arguments import require_instance
 from aidatasetkit.core.exceptions import (
     ConfigurationError,
     SchemaError,
@@ -19,6 +18,7 @@ from aidatasetkit.core.exceptions import (
     ValidationError,
 )
 from aidatasetkit.core.fingerprint import dataset_fingerprint, schema_fingerprint
+from aidatasetkit.core.limits import KitLimits, resolve_limits
 from aidatasetkit.transform.operations import get_handler
 from aidatasetkit.transform.output import HandlerOutput
 from aidatasetkit.transform.types import (
@@ -51,7 +51,7 @@ def apply_transform(
     frame: pd.DataFrame,
     operation: TransformOperation,
     *,
-    limits: TransformLimits | None = None,
+    limits: TransformLimits | KitLimits | None = None,
     timeout_seconds: float | None = None,
 ) -> TransformResult:
     """Validate and apply ``operation``, returning a new frame plus evidence.
@@ -80,15 +80,11 @@ def _apply_transform_body(
     frame: pd.DataFrame,
     operation: TransformOperation,
     *,
-    limits: TransformLimits | None,
+    limits: TransformLimits | KitLimits | None,
 ) -> TransformResult:
     from aidatasetkit.core.timeout import check_deadline
 
-    policy = (
-        TransformLimits()
-        if limits is None
-        else require_instance(limits, TransformLimits, name="limits")
-    )
+    policy = resolve_limits(limits, TransformLimits)
     _reject_duplicate_columns(frame)
     _enforce_limits(frame, policy)
     check_deadline()

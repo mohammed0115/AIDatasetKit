@@ -6,11 +6,12 @@ import zoneinfo
 
 import pandas as pd
 
-from aidatasetkit.core.arguments import is_option, require_instance
+from aidatasetkit.core.arguments import is_option
 from aidatasetkit.core.exceptions import (
     TrendsResourceLimitError,
     ValidationError,
 )
+from aidatasetkit.core.limits import KitLimits, resolve_limits
 from aidatasetkit.trends.types import (
     INVALID_TIME_POLICIES,
     INVALID_TIME_RAISE,
@@ -181,17 +182,13 @@ def period_range_labels(
     end_label: str,
     spec: PeriodSpec,
     *,
-    limits: TemporalLimits | None = None,
+    limits: TemporalLimits | KitLimits | None = None,
 ) -> list[str]:
     """Inclusive calendar period labels from ``start_label`` through ``end_label``.
 
     Labels must be pandas period string forms matching ``spec.pandas_freq()``.
     """
-    policy = (
-        TemporalLimits()
-        if limits is None
-        else require_instance(limits, TemporalLimits, name="limits")
-    )
+    policy = resolve_limits(limits, TemporalLimits)
     start = pd.Period(start_label, freq=spec.pandas_freq())
     end = pd.Period(end_label, freq=spec.pandas_freq())
     if end < start:
