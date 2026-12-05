@@ -609,7 +609,7 @@ class TestInspector:
 
     def test_the_default_check_set_is_exposed(self, inspector):
         assert inspector.checks == DEFAULT_CHECKS
-        assert len(DEFAULT_CHECKS) == 16  # ADK-8 added check_declared_id_uniqueness
+        assert len(DEFAULT_CHECKS) == 17  # ADK-8 id uniqueness, ADK-6 decimal precision
 
     def test_a_supplied_profile_is_reused(self, inspector, clean_frame):
         profile = DataProfiler().profile(clean_frame)

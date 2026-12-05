@@ -25,6 +25,7 @@ from collections.abc import Callable, Hashable
 import numpy as np
 import pandas as pd
 
+from aidatasetkit.core.decimals import inexact_decimal_count, is_decimal_column
 from aidatasetkit.core.digits import PHONE_LIKE, has_non_ascii_digits, normalize_digits
 from aidatasetkit.core.types import ColumnKind, QualityIssue, Severity, TaskType
 from aidatasetkit.profiling.context import QualityContext
@@ -42,6 +43,7 @@ __all__ = [
     "check_declared_id_uniqueness",
     "check_numeric_stored_as_text",
     "check_infinite_values",
+    "check_decimal_precision",
     "check_outliers",
     "check_multicollinearity",
     "check_class_imbalance",
@@ -959,6 +961,47 @@ def _linear_dependence(
     ]
 
 
+def check_decimal_precision(
+    frame: pd.DataFrame, context: QualityContext
+) -> list[QualityIssue]:
+    """Report Decimal values float64 measurements cannot hold exactly (ADK-6).
+
+    A column of ``decimal.Decimal`` values is numeric; its measurements are
+    computed in float64 like every numeric column. A value with more significant
+    digits than float64 holds is rounded in those measurements (never in the
+    data or in an exact ``sum``), and this says how many. Info: the frame is
+    unchanged and the measurements are still right to float64 precision.
+    """
+    issues: list[QualityIssue] = []
+    for profile in context.profile.column_profiles:
+        if profile.detected_kind is not ColumnKind.NUMERIC:
+            continue
+        series = frame[profile.name]
+        if not is_decimal_column(series):
+            continue
+        inexact = inexact_decimal_count(series)
+        if not inexact:
+            continue
+        issues.append(
+            QualityIssue(
+                code="decimal_precision_loss",
+                severity=Severity.INFO,
+                column=profile.name,
+                message=(
+                    f"Column {profile.name!r} holds {inexact} Decimal value(s) with more "
+                    "significant digits than float64 keeps; statistics and checks on it "
+                    "use the nearest float64. The data and exact sums are unchanged."
+                ),
+                details={"inexact_count": inexact, "count": profile.count},
+                recommendation=(
+                    "If the last digits matter for a measurement, scale the values "
+                    "(for example to integer minor units) before measuring."
+                ),
+            )
+        )
+    return issues
+
+
 # --------------------------------------------------------------------------- #
 # K. Class imbalance
 # --------------------------------------------------------------------------- #
@@ -1402,6 +1445,7 @@ DEFAULT_CHECKS: tuple[Check, ...] = (
     check_declared_id_uniqueness,
     check_numeric_stored_as_text,
     check_infinite_values,
+    check_decimal_precision,
     check_outliers,
     check_zero_negative_values,
     check_empty_strings,
