@@ -267,6 +267,16 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     audit.add_argument(
+        "--reveal-numeric-dominant",
+        action="store_true",
+        help=(
+            "Keep redaction on, but show a column's most frequent value in plain "
+            "text when it is a number (in the column evidence and the constant "
+            "and near-constant findings). Off by default: a number can be as "
+            "identifying as a name. Recorded in the config fingerprint."
+        ),
+    )
+    audit.add_argument(
         "--encoding",
         default="utf-8",
         choices=list(SUPPORTED_ENCODINGS),
@@ -674,7 +684,9 @@ def _audit(args: argparse.Namespace) -> int:
             _logger.info("preprocessor fitting failed", exc_info=True)
 
     artifact = AuditBuilder(
-        redact_values=not args.include_values, dataset_name=path.name
+        redact_values=not args.include_values,
+        dataset_name=path.name,
+        reveal_numeric_dominant_values=args.reveal_numeric_dominant,
     ).build(
         frame,
         profile=profile,
@@ -738,7 +750,9 @@ def _audit_chunked(
         path, options=options, limits=limits, **chunked_kwargs
     )
     artifact = AuditBuilder(
-        redact_values=not args.include_values, dataset_name=path.name
+        redact_values=not args.include_values,
+        dataset_name=path.name,
+        reveal_numeric_dominant_values=args.reveal_numeric_dominant,
     ).build_chunked(profile, dataset_name=path.name)
     written = _write(artifact, args.output)
     _print_summary(artifact, written, args.output)

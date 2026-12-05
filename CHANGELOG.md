@@ -51,6 +51,14 @@ Items from a downstream consumer's feedback (NEW-CF-001..004, D-069..D-072).
   `multicollinearity_not_assessed` gains `rank_checked` and
   `rank_column_limit`. At 50 features or fewer nothing changes (the VIF check
   already reports an exact dependence).
+- **NEW-CF-004 (D-072).** `AuditBuilder(reveal_numeric_dominant_values=True)`
+  and `aidatasetkit audit --reveal-numeric-dominant`: with redaction still on,
+  a column's most frequent value is shown in plain text when it is a finite
+  number (not a boolean, not text), in the column evidence and in the
+  `constant_column` and `near_constant_column` findings; everything else stays
+  a digest. Off by default (unchanged). Recorded as
+  `reveal_numeric_dominant_values: true` in the settings, and so in the config
+  fingerprint, only when on; default runs keep their fingerprint.
 
 ### Fixed
 
