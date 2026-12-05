@@ -6,6 +6,92 @@ Versions before `1.0` may change public interfaces and the artifact schema; see
 
 ## Unreleased (changes since 0.1.0a1)
 
+### Second downstream consumer assessment (ADK-1..16, D-074..D-089)
+
+The "transform recipe KeyError" it reported is NEW-DOC-001, already fixed
+(see Fixed below). ADK-14 (optional scipy / scikit-learn) is deferred (D-087).
+
+**Behaviour changes**
+
+- **ADK-1 (D-074).** `cast_columns_operation(..., normalize_digits=True)` reads
+  Arabic-Indic (U+0660-0669) and Eastern Arabic-Indic (U+06F0-06F9) digits and
+  the Arabic decimal (U+066B) and thousands (U+066C) separators in number and
+  integer casts. Without it such values used to become missing silently; now
+  `on_error='raise'` raises with a hint and `'null'` warns
+  `cast_non_ascii_digits:<col>:<n>`. Every value a null-mode numeric cast turns
+  into a missing value is warned as `cast_failed:<col>:<n>` (no value quoted).
+  `possible_numeric_stored_as_text` counts Arabic-digit values
+  (`non_ascii_digit_count`) and says how to read them.
+- **ADK-2 (D-075).** `export_csv(bom=False, line_terminator="\n")` (also
+  `write_neutralized_csv`): `bom=True` writes `utf-8-sig` for Excel; the line
+  ending is `"\n"` on every platform or `"\r\n"`, anything else is a
+  `ValidationError`. **Migration:** on Windows CSV exports (and
+  `aidatasetkit transform`) used `\r\n`; pass `line_terminator="\r\n"`.
+- **ADK-3 (D-076).** `parse_dates` counts and warns failures
+  (`parse_dates_failed:<col>:<n>`, it was silent under `on_error='null'`),
+  accepts `formats=[...]` tried in order (exactly one of `format`/`formats`),
+  warns `mixed_date_formats:<col>:...`, and refuses (`raise`) or warns
+  (`ambiguous_dates`, `null`) a value two formats read as different dates. A
+  parse with several formats is not chunked.
+- **ADK-4 (D-077).** AI analytical contexts keep column names: a serialised
+  column label (`{name, label_type}`) is no longer redacted as if it were a
+  person's name, and `result_privacy.column_treatment` keeps its decisions
+  (they were replaced by `[redacted]` for personal-looking columns). Values are
+  still withheld exactly as before; a column name shaped like an e-mail address
+  or phone number is still withheld.
+- **ADK-6 (D-079).** A `decimal.Decimal` column is NUMERIC everywhere (numeric
+  profile and checks; no false `possible_numeric_stored_as_text`); measurements
+  are float64 with a new info finding `decimal_precision_loss`; `sum`, `min`,
+  `max` stay exact Decimal; canonical JSON writes an exactly representable
+  Decimal as a number (NaN as null) and refuses infinities and longer values;
+  result-table cells keep the exact text.
+- **ADK-7 (D-080).** Phone-like values (`+` and 8-15 digits) stay text on CSV/TSV
+  load (with a load note; they became int64 without the `+`), a numeric cast
+  refuses them (or warns `cast_phone_like:<col>:<n>` under `'null'`), and
+  `possible_numeric_stored_as_text` no longer suggests converting them.
+- **ADK-8 (D-081).** New check `id_column_not_unique` (warning, review) when a
+  declared `id_column` has repeated or missing identifiers; counts only.
+  `DEFAULT_CHECKS` now has 17 checks (with ADK-6's `check_decimal_precision`).
+- **ADK-9 (D-082).** The CLI no longer crashes printing non-Latin column names on
+  a console that cannot encode them (cp1252): non-UTF-8 stdout/stderr use
+  `errors="backslashreplace"`.
+- **ADK-11 (D-084).** `load_table` on CSV/TSV is about 1.8x faster (CPU) on a
+  200k-row file with a code column and about 2x on all-numeric files, with the
+  same tables and warnings (vectorised byte gates and token count, narrower
+  code re-read, length test skipped when no line can exceed it). A control
+  space (`\v`, `\f`, `\x1c`-`\x1f`) before a leading zero now marks a code
+  like a space does. New benchmark case `ingest_csv_codes`.
+
+**Added**
+
+- **ADK-5 (D-078).** `aggregate_by_period(timezone="Asia/Riyadh",
+  naive_timezone=None)` (also on the facade): periods follow that zone's wall
+  clock; naive values are refused unless `naive_timezone` names their zone;
+  DST gaps/overlaps and unknown zones raise. Warnings
+  `timezone_converted:<zone>`, `timezone_naive_localized:<zone>`; `parameters`
+  always records both (null by default).
+- **ADK-12 (D-085).** `aidatasetkit.KitLimits`: one row/column/cell/byte budget
+  accepted wherever `IngestionLimits`, `TransformLimits`, `TemporalLimits`,
+  `DiscoveryLimits`, `MultiValueLimits` or `FlattenLimits` is;
+  `KitLimits.for_shape(rows, columns)`; per-layer conversion with overrides.
+  Defaults unchanged.
+- **ADK-13 (D-086).** `DomainRule` exported from `aidatasetkit` and
+  `aidatasetkit.profiling`.
+- **ADK-15 (D-088).** `render_report(artifact, language="ar")` writes
+  `<html lang="ar" dir="rtl">` and Arabic headings (English output
+  byte-identical); `export_excel(right_to_left=True)`; new
+  `aidatasetkit.core.messages` catalogue (en default and fallback, small ar
+  catalogue). Finding messages and data are not translated.
+- **ADK-10 (D-083).** Plain `pytest` works from a source checkout
+  (`pythonpath = ["."]`); test IDs are stable across processes and collection
+  fails on an ID holding a memory address.
+
+**Docs**
+
+- **ADK-16 (D-089).** `serialized_size_bytes()` is a method (USER_GUIDE fixed,
+  docstring expanded); RELEASE_NOTES_0.1.0a1 carries a dated correction: the
+  lightgbm floor of 0.1.0a1 is 4.6.0, as tagged.
+
 ### Changed (behaviour)
 
 Items from a downstream consumer's feedback (NEW-CF-001..004, D-069..D-072).

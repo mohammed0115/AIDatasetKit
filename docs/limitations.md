@@ -870,6 +870,24 @@ See [training-and-comparison.md](training-and-comparison.md).
   of a numeric near-constant column's dominant value is weak protection, since
   the median and quartiles are published.
 
+## Second consumer assessment (ADK-1..16)
+
+- Digit normalisation is opt-in on numeric casts only; `load_table` has no digit
+  option, so a CSV column of Arabic-Indic digits loads as text. The ASCII comma,
+  the Arabic comma (U+060C) and percent signs are not normalised.
+- An explicitly `+`-signed integer of 8 or more digits is treated as phone-like
+  text, like an E.164 number.
+- `parse_dates` with several formats is not chunked.
+- The AI-context label rule keeps the `name` of any mapping with exactly the
+  keys `name` and `label_type` (a type name); a hand-built payload of that shape
+  is trusted as a column label.
+- Report translation covers the HTML report's structure (headings, `lang`,
+  `dir`) only; Markdown and PDF reports and finding messages stay English. No
+  CLI flag for the report language yet.
+- `load_table` remains slower than a bare `pandas.read_csv` by design (the
+  validating pass and the code re-read, R1/R6).
+- scipy and scikit-learn remain required (ADK-14, D-087).
+
 ## Not implemented
 
 **Text dataset checks (requested, not built).** A downstream consumer asked for

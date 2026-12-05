@@ -1195,6 +1195,30 @@ except SerializationError:
     print("infinity refused")
 ```
 
+**Arabic digits, phone numbers and dates are never guessed.** A numeric cast
+reads `١٢٣` only with `cast_columns_operation(..., normalize_digits=True)`;
+otherwise the value fails and is counted (`cast_failed`, `cast_non_ascii_digits`
+warnings). A `+` followed by 8-15 digits is an identifier: it stays text on load
+and a numeric cast refuses it. `parse_dates` counts every value it could not
+read and accepts an ordered `formats=[...]`; a value two formats read as
+different dates is refused.
+
+**Exports for Arabic users.** `export_csv(..., bom=True)` writes a UTF-8 BOM so
+Excel shows Arabic correctly; lines end with `\n` on every platform
+(`line_terminator="\r\n"` for CRLF). `export_excel(..., right_to_left=True)`
+and `render_report(artifact, language="ar")` give right-to-left output.
+
+**One limits object.** `KitLimits.for_shape(2_000_000, 30)` sizes the row,
+column, cell and byte budgets of every layer at once; pass it as `limits=` to
+`load_table`, transforms and trend functions.
+
+**Time zones.** `aggregate_by_period(..., timezone="Asia/Riyadh")` buckets in
+that zone; naive timestamps need `naive_timezone=` and are never assumed.
+
+**Decimal columns** are numbers: measured in float64 (a
+`decimal_precision_loss` finding counts values float64 cannot hold), summed
+exactly.
+
 **Other defaults worth knowing**
 
 - Aggregations skip missing values; a `sum` over a group with no observed value
