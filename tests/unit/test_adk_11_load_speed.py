@@ -26,6 +26,7 @@ from aidatasetkit.ingestion.text_values import (
     _count_code_tokens_vectorized,
     _gate_positions,
     _leading_zero_bytes,
+    _phone_like_bytes,
 )
 
 _BYTES = b'0000123456789+-.eE,;|\t \v\x0c\x1c\x1f\r\n"ax'
@@ -34,11 +35,15 @@ _BYTES = b'0000123456789+-.eE,;|\t \v\x0c\x1c\x1f\r\n"ax'
 def _regex_positions(data: bytes, delimiter: str) -> set[int]:
     """Every offset the two byte patterns flag, overlapping matches included."""
     leading = _leading_zero_bytes(delimiter)
+    phone = _phone_like_bytes(delimiter)
     found: set[int] = set()
     for start in range(len(data) + 1):
         match = leading.match(data, start)
         if match is not None:
             found.add(match.end() - 2)
+        match = phone.match(data, start)
+        if match is not None:
+            found.add(match.end() - 9)
         match = _LONG_DIGITS_BYTES.match(data, start)
         if match is not None:
             found.add(match.start())
@@ -52,6 +57,8 @@ def test_the_numpy_gate_finds_exactly_the_regex_matches(delimiter):
         data = bytes(rng.choice(_BYTES) for _ in range(rng.randint(0, 60)))
         if rng.random() < 0.3:
             data += b"1234567890123456789"[: rng.randint(14, 19)]
+        if rng.random() < 0.3:
+            data += rng.choice([b"", b",", b"\n", b" "]) + b"+966500000001"[: rng.randint(8, 13)]
         expected = _regex_positions(data, delimiter)
         assert set(_gate_positions(data, delimiter).tolist()) == expected, data
 
@@ -61,6 +68,7 @@ def test_the_vectorized_token_count_equals_the_python_count(float_column):
     rng = random.Random(5)
     alphabet = list("0123456789+-. eE\t\n\r\v\x1c\x1f\x85\xa0٠١٢")
     tokens = ["01", "-007", " 1234567890123456 ", "0١", "\v01", "\x8501", "١٢٣"]
+    tokens += ["+966500000001", " +12345678 ", "+1234567", "+1234567890123456", "+٩٦٦٥٠٠٠٠٠٠٠١"]
     tokens += [
         "".join(rng.choice(alphabet) for _ in range(rng.randint(0, 22))) for _ in range(5000)
     ]

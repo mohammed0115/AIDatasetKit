@@ -242,6 +242,16 @@ def _leading_zero_bytes(delimiter: str) -> re.Pattern[bytes]:
     )
 
 
+def _phone_like_bytes(delimiter: str) -> re.Pattern[bytes]:
+    """Byte definition of the phone-like gate (ADK-7): a field that starts with
+    ``+`` and eight digits. :func:`_gate_positions` finds the same ``+`` offsets
+    in NumPy; this pattern is the reference a test compares it with."""
+    starts = re.escape(delimiter.encode("ascii"))
+    return re.compile(
+        rb'(?:^|[\r\n"' + starts + rb'])[ \t\v\f\x1c-\x1f]*\+[0-9]{8}', re.MULTILINE
+    )
+
+
 def _may_hold_codes(data: bytes, delimiter: str) -> bool:
     """A cheap byte scan: can any field start with a leading zero or a ``+`` and
     8+ digits (a phone number, ADK-7), or hold 16+ digits?"""
