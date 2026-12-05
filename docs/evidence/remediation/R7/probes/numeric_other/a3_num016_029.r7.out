@@ -1,43 +1,14 @@
 == NUM-016 weighted_metric
-metric=median ok weighted_median 34.333333333333336 3 ()
-inf value ok weighted_mean inf 2 ()
-inf sum ok weighted_sum inf 3 ()
-inf weight ok weighted_mean nan 2 ()
-signed w ok weighted_mean -9997.0 3 ()
-text ok weighted_mean 2.0 1 ()
-control ok weighted_mean 2.25 3 ()
- refs: np.average control 2.25  mean(1,2,100)= 34.333333333333336  weighted median true=2; signed ref sum(xw)/sum(w)= -9997.0
-== NUM-017 composite_metric
-nan comp ok nan
-bogus reduce ok 1.5
-inf comp ok inf
-nan weight ok nan
-strict JSON refuses nan: Out of range float values are not JSON compliant: nan
-== NUM-018 bins
-{'<empty>': 3, '(-0.001, 10.0]': 2} ('Rows with non-numeric values are assigned <empty>.',)
-pd.cut ref: [Interval(-0.001, 10.0, closed='right'), Interval(-0.001, 10.0, closed='right'), nan]
-== NUM-019 chi2 warn
-[[5, 5], [5, 100]] lib limitations () min expected (scipy) 0.87 chi2 lib 18.18160430839002 ref(corrected) 18.18160430839002
-[[90, 6], [1, 5]] lib limitations ('Some expected cell counts may be small; interpret chi-square cautiously.',) min expected (scipy) 0.647 chi2 lib 27.32302072927073 ref(corrected) 27.32302072927073
-[[50, 50], [50, 50]] lib limitations () min expected (scipy) 50.0 chi2 lib 0.0 ref(corrected) 0.0
-missing cat rows: n fields ['kind', 'status', 'contingency', 'row_labels', 'column_labels', 'chi2', 'degrees_of_freedom', 'p_value', 'cramers_v', 'assumptions', 'limitations'] table sum 18.0 of 20
-== NUM-020 chunked profiler
-p1 sig (source: 'str | Path', *, options: 'LoadOptions | None' = None, limits: 'IngestionLimits | None' = None, chunk_rows: 'int' = 10000, quantile_sample_size: 'int | None' = None) -> 'ChunkedProfile'
-p1 chunked: {'sum': 0.9999999999999999, 'mean': 0.09999999999999999} fsum 1.0 fsum mean 0.1 naive sum 1.0 engine 1.0
-p2 chunked: {'sum': 0.0, 'mean': 0.0} fsum 1.0 fsum mean 0.3333333333333333 naive sum 0.0 engine 0.0
-p3 chunked: {'sum': 16.5, 'mean': 0.55} fsum 16.5 fsum mean 0.55 naive sum 16.5 engine 16.5
-== NUM-021 weighted segment drop
-[{'metric': '__segment_size__', 'statistic': 'count', 'segment_a': 'a', 'segment_b': 'b', 'a_value': 2.0, 'b_value': 2.0, 'absolute_change': 0.0, 'percentage_change': 0.0, 'absolute_status': 'valid', 'percentage_status': 'valid', 'weighted': False, 'kind': 'observed_fact'}, {'metric': 'v', 'statistic': 'mean', 'segment_a': 'a', 'segment_b': 'b', 'a_value': 10.0, 'b_value': 10.0, 'absolute_change': 0.0, 'percentage_change': 0.0, 'absolute_status': 'valid', 'percentage_status': 'valid', 'weighted': True, 'kind': 'calculated_statistic'}] () {'input_rows': 4, 'segment_a_rows': 2, 'segment_b_rows': 2, 'metric_rows': 2}
-== NUM-022 financial negative revenue
-[{'period': '2024-01', 'revenue': -100.0, 'cost': 50.0, 'margin': -150.0, 'margin_ratio': 1.5, 'rows': 1, 'revenue_observed': 1, 'cost_observed': 1, 'incomplete': False, 'missing_period': False}] neg rows 1 limitations ('Margin is revenue minus cost as recorded; no allocation, tax or accrual adjustments.', 'Amounts are not converted between currencies.', 'Historical description only: not a forecast and not evidence of causation.')
-== NUM-023 percentage_change string
-('100', '110') 10.0 valid ()
-(b'100', 110) 10.0 valid ()
-('abc', 1) raises ValueError could not convert string to float: 'abc'
-(True, False) -100.0 valid ()
-== NUM-024 ONE_TO_MANY default contract
-['check_dataset_schema_compatibility', 'validate_relationship']
 
 --- stderr ---
-/home/mohammed/AIDatasetKit-review/aidatasetkit/segmentation/api.py:338: RuntimeWarning: invalid value encountered in scalar divide
-  value = float(np.sum(x_m * w_m) / np.sum(w_m))
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+  File "<frozen runpy>", line 287, in run_path
+  File "<frozen runpy>", line 98, in _run_module_code
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/mohammed/.cache/aidk-r7-mirror/docs/audit/independent/evidence/numeric_other/a3_num016_029.py", line 16, in <module>
+    r=S.weighted_metric(*args,**kw); print(desc, r.status, r.metric, r.value, r.n, r.limitations)
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/mohammed/AIDatasetKit-r1/aidatasetkit/segmentation/api.py", line 471, in weighted_metric
+    raise ValidationError(
+aidatasetkit.core.exceptions.ValidationError: metric must be one of ['mean', 'sum'], got 'median'.

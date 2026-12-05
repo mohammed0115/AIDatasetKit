@@ -1,6 +1,6 @@
 == SEC-005: 5,000,000-char field, max_field_length=1,000,000 ==
 csv   5M-char field                                     -> aidatasetkit.core.exceptions.FieldLengthLimitError: f.csv exceeds the field-length limit (5000000 > 1000000). | 0.08s peakRSS=168MB
-json  5M-char field                                     -> aidatasetkit.core.exceptions.FieldLengthLimitError: f.json exceeds the field length limit (5000000 > 1000000). | 0.01s peakRSS=168MB
+json  5M-char field                                     -> aidatasetkit.core.exceptions.FieldLengthLimitError: f.json exceeds the field length limit (5000000 > 1000000). | 0.02s peakRSS=168MB
 jsonl 5M-char field                                     -> aidatasetkit.core.exceptions.FieldLengthLimitError: f.jsonl exceeds the field length limit (5000000 > 1000000). | 0.02s peakRSS=168MB
 yaml  5M-char field                                     -> aidatasetkit.core.exceptions.FieldLengthLimitError: f.yaml exceeds the field length limit (5000000 > 1000000). | 0.06s peakRSS=168MB
 xml   5M-char field                                     -> aidatasetkit.core.exceptions.FieldLengthLimitError: f.xml exceeds the field length limit (5000000 > 1000000). | 0.02s peakRSS=168MB
@@ -22,7 +22,7 @@ Traceback (most recent call last):
   File "<frozen runpy>", line 287, in run_path
   File "<frozen runpy>", line 98, in _run_module_code
   File "<frozen runpy>", line 88, in _run_code
-  File "/home/mohammed/.cache/aidk-r7-probes/security/t04_text_formats.py", line 43, in <module>
+  File "/home/mohammed/.cache/aidk-r7-mirror/docs/audit/independent/evidence/security/t04_text_formats.py", line 43, in <module>
     with open(p,'w') as f: f.write('<t>'); f.write('<r a="1"/>'*n); f.write('</t>')
                                            ^^^^^^^^^^^^^^^^^^^^^^^
 MemoryError

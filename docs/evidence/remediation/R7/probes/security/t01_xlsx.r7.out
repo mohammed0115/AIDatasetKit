@@ -1,10 +1,10 @@
 honest max_rows=10                                      -> aidatasetkit.core.exceptions.RowLimitError: honest.xlsx exceeds the row limit (11 data rows > 10). | 0.01s peakRSS=109MB
-forged dim A1:B2, 51 real rows, max_rows=10             -> aidatasetkit.core.exceptions.RowLimitError: forged_small.xlsx exceeds the row limit (11 data rows > 10). | 0.00s peakRSS=109MB
-forged dim A1:XFD1048576 on 51-row file (default limits) -> OK (50, 2) | 0.01s peakRSS=115MB
-no <dimension> element                                  -> OK (50, 2) | 0.01s peakRSS=115MB
-bomb file bytes 15103821 (default max_source_bytes 67108864)
+forged dim A1:B2, 51 real rows, max_rows=10             -> aidatasetkit.core.exceptions.RowLimitError: forged_small.xlsx exceeds the row limit (11 data rows > 10). | 0.01s peakRSS=109MB
+forged dim A1:XFD1048576 on 51-row file (default limits) -> OK (50, 2) | 0.01s peakRSS=116MB
+no <dimension> element                                  -> OK (50, 2) | 0.01s peakRSS=116MB
+bomb file bytes 15103819 (default max_source_bytes 67108864)
 uncompressed sheet bytes 168778023 ratio 11.177861812511722
-forged dim A1:A2, 3M real rows (default limits)         -> aidatasetkit.core.exceptions.ResourceLimitError: bomb_rows.xlsx could not be decoded within the available memory after 0 decoded bytes. The file is refused as too large to read, not as malformed. | 2.70s peakRSS=153MB
+forged dim A1:A2, 3M real rows (default limits)         -> aidatasetkit.core.exceptions.ResourceLimitError: bomb_rows.xlsx could not be decoded within the available memory after 0 decoded bytes. The file is refused as too large to read, not as malformed. | 2.78s peakRSS=153MB
 
 --- stderr ---
 Traceback (most recent call last):
@@ -12,7 +12,7 @@ Traceback (most recent call last):
   File "<frozen runpy>", line 287, in run_path
   File "<frozen runpy>", line 98, in _run_module_code
   File "<frozen runpy>", line 88, in _run_code
-  File "/home/mohammed/.cache/aidk-r7-probes/security/t01_xlsx.py", line 59, in <module>
+  File "/home/mohammed/.cache/aidk-r7-mirror/docs/audit/independent/evidence/security/t01_xlsx.py", line 59, in <module>
     bomb(1,f5,b'<row r="@"><c r="A@" t="inlineStr"><is><t>'+b'A'*30_000_000+b'</t></is></c></row>')
                                                             ~~~~^~~~~~~~~~~
 MemoryError

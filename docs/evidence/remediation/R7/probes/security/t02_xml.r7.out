@@ -6,5 +6,5 @@ C: 100KB entity x400 (40MB text from 140KB), default limits -> aidatasetkit.core
 C2 size KB 1004.571 (1.5GB expansion requested)
 C2: 1MB entity x1500 (1.5GB text)                       -> aidatasetkit.core.exceptions.MalformedInputError: ent2.xml is not well-formed XML: limit on input amplification factor (from DTD and entities) breached: line 1, column 1000356. | 0.17s peakRSS=200MB
 D: 200k-deep nesting                                    -> aidatasetkit.core.exceptions.MalformedInputError: deep.xml contains nested XML deeper than a flat table row. | 0.00s peakRSS=200MB
-E: SYSTEM entity file://                                -> aidatasetkit.core.exceptions.MalformedInputError: xxe.xml is not well-formed XML: undefined entity &x;: line 1, column 139. | 0.00s peakRSS=200MB
+E: SYSTEM entity file://                                -> aidatasetkit.core.exceptions.MalformedInputError: xxe.xml is not well-formed XML: undefined entity &x;: line 1, column 171. | 0.00s peakRSS=200MB
 E2: external DTD                                        -> OK {'v': {0: 'a'}} | 0.01s peakRSS=200MB

@@ -29,15 +29,15 @@ cross_dataset_aggregate on it -> RAISES ValidationError cross_dataset_aggregate 
 1:m clean lib [{'region': 'N', 'rev': 30.0}, {'region': 'S', 'rev': 40.0}] ref {'N': 30.0, 'S': 40.0} conservation True
 1:m fact_side=left -> RAISES ValidationError analytical_grain violation: one_to_many facts must use fact_side='right'.
 m:m refused -> RAISES ValidationError cross_dataset_aggregate refuses many_to_many relationships (double-counting risk).
-inner join orphan fact (cid 3) total -> ([{'region': 'N', 'rev': 30.0}], (), {'group_count': 1, 'aggregation_count': 1, 'joined_row_count': 2})
+inner join orphan fact (cid 3) total -> ([{'region': 'N', 'rev': 30.0}], ('unmatched_fact_rows:1', 'unmatched_fact_rows_excluded_by_join:1', 'unmatched_fact_rows_in_missing_key_group:0'), {'group_count': 1, 'aggregation_count': 1, 'joined_row_count': 2, 'fact_input_rows': 3, 'fact_rows_aggregated': 2, 'unmatched_fact_rows': 1, 'unmatched_fact_rows_retained': 0, 'unmatched_fact_rows_excluded': 1, 'missing_group_key_rows': 0, 'sum_groups_without_observed_values': 0})
  oracle fact total incl orphan 129.0
 == C8 DEF-G12-003 to_dict carries no values; result_payload does
 to_dict has a_value? False | has 2.0 (mean a)? False
 result_payload a_value 2.0 ref 2.0 b_value 20.0 ref 20.0
-payload non_finite_cells 0
+payload non_finite_cells 3
 == C9 degenerate tests
 chi2 single row category -> ('undefined', None, None, None, ('Need at least a 2x2 contingency table.',))
-chi2 n=2 diagonal -> ('ok', 0.0, 1.0, 0.0, ('Some expected cell counts may be small; interpret chi-square cautiously.',))
+chi2 n=2 diagonal -> ('ok', 0.0, 1.0, 1.0, ('The smallest expected cell count is 0.5 (< 5); the chi-square approximation may be unreliable.',))
  scipy chi2 [[1,0],[0,1]] corrected (np.float64(0.0), np.float64(1.0)) uncorrected (np.float64(2.0), np.float64(0.15729920705028105))
 pearson n=2 -> 1.0
 spearman all ties in y -> RAISES DomainError Spearman correlation (second sample) is undefined for a constant input; every one of the 3 observations equals

@@ -1,17 +1,70 @@
+real components: ['benchmark', 'cli', 'contracts', 'core', 'evaluation', 'evidence', 'facade', 'ingestion', 'models', 'prediction', 'preprocessing', 'profiling', 'schemas', 'security', 'segmentation', 'statistics', 'training', 'transform', 'trends', 'visualization']
+LAYERS keys with no package (stale): []
+packages missing from LAYERS: []
 
---- stderr ---
-Traceback (most recent call last):
-  File "<string>", line 1, in <module>
-  File "<frozen runpy>", line 287, in run_path
-  File "<frozen runpy>", line 98, in _run_module_code
-  File "<frozen runpy>", line 88, in _run_code
-  File "/home/mohammed/.cache/aidk-r7-probes/capabilities/gap_arch_boundary.py", line 9, in <module>
-    test_src = (ROOT / "tests/integration/test_architecture_boundaries.py").read_text(encoding="utf-8")
-               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/mohammed/.local/share/uv/python/cpython-3.12.14-linux-x86_64-gnu/lib/python3.12/pathlib.py", line 1027, in read_text
-    with self.open(mode='r', encoding=encoding, errors=errors) as f:
-         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/mohammed/.local/share/uv/python/cpython-3.12.14-linux-x86_64-gnu/lib/python3.12/pathlib.py", line 1013, in open
-    return io.open(self, mode, buffering, encoding, errors, newline)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-FileNotFoundError: [Errno 2] No such file or directory: '/tests/integration/test_architecture_boundaries.py'
+actual cross-component edges (importer -> imported : layer_i -> layer_j, rule):
+  benchmark      -> core           : 6 -> 0 : downward (1 file(s))
+  cli            -> contracts      : 6 -> 1 : downward (1 file(s))
+  cli            -> core           : 6 -> 0 : downward (1 file(s))
+  cli            -> evidence       : 6 -> 4 : downward (1 file(s))
+  cli            -> ingestion      : 6 -> 1 : downward (1 file(s))
+  cli            -> models         : 6 -> 3 : downward (1 file(s))
+  cli            -> preprocessing  : 6 -> 3 : downward (1 file(s))
+  cli            -> profiling      : 6 -> 2 : downward (1 file(s))
+  cli            -> transform      : 6 -> 4 : downward (1 file(s))
+  cli            -> visualization  : 6 -> 3 : downward (1 file(s))
+  contracts      -> core           : 1 -> 0 : downward (5 file(s))
+  evaluation     -> core           : 4 -> 0 : downward (2 file(s))
+  evidence       -> contracts      : 4 -> 1 : downward (3 file(s))
+  evidence       -> core           : 4 -> 0 : downward (10 file(s))
+  evidence       -> ingestion      : 4 -> 1 : downward (1 file(s))
+  evidence       -> profiling      : 4 -> 2 : downward (1 file(s))
+  facade         -> contracts      : 5 -> 1 : downward (1 file(s))
+  facade         -> core           : 5 -> 0 : downward (1 file(s))
+  facade         -> evidence       : 5 -> 4 : downward (1 file(s))
+  facade         -> ingestion      : 5 -> 1 : downward (1 file(s))
+  facade         -> models         : 5 -> 3 : downward (1 file(s))
+  facade         -> prediction     : 5 -> 4 : downward (1 file(s))
+  facade         -> preprocessing  : 5 -> 3 : downward (1 file(s))
+  facade         -> profiling      : 5 -> 2 : downward (1 file(s))
+  facade         -> segmentation   : 5 -> 4 : downward (1 file(s))
+  facade         -> statistics     : 5 -> 1 : downward (1 file(s))
+  facade         -> training       : 5 -> 4 : downward (1 file(s))
+  facade         -> transform      : 5 -> 4 : downward (1 file(s))
+  facade         -> trends         : 5 -> 4 : downward (1 file(s))
+  facade         -> visualization  : 5 -> 3 : downward (1 file(s))
+  ingestion      -> core           : 1 -> 0 : downward (18 file(s))
+  models         -> core           : 3 -> 0 : downward (20 file(s))
+  prediction     -> core           : 4 -> 0 : downward (2 file(s))
+  preprocessing  -> core           : 3 -> 0 : downward (7 file(s))
+  profiling      -> core           : 2 -> 0 : downward (7 file(s))
+  profiling      -> ingestion      : 2 -> 1 : downward (1 file(s))
+  profiling      -> statistics     : 2 -> 1 : downward (4 file(s))
+  segmentation   -> core           : 4 -> 0 : downward (2 file(s))
+  segmentation   -> profiling      : 4 -> 2 : downward (1 file(s))
+  segmentation   -> statistics     : 4 -> 1 : downward (1 file(s))
+  segmentation   -> transform      : 4 -> 4 : same-layer (1 file(s))
+  segmentation   -> trends         : 4 -> 4 : same-layer (1 file(s))
+  statistics     -> core           : 1 -> 0 : downward (9 file(s))
+  training       -> core           : 4 -> 0 : downward (4 file(s))
+  training       -> evaluation     : 4 -> 4 : same-layer (3 file(s))
+  training       -> models         : 4 -> 3 : downward (3 file(s))
+  training       -> preprocessing  : 4 -> 3 : downward (3 file(s))
+  training       -> profiling      : 4 -> 2 : downward (3 file(s))
+  transform      -> contracts      : 4 -> 1 : downward (2 file(s))
+  transform      -> core           : 4 -> 0 : downward (12 file(s))
+  transform      -> statistics     : 4 -> 1 : downward (3 file(s))
+  trends         -> contracts      : 4 -> 1 : downward (1 file(s))
+  trends         -> core           : 4 -> 0 : downward (12 file(s))
+  trends         -> statistics     : 4 -> 1 : downward (3 file(s))
+  trends         -> transform      : 4 -> 4 : same-layer (2 file(s))
+  visualization  -> core           : 3 -> 0 : downward (12 file(s))
+  visualization  -> profiling      : 3 -> 2 : downward (1 file(s))
+  visualization  -> statistics     : 3 -> 1 : downward (2 file(s))
+
+same-layer edges allowed only because no rule names them: [('segmentation', 'transform'), ('segmentation', 'trends'), ('training', 'evaluation'), ('trends', 'transform')]
+component-level 2-cycles (not checked by the test, which checks module cycles): []
+importlib string imports (invisible to the AST test): []
+
+layer-4 ordered pairs with no rule and no current edge (future coupling unconstrained): 6 of 42
+components importing evidence (test comment: 'Evidence ... is read by none of them'): ['cli', 'facade']

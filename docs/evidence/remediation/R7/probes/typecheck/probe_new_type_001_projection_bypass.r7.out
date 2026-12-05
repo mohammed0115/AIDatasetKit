@@ -1,3 +1,3 @@
 oracle: Index([1,2]).intersection(Index([True])) = [] vs Index([1]) -> [1] | pd.merge rows for 3x3 = 9
-control int-int: expected rows n*n=2250000, max_rows=1000 -> TransformResourceLimitError limit_name=max_rows configured=1000 observed=2250000 | join_tables projected rows exceed the limit (2250000 > 1000).; peak_traced_MB=0.1 secs=0.03
+control int-int: expected rows n*n=2250000, max_rows=1000 -> TransformResourceLimitError limit_name=max_rows configured=1000 observed=2250000 | join_tables projected rows exceed the limit (2250000 > 1000).; peak_traced_MB=0.1 secs=0.02
 bool-int: expected rows n*n=2250000, max_rows=1000 -> ValidationError limit_name=None configured=None observed=None | join_tables key dtype incompatibility between paired key columns 'k' (; peak_traced_MB=0.0 secs=0.00

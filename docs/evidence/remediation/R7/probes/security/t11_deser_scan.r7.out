@@ -16,29 +16,40 @@ scanner on real package: []
   yaml_load          flagged=True
   eval_plain         flagged=True
 fakepkg: 16/16 patterns flagged
-== pickle/joblib/dill/marshal/shelve/torch: 7 hit(s)
-    aidatasetkit/security/offline.py:17: "pickle",
-    aidatasetkit/security/offline.py:18: "cPickle",
-    aidatasetkit/security/offline.py:19: "shelve",
-    aidatasetkit/security/offline.py:39: "pickle.load",
-    aidatasetkit/security/offline.py:40: "pickle.loads",
-    aidatasetkit/security/offline.py:63: "pickle",
-    aidatasetkit/security/offline.py:77: "pickle",
+== pickle/joblib/dill/marshal/shelve/torch: 20 hit(s)
+    aidatasetkit/security/offline.py:10: ``from ... import ... as`` aliases, so ``from pickle import loads as L; L(b)``
+    aidatasetkit/security/offline.py:43: "pickle",
+    aidatasetkit/security/offline.py:44: "cPickle",
+    aidatasetkit/security/offline.py:46: "shelve",
+    aidatasetkit/security/offline.py:47: "marshal",
+    aidatasetkit/security/offline.py:48: "dill",
+    aidatasetkit/security/offline.py:49: "cloudpickle",
+    aidatasetkit/security/offline.py:50: "joblib",
+    aidatasetkit/security/offline.py:87: "pickle.load",
+    aidatasetkit/security/offline.py:88: "pickle.loads",
+    aidatasetkit/security/offline.py:89: "pickle.Unpickler",
+    aidatasetkit/security/offline.py:92: "marshal.load",
 == eval/exec/compile/__import__: 0 hit(s)
-== yaml.load/unsafe_load: 2 hit(s)
-    aidatasetkit/security/offline.py:41: "yaml.load",
-    aidatasetkit/security/offline.py:42: "yaml.unsafe_load",
-== np.load/read_pickle: 0 hit(s)
+== yaml.load/unsafe_load: 3 hit(s)
+    aidatasetkit/security/offline.py:101: "yaml.load",
+    aidatasetkit/security/offline.py:102: "yaml.unsafe_load",
+    aidatasetkit/security/offline.py:103: "yaml.full_load",
+== np.load/read_pickle: 4 hit(s)
+    aidatasetkit/security/offline.py:11: and ``pd.read_pickle`` are both seen;
+    aidatasetkit/security/offline.py:12: * ``numpy.load(..., allow_pickle=<anything but False>)`` and any call with a
+    aidatasetkit/security/offline.py:107: "pandas.read_pickle",
+    aidatasetkit/security/offline.py:114: _FORBIDDEN_ATTRIBUTE_CALLS = frozenset({"read_pickle"})
 == shell=True/os.system/popen: 0 hit(s)
 == network: 0 hit(s)
 == credentials (password/secret/token=): 0 hit(s)
-== tempfile usage: 5 hit(s)
+== tempfile usage: 6 hit(s)
     aidatasetkit/benchmark/cases.py:296: folder = Path(tempfile.mkdtemp(prefix="aidk-bench-"))
     aidatasetkit/benchmark/cases.py:361: folder = Path(tempfile.mkdtemp(prefix="aidk-bench-"))
     aidatasetkit/benchmark/cases.py:383: folder = Path(tempfile.mkdtemp(prefix="aidk-bench-"))
     aidatasetkit/benchmark/cases.py:1173: folder = Path(tempfile.mkdtemp(prefix="aidk-bench-"))
-    aidatasetkit/profiling/chunked.py:288: directory = Path(tempfile.mkdtemp(prefix="aidatasetkit-chunked-"))
-== subprocess: 14 hit(s)
+    aidatasetkit/cli/main.py:954: handle, name = tempfile.mkstemp(
+    aidatasetkit/profiling/chunked.py:307: directory = Path(tempfile.mkdtemp(prefix="aidatasetkit-chunked-"))
+== subprocess: 15 hit(s)
     aidatasetkit/benchmark/harness.py:42: import subprocess
     aidatasetkit/benchmark/harness.py:235: out = subprocess.run(
     aidatasetkit/benchmark/harness.py:265: out = subprocess.run(

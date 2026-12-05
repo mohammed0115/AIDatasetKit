@@ -1,11 +1,6 @@
-
---- stderr ---
-Traceback (most recent call last):
-  File "<string>", line 1, in <module>
-  File "<frozen runpy>", line 287, in run_path
-  File "<frozen runpy>", line 98, in _run_module_code
-  File "<frozen runpy>", line 88, in _run_code
-  File "/home/mohammed/.cache/aidk-r7-probes/typecheck/classify_mypy.py", line 8, in <module>
-    reg = [l for l in open(REG) if re.match(r"\| \d+ \| `", l)]
-                      ^^^^^^^^^
-FileNotFoundError: [Errno 2] No such file or directory: '/home/mohammed/TECHNICAL_DEBT_REGISTER.md'
+internal: {'MAINTAINABILITY_RISK': 56, 'FUNCTIONAL_DEFECT': 11, 'INCORRECT_ANNOTATION': 34, 'API_CONTRACT_AMBIGUITY': 2, 'THIRD_PARTY_STUB_MISMATCH': 9}
+independent: {'maintainability': 55, 'functional': 12, 'annotation': 34, 'suspected functional': 1, 'stub': 9, 'contract': 1}
+files: 31
+reclassified:
+   11 aidatasetkit/ingestion/sqlite.py 115 MAINTAINABILITY_RISK suspected functional
+   13 aidatasetkit/transform/join.py 223 API_CONTRACT_AMBIGUITY functional

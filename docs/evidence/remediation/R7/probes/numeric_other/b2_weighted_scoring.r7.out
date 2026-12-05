@@ -6,28 +6,16 @@ NaN pair drop: 2.3333333333333335 ref 2.3333333333333335 n 2
 NaN weight drop: 2.3333333333333335
 all weights zero: undefined | empty: undefined | single: 4.0
 len mismatch: ValidationError
-negative weight single positive sum ->  3.0 (= 3.0 )
-== compare_segments weighted vs np.average
-a 2.8333333333333335 2.8333333333333335 b(zero weight excluded) 28.0 28.0 b incl zero wt 28.0
-with NaN in a: 3.2 3.2 ()
-all-zero weights: [('__segment_size__', 4.0, 'valid'), ('v', nan, 'undefined_missing_both')]
-== prepare_scoring_inputs vs scipy percentileofscore / minmax hand
-a_input [80.0, 20.0, 50.0, 50.0, 100.0] ref [np.float64(80.0), np.float64(20.0), np.float64(50.0), np.float64(50.0), np.float64(100.0)]
-b_input (lower) [80.0, 50.0, 50.0, 20.0, 100.0] ref [np.float64(80.0), np.float64(50.0), np.float64(50.0), np.float64(20.0), np.float64(100.0)]
-score [80.0, 27.5, 50.0, 42.5, 100.0] ref [np.float64(80.0), np.float64(27.5), np.float64(50.0), np.float64(42.5), np.float64(100.0)]
-minmax a [25.0, 0.0, 12.5, 12.5, 100.0] ref [25.0, 0.0, 12.5, 12.5, 100.0]
-minmax b [85.71428571428571, 57.14285714285714, 57.14285714285714, 0.0, 100.0] ref [85.71428571428571, 57.14285714285714, 57.14285714285714, 0.0, 100.0]
-determinism (2 runs, 2 input orders):
- identical runs: True
- row-order invariance of scores (percentile): True
-missing: refuse / exclude / all-missing / single row / constant minmax
- refuse -> 1 row(s) have missing criterion values; choose missing='excl
- exclude -> excluded_rows (1,) scores [75.0, 43.75, 31.25, 100.0]
- ref a inputs on kept rows [np.float64(75.0), np.float64(37.5), np.float64(37.5), np.float64(100.0)] lib [75.0, 37.5, 37.5, 100.0]
- all missing exclude -> No rows remain to score.
- single row percentile: [100.0] (single row => 100; no discrimination, not flagged)
- single row minmax -> Criterion 'a' is constant across scored rows; it cannot rank them.
- inf: Criterion 'a' contains infinite values.
- text criterion: Criterion 'a' must be numeric; cast it explicitly.
- nullable Int64 with NA: [50.0, 100.0]
- negative weights: weights must be finite and non-negative.
+
+--- stderr ---
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+  File "<frozen runpy>", line 287, in run_path
+  File "<frozen runpy>", line 98, in _run_module_code
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/mohammed/.cache/aidk-r7-mirror/docs/audit/independent/evidence/numeric_other/b2_weighted_scoring.py", line 24, in <module>
+    print("negative weight single positive sum -> ", S.weighted_metric([1,2],[-1,2]).value, "(=",(-1*1+2*2)/(1),")")
+                                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/mohammed/AIDatasetKit-r1/aidatasetkit/segmentation/api.py", line 479, in weighted_metric
+    raise ValidationError(
+aidatasetkit.core.exceptions.ValidationError: weights must be non-negative; 1 negative weight(s) found.

@@ -2,6 +2,34 @@ ARCH-002 bare builtin raises: {} top files: []
 ARCH-002 facade.aggregate_by_period bad frequency -> ValidationError | AIDatasetKitError: True
 ARCH-002 ValidationError subclasses ValueError: True
 ARCH-003 operations recorded after 1 ok + 1 failed aggregate_by_period + 1 discover: 0
+ARCH-003 public facade methods: 73 | methods that call a _record_* helper: 7 ['transform', 'transform_pipeline', 'join_tables', 'build_analytical_context', 'load', 'profile', 'check_quality']
+ARCH-004 AIDataFacade() -> SchemaError A target column name is required, got None. The facade is built around
+ARCH-004 / P13-F01 delegates typed (**kwargs) -> Any: 0 | facade lines: 2537
+ARCH-005 helper definitions: {'_require_frame': 2, '_unique_names': 1, '_jsonable': 3, '_cell': 1}
+ARCH-005 inf via dashboard._cell -> raises ValidationError
+ARCH-005 inf via agent_context._json_cell -> None
+ARCH-005 inf via serialization.canonical -> raises SerializationError
+ARCH-006 LibraryResourceLimitError init params: []
+ARCH-006 TransformResourceLimitError init params: ['message', 'limit_name', 'configured_limit', 'observed_value']
+ARCH-006 TrendsResourceLimitError init params: ['message', 'limit_name', 'configured_limit', 'observed_value']
+ARCH-006 ContextResourceLimitError init params: ['message', 'limit_name', 'configured_limit', 'observed_value', 'limit_value', 'actual_value']
+ARCH-006 ResourceLimitError init params: ['message', 'limit_name', 'configured_limit', 'observed_value', 'input_kind']
+ARCH-006 FileSizeLimitError init params: ['message', 'limit_name', 'configured_limit', 'observed_value', 'input_kind']
+ARCH-006 DecodedSizeLimitError init params: ['message', 'limit_name', 'configured_limit', 'observed_value', 'input_kind']
+ARCH-006 RowLimitError init params: ['message', 'limit_name', 'configured_limit', 'observed_value', 'input_kind']
+ARCH-006 ColumnLimitError init params: ['message', 'limit_name', 'configured_limit', 'observed_value', 'input_kind']
+ARCH-006 CellLimitError init params: ['message', 'limit_name', 'configured_limit', 'observed_value', 'input_kind']
+ARCH-006 FieldLengthLimitError init params: ['message', 'limit_name', 'configured_limit', 'observed_value', 'input_kind']
+ARCH-006 RecordLimitError init params: ['message', 'limit_name', 'configured_limit', 'observed_value', 'input_kind']
+ARCH-006 KeyLimitError init params: ['message', 'limit_name', 'configured_limit', 'observed_value', 'input_kind']
+ARCH-006 DiscoveryResourceLimitError init params: ['message', 'limit_name', 'configured_limit', 'observed_value']
+ARCH-006 ContextResourceLimitError has code: True configured_limit: True
+ARCH-007 transform/trends imports from aidatasetkit.evidence: 0
+ARCH-007 packages loaded by importing evidence.fingerprint: ['contracts', 'core', 'evidence', 'ingestion', 'profiling', 'statistics']
+ARCH-008 'datasets' declared in boundary test: False | aidatasetkit/datasets exists: False
+ARCH-008 FORBIDDEN_PAIRS: 126 | packages never named in any pair: ['benchmark', 'schemas', 'security'] | ('ingestion','evidence') present: True | ('segmentation','evidence') present: False
+ARCH-009 .groupby call sites per file: {'contracts/discovery.py': 2, 'contracts/relationship.py': 2, 'profiling/checks.py': 1, 'segmentation/api.py': 1, 'transform/cleaning.py': 1, 'transform/join.py': 2, 'transform/reshape.py': 2, 'trends/compare.py': 2, 'trends/rolling.py': 1, 'trends/signals.py': 3, 'visualization/preparation.py': 1}
+ARCH-010 functions >=120 lines: 19 [(246, 'evidence/context_builder.py:build_analytical_context:97'), (274, 'trends/forecast.py:backtest_forecast:473'), (288, 'trends/aggregate.py:aggregate_by_period:51'), (341, 'contracts/relationship.py:validate_relationship:328')]
 
 --- stderr ---
 Traceback (most recent call last):
@@ -9,13 +37,18 @@ Traceback (most recent call last):
   File "<frozen runpy>", line 287, in run_path
   File "<frozen runpy>", line 98, in _run_module_code
   File "<frozen runpy>", line 88, in _run_code
-  File "/home/mohammed/.cache/aidk-r7-probes/p1_privacy_cli/p_arch_misc.py", line 39, in <module>
-    fsrc = (PKG / "facade/facade.py").read_text()
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/mohammed/.local/share/uv/python/cpython-3.12.14-linux-x86_64-gnu/lib/python3.12/pathlib.py", line 1027, in read_text
-    with self.open(mode='r', encoding=encoding, errors=errors) as f:
-         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/mohammed/.local/share/uv/python/cpython-3.12.14-linux-x86_64-gnu/lib/python3.12/pathlib.py", line 1013, in open
-    return io.open(self, mode, buffering, encoding, errors, newline)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-FileNotFoundError: [Errno 2] No such file or directory: '/aidatasetkit/facade/facade.py'
+  File "/home/mohammed/.cache/aidk-r7-mirror/docs/audit/independent/evidence/p1_privacy_cli/p_arch_misc.py", line 108, in <module>
+    print("ARCH-011 {1:'a','1':'b'} ->", build_analytical_context(statistics={1: "a", "1": "b"}).sections["statistics"].payload)
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/mohammed/AIDatasetKit-r1/aidatasetkit/evidence/context_builder.py", line 210, in build_analytical_context
+    raw_payloads[key], redaction_notes = _redact_mapping(payload)
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/mohammed/AIDatasetKit-r1/aidatasetkit/evidence/context_builder.py", line 1215, in _redact_mapping
+    redacted = walk(dict(payload), None, "", frozenset())
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/mohammed/AIDatasetKit-r1/aidatasetkit/evidence/context_builder.py", line 1188, in walk
+    name = text_key(key, original, path=path or "$")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/mohammed/AIDatasetKit-r1/aidatasetkit/core/serialization.py", line 112, in text_key
+    raise SerializationError(
+aidatasetkit.core.exceptions.SerializationError: $ has two keys that both read '1' as text (int and str). A JSON object cannot hold both, and keeping one would silently drop the other's value. Rename one of the keys before recording the mapping.

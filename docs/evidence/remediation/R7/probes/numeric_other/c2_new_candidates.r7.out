@@ -1,15 +1,29 @@
 == X1 cross_dataset_aggregate: fact rows with no dimension row vanish from totals (default how=inner)
 validate_relationship: verified right_orphan_rows 2 violations []
-lib [{'region': 'N', 'rev': 30.0}, {'region': 'S', 'rev': 40.0}] warnings () metrics {'group_count': 2, 'aggregation_count': 1, 'joined_row_count': 3} limitations ('no_automatic_currency_or_unit_conversion', 'caller_must_declare_fact_side_grain')
+lib [{'region': 'N', 'rev': 30.0}, {'region': 'S', 'rev': 40.0}] warnings ('unmatched_fact_rows:2', 'unmatched_fact_rows_excluded_by_join:2', 'unmatched_fact_rows_in_missing_key_group:0') metrics {'group_count': 2, 'aggregation_count': 1, 'joined_row_count': 3, 'fact_input_rows': 5, 'fact_rows_aggregated': 3, 'unmatched_fact_rows': 2, 'unmatched_fact_rows_retained': 0, 'unmatched_fact_rows_excluded': 2, 'missing_group_key_rows': 0, 'sum_groups_without_observed_values': 0} limitations ('no_automatic_currency_or_unit_conversion', 'caller_must_declare_fact_side_grain')
 oracle input fact total 1070.0 | lib output total 70.0 | orphan total 1000.0
 oracle pandas left-from-fact groupby(dropna=False): {'N': 30.0, 'S': 40.0, nan: 1000.0}
 opt-in require_referential_integrity=True -> ValidationError cross_dataset_aggregate refused invalid relationship (key values omitted).
-how=right: [{'region': 'N', 'rev': 30.0}, {'region': 'S', 'rev': 40.0}] (null region group dropped too?) 70.0
+how=right: [{'region': 'N', 'rev': 30.0}, {'region': 'S', 'rev': 40.0}, {'region': nan, 'rev': 1000.0}] (null region group dropped too?) 1070.0
 == X2 compare_segments: inf and text in values
-unweighted a_value 1.0 valid valid warnings ()
-weighted a_value inf valid valid warnings ()
-text '1,000' a_value 2.0 valid warnings () | oracle: 1000 and 2 -> mean 501, or refuse
-== X3 rolling_metrics: inf input silently treated as missing
-lib [1.0, 1.0, 3.0, 4.0] warnings () | pandas rolling(2,min_periods=1).mean() [1.0, 1.0, 3.0, 4.0]
-== X4 result_payload non_finite_cells counts inf only
-NaN cells -> None; non_finite_cells 0
+unweighted a_value nan undefined_missing_baseline undefined_missing_baseline warnings ('non_finite_values:v:a=1',)
+weighted a_value nan undefined_missing_baseline undefined_missing_baseline warnings ('non_finite_values:v:a=1',)
+
+--- stderr ---
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+  File "<frozen runpy>", line 287, in run_path
+  File "<frozen runpy>", line 98, in _run_module_code
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/mohammed/.cache/aidk-r7-mirror/docs/audit/independent/evidence/numeric_other/c2_new_candidates.py", line 36, in <module>
+    r = compare_segments(dt, segment_column="s", segment_a="a", segment_b="b", value_columns=["v"])
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/mohammed/AIDatasetKit-r1/aidatasetkit/trends/segment_compare.py", line 184, in compare_segments
+    a_val = _segment_stat(
+            ^^^^^^^^^^^^^^
+  File "/home/mohammed/AIDatasetKit-r1/aidatasetkit/trends/segment_compare.py", line 259, in _segment_stat
+    values = to_numeric_strict(segment[column], f"Column {column!r}")
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/mohammed/AIDatasetKit-r1/aidatasetkit/statistics/guards.py", line 169, in to_numeric_strict
+    raise ValidationError(
+aidatasetkit.core.exceptions.ValidationError: Column 'v' contains 2 non-numeric value(s); text is never coerced to a number or to missing.

@@ -7,10 +7,10 @@ Traceback (most recent call last):
   File "<frozen runpy>", line 287, in run_path
   File "<frozen runpy>", line 98, in _run_module_code
   File "<frozen runpy>", line 88, in _run_code
-  File "/home/mohammed/.cache/aidk-r7-probes/typecheck/probe_facade_optional_guards.py", line 17, in <module>
+  File "/home/mohammed/.cache/aidk-r7-mirror/docs/audit/independent/evidence/typecheck/probe_facade_optional_guards.py", line 17, in <module>
     f = enclosing(l); body = src[f.lineno - 1:l]
         ^^^^^^^^^^^^
-  File "/home/mohammed/.cache/aidk-r7-probes/typecheck/probe_facade_optional_guards.py", line 14, in enclosing
+  File "/home/mohammed/.cache/aidk-r7-mirror/docs/audit/independent/evidence/typecheck/probe_facade_optional_guards.py", line 14, in enclosing
     c = [f for f in funcs if f.lineno <= l <= f.end_lineno]; return min(c, key=lambda f: f.end_lineno - f.lineno)
                                                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 ValueError: min() iterable argument is empty

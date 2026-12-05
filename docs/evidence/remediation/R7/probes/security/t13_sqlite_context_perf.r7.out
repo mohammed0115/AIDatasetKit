@@ -2,7 +2,7 @@ table='victim"; DROP TABLE victim; --'                  -> aidatasetkit.core.exc
 real table named with quote+DROP                        -> OK [[2]] | 0.01s peakRSS=109MB
 view v                                                  -> aidatasetkit.core.exceptions.MalformedInputError: t.sqlite has no ordinary table named 'v'. | 0.00s peakRSS=109MB
 sqlite_master                                           -> aidatasetkit.core.exceptions.MalformedInputError: t.sqlite has no ordinary table named 'sqlite_master'. | 0.00s peakRSS=109MB
-2M-char cell, default max_field_length                  -> aidatasetkit.core.exceptions.FieldLengthLimitError: t.sqlite exceeds the field length limit (2000000 > 1000000). | 0.00s peakRSS=109MB
+2M-char cell, default max_field_length                  -> aidatasetkit.core.exceptions.FieldLengthLimitError: t.sqlite exceeds the field length limit (2000000 > 1000000). | 0.01s peakRSS=109MB
 victim rows after: 1
 db bytes unchanged: True | mtime unchanged: True | sidecars: []
 == SEC-016: untrusted column-name text in the analytical context ==
@@ -13,7 +13,7 @@ Traceback (most recent call last):
   File "<frozen runpy>", line 287, in run_path
   File "<frozen runpy>", line 98, in _run_module_code
   File "<frozen runpy>", line 88, in _run_code
-  File "/home/mohammed/.cache/aidk-r7-probes/security/t13_sqlite_context_perf.py", line 25, in <module>
+  File "/home/mohammed/.cache/aidk-r7-mirror/docs/audit/independent/evidence/security/t13_sqlite_context_perf.py", line 25, in <module>
     from aidatasetkit.transform import apply_transform
   File "/home/mohammed/AIDatasetKit-r1/aidatasetkit/transform/__init__.py", line 18, in <module>
     from aidatasetkit.transform.cross_dataset import (

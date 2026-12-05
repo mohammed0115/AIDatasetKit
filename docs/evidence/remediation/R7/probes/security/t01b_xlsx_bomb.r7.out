@@ -1,6 +1,6 @@
-100 MB uncompressed cell -> file 106645 bytes (ratio 983x)
+100 MB uncompressed cell -> file 106643 bytes (ratio 983x)
 load_table 100MB-cell xlsx under ulimit -v 2GB          -> aidatasetkit.core.exceptions.DecodedSizeLimitError: inflate_100.xlsx: an archive member declares 104857880 bytes from 102136 compressed (ratio 1026, limit 100). That is the shape of a decompression bomb, not of spreadsheet XML, so it is refused before  | 0.10s peakRSS=108MB
-400 MB uncompressed cell -> file 412401 bytes (ratio 1017x)
+400 MB uncompressed cell -> file 412399 bytes (ratio 1017x)
 load_table 400MB-cell xlsx under ulimit -v 2GB          -> aidatasetkit.core.exceptions.DecodedSizeLimitError: inflate_400.xlsx: an archive member declares 419430680 bytes from 407892 compressed (ratio 1028, limit 100). That is the shape of a decompression bomb, not of spreadsheet XML, so it is refused before  | 0.00s peakRSS=109MB
-1200 MB uncompressed cell -> file 1227726 bytes (ratio 1025x)
+1200 MB uncompressed cell -> file 1227724 bytes (ratio 1025x)
 load_table 1200MB-cell xlsx under ulimit -v 2GB         -> aidatasetkit.core.exceptions.DecodedSizeLimitError: inflate_1200.xlsx declares 1258307491 decoded bytes, over the budget of 536870912 (a fixed multiple of max_source_bytes). It is refused before being inflated; raise max_source_bytes to accept larger d | 0.00s peakRSS=110MB

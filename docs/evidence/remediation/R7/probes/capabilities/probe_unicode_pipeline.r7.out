@@ -28,14 +28,14 @@ Key issues:
 
 Needs review: possible_id_like (المبلغ), possible_target_leakage (الاسم), possible_target_leakage (ملاحظات)
 
-Artifacts (now current in /tmp/tmpjccowp3m/out/CURRENT):
-  /tmp/tmpjccowp3m/out/runs/20261204T205226425447Z-806b4db7ca7b4550bfe5909128e16f9b/audit.json
-  /tmp/tmpjccowp3m/out/runs/20261204T205226425447Z-806b4db7ca7b4550bfe5909128e16f9b/lineage.json
-  /tmp/tmpjccowp3m/out/runs/20261204T205226425447Z-806b4db7ca7b4550bfe5909128e16f9b/report.html
+Artifacts (now current in /tmp/tmpv9e3ey8b/out/CURRENT):
+  /tmp/tmpv9e3ey8b/out/runs/20261204T215932579210Z-cc25580c6ef84e5888da5cda03e74272/audit.json
+  /tmp/tmpv9e3ey8b/out/runs/20261204T215932579210Z-cc25580c6ef84e5888da5cda03e74272/lineage.json
+  /tmp/tmpv9e3ey8b/out/runs/20261204T215932579210Z-cc25580c6ef84e5888da5cda03e74272/report.html
 
 cli rc 0
 CURRENT: {
-  "manifest_sha256": "67c7b1709e36750ab5b95e74384005736bb624fa4027fa1bf76d110690aa0bf9",
+  "manifest_sha256": "2bc4bed070dc337034096a2b0ea3fbaa3f6b349c27f36f239ba51e6ec9891b35",
   "publication_schema_version
 manifest.json 567
 report.html 11137

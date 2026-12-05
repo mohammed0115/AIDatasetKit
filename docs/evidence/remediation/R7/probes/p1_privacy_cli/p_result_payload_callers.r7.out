@@ -1,3 +1,90 @@
+aidatasetkit/evidence/__init__.py:41: [result_payload] result_payload,
+aidatasetkit/evidence/__init__.py:149: [result_payload] "result_payload",
+aidatasetkit/evidence/agent_context.py:5: [result_payload] * :func:`result_payload` -- many producer results serialise only their
+aidatasetkit/evidence/agent_context.py:55: [result_payload] "result_payload",
+aidatasetkit/evidence/agent_context.py:64: [result_payload] def result_payload(
+aidatasetkit/evidence/context_builder.py:143: [result_payload] default-deny table policy (see :func:`result_payload`), and every
+aidatasetkit/evidence/context_builder.py:210: [_redact_mapping] raw_payloads[key], redaction_notes = _redact_mapping(payload)
+aidatasetkit/evidence/context_builder.py:1123: [result_payload] """Columns a caller explicitly exported in clear through ``result_payload``."""
+aidatasetkit/evidence/context_builder.py:1139: [_redact_mapping] def _redact_mapping(payload: Mapping[str, Any]) -> tuple[dict[str, Any], tuple[str, ...]]:
+aidatasetkit/trends/segment_compare.py:68: [result_payload] ``aidatasetkit.evidence.result_payload(result)``, which exports the
+aidatasetkit/trends/segment_compare.py:72: [result_payload] "values_location": "frame; export with evidence.result_payload()",
+tests/unit/test_api_guide.py:42: [result_payload] "AuditBuilder", "render_report", "build_analytical_context", "result_payload",
+tests/unit/test_g12_w4_agent_context.py:26: [result_payload] result_payload,
+tests/unit/test_g12_w4_agent_context.py:65: [result_payload] def test_result_payload_carries_numbers_not_only_evidence(opportunities: pd.DataFrame) -> None:
+tests/unit/test_g12_w4_agent_context.py:69: [result_payload] payload = result_payload(cmp)
+tests/unit/test_g12_w4_agent_context.py:75: [result_payload] bounded = result_payload(cmp, max_rows=1)
+tests/unit/test_g12_w4_agent_context.py:77: [result_payload] assert result_payload({"a": 1}) == {"evidence": {"a": 1}, "results": None}
+tests/unit/test_g12_w4_agent_context.py:79: [result_payload] result_payload(cmp, max_rows=-1)
+tests/unit/test_g12_w4_agent_context.py:101: [result_payload] temporal=result_payload(fin),
+tests/unit/test_g12_w4_agent_context.py:102: [result_payload] comparisons=result_payload(cmp),
+tests/unit/test_g12_w4_agent_context.py:105: [result_payload] "skill_frequencies": result_payload(skills)},
+tests/unit/test_g12_w4_agent_context.py:136: [result_payload] build_analytical_context(temporal=result_payload(fin),
+tests/unit/test_r1b_privacy_truth.py:37: [result_payload] result_payload,
+tests/unit/test_r1b_privacy_truth.py:176: [result_payload] payload = result_payload(_Result(_one_row(AUDIT_COLUMN_CANARIES)))
+tests/unit/test_r1b_privacy_truth.py:182: [result_payload] payload = result_payload(_Result(_one_row(AUDIT_COLUMN_CANARIES)))
+tests/unit/test_r1b_privacy_truth.py:188: [result_payload] payload = result_payload(_Result(_one_row(AUDIT_COLUMN_CANARIES)))
+tests/unit/test_r1b_privacy_truth.py:200: [result_payload] context = build_analytical_context(statistics=result_payload(_Result(frame)))
+tests/unit/test_r1b_privacy_truth.py:212: [result_payload] text = build_analytical_context(statistics=result_payload(_Result(frame))).to_json()
+tests/unit/test_r1b_privacy_truth.py:236: [result_payload] context = build_analytical_context(comparisons=result_payload(result))
+tests/unit/test_r1b_privacy_truth.py:248: [result_payload] for payload in (result_payload(result), result):  # with and without result_payload
+tests/unit/test_r1b_privacy_truth.py:251: [result_payload] rows = build_analytical_context(temporal=result_payload(result)).sections["temporal"]
+tests/unit/test_r1b_privacy_truth.py:259: [result_payload] for payload in (result_payload(result), result):
+tests/unit/test_r1b_privacy_truth.py:262: [result_payload] rows = {r["metric"]: r for r in result_payload(result)["results"]}
+tests/unit/test_r1b_privacy_truth.py:271: [result_payload] for payload in (result_payload(fin), fin):
+tests/unit/test_r1b_privacy_truth.py:287: [result_payload] for payload in (result_payload(fin), fin):
+tests/unit/test_r1b_privacy_truth.py:293: [result_payload] for payload in (result_payload(segments), segments):
+tests/unit/test_r1b_privacy_truth.py:302: [result_payload] payload = result_payload(_Result(_one_row(FRESH_COLUMN_CANARIES)))
+tests/unit/test_r1b_privacy_truth.py:314: [result_payload] """Defence in depth: direct mappings with the same keys (no result_payload)."""
+tests/unit/test_r1b_privacy_truth.py:330: [result_payload] payload = result_payload(_Result(frame))
+tests/unit/test_r1b_privacy_truth.py:339: [result_payload] payload = result_payload(_Result(frame))
+tests/unit/test_r1b_privacy_truth.py:380: [result_payload] payload = result_payload(_Result(frame))
+tests/unit/test_r1b_privacy_truth.py:411: [result_payload] comparisons=result_payload(result)).sections["comparisons"].payload["results"]}
+tests/unit/test_r1b_privacy_truth.py:416: [result_payload] payload = result_payload(_Result(_one_row(AUDIT_COLUMN_CANARIES).assign(revenue=1.5)))
+tests/unit/test_r1b_privacy_truth.py:430: [result_payload] payload = result_payload(result, allow_columns=["mail"])
+tests/unit/test_r1b_privacy_truth.py:436: [result_payload] result_payload(result, allow_columns=["no_such_column"])
+tests/unit/test_r1b_privacy_truth.py:441: [result_payload] payload = result_payload(_Result(frame), column_roles={"phone_calls": "measure",
+tests/unit/test_r1b_privacy_truth.py:447: [result_payload] result_payload(_Result(frame), column_roles={"score": "safe"})
+tests/unit/test_r1b_privacy_truth.py:454: [result_payload] digested = result_payload(result)
+tests/unit/test_r1b_privacy_truth.py:458: [result_payload] redacted = result_payload(result, label_policy="redact")
+tests/unit/test_r1b_privacy_truth.py:462: [result_payload] result_payload(result, label_policy="maybe")
+tests/unit/test_r1b_privacy_truth.py:466: [result_payload] assert result_payload({"a": 1}) == {"evidence": {"a": 1}, "results": None}
+tests/unit/test_r1b_privacy_truth.py:471: [result_payload] payload = result_payload(_Result(frame))
+tests/unit/test_r1b_privacy_truth.py:483: [result_payload] payload = result_payload(_Result(frame))
+tests/unit/test_r1b_privacy_truth.py:723: [result_payload] for payload in (result_payload(fin), fin):
+tests/unit/test_r1c_orphan_facts.py:26: [result_payload] from aidatasetkit.evidence.agent_context import result_payload
+tests/unit/test_r1c_orphan_facts.py:191: [result_payload] payload = result_payload(result)
+tests/unit/test_r2_review_findings.py:20: [result_payload] from aidatasetkit.evidence.agent_context import result_payload
+tests/unit/test_r2_review_findings.py:44: [result_payload] payload = result_payload(_Result(frame))
+tests/unit/test_r2_review_findings.py:54: [result_payload] payload = result_payload(_Result(frame, {"top": {"max": SECRET}}))
+tests/unit/test_r2_review_findings.py:61: [result_payload] payload = result_payload(_Result(frame))
+tests/unit/test_r2_review_findings.py:67: [result_payload] payload = result_payload(_Result(frame), column_roles={"revenue": "measure"})
+tests/unit/test_r3_integration_privacy.py:11: [result_payload] from aidatasetkit.evidence.agent_context import result_payload
+tests/unit/test_r3_integration_privacy.py:27: [result_payload] payload = result_payload(_Result(frame, {"note": f"max was {SECRET}.", "n": 2}))
+tests/unit/test_r3_integration_privacy.py:37: [result_payload] payload = result_payload(Grouped(frame, {"note": "top customer: Lina Ahmed"}))
+tests/unit/test_r3_integration_privacy.py:45: [result_payload] payload = result_payload(_Result(frame, {"run": f"run-{SECRET}9"}))
+tests/unit/test_r3_integration_privacy.py:52: [result_payload] payload = result_payload(_Result(frame, {"note": f"first {ids[0]}, last {ids[-1]}"}), max_rows=0)
+tests/unit/test_r3c_context.py:19: [result_payload] from aidatasetkit.evidence.agent_context import result_payload
+tests/unit/test_r3c_context.py:133: [result_payload] assert [row["revenue"] for row in result_payload(_Result(frame))["results"]] == \
+tests/unit/test_r3c_context.py:140: [result_payload] rows = result_payload(_Result(frame))["results"]
+tests/unit/test_r3c_context.py:151: [result_payload] assert "result_payload" in result.to_dict()["values_location"]
+tests/unit/test_r3c_context.py:152: [result_payload] rows = [r for r in result_payload(result)["results"] if r["metric"] == "v"]
+tests/unit/test_r5b_label_collisions_sweep.py:29: [result_payload] from aidatasetkit.evidence.agent_context import result_payload
+tests/unit/test_r5b_label_collisions_sweep.py:206: [result_payload] "result_payload 0/'0' columns": (lambda: result_payload(_Result(_COLS)), "refused"),
+tests/unit/test_r5b_nonfinite_policy.py:34: [result_payload] from aidatasetkit.evidence.agent_context import result_payload
+tests/unit/test_r5b_nonfinite_policy.py:173: [result_payload] payload = result_payload(_Result(frame), allow_columns=("y",))
+tests/unit/test_r5b_nonfinite_policy.py:181: [result_payload] payload = result_payload(_Result(frame), allow_columns=("y",))
+examples/end_to_end/09_ai_context.py:11: [result_payload] result_payload,
+examples/end_to_end/09_ai_context.py:25: [result_payload] temporal=result_payload(fin),
+examples/end_to_end/09_ai_context.py:26: [result_payload] comparisons=result_payload(channels),
+docs/api-guide.md:38: [result_payload] | AI-agent context | `aidatasetkit.evidence` | `build_analytical_context`, `result_payload`, `build_multi_data
+docs/api-guide.md:111: [result_payload] AI contexts: `result_payload(result, allow_columns=(), column_roles=None,
+docs/limitations.md:347: [result_payload] `result_payload` to give an AI context the numbers (DEF-G12-003). It exports
+docs/privacy.md:82: [result_payload] `build_analytical_context`, `build_multi_dataset_context` and `result_payload`
+docs/privacy.md:86: [result_payload] **1. Result tables are default-deny.** `result_payload` exports a result-table
+docs/privacy.md:129: [result_payload] passes through. Put result tables through `result_payload`.
 
 RUNTIME CALL SITES:
-
+aidatasetkit/evidence/agent_context.py:271: calls build_analytical_context
+aidatasetkit/evidence/context_builder.py:210: calls _redact_mapping
+aidatasetkit/facade/facade.py:1484: calls build_analytical_context

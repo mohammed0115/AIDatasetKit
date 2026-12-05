@@ -1,6 +1,6 @@
-apply_transform(sort 600k str rows), timeout_seconds=0.01: budget=0.01s wall=0.980s overrun=0.970s -> OperationTimeoutError
-load_table inside operation_deadline(0.01): budget=0.01s wall=6.487s overrun=6.477s -> COMPLETED
-profile_delimited_chunks deadline 0.05: budget=0.05s wall=0.816s overrun=0.766s -> OperationTimeoutError
+apply_transform(sort 600k str rows), timeout_seconds=0.01: budget=0.01s wall=0.977s overrun=0.967s -> OperationTimeoutError
+load_table inside operation_deadline(0.01): budget=0.01s wall=6.129s overrun=6.119s -> COMPLETED
+profile_delimited_chunks deadline 0.05: budget=0.05s wall=0.835s overrun=0.785s -> OperationTimeoutError
 chunked temp dir modes observed while running: ['0o700'] | leftover after timeout: []
 leftover after a completed run: []
 check_deadline in a pool thread after expiry: budget=0.01s wall=0.051s overrun=0.041s -> COMPLETED

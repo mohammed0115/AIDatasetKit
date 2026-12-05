@@ -2,7 +2,7 @@ pandas 3.0.5
 oracle n=3: observed (a,b) combos = 3 | pandas dropna=False rows = 9 | dropna=True rows = 3
 pivot n=3 (library)                                     -> OK ((3, 3), 0) | 0.01s peakRSS=165MB
 pivot n=900 (observed 900 combos; 810,000 output rows?) -> OK ((900, 3), 0) | 0.01s peakRSS=165MB
-pivot n=3000 default TransformLimits                    -> OK ((3000, 3), 0) | 0.01s peakRSS=165MB
+pivot n=3000 default TransformLimits                    -> OK ((3000, 3), 0) | 0.02s peakRSS=165MB
 pivot n=12000 timeout_seconds=1.0 under ulimit 2GB      -> OK ((12000, 3), 0) | 0.03s peakRSS=171MB
 pivot single index n=5000                               -> OK (5000, 2) | 0.01s peakRSS=171MB
 == join explosion guard (positive) ==

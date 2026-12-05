@@ -5,7 +5,7 @@ Traceback (most recent call last):
   File "<frozen runpy>", line 287, in run_path
   File "<frozen runpy>", line 98, in _run_module_code
   File "<frozen runpy>", line 88, in _run_code
-  File "/home/mohammed/.cache/aidk-r7-probes/p1_numeric/v07_num006.py", line 6, in <module>
+  File "/home/mohammed/.cache/aidk-r7-mirror/docs/audit/independent/evidence/p1_numeric/v07_num006.py", line 6, in <module>
     r=apply_transform(f,group_aggregate_operation(["k"],[{"column":"amt","fn":"sum","name":"s"}]))
       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   File "/home/mohammed/AIDatasetKit-r1/aidatasetkit/transform/executor.py", line 76, in apply_transform

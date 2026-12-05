@@ -7,7 +7,7 @@ Traceback (most recent call last):
   File "<frozen runpy>", line 287, in run_path
   File "<frozen runpy>", line 98, in _run_module_code
   File "<frozen runpy>", line 88, in _run_code
-  File "/home/mohammed/.cache/aidk-r7-probes/capabilities/nc002_forecast_cutoff_type.py", line 9, in <module>
+  File "/home/mohammed/.cache/aidk-r7-mirror/docs/audit/independent/evidence/capabilities/nc002_forecast_cutoff_type.py", line 9, in <module>
     r = forecast(df, value_column="v", order_by="i", method="naive", horizon=2, train_cutoff=cutoff)
         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   File "/home/mohammed/AIDatasetKit-r1/aidatasetkit/trends/forecast.py", line 264, in forecast
