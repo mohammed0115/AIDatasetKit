@@ -129,3 +129,6 @@ should re-run `scripts/r7_rerun_audit_probes.py` and check the triage CSV row by
 following get special attention: the 9 "rc=1 because of the fix" rows, the 5 PROBE_ENV
 rows, the INTENDED_CHANGE row, NEW-R7-001/002, and the decision to certify capabilities
 that have no Stage A case. Main merge, tags and PyPI remain NOT AUTHORIZED.
+
+## CI after R7
+Run 47485527465 on b739acb: success, all jobs green (16/16).
