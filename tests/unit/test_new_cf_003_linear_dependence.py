@@ -59,7 +59,13 @@ def test_two_independent_dependencies_give_a_deficit_of_two():
     (issue,) = _codes(frame)["possible_linear_dependence"]
     assert issue.details["rank_deficit"] == 2
     assert set(issue.details["dependent_columns"]) == {
-        "f0", "f1", "f2", "total", "f10", "f11", "diff"
+        "f0",
+        "f1",
+        "f2",
+        "total",
+        "f10",
+        "f11",
+        "diff",
     }
 
 

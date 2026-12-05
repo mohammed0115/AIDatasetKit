@@ -92,7 +92,9 @@ def test_the_opt_in_is_moot_without_redaction():
 def test_non_finite_numbers_are_never_treated_as_plain():
     from aidatasetkit.evidence.builder import _is_plain_number
 
-    assert _is_plain_number(1) and _is_plain_number(np.float64(2.5)) and _is_plain_number(np.int64(3))
+    assert (
+        _is_plain_number(1) and _is_plain_number(np.float64(2.5)) and _is_plain_number(np.int64(3))
+    )
     assert not _is_plain_number(True) and not _is_plain_number(np.bool_(True))
     assert not _is_plain_number(float("nan")) and not _is_plain_number(float("inf"))
     assert not _is_plain_number("1") and not _is_plain_number(None)
@@ -105,8 +107,20 @@ def test_the_cli_flag_reaches_the_artifact(tmp_path):
     csv = tmp_path / "t.csv"
     _frame().to_csv(csv, index=False)
     out = tmp_path / "out"
-    assert main(["audit", str(csv), "--output", str(out), "--fail-on", "never",
-                 "--reveal-numeric-dominant"]) == 0
+    assert (
+        main(
+            [
+                "audit",
+                str(csv),
+                "--output",
+                str(out),
+                "--fail-on",
+                "never",
+                "--reveal-numeric-dominant",
+            ]
+        )
+        == 0
+    )
     artifact = json.loads(read_current(out).text("audit.json"))
     assert artifact["config"]["settings"]["reveal_numeric_dominant_values"] is True
     assert "987654" in json.dumps(artifact)
