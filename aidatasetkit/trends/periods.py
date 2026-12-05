@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import zoneinfo
+
 import pandas as pd
 
 from aidatasetkit.core.arguments import is_option, require_instance
@@ -21,6 +23,7 @@ from aidatasetkit.trends.types import (
 
 __all__ = [
     "validate_time_column",
+    "resolve_timezone",
     "assign_period_labels",
     "period_range_labels",
 ]
@@ -32,11 +35,24 @@ def validate_time_column(
     column: str,
     timezone_policy: str = TIMEZONE_REQUIRE_NAIVE,
     invalid_time: str = INVALID_TIME_RAISE,
+    timezone: str | None = None,
+    naive_timezone: str | None = None,
 ) -> tuple[pd.Series, tuple[str, ...], int]:
     """Validate and normalize a temporal column.
 
     Requires datetime64 values (use G3 ``parse_dates`` with an explicit format
     beforehand). Does not guess string date formats.
+
+    ``timezone`` (an IANA name such as ``"Asia/Riyadh"``) buckets by the wall
+    clock of that zone (ADK-5): timezone-aware values are converted to it, then
+    the zone is dropped so period labels are that zone's calendar periods.
+    Naive values are never assumed to be in any zone: with ``timezone`` set
+    they are refused unless ``naive_timezone`` names the zone they were
+    recorded in (for example ``"UTC"``), in which case they are localized to it
+    and converted. A naive local time that does not exist or is ambiguous in
+    ``naive_timezone`` (a daylight-saving transition) is a ``ValidationError``.
+    ``timezone`` cannot be combined with ``timezone_policy='utc'``; an unknown
+    zone name is a ``ValidationError``.
 
     Returns ``(normalized_series, warnings, dropped_invalid_count)``.
     """
@@ -64,7 +80,37 @@ def validate_time_column(
 
     # Timezone
     tz = getattr(working.dt, "tz", None)
-    if timezone_policy == TIMEZONE_REQUIRE_NAIVE:
+    if naive_timezone is not None and timezone is None:
+        raise ValidationError("naive_timezone requires timezone.")
+    if timezone is not None:
+        target = resolve_timezone(timezone, name="timezone")
+        if timezone_policy != TIMEZONE_REQUIRE_NAIVE:
+            raise ValidationError(
+                "timezone cannot be combined with timezone_policy="
+                f"{timezone_policy!r}; pass one of them."
+            )
+        if tz is None:
+            if naive_timezone is None:
+                raise ValidationError(
+                    f"Column {column!r} is timezone-naive and timezone={target!r} "
+                    "was requested. The zone of naive timestamps is never guessed: "
+                    "pass naive_timezone= (for example 'UTC') to say which zone "
+                    "they were recorded in."
+                )
+            source = resolve_timezone(naive_timezone, name="naive_timezone")
+            try:
+                working = working.dt.tz_localize(
+                    source, ambiguous="raise", nonexistent="raise"
+                )
+            except (ValueError, TypeError) as error:
+                raise ValidationError(
+                    f"Column {column!r} holds local times that are ambiguous or do "
+                    f"not exist in {source!r} (a daylight-saving transition)."
+                ) from error
+            warn_list.append(f"timezone_naive_localized:{source}")
+        working = working.dt.tz_convert(target).dt.tz_localize(None)
+        warn_list.append(f"timezone_converted:{target}")
+    elif timezone_policy == TIMEZONE_REQUIRE_NAIVE:
         if tz is not None:
             raise ValidationError(
                 f"Column {column!r} is timezone-aware; "
@@ -91,6 +137,20 @@ def validate_time_column(
         warn_list.append(f"dropped_invalid_timestamps:{dropped}")
 
     return working, tuple(warn_list), dropped
+
+
+def resolve_timezone(value: object, *, name: str = "timezone") -> str:
+    """Return ``value`` if it names an IANA time zone, else ``ValidationError``."""
+    if not isinstance(value, str) or not value or value != value.strip():
+        raise ValidationError(f"{name} must be an IANA time-zone name, got {value!r}.")
+    try:
+        zoneinfo.ZoneInfo(value)
+    except (zoneinfo.ZoneInfoNotFoundError, ValueError) as error:
+        raise ValidationError(
+            f"{name} {value!r} is not a known IANA time-zone name "
+            "(for example 'Asia/Riyadh' or 'UTC')."
+        ) from error
+    return value
 
 
 def assign_period_labels(

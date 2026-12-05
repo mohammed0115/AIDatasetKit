@@ -48,6 +48,30 @@ MISSING_GROUPS_REFUSE = "refuse"
 MISSING_GROUPS_POLICIES = frozenset({MISSING_GROUPS_KEEP, MISSING_GROUPS_REFUSE})
 
 
+def _check_arguments(
+    frame: pd.DataFrame,
+    missing_periods: object,
+    missing_groups: object,
+    time_column: object,
+    period_column: object,
+) -> None:
+    """Argument checks of :func:`aggregate_by_period`, in their original order."""
+    if not is_option(missing_periods, MISSING_PERIOD_POLICIES, name="missing_periods"):
+        raise ValidationError(
+            f"missing_periods must be one of {sorted(MISSING_PERIOD_POLICIES)}."
+        )
+    if not is_option(missing_groups, MISSING_GROUPS_POLICIES, name="missing_groups"):
+        raise ValidationError(
+            f"missing_groups must be one of {sorted(MISSING_GROUPS_POLICIES)}."
+        )
+    if not isinstance(time_column, str) or not time_column:
+        raise ValidationError("time_column must be a non-empty string.")
+    if time_column not in frame.columns:
+        raise SchemaError(f"time_column {time_column!r} is not in the frame.")
+    if not isinstance(period_column, str) or not period_column:
+        raise ValidationError("period_column must be a non-empty string.")
+
+
 def aggregate_by_period(
     frame: pd.DataFrame,
     *,
@@ -59,6 +83,8 @@ def aggregate_by_period(
     missing_periods: str = MISSING_PERIOD_OMIT,
     timezone_policy: str = "require_naive",
     invalid_time: str = "raise",
+    timezone: str | None = None,
+    naive_timezone: str | None = None,
     week_anchor: str = "MON",
     period_column: str = _PERIOD_COLUMN_DEFAULT,
     closed_periods_only: bool = False,
@@ -99,6 +125,10 @@ def aggregate_by_period(
     ``closed_periods_only=True`` drops the open/current period relative to
     ``as_of`` (default: max observed timestamp) so incomplete periods are not
     treated as complete.
+
+    ``timezone`` (``"Asia/Riyadh"``) buckets by that zone's wall clock (and reads
+    ``as_of`` in it); naive values need ``naive_timezone``, never guessed (ADK-5;
+    :func:`~aidatasetkit.trends.periods.validate_time_column`).
     """
     if not isinstance(frame, pd.DataFrame):
         raise ValidationError(
@@ -117,20 +147,7 @@ def aggregate_by_period(
             ) from error
         if pd.isna(as_of_stamp):
             raise ValidationError("as_of must be a timestamp or None, got a missing value.")
-    if not is_option(missing_periods, MISSING_PERIOD_POLICIES, name="missing_periods"):
-        raise ValidationError(
-            f"missing_periods must be one of {sorted(MISSING_PERIOD_POLICIES)}."
-        )
-    if not is_option(missing_groups, MISSING_GROUPS_POLICIES, name="missing_groups"):
-        raise ValidationError(
-            f"missing_groups must be one of {sorted(MISSING_GROUPS_POLICIES)}."
-        )
-    if not isinstance(time_column, str) or not time_column:
-        raise ValidationError("time_column must be a non-empty string.")
-    if time_column not in frame.columns:
-        raise SchemaError(f"time_column {time_column!r} is not in the frame.")
-    if not isinstance(period_column, str) or not period_column:
-        raise ValidationError("period_column must be a non-empty string.")
+    _check_arguments(frame, missing_periods, missing_groups, time_column, period_column)
 
     policy = (
         TemporalLimits()
@@ -169,6 +186,8 @@ def aggregate_by_period(
         column=time_column,
         timezone_policy=timezone_policy,
         invalid_time=invalid_time,
+        timezone=timezone,
+        naive_timezone=naive_timezone,
     )
     warnings.extend(tz_warnings)
 
@@ -183,7 +202,7 @@ def aggregate_by_period(
         else:
             reference = pd.Timestamp(reference)
         if reference.tzinfo is not None:
-            reference = reference.tz_convert("UTC").tz_localize(None)
+            reference = reference.tz_convert(timezone or "UTC").tz_localize(None)
         open_period = str(pd.Timestamp(reference).to_period(spec.pandas_freq()))
         before = int(len(working))
         working = working.loc[working[period_column] != open_period].copy()
@@ -298,6 +317,8 @@ def aggregate_by_period(
             "missing_groups": missing_groups,
             "missing_periods": missing_periods,
             "timezone_policy": timezone_policy,
+            "timezone": timezone,
+            "naive_timezone": naive_timezone,
             "invalid_time": invalid_time,
             "period_column": period_column,
             "closed_periods_only": closed_periods_only,
