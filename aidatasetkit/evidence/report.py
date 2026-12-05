@@ -18,6 +18,8 @@ import html
 from collections.abc import Mapping, Sequence
 from typing import Any
 
+from aidatasetkit.core.messages import MESSAGE_CATALOGUES, message, require_language, text_direction
+
 __all__ = ["render_report"]
 
 #: Characters that reach the page only as a visible escape (NEW-R3A-001): every
@@ -87,17 +89,22 @@ footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid #e3e5ea;
 """
 
 
-def render_report(artifact: Mapping[str, Any]) -> str:
+def render_report(artifact: Mapping[str, Any], *, language: str = "en") -> str:
     """Return a standalone HTML page for a canonical audit mapping.
 
     Args:
         artifact: The mapping produced by :meth:`AuditArtifact.to_dict`. Passing
             the artifact object itself is a mistake this signature makes obvious:
             the renderer must read what was written, not what is in memory.
+        language: ``"en"`` (default) or ``"ar"`` (ADK-15). Sets ``lang`` and
+            ``dir`` on ``<html>`` (``dir="rtl"`` for Arabic) and translates the
+            title and section headings from :mod:`aidatasetkit.core.messages`.
+            Finding messages, codes and data stay as recorded.
 
     Returns:
         A complete HTML document with no external references.
     """
+    language = require_language(language)
     dataset = artifact.get("dataset") or {}
     provenance = artifact.get("provenance") or {}
     verdict = str(artifact.get("verdict", "unknown"))
@@ -118,14 +125,41 @@ def render_report(artifact: Mapping[str, Any]) -> str:
         _limitations(artifact),
         _provenance(provenance, artifact),
     ]
-    body = "\n".join(section for section in sections if section)
+    body = _translated_headings("\n".join(section for section in sections if section), language)
     return (
-        "<!doctype html>\n<html lang=\"en\">\n<head>\n"
-        "<meta charset=\"utf-8\">\n"
+        f"<!doctype html>\n<html{_html_attributes(language)}>\n"
+        "<head>\n<meta charset=\"utf-8\">\n"
         "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n"
-        f"<title>AIDatasetKit audit — {_e(name)}</title>\n"
+        f"<title>{_e(message('report.title', language))} — {_e(name)}</title>\n"
         f"<style>{_STYLE}</style>\n</head>\n<body>\n<main>\n{body}\n</main>\n</body>\n</html>\n"
     )
+
+
+def _html_attributes(language: str) -> str:
+    """``lang`` always; ``dir`` only when it is not the HTML default ``ltr``.
+
+    English output stays byte-identical to earlier reports (committed golden
+    pages are compared byte for byte).
+    """
+    direction = text_direction(language)
+    return f' lang="{language}"' + (f' dir="{direction}"' if direction != "ltr" else "")
+
+
+def _translated_headings(body: str, language: str) -> str:
+    """Swap the fixed English headings for ``language``'s (ADK-15).
+
+    Only exact ``<h1>``/``<h2>`` elements holding a catalogue's English text are
+    replaced; headings are library vocabulary, never data, so no dataset value
+    can match one.
+    """
+    if language == "en":
+        return body
+    for message_id, english in MESSAGE_CATALOGUES["en"].items():
+        tag = "h1" if message_id == "report.title" else "h2"
+        body = body.replace(
+            f"<{tag}>{english}</{tag}>", f"<{tag}>{_e(message(message_id, language))}</{tag}>"
+        )
+    return body
 
 
 # ---------------------------------------------------------------------- #

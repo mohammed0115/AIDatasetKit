@@ -270,15 +270,23 @@ def export_csv(
 
 
 def export_excel(
-    frame: pd.DataFrame, path: str | Path, *, neutralize_formulas: bool = True
+    frame: pd.DataFrame,
+    path: str | Path,
+    *,
+    neutralize_formulas: bool = True,
+    right_to_left: bool = False,
 ) -> ExportResult:
     """Write ``frame`` to .xlsx without its index.
 
     Every text cell is stored as a string cell, never a formula, unless
     ``neutralize_formulas=False`` (SEC-010). Values are written verbatim.
+    ``right_to_left=True`` sets the sheet's right-to-left view (column A on the
+    right), as an Arabic workbook expects (ADK-15); cell values are unchanged.
     """
     if not isinstance(frame, pd.DataFrame):
         raise ValidationError("export_excel requires a DataFrame.")
+    if not isinstance(right_to_left, bool):
+        raise ValidationError(f"right_to_left must be True or False, got {right_to_left!r}.")
     try:
         import openpyxl  # noqa: F401
     except ImportError as error:
@@ -288,14 +296,13 @@ def export_excel(
         ) from error
     target = Path(path)
     count = _count_risky(frame)
-    if not neutralize_formulas:
-        frame.to_excel(target, index=False)
-        limitations: tuple[str, ...] = (_POLICY_OFF.format(count=count),)
-    else:
-        sheet = "Sheet1"
-        with pd.ExcelWriter(target, engine="openpyxl") as writer:
-            frame.to_excel(writer, index=False, sheet_name=sheet)
-            worksheet = writer.sheets[sheet]
+    sheet = "Sheet1"
+    with pd.ExcelWriter(target, engine="openpyxl") as writer:
+        frame.to_excel(writer, index=False, sheet_name=sheet)
+        worksheet = writer.sheets[sheet]
+        if right_to_left:
+            worksheet.sheet_view.rightToLeft = True
+        if neutralize_formulas:
             for row in worksheet.iter_rows():
                 for cell in row:
                     # A DataFrame holds values, never formulas: the only way a
@@ -303,7 +310,9 @@ def export_excel(
                     # with '='. Store it as the text it is.
                     if cell.data_type == "f":
                         cell.data_type = "s"
-        limitations = (_EXCEL_POLICY.format(count=count),)
+    limitations: tuple[str, ...] = (
+        (_EXCEL_POLICY if neutralize_formulas else _POLICY_OFF).format(count=count),
+    )
     return ExportResult(
         kind="excel_export",
         status="ok",
