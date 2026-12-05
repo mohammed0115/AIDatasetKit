@@ -717,40 +717,62 @@ def _multicollinearity_not_assessed(eligible: int) -> QualityIssue:
 def check_class_imbalance(
     frame: pd.DataFrame, context: QualityContext
 ) -> list[QualityIssue]:
-    """Report an uneven class distribution. No resampling or reweighting occurs."""
+    """Report an uneven class distribution. No resampling or reweighting occurs.
+
+    The test is relative to balance, not to an absolute share: the rarest
+    class's row count divided by the largest class's row count is compared with
+    ``imbalance_threshold`` (D-069). With the default ``0.2`` a target is
+    reported when its largest class has more than five times the rows of its
+    rarest. A perfectly balanced target has a ratio of exactly 1 and is never
+    reported, however many classes it has; the earlier absolute-share test
+    reported every balanced target with more than ``1 / threshold`` classes,
+    because the rarest share of ``k`` equal classes is ``1 / k``.
+    """
     target = context.target_profile
     if target is None or target.task_type is not TaskType.CLASSIFICATION:
         return []
-    if not target.class_ratios:
+    if not target.class_ratios or not target.class_counts:
         return []
 
-    minority_label = min(target.class_ratios, key=target.class_ratios.__getitem__)
+    counts = target.class_counts
+    minority_label = min(counts, key=counts.__getitem__)
+    majority_label = max(counts, key=counts.__getitem__)
+    minority_count = counts[minority_label]
+    majority_count = counts[majority_label]
+    if majority_count <= 0:
+        return []
+    minority_to_majority = minority_count / majority_count
+    threshold = context.config.imbalance_threshold
+    if minority_to_majority >= threshold:
+        return []
+
     minority_ratio = target.class_ratios[minority_label]
-    if minority_ratio >= context.config.imbalance_threshold:
-        return []
-
+    majority_ratio = target.class_ratios[majority_label]
     return [
         QualityIssue(
             code="class_imbalance",
             severity=Severity.WARNING,
             column=context.target,
             message=(
-                f"The rarest class {minority_label!r} covers {minority_ratio:.1%} of "
-                f"rows, below the configured {context.config.imbalance_threshold:.0%} "
-                "threshold."
+                f"The rarest class {minority_label!r} has {minority_count} row(s) "
+                f"({minority_ratio:.1%}), {minority_to_majority:.3g} times the "
+                f"{majority_count} row(s) of the largest class, below the "
+                f"configured minority-to-majority ratio of {threshold:.3g}."
             ),
             details={
-                "class_counts": dict(target.class_counts or {}),
+                "class_counts": dict(counts),
                 "class_ratios": dict(target.class_ratios),
                 "minority_label": minority_label,
                 "minority_ratio": minority_ratio,
+                "majority_ratio": majority_ratio,
+                "minority_to_majority_ratio": minority_to_majority,
                 "imbalance_ratio": target.imbalance_ratio,
-                "threshold": context.config.imbalance_threshold,
+                "threshold": threshold,
             },
             recommendation=(
                 "Accuracy is misleading at this ratio; a model predicting only the "
-                "majority class would score "
-                f"{1 - minority_ratio:.1%}. Judge by recall, precision, or ROC-AUC."
+                "largest class would score "
+                f"{majority_ratio:.1%}. Judge by recall, precision, or ROC-AUC."
             ),
         )
     ]

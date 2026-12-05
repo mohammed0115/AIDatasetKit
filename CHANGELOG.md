@@ -6,6 +6,25 @@ Versions before `1.0` may change public interfaces and the artifact schema; see
 
 ## Unreleased (changes since 0.1.0a1)
 
+### Changed (behaviour)
+
+Items from a downstream consumer's feedback (NEW-CF-001..004, D-069..D-072).
+
+- **NEW-CF-001 (D-069).** `class_imbalance` is judged relative to balance:
+  `KitConfig.imbalance_threshold` is now the smallest acceptable ratio of the
+  rarest class's row count to the largest class's row count (default `0.2`:
+  reported when the largest class has more than five times the rows of the
+  rarest). It was an absolute share of rows, so every perfectly balanced
+  target with more than five classes was reported (10 classes x 10 rows:
+  "rarest class covers 10.0% of rows, below the configured 20% threshold").
+  A balanced target is now never reported. Details gain
+  `minority_to_majority_ratio` and `majority_ratio`; the recommendation quotes
+  the largest class's share (it quoted `1 - minority share`, wrong for more
+  than two classes). **Migration:** a binary target whose minority share is
+  between 16.7% and 20% is no longer reported at the default; pass
+  `KitConfig(imbalance_threshold=0.25)` to keep the old binary cut exactly
+  (a share below 20% is a ratio below 0.25).
+
 ### Fixed
 
 - **NEW-DOC-001.** `aidatasetkit transform`: a recipe step that left out a
