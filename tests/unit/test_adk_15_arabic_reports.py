@@ -62,16 +62,29 @@ def test_catalogues_only_use_english_ids_and_fall_back():
 
 @pytest.mark.parametrize("neutralize", [True, False])
 def test_xlsx_right_to_left(tmp_path, neutralize):
-    openpyxl = pytest.importorskip("openpyxl")
+    pytest.importorskip("openpyxl")
+    import zipfile
+
     frame = pd.DataFrame({"المدينة": ["الرياض", "=1+1"]})
     rtl = tmp_path / "rtl.xlsx"
     ltr = tmp_path / "ltr.xlsx"
     export_excel(frame, rtl, right_to_left=True, neutralize_formulas=neutralize)
     export_excel(frame, ltr, neutralize_formulas=neutralize)
-    assert openpyxl.load_workbook(rtl).active.sheet_view.rightToLeft is True
-    assert not openpyxl.load_workbook(ltr).active.sheet_view.rightToLeft
-    sheet = openpyxl.load_workbook(rtl).active
-    assert sheet["A1"].value == "المدينة"
+
+    # Read the sheet XML directly: openpyxl 3.1.0 (floor stack) leaks a file
+    # handle in load_workbook, which the warnings gate turns into a failure.
+    def sheet_xml(path):
+        with zipfile.ZipFile(path) as archive:
+            name = next(n for n in archive.namelist() if n.startswith("xl/worksheets/sheet"))
+            return archive.read(name).decode("utf-8"), b"".join(
+                archive.read(n) for n in archive.namelist() if n.endswith(".xml")
+            ).decode("utf-8")
+
+    rtl_sheet, rtl_all = sheet_xml(rtl)
+    ltr_sheet, _ = sheet_xml(ltr)
+    assert 'rightToLeft="1"' in rtl_sheet
+    assert "rightToLeft" not in ltr_sheet or 'rightToLeft="0"' in ltr_sheet
+    assert "المدينة" in rtl_all
 
 
 def test_xlsx_right_to_left_must_be_bool(tmp_path):

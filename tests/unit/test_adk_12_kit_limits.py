@@ -36,12 +36,12 @@ def test_it_is_public():
 
 def test_the_defaults_change_nothing():
     limits = KitLimits()
-    assert limits.ingestion() == IngestionLimits()
-    assert limits.transform() == TransformLimits()
-    assert limits.temporal() == TemporalLimits()
-    assert limits.discovery() == DiscoveryLimits()
-    assert limits.multi_value() == MultiValueLimits()
-    assert limits.flatten() == FlattenLimits()
+    assert limits.to(IngestionLimits) == IngestionLimits()
+    assert limits.to(TransformLimits) == TransformLimits()
+    assert limits.to(TemporalLimits) == TemporalLimits()
+    assert limits.to(DiscoveryLimits) == DiscoveryLimits()
+    assert limits.to(MultiValueLimits) == MultiValueLimits()
+    assert limits.to(FlattenLimits) == FlattenLimits()
 
 
 def test_one_object_raises_every_layer():
@@ -49,13 +49,13 @@ def test_one_object_raises_every_layer():
     assert limits.max_rows == 2_000_000
     assert limits.max_cells == 60_000_000
     assert limits.max_source_bytes == 60_000_000 * 32
-    for converted in (limits.ingestion(), limits.transform(), limits.temporal()):
+    for converted in (limits.to(IngestionLimits), limits.to(TransformLimits), limits.to(TemporalLimits)):
         assert converted.max_rows == 2_000_000
         assert converted.max_cells == 60_000_000
-    assert limits.ingestion().max_records == 2_000_000
-    assert limits.discovery().max_rows == 2_000_000
-    assert limits.multi_value().max_rows == 2_000_000
-    assert limits.flatten().max_records == 2_000_000
+    assert limits.to(IngestionLimits).max_records == 2_000_000
+    assert limits.to(DiscoveryLimits).max_rows == 2_000_000
+    assert limits.to(MultiValueLimits).max_rows == 2_000_000
+    assert limits.to(FlattenLimits).max_records == 2_000_000
 
 
 def test_for_shape_never_lowers_a_default():
@@ -64,15 +64,15 @@ def test_for_shape_never_lowers_a_default():
 
 
 def test_overrides_reach_the_layer_only_fields():
-    assert KitLimits().temporal(max_horizon=7).max_horizon == 7
-    assert KitLimits().ingestion(max_field_length=10).max_field_length == 10
+    assert KitLimits().to(TemporalLimits, max_horizon=7).max_horizon == 7
+    assert KitLimits().to(IngestionLimits, max_field_length=10).max_field_length == 10
 
 
 def test_none_disables_a_budget_everywhere():
     limits = KitLimits(max_cells=None)
-    assert limits.ingestion().max_cells is None
-    assert limits.transform().max_cells is None
-    assert limits.temporal().max_cells is None
+    assert limits.to(IngestionLimits).max_cells is None
+    assert limits.to(TransformLimits).max_cells is None
+    assert limits.to(TemporalLimits).max_cells is None
 
 
 @pytest.mark.parametrize("bad", [0, -1, True, 1.5, "10"])

@@ -103,7 +103,13 @@ def validate_time_column(
                 working = working.dt.tz_localize(
                     source, ambiguous="raise", nonexistent="raise"
                 )
-            except (ValueError, TypeError) as error:
+            except Exception as error:
+                # pandas < 2.2 raises pytz's NonExistentTimeError /
+                # AmbiguousTimeError, which are not ValueErrors.
+                if not isinstance(error, (ValueError, TypeError)) and not type(
+                    error
+                ).__module__.startswith("pytz"):
+                    raise
                 raise ValidationError(
                     f"Column {column!r} holds local times that are ambiguous or do "
                     f"not exist in {source!r} (a daylight-saving transition)."

@@ -18,19 +18,12 @@ working unchanged.
 from __future__ import annotations
 
 import dataclasses
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any, TypeVar, cast
+from typing import Any, TypeVar
 
 from aidatasetkit.core.arguments import require_instance
 from aidatasetkit.core.exceptions import ConfigurationError
-
-if TYPE_CHECKING:
-    from aidatasetkit.contracts.discovery import DiscoveryLimits
-    from aidatasetkit.ingestion.structured import FlattenLimits
-    from aidatasetkit.ingestion.types import IngestionLimits
-    from aidatasetkit.transform.multivalue import MultiValueLimits
-    from aidatasetkit.transform.types import TransformLimits
-    from aidatasetkit.trends.types import TemporalLimits
 
 __all__ = ["KitLimits", "resolve_limits"]
 
@@ -105,53 +98,26 @@ class KitLimits:
 
     # ------------------------------------------------------------ conversions
 
-    def ingestion(self, **overrides: Any) -> IngestionLimits:
-        """:class:`~aidatasetkit.ingestion.IngestionLimits` with these budgets."""
-        from aidatasetkit.ingestion.types import IngestionLimits
+    def to(self, kind: type[T], **overrides: Any) -> T:
+        """This budget as a layer's limits object, e.g. ``kit.to(IngestionLimits)``.
 
-        values: dict[str, Any] = {
-            "max_source_bytes": self.max_source_bytes,
-            "max_rows": self.max_rows,
-            "max_columns": self.max_columns,
-            "max_cells": self.max_cells,
-            "max_records": self.max_rows,
-        }
-        return IngestionLimits(**{**values, **overrides})
+        ``kind`` is one of ``IngestionLimits``, ``TransformLimits``,
+        ``TemporalLimits``, ``DiscoveryLimits``, ``MultiValueLimits`` or
+        ``FlattenLimits``; ``overrides`` set layer-only budgets. Resolved by
+        class name so that ``core`` imports no layer (architecture boundary).
+        A disabled (``None``) row budget keeps the multi-value and flatten
+        defaults, which have no "off" setting.
+        """
+        builder = _CONVERSIONS.get(kind.__name__)
+        if builder is None:
+            raise ConfigurationError(
+                f"KitLimits cannot be converted to {kind.__name__}; supported: "
+                + ", ".join(sorted(_CONVERSIONS))
+                + "."
+            )
+        return kind(**{**builder(self), **overrides})
 
-    def transform(self, **overrides: Any) -> TransformLimits:
-        """:class:`~aidatasetkit.transform.TransformLimits` with these budgets."""
-        from aidatasetkit.transform.types import TransformLimits
-
-        return TransformLimits(**{**self._table(), **overrides})
-
-    def temporal(self, **overrides: Any) -> TemporalLimits:
-        """:class:`~aidatasetkit.trends.TemporalLimits` with these budgets."""
-        from aidatasetkit.trends.types import TemporalLimits
-
-        return TemporalLimits(**{**self._table(), **overrides})
-
-    def discovery(self, **overrides: Any) -> DiscoveryLimits:
-        """:class:`~aidatasetkit.contracts.DiscoveryLimits` with these budgets."""
-        from aidatasetkit.contracts.discovery import DiscoveryLimits
-
-        values = {"max_rows": self.max_rows, "max_cells": self.max_cells}
-        return DiscoveryLimits(**{**values, **overrides})
-
-    def multi_value(self, **overrides: Any) -> MultiValueLimits:
-        """:class:`~aidatasetkit.transform.MultiValueLimits`; a disabled row budget keeps its default."""
-        from aidatasetkit.transform.multivalue import MultiValueLimits
-
-        values = {} if self.max_rows is None else {"max_rows": self.max_rows}
-        return MultiValueLimits(**{**values, **overrides})
-
-    def flatten(self, **overrides: Any) -> FlattenLimits:
-        """:class:`~aidatasetkit.ingestion.FlattenLimits`; a disabled row budget keeps its default."""
-        from aidatasetkit.ingestion.structured import FlattenLimits
-
-        values = {} if self.max_rows is None else {"max_records": self.max_rows}
-        return FlattenLimits(**{**values, **overrides})
-
-    def _table(self) -> dict[str, int | None]:
+    def _table(self) -> dict[str, Any]:
         return {
             "max_rows": self.max_rows,
             "max_columns": self.max_columns,
@@ -159,14 +125,24 @@ class KitLimits:
         }
 
 
-#: Which conversion serves which layer type, by class name (no import cycles).
-_CONVERSIONS = {
-    "IngestionLimits": "ingestion",
-    "TransformLimits": "transform",
-    "TemporalLimits": "temporal",
-    "DiscoveryLimits": "discovery",
-    "MultiValueLimits": "multi_value",
-    "FlattenLimits": "flatten",
+def _ingestion(kit: KitLimits) -> dict[str, Any]:
+    return {
+        "max_source_bytes": kit.max_source_bytes,
+        "max_rows": kit.max_rows,
+        "max_columns": kit.max_columns,
+        "max_cells": kit.max_cells,
+        "max_records": kit.max_rows,
+    }
+
+
+#: Field values per layer limits class, by class name (no import of any layer).
+_CONVERSIONS: dict[str, Callable[[KitLimits], dict[str, Any]]] = {
+    "IngestionLimits": _ingestion,
+    "TransformLimits": lambda kit: kit._table(),
+    "TemporalLimits": lambda kit: kit._table(),
+    "DiscoveryLimits": lambda kit: {"max_rows": kit.max_rows, "max_cells": kit.max_cells},
+    "MultiValueLimits": lambda kit: {} if kit.max_rows is None else {"max_rows": kit.max_rows},
+    "FlattenLimits": lambda kit: {} if kit.max_rows is None else {"max_records": kit.max_rows},
 }
 
 
@@ -179,5 +155,5 @@ def resolve_limits(limits: object, kind: type[T], *, name: str = "limits") -> T:
     if limits is None:
         return kind()
     if isinstance(limits, KitLimits):
-        return cast(T, getattr(limits, _CONVERSIONS[kind.__name__])())
+        return limits.to(kind)
     return require_instance(limits, kind, name=name)

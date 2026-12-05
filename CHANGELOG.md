@@ -73,7 +73,8 @@ The "transform recipe KeyError" it reported is NEW-DOC-001, already fixed
 - **ADK-12 (D-085).** `aidatasetkit.KitLimits`: one row/column/cell/byte budget
   accepted wherever `IngestionLimits`, `TransformLimits`, `TemporalLimits`,
   `DiscoveryLimits`, `MultiValueLimits` or `FlattenLimits` is;
-  `KitLimits.for_shape(rows, columns)`; per-layer conversion with overrides.
+  `KitLimits.for_shape(rows, columns)`; `kit.to(IngestionLimits, **overrides)`
+  converts it for one layer (resolved by class name, so `core` imports no layer).
   Defaults unchanged.
 - **ADK-13 (D-086).** `DomainRule` exported from `aidatasetkit` and
   `aidatasetkit.profiling`.
