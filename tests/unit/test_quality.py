@@ -449,6 +449,9 @@ class TestMulticollinearityIsRobust:
         assert issues[0].details == {
             "eligible_columns": _VIF_MAX_COLUMNS + 1,
             "column_limit": _VIF_MAX_COLUMNS,
+            # NEW-CF-003: an exact-dependence rank check still runs.
+            "rank_checked": True,
+            "rank_column_limit": 500,
         }
 
     def test_exactly_at_the_column_limit_is_still_assessed(self):

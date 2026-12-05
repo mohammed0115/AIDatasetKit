@@ -148,6 +148,7 @@ _SAFE_TEXT_DETAIL_KEYS: frozenset[str] = frozenset(
         "other_column",
         "compared_with",
         "other_numeric_features",
+        "dependent_columns",
         "kind",
         "detected_kind",
         "dtype",

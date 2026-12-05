@@ -92,6 +92,26 @@ _VIF_MAX_COLUMNS = 50
 #: column would otherwise be judged on one end of itself.
 _VIF_MAX_ROWS = 20_000
 
+#: Most numeric columns the linear-dependence (rank) check examines when the
+#: variance-inflation check declines. One thin SVD costs O(n * p**2); past this
+#: many columns the rank check declines too, and says so.
+_RANK_MAX_COLUMNS = 500
+
+#: Most matrix cells (rows x columns) the rank check holds at once. Rows are an
+#: evenly spaced deterministic subset when the complete rows exceed it; the
+#: float64 matrix and its thin SVD factor stay near 16 MB each.
+_RANK_MAX_CELLS = 2_000_000
+
+#: Singular values below this fraction of the largest, after every column is
+#: centred and scaled to unit length, count as a linear dependence. At 1e-7 the
+#: matching variance inflation factor is of the order of 1e14: the dependence is
+#: exact up to rounding (bins of a histogram that sum to one, a total next to
+#: its parts), not a strong correlation.
+_RANK_RELATIVE_TOLERANCE = 1e-7
+
+#: Most column labels a linear-dependence finding lists.
+_RANK_MAX_LISTED = 50
+
 
 # --------------------------------------------------------------------------- #
 # A. Missing values
@@ -595,7 +615,10 @@ def check_multicollinearity(
         and not profile.infinite_count
     ]
     if len(candidates) > _VIF_MAX_COLUMNS:
-        return [_multicollinearity_not_assessed(len(candidates))]
+        return [
+            _multicollinearity_not_assessed(len(candidates)),
+            *_linear_dependence(frame, candidates),
+        ]
 
     converted: dict[Hashable, np.ndarray] = {}
     for column in candidates:
@@ -729,17 +752,129 @@ def _centred_and_bounded(matrix: np.ndarray) -> np.ndarray:
 
 def _multicollinearity_not_assessed(eligible: int) -> QualityIssue:
     """Say that the check declined, rather than say nothing."""
+    rank_checked = eligible <= _RANK_MAX_COLUMNS
     return QualityIssue(
         code="multicollinearity_not_assessed",
         severity=Severity.INFO,
         message=(
             f"Multicollinearity was not assessed: {eligible} numeric features "
             f"exceed the {_VIF_MAX_COLUMNS} this check fits, and the work grows "
-            "with the cube of that count. No finding here is not evidence that "
-            "the features are independent."
+            "with the cube of that count. "
+            + (
+                "A rank check for exact linear dependence still ran; strong but "
+                "inexact redundancy is not measured. "
+                if rank_checked
+                else f"The rank check for exact linear dependence also declined "
+                f"(more than {_RANK_MAX_COLUMNS} features). "
+            )
+            + "No finding here is not evidence that the features are independent."
         ),
-        details={"eligible_columns": eligible, "column_limit": _VIF_MAX_COLUMNS},
+        details={
+            "eligible_columns": eligible,
+            "column_limit": _VIF_MAX_COLUMNS,
+            "rank_checked": rank_checked,
+            "rank_column_limit": _RANK_MAX_COLUMNS,
+        },
     )
+
+
+def _linear_dependence(
+    frame: pd.DataFrame, candidates: list[Hashable]
+) -> list[QualityIssue]:
+    """Report exact (or numerically exact) linear dependence among ``candidates``.
+
+    Runs when the variance-inflation check declines (more than
+    ``_VIF_MAX_COLUMNS`` columns), so an exact dependence such as histogram bins
+    summing to one is not lost on a wide table (NEW-CF-003, D-071). Every column
+    is centred and scaled to unit length; the singular values of that matrix
+    give its numerical rank and condition number. A singular value below
+    ``_RANK_RELATIVE_TOLERANCE`` times the largest is a dependence. The columns
+    named are those carrying weight in the corresponding right singular vectors.
+
+    Cost: one thin SVD, O(n * p**2), on at most ``_RANK_MAX_CELLS`` cells (an
+    evenly spaced, deterministic row subset when needed); declines above
+    ``_RANK_MAX_COLUMNS`` columns. Rows with a gap in any column are excluded,
+    nothing is imputed. Fewer complete rows than columns leaves the rank
+    undetermined and nothing is reported.
+    """
+    if len(candidates) > _RANK_MAX_COLUMNS:
+        return []
+    converted: dict[Hashable, np.ndarray] = {}
+    for column in candidates:
+        values = _as_finite_float(frame[column])
+        if values is not None:
+            converted[column] = values
+    columns = list(converted)
+    if len(columns) < 2:
+        return []
+
+    raw = np.column_stack([converted[column] for column in columns])
+    complete = raw[~np.isnan(raw).any(axis=1)]
+    available_rows = len(complete)
+    row_budget = max(_RANK_MAX_CELLS // len(columns), len(columns) + 1)
+    if available_rows > row_budget:
+        positions = np.linspace(0, available_rows - 1, row_budget).round().astype("int64")
+        complete = complete[positions]
+    if len(complete) <= len(columns):
+        return []
+
+    matrix = _centred_and_bounded(complete)
+    norms = np.linalg.norm(matrix, axis=0)
+    usable = norms > 0.0
+    if usable.sum() < 2:
+        return []
+    matrix = matrix[:, usable] / norms[usable]
+    kept = [column for column, keep in zip(columns, usable, strict=True) if keep]
+
+    try:
+        _, singular, right = np.linalg.svd(matrix, full_matrices=False)
+    except np.linalg.LinAlgError:
+        return []
+    largest = float(singular[0]) if singular.size else 0.0
+    if not np.isfinite(largest) or largest == 0.0:
+        return []
+    dependent = singular < _RANK_RELATIVE_TOLERANCE * largest
+    deficit = int(np.count_nonzero(dependent))
+    if not deficit:
+        return []
+
+    null_space = right[dependent]
+    weight = np.abs(null_space).max(axis=0)
+    involved = [column for column, w in zip(kept, weight, strict=True) if w > 1e-3]
+    smallest = float(singular[-1])
+    condition = largest / smallest if smallest > 0.0 else None
+    listed = involved[:_RANK_MAX_LISTED]
+    return [
+        QualityIssue(
+            code="possible_linear_dependence",
+            severity=Severity.WARNING,
+            requires_review=True,
+            message=(
+                f"{len(kept)} numeric features have numerical rank "
+                f"{len(kept) - deficit}: {deficit} exact linear "
+                f"dependenc{'y' if deficit == 1 else 'ies'} among "
+                f"{len(involved)} of them (for example parts that sum to a "
+                "fixed total). Each of those features is fully determined by "
+                "the others."
+            ),
+            details={
+                "rank": len(kept) - deficit,
+                "columns_tested": len(kept),
+                "rank_deficit": deficit,
+                "condition_number": condition,
+                "relative_tolerance": _RANK_RELATIVE_TOLERANCE,
+                "dependent_columns": listed,
+                "involved_count": len(involved),
+                "rows_used": int(len(complete)),
+                "rows_available": int(available_rows),
+            },
+            recommendation=(
+                "Drop one feature of each dependent group (for a composition, "
+                "one part) before fitting a linear model, or use a model that "
+                "tolerates it. " + _MULTICOLLINEARITY_RECOMMENDATION
+            ),
+        )
+    ]
 
 
 # --------------------------------------------------------------------------- #

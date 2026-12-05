@@ -38,6 +38,20 @@ Items from a downstream consumer's feedback (NEW-CF-001..004, D-069..D-072).
   build no longer stops; declare the bound with a domain rule
   (`domain_rule_violation` is a warning) if a value must not occur.
 
+### Added
+
+- **NEW-CF-003 (D-071).** Above 50 numeric features, where the variance
+  inflation check declines (`multicollinearity_not_assessed`), a rank check
+  still runs: one thin SVD of the centred, unit-length columns (O(n x p^2), at
+  most 500 columns and 2,000,000 cells, evenly spaced row subset beyond that).
+  A singular value below `1e-7` of the largest is reported as
+  `possible_linear_dependence` (warning, review) with `rank`, `rank_deficit`,
+  `condition_number` and the `dependent_columns`, so exact dependence such as
+  histogram bins summing to one is no longer missed on a wide table.
+  `multicollinearity_not_assessed` gains `rank_checked` and
+  `rank_column_limit`. At 50 features or fewer nothing changes (the VIF check
+  already reports an exact dependence).
+
 ### Fixed
 
 - **NEW-DOC-001.** `aidatasetkit transform`: a recipe step that left out a
