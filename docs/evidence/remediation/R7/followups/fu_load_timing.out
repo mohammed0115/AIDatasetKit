@@ -1,0 +1,7 @@
+# 2026-12-05T05:23:33Z shared machine, same file, back-to-back
+## audit tree ~/AIDatasetKit-review 29a0f99
+/home/mohammed/AIDatasetKit-review/aidatasetkit/__init__.py load_table runs [1.1, 1.12, 1.12] pandas.read_csv 0.32 (600000, 2)
+## before fix (0bcea0a, R6-fix code)
+/home/mohammed/AIDatasetKit-r1/aidatasetkit/__init__.py load_table runs [9.75, 8.16, 8.04] pandas.read_csv 0.24 (600000, 2)
+## after fix
+/home/mohammed/AIDatasetKit-r1/aidatasetkit/__init__.py load_table runs [3.05, 3.36, 3.92] pandas.read_csv 0.29 (600000, 2)

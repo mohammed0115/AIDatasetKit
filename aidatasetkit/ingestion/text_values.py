@@ -76,7 +76,10 @@ COMMON_MISSING_MARKERS = frozenset(
 _LEADING_ZERO = re.compile(r"\s*[+-]?0\d")
 #: An integer with 16+ significant digits (float64 holds 15 exactly).
 _LONG_INTEGER = re.compile(r"\s*[+-]?0*[1-9]\d{15,}\s*")
-_LONG_DIGITS_BYTES = re.compile(rb"[1-9][0-9]{15}")
+#: Byte gate for ``_LONG_INTEGER``: a whole run of 16+ digits, not the mantissa
+#: of a decimal such as ``0.6369616873214543`` (NEW-R7-002: that matched every
+#: full-precision float file and forced a text re-read of every numeric column).
+_LONG_DIGITS_BYTES = re.compile(rb"(?<![0-9.])0*[1-9][0-9]{15,}(?![0-9.eE])")
 
 _LIST_CAP = 10
 
@@ -158,6 +161,23 @@ def is_code_token(token: str, *, float_column: bool) -> bool:
     return float_column and _LONG_INTEGER.fullmatch(token) is not None
 
 
+def _count_code_tokens(tokens: list[Any], *, float_column: bool) -> int:
+    """How many ``tokens`` :func:`is_code_token` flags (NEW-R7-002).
+
+    Same test, token for token; the column is taken as one Python list (not
+    iterated element by element through the Arrow array) and the two patterns
+    are bound once, because this runs over every cell of a numeric column.
+    """
+    leading = _LEADING_ZERO.match
+    long_integer = _LONG_INTEGER.fullmatch
+    count = 0
+    for token in tokens:
+        text = token if type(token) is str else str(token)
+        if leading(text) is not None or (float_column and long_integer(text) is not None):
+            count += 1
+    return count
+
+
 def _may_hold_codes(data: bytes, delimiter: str) -> bool:
     """A cheap byte scan: can any field start with a leading zero, or hold 16+ digits?"""
     starts = re.escape(delimiter.encode("ascii"))
@@ -189,9 +209,8 @@ def protect_codes(
     notes: list[str] = []
     replaced: dict[Any, pd.Series] = {}
     for label in text.columns:
-        tokens = text[label].dropna()
         float_column = pd.api.types.is_float_dtype(frame[label].dtype)
-        codes = sum(1 for token in tokens if is_code_token(str(token), float_column=float_column))
+        codes = _count_code_tokens(text[label].dropna().tolist(), float_column=float_column)
         if codes:
             replaced[label] = text[label]
             notes.append(

@@ -18,6 +18,12 @@ as a GitHub release, and no version is tagged. Everything below is new.
   result warns `non_finite_values:<column>:<n>`; such values were treated as
   missing with no warning (a window `[1, inf]` reported mean 1.0 and max 1.0).
   `count` still counts every non-missing observation.
+- **NEW-R7-002.** CSV loading of full-precision floats is about 2.5x faster
+  again: the R6-fix code-protection byte scan no longer matches decimal
+  mantissas (it forced a text re-read and a per-cell Python test of every
+  numeric column), and the per-cell test runs over one list instead of the
+  Arrow array. Which columns are kept as text is unchanged (verified against
+  the R6-fix implementation on generated files).
 
 ### R5-C: equal values and labels (r5c-candidate)
 

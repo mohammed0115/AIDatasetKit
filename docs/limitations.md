@@ -620,6 +620,18 @@ behaviour. They are listed here so nobody relies on them unknowingly.
   crossover lies between those sizes, and on other machines, was not measured.
   Use the chunked scan for files that do not fit in memory when loaded, not as
   a faster profile.
+- **Loading a CSV costs several passes over the file (NEW-R7-002).** Besides
+  the pandas parse, `load_table` validates every row with a separate parser
+  (limits and parser agreement, R1) and scans the bytes once for values that
+  look like codes (leading zeros, integers of 16+ digits; R6-fix). R6-fix's
+  scan also matched the mantissa of every full-precision float, so any such
+  file was parsed a second time as text and every cell tested in Python: a
+  600k-row two-column float file took about 8 s where the audit tree took
+  about 1 s. R7 narrowed the scan to whole integers and counts the tokens in
+  one pass (results unchanged, compared against the R6-fix code); the same
+  file now takes about 3 s on the same shared machine
+  (`docs/evidence/remediation/R7/followups/fu_load_timing.out`). Indicative,
+  not a service level.
 - **Multi-value frequencies are still pure Python per value (PERF-005).**
   R5-B removed per-key row sets, repeated Unicode normalisation of identical
   pieces and redundant missing-value checks; outputs are identical to the

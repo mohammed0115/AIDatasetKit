@@ -1,0 +1,7 @@
+2 records, max_records=2: yaml -> LOADED | xml -> LOADED
+3 records, max_records=2: yaml -> LibraryResourceLimitError/RecordLimitError | xml -> LibraryResourceLimitError/RecordLimitError
+4 records, max_records=2: yaml -> LibraryResourceLimitError/RecordLimitError | xml -> LibraryResourceLimitError/RecordLimitError
+5 records, max_records=2: yaml -> LibraryResourceLimitError/RecordLimitError | xml -> LibraryResourceLimitError/RecordLimitError
+xml file MB 20.888919
+CLI audit on 1,000,001-row XML (default max_records=1,000,000): exit 1
+stderr tail: ['error: RecordLimitError: x.xml exceeds the record limit (1000001 > 1000000).'] | stdout tail: 
