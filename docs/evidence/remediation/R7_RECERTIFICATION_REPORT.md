@@ -2,8 +2,8 @@
 
 ```text
 BRANCH      = r5-candidate (integration; not pushed, not merged)
-DECISION    = D-066 (Claude as acting CTO, D-057). Self-acceptance, NOT independent:
-              every verdict here is subject to the R8 review (Cursor, non-Claude model).
+DECISION    = D-066 (AI agent as acting CTO, D-057). Self-acceptance, NOT independent:
+              every verdict here is subject to the R8 review (Cursor, different-family model).
 PROBES      = 85 frozen audit probes (docs/audit/independent/evidence, unmodified) re-run
 TRIAGE      = 61 FIXED · 1 INTENDED_CHANGE · 17 N/A · 5 PROBE_ENV · 1 STILL_DEFECT (fixed in R7)
 NEW         = NEW-R7-001 P2 (fixed f9ecb8f) · NEW-R7-002 P2 (fixed a69aab5) · no P0/P1
@@ -123,8 +123,8 @@ All three stay CERTIFIED, with a note in the register.
 
 ## 5. Independence
 
-Claude wrote the R1–R7 fixes, the R7 triage and this re-certification. Accepting its own
-work is not independent review. The R8 reviewer (Cursor, non-Claude model family, D-049)
+the CTO agent wrote the R1–R7 fixes, the R7 triage and this re-certification. Accepting its own
+work is not independent review. The R8 reviewer (Cursor, different model family, D-049)
 should re-run `scripts/r7_rerun_audit_probes.py` and check the triage CSV row by row. The
 following get special attention: the 9 "rc=1 because of the fix" rows, the 5 PROBE_ENV
 rows, the INTENDED_CHANGE row, NEW-R7-001/002, and the decision to certify capabilities

@@ -1,5 +1,5 @@
 ﻿G11_FORECAST_EQUIVALENCE_FINAL (CTO-031-A)
-imported_forecast=C:\Users\Lenovo\Desktop\Projects\AIDatasetKit-g11-claude\aidatasetkit\trends\forecast.py
+imported_forecast=C:\Users\Lenovo\Desktop\Projects\AIDatasetKit-g11-agent\aidatasetkit\trends\forecast.py
 executable_sha_at_run_start=e4f776a782797fb4b1db35f2c0ccb2395d065ea9
 forecast_blob=0a0947d0163868a7a5002fc8229801f959c590ca
 forecast_blob_matches_e4f776a=YES

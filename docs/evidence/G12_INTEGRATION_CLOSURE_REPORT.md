@@ -4,7 +4,7 @@
 DOCUMENT                 = G12_INTEGRATION_CLOSURE_REPORT
 AUTHORITY                = CTO-033 §8–13 / CTO-034 §6
 STATUS                   = CERTIFIED — FF to main 14b4003; main CI 47102610448 16/16; 12 IDs promoted (see G12_FINAL_CERTIFICATION_SEAL.md)
-INTEGRATION_OWNER        = Claude (CTO-034), Linux checkout (worktree of the shared repository)
+INTEGRATION_OWNER        = the CTO agent (CTO-034), Linux checkout (worktree of the shared repository)
 STARTING_MAIN_SHA        = df0d43731989054fcbd3baa23d12fdb1caa1590d (G11 seal; main CI 47092672686 16/16)
 CANDIDATE_BRANCH         = g12-functional-closure
 IMPLEMENTATION_SHA       = ce3172f (runtime code; docs commits follow, no runtime change)

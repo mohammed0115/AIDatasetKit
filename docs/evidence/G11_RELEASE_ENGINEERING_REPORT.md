@@ -4,7 +4,7 @@
 DOCUMENT          = G11_RELEASE_ENGINEERING_REPORT
 WAVE              = G11-W6
 IDS               = G11-09, G11-15, G11-18, G11-19, G11-20, G11-21
-AUTHORITY         = CTO-029, CTO-030, CTO-030-A (integration owner: Claude)
+AUTHORITY         = CTO-029, CTO-030, CTO-030-A (integration owner: the CTO agent)
 CANDIDATE         = see G11_INTEGRATION_CLOSURE_REPORT.md (EXACT_CANDIDATE_SHA)
 PUBLISHING        = none. No PyPI upload, no release tag.
 ```

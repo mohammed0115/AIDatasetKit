@@ -1,4 +1,4 @@
-python 3.11.17 pandas 2.1.4 numpy 1.26.4 aidatasetkit from /tmp/claude-1000/s/387349029494/scratchpad/aidk-r7-mirror/aidatasetkit
+python 3.11.17 pandas 2.1.4 numpy 1.26.4 aidatasetkit from <scratch>/aidk-r7-mirror/aidatasetkit
 [1] Int64       kind=numeric     got={'min': 1.0, 'max': 10.0, 'mean': 4.5} oracle={'min': 1.0, 'max': 10.0, 'mean': 4.5} match=True exact_int_extremes=True warnings=[]
 [1] Float64     kind=numeric     got={'min': 1.5, 'max': 10.0, 'mean': 4.6875} oracle={'min': 1.5, 'max': 10.0, 'mean': 4.6875} match=True exact_int_extremes=True warnings=[]
 [1] uint64_big  kind=numeric     got={'min': 9.223372036854776e+18, 'max': 9.223372036854776e+18, 'mean': 9.223372036854776e+18} oracle={'min': 9223372036854775809, 'max': 9223372036854775817, 'mean': 9.223372036854776e+18} match=True exact_int_extremes=False warnings=[]

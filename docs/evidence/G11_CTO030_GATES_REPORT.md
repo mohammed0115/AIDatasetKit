@@ -67,7 +67,7 @@ Cooperative `operation_deadline` / `check_deadline` / `deadline_steps`; nested d
 
 ## Gate G — Compatibility / quality scope — PASS (scoped honesty)
 
-Expanded under Claude tip (not the old scoped-only claim):
+Expanded under the CTO agent tip (not the old scoped-only claim):
 
 | Check | Scope |
 |---|---|

@@ -15,7 +15,7 @@ Rule (asserted per capability, not assumed):
   3. at least one probe gives behavioural evidence (FIXED or INTENDED_CHANGE);
   4. when a Stage A case exercises the capability, that case passes on both stacks.
 A capability that meets all four becomes CERTIFIED; otherwise it stays suspended with the reason.
-Claude's self-acceptance is not independent: every decision is subject to the R8 Cursor review.
+the CTO agent's self-acceptance is not independent: every decision is subject to the R8 Cursor review.
 """
 
 from __future__ import annotations
@@ -109,7 +109,7 @@ def main() -> None:
         verified = sorted({reg[f]["verification"].split(";")[0].strip() for f in named if f in reg and reg[f]["status"] == "FIXED"})
         c["current_certification"] = "CERTIFIED"
         c["recertification_eligible"] = (
-            "CERTIFIED by D-066 (R7, Claude acting CTO; self-acceptance, not independent; subject to the R8 Cursor review). "
+            "CERTIFIED by D-066 (R7, AI agent acting CTO; self-acceptance, not independent; subject to the R8 Cursor review). "
             f"Findings closed: {';'.join(sorted(f for f in named if f in reg))}. "
             f"Probe re-run: {', '.join(p.split('/')[-1] for p in behavioural)} "
             "(docs/evidence/remediation/R7/PROBE_TRIAGE.csv). "

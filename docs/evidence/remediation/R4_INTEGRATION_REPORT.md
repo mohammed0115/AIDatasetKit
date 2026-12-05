@@ -6,7 +6,7 @@
 | BRANCH | `r4-candidate` (stacked on r3-candidate `a156ea4`) |
 | CODE_SHA | `4a54a02` (gates); docs to `76f643b` and this report |
 | CI | run 47375891145: **16/16 success** (first attempt) |
-| AUTHORITY | D-056 (owner: continue), D-057 (Claude acting CTO; acceptance not independent, R8 confirms) |
+| AUTHORITY | D-056 (owner: continue), D-057 (AI agent acting CTO; acceptance not independent, R8 confirms) |
 | MAIN / PYPI / TAGS | not touched |
 
 ## Streams

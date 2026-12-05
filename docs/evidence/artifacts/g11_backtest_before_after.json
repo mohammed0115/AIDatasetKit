@@ -25,7 +25,7 @@
     },
     "declared_source_sha": null
   },
-  "old_forecast_path": "C:\\Users\\Lenovo\\AppData\\Local\\Temp\\claude\\59f50460aba3ffef\\0ca3629d-1d63-412a-8d30-ab8f515e8012\\scratchpad\\g11\\forecast_922.py",
+  "old_forecast_path": "C:\\Users\\Lenovo\\AppData\\Local\\Temp\\agent\\59f50460aba3ffef\\0ca3629d-1d63-412a-8d30-ab8f515e8012\\scratchpad\\g11\\forecast_922.py",
   "repeats": 3,
   "cases": [
     {
@@ -86,7 +86,7 @@
         "digest_count": 1
       },
       "speedup_median": 1.2747307463141102,
-      "new_module": "C:\\Users\\Lenovo\\Desktop\\Projects\\AIDatasetKit-g11-claude\\aidatasetkit\\trends\\forecast.py"
+      "new_module": "C:\\Users\\Lenovo\\Desktop\\Projects\\AIDatasetKit-g11-agent\\aidatasetkit\\trends\\forecast.py"
     },
     {
       "workload": {
@@ -147,7 +147,7 @@
         "digest_count": 1
       },
       "speedup_median": 1.1168452170483572,
-      "new_module": "C:\\Users\\Lenovo\\Desktop\\Projects\\AIDatasetKit-g11-claude\\aidatasetkit\\trends\\forecast.py"
+      "new_module": "C:\\Users\\Lenovo\\Desktop\\Projects\\AIDatasetKit-g11-agent\\aidatasetkit\\trends\\forecast.py"
     },
     {
       "workload": {
@@ -207,7 +207,7 @@
         "digest_count": 1
       },
       "speedup_median": 1.0915480976180572,
-      "new_module": "C:\\Users\\Lenovo\\Desktop\\Projects\\AIDatasetKit-g11-claude\\aidatasetkit\\trends\\forecast.py"
+      "new_module": "C:\\Users\\Lenovo\\Desktop\\Projects\\AIDatasetKit-g11-agent\\aidatasetkit\\trends\\forecast.py"
     }
   ]
 }

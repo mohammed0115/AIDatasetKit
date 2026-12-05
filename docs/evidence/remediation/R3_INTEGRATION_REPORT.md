@@ -1,6 +1,6 @@
 # R3 integration report (CTO-039 §15)
 
-Integrator: Claude (one integration owner). Streams: R3-A (CLI/exports), R3-B (error contracts/API), R3-C (evidence, publication, residuals), each in an isolated worktree from `8741f0b`, merged `--no-ff` into `r3-candidate`.
+Integrator: the CTO agent (one integration owner). Streams: R3-A (CLI/exports), R3-B (error contracts/API), R3-C (evidence, publication, residuals), each in an isolated worktree from `8741f0b`, merged `--no-ff` into `r3-candidate`.
 Stream reports: `R3_A_CLI_EXPORTS_REPORT.md`, `R3_B_ERROR_CONTRACTS_REPORT.md`, `R3_C_EVIDENCE_RESIDUALS_REPORT.md`. Integrator evidence: `R3_INTEGRATION/`.
 
 | Field | Value |
@@ -9,7 +9,7 @@ Stream reports: `R3_A_CLI_EXPORTS_REPORT.md`, `R3_B_ERROR_CONTRACTS_REPORT.md`, 
 | STARTING_SHA | `8741f0b021357b574ba9983cd9b4aec31f8984fb` (verified R2 tip, CI 47318418156: all 16 jobs success; runtime identical to `2123295`). Docs-only commits `3b18a89`..`34b3a32` (D-053, D-054, G0-0) carried forward. |
 | CANDIDATE_SHA | Code: `dc5cfc80b3e6af731ffde91f3d36e9560f9ec7d8`. Report and registers: the commit that adds this file (see CANDIDATE_CI_URL). |
 | ARCH_001_STATUS | **FIXED** (R3-A). `transform` runs on `load_table(path).frame`; atomic output + lineage; same limit flags as `audit`. Verified by the integrator through the **installed console script** of a wheel built from `f475254` in a clean venv (`R3_INTEGRATION/clean_install_smoke.out`): valid 2-step recipe rc 0 with lineage `['drop_columns','rename_columns']`; missing file, invalid JSON recipe, invalid column, row-limit refusal each rc 1, one `error:` line, no partial output; baseline rc 1 "requires a DataFrame". |
-| RV_001_VERIFICATION | **Independently re-verified by the integrator** (`R3_INTEGRATION/integrator_privacy_checks.py`, 18/18 on pandas 3.0.5 and 2.1.4; reviewer repro: `observed_leaked False` on both stacks). The check found one more path: an identifier quoted inside free text in `result_payload` evidence was kept. **Fixed** (`2c1142a`, bounded token-boundary replacement; test `tests/unit/test_r3_integration_privacy.py`). Documented limit: integers shorter than nine digits in an inferred measure stay clear; default-deny by column remains the primary protection, the long-number rule is defence in depth. Independent (non-Claude) verification still pending per CTO-039 §3. |
+| RV_001_VERIFICATION | **Independently re-verified by the integrator** (`R3_INTEGRATION/integrator_privacy_checks.py`, 18/18 on pandas 3.0.5 and 2.1.4; reviewer repro: `observed_leaked False` on both stacks). The check found one more path: an identifier quoted inside free text in `result_payload` evidence was kept. **Fixed** (`2c1142a`, bounded token-boundary replacement; test `tests/unit/test_r3_integration_privacy.py`). Documented limit: integers shorter than nine digits in an inferred measure stay clear; default-deny by column remains the primary protection, the long-number rule is defence in depth. Independent (different model family) verification still pending per CTO-039 §3. |
 | RV_002_TRUST_BOUNDARY_GATE | **PASS** (R3-C, CTO-039 §5). Only a `RelationshipValidationReport` created by `validate_relationship` in this process, or the unmodified `RelationshipEvidence` returned by `relationship_payload` / `build_multi_dataset_context`, yields `verified_relationship`. Integrator check: report object → verified; complete forged `to_dict()` → candidate_relationship; JSON round trip → candidate_relationship; reviewer repro → insufficient_evidence (both stacks). In-process trust model; no cryptographic authenticity claimed (limitations.md). |
 | RV_003_VERIFICATION | **PASS**: names under `arabic_name`, `display_name`, `patron_name`, `name` withheld, means kept; `column_name`/`metric_name`/`test_name` kept; group labels digested (integrator checks + reviewer repro, both stacks). |
 | RV_004_STATUS | **FIXED** as NEW-R2A-002 (counted once; RV-004 = DUPLICATE). Reviewer repro: `observed_projected 2` = pandas.merge rows, both stacks. |
@@ -50,4 +50,4 @@ See CHANGELOG subsections R3-A, R3-B, R3-C and limitations.md. Notable: `Validat
 ## For the CTO
 - Approve severities of the new findings (all proposed P3) and RV-005 (P3 vs P2).
 - Decide AI-005's floor and G0-0.
-- RV-001 still needs independent (non-Claude) verification.
+- RV-001 still needs independent (different model family) verification.

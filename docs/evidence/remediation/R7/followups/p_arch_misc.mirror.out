@@ -31,7 +31,7 @@ ARCH-008 FORBIDDEN_PAIRS: 126 | packages never named in any pair: ['benchmark', 
 ARCH-009 .groupby call sites per file: {'contracts/discovery.py': 2, 'contracts/relationship.py': 2, 'profiling/checks.py': 1, 'segmentation/api.py': 1, 'transform/cleaning.py': 1, 'transform/join.py': 2, 'transform/reshape.py': 2, 'trends/compare.py': 2, 'trends/rolling.py': 1, 'trends/signals.py': 3, 'visualization/preparation.py': 1}
 ARCH-010 functions >=120 lines: 19 [(246, 'evidence/context_builder.py:build_analytical_context:97'), (274, 'trends/forecast.py:backtest_forecast:473'), (288, 'trends/aggregate.py:aggregate_by_period:51'), (341, 'contracts/relationship.py:validate_relationship:328')]
 Traceback (most recent call last):
-  File "/tmp/claude-1000/s/387349029494/scratchpad/aidk-r7-mirror/docs/audit/independent/evidence/p1_privacy_cli/p_arch_misc.py", line 108, in <module>
+  File "<scratch>/aidk-r7-mirror/docs/audit/independent/evidence/p1_privacy_cli/p_arch_misc.py", line 108, in <module>
     print("ARCH-011 {1:'a','1':'b'} ->", build_analytical_context(statistics={1: "a", "1": "b"}).sections["statistics"].payload)
                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   File "/home/mohammed/AIDatasetKit-r1/aidatasetkit/evidence/context_builder.py", line 210, in build_analytical_context

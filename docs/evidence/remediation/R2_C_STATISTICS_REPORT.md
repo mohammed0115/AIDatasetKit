@@ -2,7 +2,7 @@
 
 - **Branch:** `r2c-statistics`, based on `r1-candidate` @ 87b382c. Worktree `/home/mohammed/AIDatasetKit-r2c`.
 - **Commits:** 8621c79 (statistics + scaling), 9bcab04 (chunked sum), 5cf21dc (segmentation + segment compare), plus a final commit (nullable-integer hardening in `to_numeric_strict`, evidence, this report).
-- **Independence:** written by Claude, the same model family as the implementer and the CTO-036 auditor. A review by a different model family or a human is still required (CTO-037 §1).
+- **Independence:** written by the CTO agent, the same model family as the implementer and the CTO-036 auditor. A review by a different model family or a human is still required (CTO-037 §1).
 - **New P0 or release-blocking issue:** none found.
 
 ## Summary

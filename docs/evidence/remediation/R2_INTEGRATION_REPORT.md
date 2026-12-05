@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | AWAITING_R2_INTEGRATION_REVIEW |
 | **Candidate** | `r2-candidate`, stacked on `r1-candidate` @ `f883240`. Not merged into main, not tagged, not published. |
-| **Integrator** | Claude (Opus 5.5). This is a same-family self-review and is **not independent**; R8 is reserved for a non-Claude reviewer. |
+| **Integrator** | AI agent. This is a same-family self-review and is **not independent**; R8 is reserved for a different-family reviewer. |
 | **R3** | Not started (CTO-038: HOLD). |
 
 ## 1. Baseline reconciliation (CTO-038 §1)
@@ -251,7 +251,7 @@ G1-04, G1-06, G1-07, G1-10, G1-11, G1-26, G3-11, G3-12, G3-13, G3-14, G4-07, G4-
 | pyarrow floor ≥ 17 | R5 |
 | Stage A datasets (licences verified) | R6 |
 | Recertification of the 38 | R7 |
-| Independent non-Claude review | R8 |
+| Independent different-family review | R8 |
 
 ## 9. Stop
 

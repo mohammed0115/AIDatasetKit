@@ -5,7 +5,7 @@ DOCUMENT            = G11_BASELINE_BENCHMARK_REPORT
 WAVE                = G11-W1
 IDS                 = G11-01 benchmark suite, G11-02 small/medium/large timings,
                       G11-11 deterministic benchmarks (G11-06 memory method; numbers in W2-W4)
-AUTHORITY           = CTO-029, CTO-030, CTO-030-A (integration owner: Claude)
+AUTHORITY           = CTO-029, CTO-030, CTO-030-A (integration owner: the CTO agent)
 BEFORE              = 922cb648067e7f16411f3de346523b73654d57c2 (certified main), same harness
 AFTER               = MEASURED_SHA below (library code of the final candidate)
 ARTIFACTS           = docs/evidence/artifacts/g11_benchmark_before_922cb648.json

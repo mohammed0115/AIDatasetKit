@@ -193,7 +193,7 @@ The 261 tests that pass on the baseline are mostly controls: compatible-dtype pr
 
 **How the probes were run:** `ulimit -v 1500000`, `timeout 120`, `PYTHONPATH=<worktree>`.
 
-`c2_new_candidates.py` hard-codes `sys.path.insert(0, "/home/mohammed/AIDatasetKit-review")`. It was therefore run through a scratch wrapper (`/tmp/claude-1000/s/387349029494/scratchpad/r1c/run_redirected.py`) that ignores that single insert, so that the worktree code is what gets tested. The probe file itself was not modified, and nothing under `docs/audit/` was touched.
+`c2_new_candidates.py` hard-codes `sys.path.insert(0, "/home/mohammed/AIDatasetKit-review")`. It was therefore run through a scratch wrapper (`<scratch>/r1c/run_redirected.py`) that ignores that single insert, so that the worktree code is what gets tested. The probe file itself was not modified, and nothing under `docs/audit/` was touched.
 
 ## 4. Compatibility
 

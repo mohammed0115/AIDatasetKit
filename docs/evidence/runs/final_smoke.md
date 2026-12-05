@@ -1,7 +1,7 @@
 # final_smoke — scripts/release_smoke_test.sh on fd4cdd2, Windows 11, Git Bash, build 1.6.1, twine 7.0.0
 
 ```
-python=/tmp/claude/d--Flash-AIDatasetKit/9494b4b4-cf0f-4ce5-822c-489fb6344683/scratchpad/venv_tools/Scripts/python
+python=<tmp>/d--Flash-AIDatasetKit/9494b4b4-cf0f-4ce5-822c-489fb6344683/scratchpad/venv_tools/Scripts/python
 Python 3.12.3
 build==1.6.1
 twine==7.0.0

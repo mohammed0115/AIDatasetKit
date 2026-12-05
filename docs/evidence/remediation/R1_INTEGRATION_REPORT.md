@@ -5,7 +5,7 @@
 | **Status** | AWAITING_R1_INTEGRATION_REVIEW |
 | **Candidate branch** | `r1-candidate`. Not merged into main, not tagged, not published. |
 | **Baseline** | `29a0f99` (main `350c9fe` plus the CTO-036 audit documents) |
-| **Integrator** | Claude (Opus 5.5). This is a same-family self-review and is **not independent** (CTO-037 §1). |
+| **Integrator** | AI agent. This is a same-family self-review and is **not independent** (CTO-037 §1). |
 
 ## 1. Merged sub-waves
 

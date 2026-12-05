@@ -1,7 +1,7 @@
 # R1-B: Privacy and truth classification (CTO-037 §12-§17)
 
 **Branch:** `r1b-privacy-truth` (worktree `AIDatasetKit-r1b`), baseline `29a0f99`.
-**Author:** Claude (Anthropic), the same model family as the implementer and both audits. CTO-037 §1 still requires a review by a different model family or a qualified human before release.
+**Author:** an AI agent of the same model family as the implementer and both audits. CTO-037 §1 still requires a review by a different model family or a qualified human before release.
 **Evidence folder:** `docs/evidence/remediation/R1_B/` (`baseline_failures.out`, `tests_after.out`, `ruff.out`, `mypy_ratchet.out`, `probes/*.after.out`).
 
 ## Top-line

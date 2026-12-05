@@ -1,5 +1,5 @@
 ﻿G11_BACKTEST_BEFORE_AFTER (CTO-031)
-artifact=C:\Users\Lenovo\Desktop\Projects\AIDatasetKit-g11-claude\docs\evidence\artifacts/g11_backtest_before_after.json
+artifact=C:\Users\Lenovo\Desktop\Projects\AIDatasetKit-g11-agent\docs\evidence\artifacts/g11_backtest_before_after.json
 old=922cb648 forecast_922.py
 new_forecast_blob=0a0947d0163868a7a5002fc8229801f959c590ca
 repeats=3

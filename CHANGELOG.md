@@ -430,7 +430,7 @@ ARCH-003, NEW-CAP-004, NEW-R3B-001.
 
 ### Independent review of R1 + R2: fixes (review/r1-r2-independent)
 
-A non-Claude reviewer (Grok 4.7) verified 56 of 58 claimed fixes and reported
+A different-family reviewer (Grok 4.7) verified 56 of 58 claimed fixes and reported
 five findings, all recorded in `docs/cto/OPEN_FINDINGS_REGISTER.csv`.
 
 - **RV-001 (privacy).** A result column inferred to be a measure now redacts

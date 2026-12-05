@@ -536,7 +536,7 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7891761c0440>
             raise AssertionError("a dictionary column was expanded past the budget")
     
 >       monkeypatch.setattr(columnar, "_decode_dictionary", expanded)
-E       AttributeError: <module 'aidatasetkit.ingestion.columnar' from '/tmp/claude-1000/s/387349029494/scratchpad/r1a/base/aidatasetkit/ingestion/columnar.py'> has no attribute '_decode_dictionary'
+E       AttributeError: <module 'aidatasetkit.ingestion.columnar' from '<scratch>/r1a/base/aidatasetkit/ingestion/columnar.py'> has no attribute '_decode_dictionary'
 
 tests/unit/test_r1a_columnar_security.py:76: AttributeError
 _ TestParquetDecodedBudget.test_plain_pages_are_refused_from_the_footer_before_any_batch _
@@ -1441,21 +1441,21 @@ E                     File "/home/mohammed/.local/share/uv/python/cpython-3.12.1
 E                       self.run()
 E                     File "/home/mohammed/.local/share/uv/python/cpython-3.12.14-linux-x86_64-gnu/lib/python3.12/threading.py", line 1012, in run
 E                       self._target(*self._args, **self._kwargs)
-E                     File "/tmp/claude-1000/s/387349029494/scratchpad/r1a/base/tests/unit/test_r1a_text_limits.py", line 199, in valid
+E                     File "<scratch>/r1a/base/tests/unit/test_r1a_text_limits.py", line 199, in valid
 E                       load_table(mid)
-E                     File "/tmp/claude-1000/s/387349029494/scratchpad/r1a/base/aidatasetkit/ingestion/loader.py", line 105, in load_table
+E                     File "<scratch>/r1a/base/aidatasetkit/ingestion/loader.py", line 105, in load_table
 E                       return _from_file(Path(os.fspath(source)), options, limits, sheet, table)
 E                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-E                     File "/tmp/claude-1000/s/387349029494/scratchpad/r1a/base/aidatasetkit/ingestion/loader.py", line 324, in _from_file
+E                     File "<scratch>/r1a/base/aidatasetkit/ingestion/loader.py", line 324, in _from_file
 E                       plan = plan_delimited(path, fmt, options, limits)
 E                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-E                     File "/tmp/claude-1000/s/387349029494/scratchpad/r1a/base/aidatasetkit/ingestion/delimited.py", line 128, in plan_delimited
+E                     File "<scratch>/r1a/base/aidatasetkit/ingestion/delimited.py", line 128, in plan_delimited
 E                       delimiter, source, single = _choose(path, sample, complete, fmt, options)
 E                                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-E                     File "/tmp/claude-1000/s/387349029494/scratchpad/r1a/base/aidatasetkit/ingestion/delimited.py", line 216, in _choose
+E                     File "<scratch>/r1a/base/aidatasetkit/ingestion/delimited.py", line 216, in _choose
 E                       shapes = {delimiter: _shape(sample, complete, delimiter) for delimiter in SUPPORTED_DELIMITERS}
 E                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-E                     File "/tmp/claude-1000/s/387349029494/scratchpad/r1a/base/aidatasetkit/ingestion/delimited.py", line 200, in _shape
+E                     File "<scratch>/r1a/base/aidatasetkit/ingestion/delimited.py", line 200, in _shape
 E                       for record in csv.reader(io.StringIO(sample), delimiter=delimiter, strict=True):
 E                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 E                   _csv.Error: field larger than field limit (10)

@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Reviewer | Grok 4.7 (non-Claude), via Cursor |
+| Reviewer | Grok 4.7 (different model family), via Cursor |
 | Review branch | `review/r1-r2-independent` @ `ab712a4` (pushed) |
 | Candidate reviewed | `b6d9eb8` |
 | REVIEW_VERDICT | ACCEPT_WITH_FINDINGS |
