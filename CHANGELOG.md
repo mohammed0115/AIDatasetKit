@@ -60,7 +60,10 @@ The "transform recipe KeyError" it reported is NEW-DOC-001, already fixed
   same tables and warnings (vectorised byte gates and token count, narrower
   code re-read, length test skipped when no line can exceed it). A control
   space (`\v`, `\f`, `\x1c`-`\x1f`) before a leading zero now marks a code
-  like a space does. New benchmark case `ingest_csv_codes`.
+  like a space does. New benchmark case `ingest_csv_codes`. Recorded run
+  (`docs/evidence/remediation/ADK_11/`): `ingest_csv` at 100k rows 1.44 s →
+  0.85 s median; peak traced memory 22 → 60 MiB (byte masks over the file
+  snapshot, bounded by `max_source_bytes`).
 
 **Added**
 

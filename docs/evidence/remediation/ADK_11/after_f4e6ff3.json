@@ -1,0 +1,291 @@
+{
+  "cases": [
+    {
+      "cold_seconds": 0.8450043949997053,
+      "columns": 9,
+      "deterministic": true,
+      "digest": "ac2853da4256c542",
+      "domain": "ingestion",
+      "error_code": null,
+      "error_message": null,
+      "error_type": null,
+      "expectation_met": true,
+      "expected": "success",
+      "input_schema": {
+        "frame": {
+          "columns": {
+            "c0": {
+              "distinct": 8,
+              "dtype": "str",
+              "nulls": 0
+            },
+            "c1": {
+              "distinct": 10000,
+              "dtype": "str",
+              "nulls": 0
+            },
+            "d0": {
+              "distinct": 3650,
+              "dtype": "datetime64[us]",
+              "nulls": 965
+            },
+            "id": {
+              "distinct": 100000,
+              "dtype": "int64",
+              "nulls": 0
+            },
+            "n0": {
+              "distinct": 100000,
+              "dtype": "float64",
+              "nulls": 0
+            },
+            "n1": {
+              "distinct": 100000,
+              "dtype": "float64",
+              "nulls": 0
+            },
+            "n2": {
+              "distinct": 96940,
+              "dtype": "float64",
+              "nulls": 3060
+            },
+            "t0": {
+              "distinct": 10,
+              "dtype": "str",
+              "nulls": 1980
+            },
+            "y": {
+              "distinct": 2,
+              "dtype": "int64",
+              "nulls": 0
+            }
+          },
+          "rows": 100000
+        }
+      },
+      "isolated_process": true,
+      "limit_name": null,
+      "max_seconds": 0.9069708699826151,
+      "median_seconds": 0.8467279690084979,
+      "min_seconds": 0.8016965519636869,
+      "name": "ingest_csv",
+      "notes": [],
+      "output_summary": {
+        "output_columns": 9,
+        "output_rows": 100000
+      },
+      "parameters": {
+        "capability_ids": [
+          "G11-03"
+        ],
+        "format": "csv",
+        "limits": "default",
+        "operation": "load_table",
+        "source_bytes": 9644067
+      },
+      "process_high_water_rss_bytes": 255176704,
+      "ram_available_at_start_bytes": 2741673984,
+      "repeats": 3,
+      "rows": 100000,
+      "rss_baseline_bytes": 203624448,
+      "rss_incremental_peak_bytes": 33267712,
+      "rss_peak_bytes": 236892160,
+      "rss_sample_interval_seconds": 0.002,
+      "rss_samples": 182,
+      "seed": 20261202,
+      "status": "success",
+      "stdev_seconds": 0.05282000516406545,
+      "tracemalloc_peak_bytes": 62346601,
+      "warm_seconds": [
+        0.8016965519636869,
+        0.9069708699826151,
+        0.8467279690084979
+      ],
+      "warm_up": "one discarded call after the cold call"
+    },
+    {
+      "cold_seconds": 0.25451076799072325,
+      "columns": 9,
+      "deterministic": true,
+      "digest": "a4658d72deeec3a5",
+      "domain": "ingestion",
+      "error_code": null,
+      "error_message": null,
+      "error_type": null,
+      "expectation_met": true,
+      "expected": "success",
+      "input_schema": {
+        "frame": {
+          "columns": {
+            "c0": {
+              "distinct": 8,
+              "dtype": "str",
+              "nulls": 0
+            },
+            "c1": {
+              "distinct": 10000,
+              "dtype": "str",
+              "nulls": 0
+            },
+            "d0": {
+              "distinct": 3650,
+              "dtype": "datetime64[us]",
+              "nulls": 965
+            },
+            "id": {
+              "distinct": 100000,
+              "dtype": "int64",
+              "nulls": 0
+            },
+            "n0": {
+              "distinct": 100000,
+              "dtype": "float64",
+              "nulls": 0
+            },
+            "n1": {
+              "distinct": 100000,
+              "dtype": "float64",
+              "nulls": 0
+            },
+            "n2": {
+              "distinct": 96940,
+              "dtype": "float64",
+              "nulls": 3060
+            },
+            "t0": {
+              "distinct": 10,
+              "dtype": "str",
+              "nulls": 1980
+            },
+            "y": {
+              "distinct": 2,
+              "dtype": "int64",
+              "nulls": 0
+            }
+          },
+          "rows": 100000
+        }
+      },
+      "isolated_process": true,
+      "limit_name": null,
+      "max_seconds": 0.31006172997877,
+      "median_seconds": 0.27907525503542274,
+      "min_seconds": 0.26054587098769844,
+      "name": "read_csv_reference",
+      "notes": [],
+      "output_summary": {
+        "output_columns": 9,
+        "output_rows": 100000
+      },
+      "parameters": {
+        "capability_ids": [
+          "G11-03"
+        ],
+        "operation": "pandas.read_csv",
+        "source_bytes": 9644067
+      },
+      "process_high_water_rss_bytes": 175661056,
+      "ram_available_at_start_bytes": 2766135296,
+      "repeats": 3,
+      "rows": 100000,
+      "rss_baseline_bytes": 157249536,
+      "rss_incremental_peak_bytes": 17903616,
+      "rss_peak_bytes": 175153152,
+      "rss_sample_interval_seconds": 0.002,
+      "rss_samples": 70,
+      "seed": 20261202,
+      "status": "success",
+      "stdev_seconds": 0.02501772702913687,
+      "tracemalloc_peak_bytes": 13568093,
+      "warm_seconds": [
+        0.31006172997877,
+        0.27907525503542274,
+        0.26054587098769844
+      ],
+      "warm_up": "one discarded call after the cold call"
+    }
+  ],
+  "counts": {
+    "failed": 0,
+    "refused": 0,
+    "success": 2,
+    "unexpected": 0,
+    "unsupported": 0
+  },
+  "environment": {
+    "cpu_count": 4,
+    "cpu_model": "Intel(R) Core(TM) i5-3210M CPU @ 2.50GHz",
+    "declared_source_sha": "f4e6ff3",
+    "dependency_versions": {
+      "matplotlib": "3.11.2",
+      "numpy": "2.5.2",
+      "openpyxl": "3.1.5",
+      "pandas": "3.0.5",
+      "pyarrow": "25.0.1",
+      "scikit-learn": "1.9.0",
+      "scipy": "1.18.0"
+    },
+    "git_dirty": false,
+    "git_sha": "f4e6ff3127ac1c903cac2abd9ff9f61eb0515186",
+    "library_version": "0.1.0a1",
+    "machine": "x86_64",
+    "os_name": "Linux",
+    "os_release": "7.0.0-43-generic",
+    "platform": "Linux-7.0.0-43-generic-x86_64-with-glibc2.43",
+    "python_implementation": "CPython",
+    "python_version": "3.12.14",
+    "ram_available_bytes": 2829520896,
+    "ram_total_bytes": 7686737920
+  },
+  "limitations": [
+    "Figures are measurements on the recorded machine; they are not service levels.",
+    "RSS is resident memory of the measuring process only; child processes are not counted.",
+    "Incremental RSS is sampled; a peak shorter than the sampling interval can be missed.",
+    "The process high-water mark includes input generation and is an upper bound only.",
+    "tracemalloc counts Python-tracked allocations only; it is not process memory.",
+    "Cold is the first call in the measuring process, not a cold operating-system cache."
+  ],
+  "run_parameters": {
+    "cases": [
+      "ingest_csv",
+      "read_csv_reference"
+    ],
+    "isolated_processes": true,
+    "load_average_at_end": [
+      2.86,
+      3.85,
+      5.96
+    ],
+    "load_average_at_start": [
+      2.51,
+      3.84,
+      5.99
+    ],
+    "machine_profile": {
+      "fields": {
+        "cpu_count": 4,
+        "cpu_model": "Intel(R) Core(TM) i5-3210M CPU @ 2.50GHz",
+        "machine": "x86_64",
+        "numpy_version": "2.5.2",
+        "os_name": "Linux",
+        "os_release": "7.0.0-43-generic",
+        "pandas_version": "3.0.5",
+        "python_implementation": "CPython",
+        "python_version": "3.12.14",
+        "ram_total_bytes": 7686737920
+      },
+      "id": "bd68f90c0bc5c456",
+      "label": null
+    },
+    "python_hash_seed": "0",
+    "repeats": 3,
+    "seed": 20261202,
+    "single_call_cases": [],
+    "sizes": [
+      100000
+    ],
+    "trace_python_allocations": true,
+    "worker_timeout_seconds": 3600.0
+  },
+  "schema_version": "aidatasetkit.benchmark.report.v2"
+}
