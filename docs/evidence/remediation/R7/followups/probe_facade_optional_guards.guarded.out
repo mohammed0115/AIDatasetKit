@@ -1,0 +1,82 @@
+line 1059 in forecast(): no self._ attr on line (operand bound from guarded local)
+line 1096 in backtest_forecast(): no self._ attr on line (operand bound from guarded local)
+[guard] line 17 raises ValueError: min() iterable argument is empty
+line 1126 in backtest_forecast(): no self._ attr on line (operand bound from guarded local)
+line 1161 in build_eda_report(): no self._ attr on line (operand bound from guarded local)
+line 1181 in assign_numeric_bins(): no self._ attr on line (operand bound from guarded local)
+line 1262 in percentile_ranks(): no self._ attr on line (operand bound from guarded local)
+[guard] line 17 raises ValueError: min() iterable argument is empty
+line 1263 in percentile_ranks(): no self._ attr on line (operand bound from guarded local)
+line 1266 in weighted_metric(): no self._ attr on line (operand bound from guarded local)
+line 1268 in weighted_metric(): no self._ attr on line (operand bound from guarded local)
+line 1278 in composite_metric(): no self._ attr on line (operand bound from guarded local)
+line 1328 in financial_trend(): no self._ attr on line (operand bound from guarded local)
+line 1329 in financial_trend(): no self._ attr on line (operand bound from guarded local)
+line 1436 in multi_value_frequencies(): no self._ attr on line (operand bound from guarded local)
+line 1441 in multi_value_frequencies(): no self._ attr on line (operand bound from guarded local)
+line 1442 in multi_value_frequencies(): no self._ attr on line (operand bound from guarded local)
+line 1443 in multi_value_frequencies(): no self._ attr on line (operand bound from guarded local)
+line 1539 in _record_mapping_success(): no self._ attr on line (operand bound from guarded local)  [private helper; only called from ['_load', 'build_analytical_context', 'check_quality', 'join_tables', 'profile', 'transform_pipeline']]
+line 1540 in _record_mapping_success(): no self._ attr on line (operand bound from guarded local)  [private helper; only called from ['_load', 'build_analytical_context', 'check_quality', 'join_tables', 'profile', 'transform_pipeline']]
+line 1609 in load(): no self._ attr on line (operand bound from guarded local)
+line 1702 in _load(): _test:guard@NONE  [private helper; only called from ['load']]
+line 1749 in task(): no self._ attr on line (operand bound from guarded local)
+line 1751 in task(): no self._ attr on line (operand bound from guarded local)
+static unguarded attributes: 0
+fresh supervised   profile          -> WorkflowStateError
+fresh supervised   statistics       -> WorkflowStateError
+fresh supervised   check_quality    -> WorkflowStateError
+fresh supervised   verdict          -> WorkflowStateError
+fresh supervised   prepare          -> WorkflowStateError
+fresh supervised   compare_models   -> WorkflowStateError
+fresh supervised   train            -> WorkflowStateError
+fresh supervised   evaluate         -> WorkflowStateError
+fresh supervised   evaluate_final   -> WorkflowStateError
+fresh supervised   predict_test     -> WorkflowStateError
+fresh supervised   final_evaluation -> WorkflowStateError
+fresh supervised   training         -> WorkflowStateError
+fresh supervised   comparison       -> WorkflowStateError
+fresh supervised   cluster          -> WorkflowStateError
+loaded no test     profile          -> ok
+loaded no test     statistics       -> ok
+loaded no test     check_quality    -> ok
+loaded no test     verdict          -> ok
+loaded no test     prepare          -> ok
+loaded no test     compare_models   -> ok
+loaded no test     train            -> WorkflowStateError
+loaded no test     evaluate         -> WorkflowStateError
+loaded no test     evaluate_final   -> WorkflowStateError
+loaded no test     predict_test     -> WorkflowStateError
+loaded no test     final_evaluation -> WorkflowStateError
+loaded no test     training         -> WorkflowStateError
+loaded no test     comparison       -> ok
+loaded no test     cluster          -> WorkflowStateError
+fresh clustering   profile          -> WorkflowStateError
+fresh clustering   statistics       -> WorkflowStateError
+fresh clustering   check_quality    -> WorkflowStateError
+fresh clustering   verdict          -> WorkflowStateError
+fresh clustering   prepare          -> WorkflowStateError
+fresh clustering   compare_models   -> WorkflowStateError
+fresh clustering   train            -> WorkflowStateError
+fresh clustering   evaluate         -> WorkflowStateError
+fresh clustering   evaluate_final   -> WorkflowStateError
+fresh clustering   predict_test     -> WorkflowStateError
+fresh clustering   final_evaluation -> WorkflowStateError
+fresh clustering   training         -> WorkflowStateError
+fresh clustering   comparison       -> WorkflowStateError
+fresh clustering   cluster          -> WorkflowStateError
+clustering loaded  profile          -> ok
+clustering loaded  statistics       -> ok
+clustering loaded  check_quality    -> ok
+clustering loaded  verdict          -> ok
+clustering loaded  prepare          -> ok
+clustering loaded  compare_models   -> WorkflowStateError
+clustering loaded  train            -> WorkflowStateError
+clustering loaded  evaluate         -> WorkflowStateError
+clustering loaded  evaluate_final   -> WorkflowStateError
+clustering loaded  predict_test     -> WorkflowStateError
+clustering loaded  final_evaluation -> WorkflowStateError
+clustering loaded  training         -> WorkflowStateError
+clustering loaded  comparison       -> WorkflowStateError
+clustering loaded  cluster          -> ok
+raw builtin errors: 0
