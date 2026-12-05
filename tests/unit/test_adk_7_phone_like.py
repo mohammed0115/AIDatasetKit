@@ -39,7 +39,9 @@ def test_phone_tokens_are_code_tokens():
 
 def test_a_csv_phone_column_stays_text_with_a_note(tmp_path):
     path = tmp_path / "phones.csv"
-    path.write_text("phone,qty\n+966500000001,1\n+966500000002,2\n+12025550100,3\n", encoding="utf-8")
+    path.write_text(
+        "phone,qty\n+966500000001,1\n+966500000002,2\n+12025550100,3\n", encoding="utf-8"
+    )
     loaded = load_table(path)
     assert loaded.frame["phone"].tolist() == ["+966500000001", "+966500000002", "+12025550100"]
     assert pd.api.types.is_integer_dtype(loaded.frame["qty"])
