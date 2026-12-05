@@ -126,6 +126,32 @@ def _terminal_safe(text: object) -> str:
     return "".join(out)
 
 
+def _encoding_safe_streams() -> None:
+    """Never crash on a console that cannot show a character (ADK-9).
+
+    A Windows console in cp1252 cannot encode an Arabic column name, and the
+    first ``print`` of one raised ``UnicodeEncodeError`` after the artifacts were
+    already written. When stdout or stderr uses a non-UTF encoding with strict
+    error handling, it is reconfigured to ``errors="backslashreplace"``: such
+    characters are printed as ``\\uXXXX`` escapes, the encoding itself is left
+    alone, and nothing written to files is affected (artifacts are always
+    UTF-8). UTF-8 streams are not touched.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        encoding = (getattr(stream, "encoding", None) or "").lower().replace("_", "-")
+        if encoding.startswith("utf-8") or encoding in {"utf8", "utf-16", "utf-32"}:
+            continue
+        if getattr(stream, "errors", "strict") != "strict":
+            continue
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is None:
+            continue
+        try:
+            reconfigure(errors="backslashreplace")
+        except (AttributeError, ValueError, OSError):  # pragma: no cover - exotic streams
+            continue
+
+
 def _say(text: object = "", *, file: Any = None) -> None:
     """Print one line, made safe for a terminal first."""
     print(_terminal_safe(text), file=sys.stdout if file is None else file)
@@ -150,6 +176,38 @@ class _Parser(argparse.ArgumentParser):
         self.print_usage(sys.stderr)
         _say(f"error: {message}", file=sys.stderr)
         raise SystemExit(EXIT_CODES["usage"])
+
+
+def _add_value_disclosure_options(parser: argparse.ArgumentParser) -> None:
+    """``--include-values`` and ``--reveal-numeric-dominant`` (D-072)."""
+    parser.add_argument(
+        "--include-values",
+        action="store_true",
+        help=(
+            "Turn OFF redaction everywhere: the most frequent value of each "
+            "column, and any value quoted inside a quality finding, are written "
+            "in plain text. Off by default, because those are real data."
+        ),
+    )
+    parser.add_argument(
+        "--reveal-numeric-dominant",
+        action="store_true",
+        help=(
+            "Keep redaction on, but show a column's most frequent value in plain "
+            "text when it is a number (in the column evidence and the constant "
+            "and near-constant findings). Off by default: a number can be as "
+            "identifying as a name. Recorded in the config fingerprint."
+        ),
+    )
+
+
+def _audit_builder(args: argparse.Namespace, path: Path) -> AuditBuilder:
+    """The artifact builder the redaction flags ask for."""
+    return AuditBuilder(
+        redact_values=not args.include_values,
+        dataset_name=path.name,
+        reveal_numeric_dominant_values=args.reveal_numeric_dominant,
+    )
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -257,15 +315,7 @@ def build_parser() -> argparse.ArgumentParser:
             "the verdict. The source table is never modified."
         ),
     )
-    audit.add_argument(
-        "--include-values",
-        action="store_true",
-        help=(
-            "Turn OFF redaction everywhere: the most frequent value of each "
-            "column, and any value quoted inside a quality finding, are written "
-            "in plain text. Off by default, because those are real data."
-        ),
-    )
+    _add_value_disclosure_options(audit)
     audit.add_argument(
         "--encoding",
         default="utf-8",
@@ -429,8 +479,10 @@ def main(argv: list[str] | None = None) -> int:
     * anything else -> ``error: InternalError: ...`` with a pointer to
       ``--debug``; the original exception is never printed without it.
 
-    Every message is passed through :func:`_terminal_safe` first.
+    Every message is passed through :func:`_terminal_safe` first, and the
+    console streams are made encoding-safe (:func:`_encoding_safe_streams`).
     """
+    _encoding_safe_streams()
     parser = build_parser()
     args = parser.parse_args(argv)
     try:
@@ -673,9 +725,7 @@ def _audit(args: argparse.Namespace) -> int:
             warnings.append(blocked_reason)
             _logger.info("preprocessor fitting failed", exc_info=True)
 
-    artifact = AuditBuilder(
-        redact_values=not args.include_values, dataset_name=path.name
-    ).build(
+    artifact = _audit_builder(args, path).build(
         frame,
         profile=profile,
         quality=quality,
@@ -737,9 +787,7 @@ def _audit_chunked(
     profile = profile_delimited_chunks(
         path, options=options, limits=limits, **chunked_kwargs
     )
-    artifact = AuditBuilder(
-        redact_values=not args.include_values, dataset_name=path.name
-    ).build_chunked(profile, dataset_name=path.name)
+    artifact = _audit_builder(args, path).build_chunked(profile, dataset_name=path.name)
     written = _write(artifact, args.output)
     _print_summary(artifact, written, args.output)
     return _exit_code(artifact.verdict, args.fail_on)

@@ -351,6 +351,42 @@ def _ingest_csv_raised(rows: int, seed: int) -> Workload:
 
 
 @_case(
+    "ingest_csv_codes",
+    "ingestion",
+    ("G11-03", "G1-01"),
+    "load_table on a CSV with a leading-zero account code, full-precision floats and "
+    "missing-value marker text: the code-protection path (ADK-11). Compare with "
+    "read_csv_reference at the same size.",
+    sizes=(1_000, 10_000, 100_000),
+)
+def _ingest_csv_codes(rows: int, seed: int) -> Workload:
+    load_table = _require("aidatasetkit.ingestion", "load_table")
+    frame = make_frame(rows, seed)
+    rng = np.random.default_rng(seed + 1)
+    frame["account"] = pd.Series(rng.integers(0, 999_999, rows)).map("{:06d}".format)
+    frame["ratio"] = rng.random(rows)
+    frame["note"] = np.array(["", "NA", "ok", "None"], dtype=object)[rng.integers(0, 4, rows)]
+    folder = Path(tempfile.mkdtemp(prefix="aidk-bench-"))
+    path = folder / f"codes_{rows}.csv"
+    frame.to_csv(path, index=False)
+    return Workload(
+        run=lambda: load_table(path),
+        rows=rows,
+        columns=int(frame.shape[1]),
+        parameters={
+            "operation": "load_table",
+            "format": "csv",
+            "source_bytes": path.stat().st_size,
+            "limits": "default",
+            "shape": "standard frame + account code, ratio, marker text",
+        },
+        inputs={"frame": frame},
+        expected="success",
+        cleanup=lambda: shutil.rmtree(folder, ignore_errors=True),
+    )
+
+
+@_case(
     "read_csv_reference",
     "ingestion",
     ("G11-03",),

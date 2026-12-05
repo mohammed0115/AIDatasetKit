@@ -23,6 +23,7 @@ import pandas as pd
 
 from aidatasetkit.core.arguments import is_option, require_instance, require_label
 from aidatasetkit.core.exceptions import TransformResourceLimitError, ValidationError
+from aidatasetkit.core.limits import KitLimits, resolve_limits
 from aidatasetkit.core.serialization import text_keyed
 from aidatasetkit.statistics.frequency import require_no_bool_number_merge
 
@@ -298,7 +299,7 @@ def split_multi_value(
     *,
     policy: MultiValuePolicy | None = None,
     id_column: str | None = None,
-    limits: MultiValueLimits | None = None,
+    limits: MultiValueLimits | KitLimits | None = None,
 ) -> MultiValueSplit:
     """Explode one multi-value text column into one row per value.
 
@@ -318,11 +319,7 @@ def split_multi_value(
         if policy is None
         else require_instance(policy, MultiValuePolicy, name="policy")
     )
-    limits = (
-        MultiValueLimits()
-        if limits is None
-        else require_instance(limits, MultiValueLimits, name="limits")
-    )
+    limits = resolve_limits(limits, MultiValueLimits)
     if not isinstance(frame, pd.DataFrame):
         raise ValidationError("split_multi_value requires a pandas DataFrame.")
     if frame.columns.duplicated().any():
@@ -427,7 +424,7 @@ def multi_value_frequencies(
     *,
     by: str | None = None,
     policy: MultiValuePolicy | None = None,
-    limits: MultiValueLimits | None = None,
+    limits: MultiValueLimits | KitLimits | None = None,
     top: int | None = None,
 ) -> MultiValueFrequencies:
     """Count values of a multi-value column, overall or within groups of ``by``.

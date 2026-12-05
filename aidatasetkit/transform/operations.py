@@ -13,6 +13,7 @@ from aidatasetkit.core.exceptions import (
     TransformResourceLimitError,
     ValidationError,
 )
+from aidatasetkit.core.digits import PHONE_LIKE, has_non_ascii_digits, normalize_digits
 from aidatasetkit.transform.output import HandlerOutput
 from aidatasetkit.transform.types import (
     CAST_COLUMNS,
@@ -228,21 +229,30 @@ def cast_columns(frame: pd.DataFrame, parameters: Mapping[str, Any]) -> HandlerO
     on_error = parameters.get("on_error", "raise")
     if not isinstance(casts, tuple) or not casts:
         raise ValidationError("cast_columns requires a non-empty 'casts' tuple.")
+    normalize = bool(parameters.get("normalize_digits", False))
     out = frame.copy()
     converted = 0
     nulled = 0
+    warnings: list[str] = []
     for item in casts:
         column = item["column"]
         to_type = item["to"]
         if column not in out.columns:
             raise ValidationError(f"cast_columns references missing column {column!r}.")
         series = out[column]
+        if to_type in ("number", "integer"):
+            series = _prepare_numeric_text(
+                series, column, on_error=on_error, normalize=normalize, warnings=warnings
+            )
         new_series, n_ok, n_null = _cast_series(series, to_type, on_error=on_error)
+        if to_type in ("number", "integer") and n_null:
+            warnings.append(f"cast_failed:{column}:{n_null}")
         out[column] = new_series
         converted += n_ok
         nulled += n_null
     return HandlerOutput(
         frame=out,
+        warnings=tuple(warnings),
         metrics=MappingProxyType(
             {
                 "cast_success_count": int(converted),
@@ -360,6 +370,50 @@ def _cast_series(
     if to_type == "date":
         return _cast_date(series, on_error=on_error)
     raise ValidationError(f"Unsupported cast type {to_type!r}.")
+
+
+def _prepare_numeric_text(
+    series: pd.Series,
+    column: str,
+    *,
+    on_error: str,
+    normalize: bool,
+    warnings: list[str],
+) -> pd.Series:
+    """Digit normalisation and the phone guard ahead of a numeric cast.
+
+    Only object and string columns are inspected; a numeric column is returned
+    as it is. Values are never quoted in a message or a warning.
+    """
+    if not (pd.api.types.is_object_dtype(series) or pd.api.types.is_string_dtype(series)):
+        return series
+    present = series.dropna()
+    if present.empty:
+        return series
+    texts = present[[isinstance(value, str) for value in present]]
+    phone = texts.str.fullmatch(PHONE_LIKE.pattern)
+    phone_count = int(phone.sum()) if len(texts) else 0
+    if phone_count:
+        if on_error == "raise":
+            raise ValidationError(
+                f"cast_columns will not cast column {column!r} to a number: "
+                f"{phone_count} value(s) look like phone numbers (a '+' and 8 to 15 "
+                "digits), which would lose the '+'. Keep the column as text."
+            )
+        series = series.mask(series.index.isin(phone[phone].index), pd.NA)
+        warnings.append(f"cast_phone_like:{column}:{phone_count}")
+    if normalize:
+        return series.map(normalize_digits, na_action="ignore")
+    arabic = int(sum(1 for value in texts if has_non_ascii_digits(value)))
+    if arabic:
+        if on_error == "raise":
+            raise ValidationError(
+                f"cast_columns could not convert {arabic} value(s) in column {column!r} "
+                "to number: they are written with Arabic-Indic digits. Pass "
+                "normalize_digits=True to read them."
+            )
+        warnings.append(f"cast_non_ascii_digits:{column}:{arabic}")
+    return series
 
 
 def _cast_number(

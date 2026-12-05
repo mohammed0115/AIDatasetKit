@@ -53,9 +53,10 @@ from types import MappingProxyType
 
 import pandas as pd
 
-from aidatasetkit.core.arguments import is_option, require_instance
+from aidatasetkit.core.arguments import is_option
 from aidatasetkit.core.exceptions import ConfigurationError, ValidationError
 from aidatasetkit.core.fingerprint import dataset_fingerprint, schema_fingerprint
+from aidatasetkit.core.limits import KitLimits, resolve_limits
 from aidatasetkit.core.timeout import check_deadline, operation_deadline
 from aidatasetkit.transform.executor import (
     _enforce_limits,
@@ -128,7 +129,43 @@ def chunking_refusal(operation: TransformOperation) -> str | None:
             isinstance(item, Mapping) and item.get("to") == "date" for item in casts
         ):
             return "casting to date infers a format from the values seen, which differs by chunk"
+    if op_id == PARSE_DATES:
+        formats = parameters.get("formats")
+        if isinstance(formats, tuple) and len(formats) > 1:
+            return (
+                "parse_dates with several formats reports mixed formats over the "
+                "whole column, which no single chunk sees"
+            )
     return None
+
+
+#: Warnings of the form ``<prefix>:<column>:<count>`` whose counts add up across
+#: chunks, so a chunked run reports the same totals as a whole-frame run.
+_COUNTED_WARNINGS = frozenset(
+    {
+        "cast_failed",
+        "cast_non_ascii_digits",
+        "cast_phone_like",
+        "parse_dates_failed",
+    }
+)
+
+
+def _merge_counted(warnings: list[str]) -> tuple[str, ...]:
+    """Deduplicate, summing the counts of :data:`_COUNTED_WARNINGS` per column."""
+    totals: dict[str, int] = {}
+    merged: list[str] = []
+    for warning in warnings:
+        prefix = warning.split(":", 1)[0]
+        head, _, tail = warning.rpartition(":")
+        if prefix in _COUNTED_WARNINGS and head and tail.isdigit():
+            if head not in totals:
+                merged.append(head)
+                totals[head] = 0
+            totals[head] += int(tail)
+        elif warning not in merged:
+            merged.append(warning)
+    return tuple(f"{item}:{totals[item]}" if item in totals else item for item in merged)
 
 
 def is_chunkable_operation(operation: TransformOperation | str) -> bool:
@@ -147,7 +184,7 @@ def apply_transform_chunked(
     operation: TransformOperation,
     *,
     chunk_rows: int = 10_000,
-    limits: TransformLimits | None = None,
+    limits: TransformLimits | KitLimits | None = None,
     timeout_seconds: float | None = None,
 ) -> TransformResult:
     """Apply a row-local transform in chunks; the result equals ``apply_transform``.
@@ -172,11 +209,7 @@ def apply_transform_chunked(
     if not isinstance(chunk_rows, int) or isinstance(chunk_rows, bool) or chunk_rows < 1:
         raise ValidationError("chunk_rows must be a positive integer.")
 
-    policy = (
-        TransformLimits()
-        if limits is None
-        else require_instance(limits, TransformLimits, name="limits")
-    )
+    policy = resolve_limits(limits, TransformLimits)
     _reject_duplicate_columns(frame)
     _enforce_limits(frame, policy)
 
@@ -223,7 +256,7 @@ def apply_transform_chunked(
             output_fingerprint=dataset_fingerprint(combined),
             input_schema_fingerprint=schema_fingerprint(frame),
             output_schema_fingerprint=schema_fingerprint(combined),
-            warnings=tuple(dict.fromkeys(warnings)),
+            warnings=_merge_counted(warnings),
             metrics=MappingProxyType(metrics),
         )
 

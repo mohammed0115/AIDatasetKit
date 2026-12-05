@@ -26,13 +26,14 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
-from aidatasetkit.core.arguments import require_instance, require_iterator
+from aidatasetkit.core.arguments import require_iterator
 from aidatasetkit.core.exceptions import (
     KeyLimitError,
     MalformedInputError,
     RecordLimitError,
     ValidationError,
 )
+from aidatasetkit.core.limits import KitLimits, resolve_limits
 
 __all__ = ["FlattenLimits", "FlattenedRecords", "flatten_records"]
 
@@ -79,7 +80,7 @@ def flatten_records(
     *,
     separator: str = ".",
     list_join: str | None = None,
-    limits: FlattenLimits | None = None,
+    limits: FlattenLimits | KitLimits | None = None,
 ) -> FlattenedRecords:
     """Flatten nested mappings inside each record into dotted column names.
 
@@ -93,11 +94,7 @@ def flatten_records(
         raise MalformedInputError("separator must be a non-empty string.")
     if list_join is not None and (not isinstance(list_join, str) or list_join == ""):
         raise MalformedInputError("list_join must be a non-empty string or None.")
-    limits = (
-        FlattenLimits()
-        if limits is None
-        else require_instance(limits, FlattenLimits, name="limits")
-    )
+    limits = resolve_limits(limits, FlattenLimits)
     out: list[dict[str, Any]] = []
     columns: dict[str, None] = {}
     nested: dict[str, None] = {}

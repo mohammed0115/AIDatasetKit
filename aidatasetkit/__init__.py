@@ -19,6 +19,7 @@ from aidatasetkit.core import (
     Estimator,
     Interpretability,
     KitConfig,
+    KitLimits,
     PreprocessingProfile,
     ProbabilisticEstimator,
     RunMetadata,
@@ -56,6 +57,10 @@ def __getattr__(name: str):
         from aidatasetkit.facade import AIDataFacade
 
         return AIDataFacade
+    if name == "DomainRule":
+        from aidatasetkit.profiling.context import DomainRule
+
+        return DomainRule
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
@@ -75,9 +80,11 @@ __all__ = [
     "Backend",
     "ColumnKind",
     "ColumnKinds",
+    "DomainRule",
     "Estimator",
     "Interpretability",
     "KitConfig",
+    "KitLimits",
     "PreprocessingProfile",
     "ProbabilisticEstimator",
     "RunMetadata",

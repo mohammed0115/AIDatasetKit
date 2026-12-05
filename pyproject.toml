@@ -102,6 +102,9 @@ aidatasetkit = ["py.typed", "schemas/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# The documented command is plain `pytest` from a source checkout: the tests
+# import `tests.*` helpers and the package from the repository root (ADK-10).
+pythonpath = ["."]
 addopts = "-ra --strict-markers --strict-config"
 filterwarnings = [
     # Warnings gate (G11-18): every warning fails the test that raised it,

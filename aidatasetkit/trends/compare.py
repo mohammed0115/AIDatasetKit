@@ -31,13 +31,14 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from aidatasetkit.core.arguments import is_option, missing_labels, require_instance, require_int
+from aidatasetkit.core.arguments import is_option, missing_labels, require_int
 from aidatasetkit.core.exceptions import (
     SchemaError,
     TrendsResourceLimitError,
     ValidationError,
 )
 from aidatasetkit.core.fingerprint import dataset_fingerprint
+from aidatasetkit.core.limits import KitLimits, resolve_limits
 from aidatasetkit.transform import TransformLimits, apply_join, join_tables_operation
 from aidatasetkit.trends.types import PERIOD_FREQUENCIES, PeriodSpec, TemporalLimits
 from aidatasetkit.trends._validation import require_frame as _require_frame, unique_names as _unique_names
@@ -170,7 +171,7 @@ def period_over_period(
     week_anchor: str = "MON",
     comparison_incomplete: bool = False,
     baseline_incomplete: bool = False,
-    limits: TemporalLimits | None = None,
+    limits: TemporalLimits | KitLimits | None = None,
 ) -> ComparisonResult:
     """Compare each period to the calendar period ``lag`` steps earlier (G5-01)."""
     if require_int(lag, name="lag") < 1:
@@ -182,11 +183,7 @@ def period_over_period(
     _require_frame(frame)
     groups = _unique_names(group_by or (), field="group_by", allow_empty=True)
     _require_columns(frame, [period_column, value_column, *groups])
-    policy = (
-        TemporalLimits()
-        if limits is None
-        else require_instance(limits, TemporalLimits, name="limits")
-    )
+    policy = resolve_limits(limits, TemporalLimits)
     _enforce_input_limits(frame, policy)
 
     _require_numeric_values(frame[value_column], value_column)
@@ -280,7 +277,7 @@ def compare_periods(
     group_by: Sequence[str] | None = None,
     comparison_incomplete: bool = False,
     baseline_incomplete: bool = False,
-    limits: TemporalLimits | None = None,
+    limits: TemporalLimits | KitLimits | None = None,
 ) -> ComparisonResult:
     """Compare two explicit calendar period labels (G5-01 explicit baseline)."""
     _require_frame(frame)
@@ -292,11 +289,7 @@ def compare_periods(
         raise ValidationError("baseline_period and comparison_period must differ.")
     groups = _unique_names(group_by or (), field="group_by", allow_empty=True)
     _require_columns(frame, [period_column, value_column, *groups])
-    policy = (
-        TemporalLimits()
-        if limits is None
-        else require_instance(limits, TemporalLimits, name="limits")
-    )
+    policy = resolve_limits(limits, TemporalLimits)
     _enforce_input_limits(frame, policy)
 
     _require_numeric_values(frame[value_column], value_column)
@@ -375,7 +368,7 @@ def before_after(
     group_by: Sequence[str] | None = None,
     comparison_incomplete: bool = False,
     baseline_incomplete: bool = False,
-    limits: TemporalLimits | None = None,
+    limits: TemporalLimits | KitLimits | None = None,
 ) -> ComparisonResult:
     """Before vs after using explicit period labels (G5-12)."""
     result = compare_periods(
@@ -414,17 +407,13 @@ def actual_vs_target(
     actual_column: str,
     target_column: str,
     group_by: Sequence[str] | None = None,
-    limits: TemporalLimits | None = None,
+    limits: TemporalLimits | KitLimits | None = None,
 ) -> ComparisonResult:
     """Compare actual versus target columns (G5-13). Target is the baseline."""
     _require_frame(frame)
     groups = _unique_names(group_by or (), field="group_by", allow_empty=True)
     _require_columns(frame, [actual_column, target_column, *groups])
-    policy = (
-        TemporalLimits()
-        if limits is None
-        else require_instance(limits, TemporalLimits, name="limits")
-    )
+    policy = resolve_limits(limits, TemporalLimits)
     _enforce_input_limits(frame, policy)
 
     _require_numeric_values(frame[actual_column], actual_column)

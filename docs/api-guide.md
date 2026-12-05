@@ -27,7 +27,7 @@ to install; nothing is imported until the feature is used.
 |---|---|---|---|---|
 | Load files, frames, records | `aidatasetkit.ingestion` | `load_table`, `IngestionLimits`, `flatten_records` | `LoadedTable` (`.frame`, `.metadata`), `FlattenedRecords` | `01_ingestion.py` |
 | Declare and check a schema | `aidatasetkit.contracts` | `SchemaContract`, `check_schema_contract`, `load_schema_contract` | `SchemaContractReport` | — |
-| Profile and quality | `aidatasetkit.profiling` | `DataProfiler().profile`, `DataQualityInspector().inspect`, `profile_delimited_chunks` | `DatasetProfile`, `QualityReport` | `02_profiling.py` |
+| Profile and quality | `aidatasetkit.profiling` | `DataProfiler().profile`, `DataQualityInspector().inspect` (with `domain_rules=[DomainRule(...)]`), `profile_delimited_chunks` | `DatasetProfile`, `QualityReport` | `02_profiling.py` |
 | Clean and transform | `aidatasetkit.transform` | `*_operation` builders, `apply_transform`, `TransformPipeline().run`, `split_multi_value`, `multi_value_frequencies` | `TransformResult`, `TransformPipelineResult`, `MultiValueSplit`, `MultiValueFrequencies` | `03_cleaning.py` |
 | Statistics | `aidatasetkit.statistics` | `StatisticsEngine`, `correlation`, `ttest_independent`, `mann_whitney_u`, `categorical_association`, `multivariate_summary`, `build_eda_report` | typed result dataclasses | `04_statistics.py` |
 | Trends and forecasting | `aidatasetkit.trends` | `aggregate_by_period`, `period_over_period`, `detect_trend`, `seasonality_indicators`, `compare_segments`, `financial_trend`, `forecast`, `backtest_forecast` | `TemporalResult`, `TrendResult`, `FinancialTrendResult`, `ForecastResult` | `05_trends_forecast.py` |

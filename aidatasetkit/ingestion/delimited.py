@@ -421,6 +421,7 @@ def _validate(
     names: list[str] = []
     anything = False
     field_limit = limits.max_field_length
+    record_field_limit = _per_record_field_limit(field_limit, data)
     try:
         try:
             with _open_text(path, encoding, data) as handle:
@@ -428,12 +429,12 @@ def _validate(
                 for record in reader:
                     if not record:
                         continue
-                    if field_limit is not None:
-                        longest = max(map(len, record))
-                        if longest > field_limit:
+                    if record_field_limit is not None:
+                        longest = len(max(record, key=len))
+                        if longest > record_field_limit:
                             raise FieldLengthLimitError(
                                 f"{path.name} exceeds the field-length limit ({longest} > {field_limit}).",
-                                limit_name="max_field_length", configured_limit=field_limit,
+                                limit_name="max_field_length", configured_limit=record_field_limit,
                                 observed_value=longest, input_kind="file",
                             )
                     records += 1
@@ -496,6 +497,25 @@ def _validate(
             f"{path.name} has a header row and no data rows; there is nothing to audit."
         )
     return records - 1, width or 0, resolved, blanks
+
+
+def _per_record_field_limit(field_limit: int | None, data: bytes | None) -> int | None:
+    """``field_limit``, or None when no field of ``data`` can exceed it (ADK-11).
+
+    Without a quote character a field never spans a line break, and a field's
+    characters are at most its bytes in every supported encoding, so when the
+    longest line in bytes is within the limit the per-record check is skipped.
+    A quoted or unread file keeps the check on every record.
+    """
+    if field_limit is None or data is None or b'"' in data:
+        return field_limit
+    import numpy as np
+
+    raw = np.frombuffer(data, dtype=np.uint8)
+    breaks = np.flatnonzero((raw == 0x0A) | (raw == 0x0D))
+    edges = np.concatenate(([-1], breaks, [raw.size]))
+    longest_line = int((np.diff(edges) - 1).max()) if edges.size > 1 else 0
+    return None if longest_line <= field_limit else field_limit
 
 
 def _checked_header(path: Path, cells: list[str]) -> tuple[tuple[str, ...], tuple[int, ...]]:

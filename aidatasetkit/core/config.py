@@ -45,8 +45,14 @@ class KitConfig:
             numeric features. 10 is the conventional cutoff in regression
             diagnostics; a VIF below it is never flagged regardless of how the
             rest of the threshold is read.
-        imbalance_threshold: Minority-class fraction below which accuracy is
-            reported as potentially misleading.
+        imbalance_threshold: Smallest acceptable ratio of the rarest class's
+            row count to the largest class's row count. Below it the target is
+            reported as imbalanced and accuracy as potentially misleading. The
+            default 0.2 reports a largest class with more than five times the
+            rows of the rarest. Relative to balance, so a balanced target is
+            never reported whatever its number of classes (D-069; before it
+            this was an absolute share of rows, which flagged every balanced
+            target with more than five classes).
         dense_encoding_warning_categories: Total one-hot category count above
             which a dense-only model is reported as a memory risk.
         numeric_text_ratio_threshold: Fraction of a text column's values that must

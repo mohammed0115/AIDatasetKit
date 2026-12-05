@@ -42,12 +42,14 @@ import datetime as _datetime
 import json
 import math
 from collections.abc import Mapping, Sequence
+from decimal import Decimal
 from enum import Enum
 from typing import Any
 
 import numpy as np
 import pandas as pd
 
+from aidatasetkit.core.decimals import float_holds_exactly
 from aidatasetkit.core.exceptions import SerializationError
 
 __all__ = [
@@ -157,6 +159,8 @@ def canonical(value: Any, *, path: str = "$") -> Any:
         return _canonical_float(float(value), path)
     if isinstance(value, (_datetime.datetime, _datetime.date)):
         return value.isoformat()
+    if isinstance(value, Decimal):
+        return _canonical_decimal(value, path)
 
     # Before the refusals: a numpy scalar exposes __array__ like an array does,
     # and it is a number. Zero dimensions is what separates the two, and a value
@@ -213,6 +217,18 @@ def _canonical_float(value: float, path: str) -> float | None:
             "represent. Record it as a string or a count instead."
         )
     return value
+
+
+def _canonical_decimal(value: Decimal, path: str) -> float | None:
+    """A ``Decimal`` as a JSON number when float64 holds it exactly (ADK-6)."""
+    if value.is_nan():
+        return None
+    if not float_holds_exactly(value):
+        raise SerializationError(
+            f"{path} is a Decimal with more significant digits than a JSON number "
+            "(float64) holds, so writing it would round it. Record it as a string."
+        )
+    return _canonical_float(float(value), path)
 
 
 def canonical_json(value: Any, *, indent: int | None = 2) -> str:

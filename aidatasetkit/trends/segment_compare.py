@@ -23,11 +23,11 @@ from aidatasetkit.core.exceptions import (
 )
 from aidatasetkit.core.arguments import (
     is_option,
-    require_instance,
     require_label,
     require_label_list,
 )
 from aidatasetkit.core.fingerprint import dataset_fingerprint
+from aidatasetkit.core.limits import KitLimits, resolve_limits
 from aidatasetkit.statistics import StatisticsEngine
 from aidatasetkit.statistics.guards import to_numeric_strict
 from aidatasetkit.trends.compare import absolute_change, percentage_change
@@ -91,7 +91,7 @@ def compare_segments(
     statistic: str = "mean",
     weighted: bool = False,
     weight_column: str | None = None,
-    limits: TemporalLimits | None = None,
+    limits: TemporalLimits | KitLimits | None = None,
 ) -> SegmentComparisonResult:
     """Compare numeric metrics between two explicit segment values (G5-11).
 
@@ -120,8 +120,7 @@ def compare_segments(
     value_columns = require_label_list(value_columns, name="value_columns")
     if weight_column is not None:
         require_label(weight_column, name="weight_column")
-    if limits is not None:
-        require_instance(limits, TemporalLimits, name="limits")
+    limits = resolve_limits(limits, TemporalLimits)
     if not is_option(statistic, ("mean", "sum", "count"), name="statistic"):
         raise ValidationError("statistic must be one of mean/sum/count.")
     if weighted:

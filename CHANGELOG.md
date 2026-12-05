@@ -6,6 +6,150 @@ Versions before `1.0` may change public interfaces and the artifact schema; see
 
 ## Unreleased (changes since 0.1.0a1)
 
+### Second downstream consumer assessment (ADK-1..16, D-074..D-089)
+
+The "transform recipe KeyError" it reported is NEW-DOC-001, already fixed
+(see Fixed below). ADK-14 (optional scipy / scikit-learn) is deferred (D-087).
+
+**Behaviour changes**
+
+- **ADK-1 (D-074).** `cast_columns_operation(..., normalize_digits=True)` reads
+  Arabic-Indic (U+0660-0669) and Eastern Arabic-Indic (U+06F0-06F9) digits and
+  the Arabic decimal (U+066B) and thousands (U+066C) separators in number and
+  integer casts. Without it such values used to become missing silently; now
+  `on_error='raise'` raises with a hint and `'null'` warns
+  `cast_non_ascii_digits:<col>:<n>`. Every value a null-mode numeric cast turns
+  into a missing value is warned as `cast_failed:<col>:<n>` (no value quoted).
+  `possible_numeric_stored_as_text` counts Arabic-digit values
+  (`non_ascii_digit_count`) and says how to read them.
+- **ADK-2 (D-075).** `export_csv(bom=False, line_terminator="\n")` (also
+  `write_neutralized_csv`): `bom=True` writes `utf-8-sig` for Excel; the line
+  ending is `"\n"` on every platform or `"\r\n"`, anything else is a
+  `ValidationError`. **Migration:** on Windows CSV exports (and
+  `aidatasetkit transform`) used `\r\n`; pass `line_terminator="\r\n"`.
+- **ADK-3 (D-076).** `parse_dates` counts and warns failures
+  (`parse_dates_failed:<col>:<n>`, it was silent under `on_error='null'`),
+  accepts `formats=[...]` tried in order (exactly one of `format`/`formats`),
+  warns `mixed_date_formats:<col>:...`, and refuses (`raise`) or warns
+  (`ambiguous_dates`, `null`) a value two formats read as different dates. A
+  parse with several formats is not chunked.
+- **ADK-4 (D-077).** AI analytical contexts keep column names: a serialised
+  column label (`{name, label_type}`) is no longer redacted as if it were a
+  person's name, and `result_privacy.column_treatment` keeps its decisions
+  (they were replaced by `[redacted]` for personal-looking columns). Values are
+  still withheld exactly as before; a column name shaped like an e-mail address
+  or phone number is still withheld.
+- **ADK-6 (D-079).** A `decimal.Decimal` column is NUMERIC everywhere (numeric
+  profile and checks; no false `possible_numeric_stored_as_text`); measurements
+  are float64 with a new info finding `decimal_precision_loss`; `sum`, `min`,
+  `max` stay exact Decimal; canonical JSON writes an exactly representable
+  Decimal as a number (NaN as null) and refuses infinities and longer values;
+  result-table cells keep the exact text.
+- **ADK-7 (D-080).** Phone-like values (`+` and 8-15 digits) stay text on CSV/TSV
+  load (with a load note; they became int64 without the `+`), a numeric cast
+  refuses them (or warns `cast_phone_like:<col>:<n>` under `'null'`), and
+  `possible_numeric_stored_as_text` no longer suggests converting them.
+- **ADK-8 (D-081).** New check `id_column_not_unique` (warning, review) when a
+  declared `id_column` has repeated or missing identifiers; counts only.
+  `DEFAULT_CHECKS` now has 17 checks (with ADK-6's `check_decimal_precision`).
+- **ADK-9 (D-082).** The CLI no longer crashes printing non-Latin column names on
+  a console that cannot encode them (cp1252): non-UTF-8 stdout/stderr use
+  `errors="backslashreplace"`.
+- **ADK-11 (D-084).** `load_table` on CSV/TSV is about 1.8x faster (CPU) on a
+  200k-row file with a code column and about 2x on all-numeric files, with the
+  same tables and warnings (vectorised byte gates and token count, narrower
+  code re-read, length test skipped when no line can exceed it). A control
+  space (`\v`, `\f`, `\x1c`-`\x1f`) before a leading zero now marks a code
+  like a space does. New benchmark case `ingest_csv_codes`. Recorded run
+  (`docs/evidence/remediation/ADK_11/`): `ingest_csv` at 100k rows 1.44 s →
+  0.85 s median; peak traced memory 22 → 60 MiB (byte masks over the file
+  snapshot, bounded by `max_source_bytes`).
+
+**Added**
+
+- **ADK-5 (D-078).** `aggregate_by_period(timezone="Asia/Riyadh",
+  naive_timezone=None)` (also on the facade): periods follow that zone's wall
+  clock; naive values are refused unless `naive_timezone` names their zone;
+  DST gaps/overlaps and unknown zones raise. Warnings
+  `timezone_converted:<zone>`, `timezone_naive_localized:<zone>`; `parameters`
+  always records both (null by default).
+- **ADK-12 (D-085).** `aidatasetkit.KitLimits`: one row/column/cell/byte budget
+  accepted wherever `IngestionLimits`, `TransformLimits`, `TemporalLimits`,
+  `DiscoveryLimits`, `MultiValueLimits` or `FlattenLimits` is;
+  `KitLimits.for_shape(rows, columns)`; `kit.to(IngestionLimits, **overrides)`
+  converts it for one layer (resolved by class name, so `core` imports no layer).
+  Defaults unchanged.
+- **ADK-13 (D-086).** `DomainRule` exported from `aidatasetkit` and
+  `aidatasetkit.profiling`.
+- **ADK-15 (D-088).** `render_report(artifact, language="ar")` writes
+  `<html lang="ar" dir="rtl">` and Arabic headings (English output
+  byte-identical); `export_excel(right_to_left=True)`; new
+  `aidatasetkit.core.messages` catalogue (en default and fallback, small ar
+  catalogue). Finding messages and data are not translated.
+- **ADK-10 (D-083).** Plain `pytest` works from a source checkout
+  (`pythonpath = ["."]`); test IDs are stable across processes and collection
+  fails on an ID holding a memory address.
+
+**Docs**
+
+- **ADK-16 (D-089).** `serialized_size_bytes()` is a method (USER_GUIDE fixed,
+  docstring expanded); RELEASE_NOTES_0.1.0a1 carries a dated correction: the
+  lightgbm floor of 0.1.0a1 is 4.6.0, as tagged.
+
+### Changed (behaviour)
+
+Items from a downstream consumer's feedback (NEW-CF-001..004, D-069..D-072).
+
+- **NEW-CF-001 (D-069).** `class_imbalance` is judged relative to balance:
+  `KitConfig.imbalance_threshold` is now the smallest acceptable ratio of the
+  rarest class's row count to the largest class's row count (default `0.2`:
+  reported when the largest class has more than five times the rows of the
+  rarest). It was an absolute share of rows, so every perfectly balanced
+  target with more than five classes was reported (10 classes x 10 rows:
+  "rarest class covers 10.0% of rows, below the configured 20% threshold").
+  A balanced target is now never reported. Details gain
+  `minority_to_majority_ratio` and `majority_ratio`; the recommendation quotes
+  the largest class's share (it quoted `1 - minority share`, wrong for more
+  than two classes). **Migration:** a binary target whose minority share is
+  between 16.7% and 20% is no longer reported at the default; pass
+  `KitConfig(imbalance_threshold=0.25)` to keep the old binary cut exactly
+  (a share below 20% is a ratio below 0.25).
+- **NEW-CF-002 (D-070).** An `info` finding never raises the verdict, even
+  when it carries `requires_review` (rule 3 of `decide_verdict` now counts only
+  `warning` and above). It is still recorded and still listed among the review
+  items. Before, every `possible_outliers` finding (info) was a verdict reason,
+  so a clean table came back `review_required` (in the reported case 60
+  reasons on 88 columns) and `aidatasetkit audit` exited 2 under the default
+  `--fail-on review`. `possible_outliers` on a column whose finite values all
+  lie in `[0, 1]` (a proportion, a share, a normalised histogram bin) is
+  reported with `requires_review=False` and `bounded_unit_interval: true`, its
+  fences clipped to `[0, 1]` (the Tukey values are kept as `tukey_lower` and
+  `tukey_upper`). **Migration:** a CI gate that relied on outliers to stop a
+  build no longer stops; declare the bound with a domain rule
+  (`domain_rule_violation` is a warning) if a value must not occur.
+
+### Added
+
+- **NEW-CF-003 (D-071).** Above 50 numeric features, where the variance
+  inflation check declines (`multicollinearity_not_assessed`), a rank check
+  still runs: one thin SVD of the centred, unit-length columns (O(n x p^2), at
+  most 500 columns and 2,000,000 cells, evenly spaced row subset beyond that).
+  A singular value below `1e-7` of the largest is reported as
+  `possible_linear_dependence` (warning, review) with `rank`, `rank_deficit`,
+  `condition_number` and the `dependent_columns`, so exact dependence such as
+  histogram bins summing to one is no longer missed on a wide table.
+  `multicollinearity_not_assessed` gains `rank_checked` and
+  `rank_column_limit`. At 50 features or fewer nothing changes (the VIF check
+  already reports an exact dependence).
+- **NEW-CF-004 (D-072).** `AuditBuilder(reveal_numeric_dominant_values=True)`
+  and `aidatasetkit audit --reveal-numeric-dominant`: with redaction still on,
+  a column's most frequent value is shown in plain text when it is a finite
+  number (not a boolean, not text), in the column evidence and in the
+  `constant_column` and `near_constant_column` findings; everything else stays
+  a digest. Off by default (unchanged). Recorded as
+  `reveal_numeric_dominant_values: true` in the settings, and so in the config
+  fingerprint, only when on; default runs keep their fingerprint.
+
 ### Fixed
 
 - **NEW-DOC-001.** `aidatasetkit transform`: a recipe step that left out a

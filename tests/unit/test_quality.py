@@ -449,6 +449,9 @@ class TestMulticollinearityIsRobust:
         assert issues[0].details == {
             "eligible_columns": _VIF_MAX_COLUMNS + 1,
             "column_limit": _VIF_MAX_COLUMNS,
+            # NEW-CF-003: an exact-dependence rank check still runs.
+            "rank_checked": True,
+            "rank_column_limit": 500,
         }
 
     def test_exactly_at_the_column_limit_is_still_assessed(self):
@@ -606,7 +609,7 @@ class TestInspector:
 
     def test_the_default_check_set_is_exposed(self, inspector):
         assert inspector.checks == DEFAULT_CHECKS
-        assert len(DEFAULT_CHECKS) == 15
+        assert len(DEFAULT_CHECKS) == 17  # ADK-8 id uniqueness, ADK-6 decimal precision
 
     def test_a_supplied_profile_is_reused(self, inspector, clean_frame):
         profile = DataProfiler().profile(clean_frame)

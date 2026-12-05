@@ -17,7 +17,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from aidatasetkit.core.arguments import is_option, missing_labels, require_instance
+from aidatasetkit.core.arguments import is_option, missing_labels
 from aidatasetkit.core.exceptions import (
     SchemaError,
     TrendsResourceLimitError,
@@ -25,6 +25,7 @@ from aidatasetkit.core.exceptions import (
     ValidationTypeError,
 )
 from aidatasetkit.core.fingerprint import dataset_fingerprint
+from aidatasetkit.core.limits import KitLimits, resolve_limits
 from aidatasetkit.trends.types import TemporalLimits
 from aidatasetkit.trends._validation import require_frame as _require_frame, unique_names as _unique_names
 
@@ -83,7 +84,7 @@ def rolling_metrics(
     order_by: str,
     group_by: Sequence[str] | None = None,
     center: bool = False,
-    limits: TemporalLimits | None = None,
+    limits: TemporalLimits | KitLimits | None = None,
 ) -> RollingResult:
     """Compute trailing (or explicitly centered) observation-window metrics.
 
@@ -186,7 +187,7 @@ def moving_average(
     order_by: str,
     group_by: Sequence[str] | None = None,
     center: bool = False,
-    limits: TemporalLimits | None = None,
+    limits: TemporalLimits | KitLimits | None = None,
 ) -> RollingResult:
     """Simple moving average (G5-05) — observation-window mean."""
     result = rolling_metrics(
@@ -216,18 +217,14 @@ def moving_average(
 
 
 def _window_arguments(
-    window: int, min_periods: int | None, center: bool, limits: TemporalLimits | None
+    window: int, min_periods: int | None, center: bool, limits: TemporalLimits | KitLimits | None
 ) -> tuple[TemporalLimits, int]:
     """Validate the window arguments; return the limits policy and ``min_periods``."""
     if not isinstance(window, int) or isinstance(window, bool) or window < 1:
         raise ValidationError("window must be a positive integer (observation count).")
     if not isinstance(center, bool):
         raise ValidationTypeError(f"center must be a bool, got {type(center).__name__}.")
-    policy = (
-        TemporalLimits()
-        if limits is None
-        else require_instance(limits, TemporalLimits, name="limits")
-    )
+    policy = resolve_limits(limits, TemporalLimits)
     if policy.max_window is not None and window > policy.max_window:
         raise TrendsResourceLimitError(
             f"window exceeds max_window ({window} > {policy.max_window}).",

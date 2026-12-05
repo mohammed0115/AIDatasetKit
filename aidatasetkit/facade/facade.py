@@ -45,6 +45,7 @@ from aidatasetkit.core.exceptions import (
     TrainingError,
     WorkflowStateError,
 )
+from aidatasetkit.core.limits import KitLimits
 from aidatasetkit.core.types import (
     DatasetProfile,
     QualityReport,
@@ -653,7 +654,7 @@ class AIDataFacade:
         right: pd.DataFrame,
         contract: RelationshipContract,
         *,
-        limits: TransformLimits | None = None,
+        limits: TransformLimits | KitLimits | None = None,
     ) -> ValidatedJoinResult:
         """Delegate to :func:`~aidatasetkit.transform.apply_validated_join` (G7-W2)."""
         from aidatasetkit.transform import apply_validated_join
@@ -668,7 +669,7 @@ class AIDataFacade:
         self,
         datasets: Mapping[str, pd.DataFrame],
         *,
-        limits: DiscoveryLimits | None = None,
+        limits: DiscoveryLimits | KitLimits | None = None,
         include_composites: bool = True,
         min_overlap_rate: float = 0.05,
     ) -> DiscoveryReport:
@@ -697,7 +698,7 @@ class AIDataFacade:
         aggregations: Sequence[Mapping[str, str]],
         fact_side: str = "right",
         unmatched_facts: str = "report",
-        limits: TransformLimits | None = None,
+        limits: TransformLimits | KitLimits | None = None,
     ) -> CrossDatasetAggregateResult:
         """Delegate to :func:`~aidatasetkit.transform.cross_dataset_aggregate` (G7-09)."""
         from aidatasetkit.transform import cross_dataset_aggregate
@@ -728,7 +729,7 @@ class AIDataFacade:
         comparison_label: str = "comparison",
         require_schema_compatibility: bool = True,
         unit_columns: Sequence[str] | None = None,
-        limits: TemporalLimits | None = None,
+        limits: TemporalLimits | KitLimits | None = None,
     ) -> CrossDatasetCompareResult:
         """Delegate to :func:`~aidatasetkit.trends.cross_dataset_compare` (G7-10)."""
         from aidatasetkit.trends import cross_dataset_compare
@@ -765,11 +766,13 @@ class AIDataFacade:
         missing_periods: str = "omit",
         timezone_policy: str = "require_naive",
         invalid_time: str = "raise",
+        timezone: str | None = None,
+        naive_timezone: str | None = None,
         week_anchor: str = "MON",
         period_column: str = "period",
         closed_periods_only: bool = False,
         as_of: pd.Timestamp | None = None,
-        limits: TemporalLimits | None = None,
+        limits: TemporalLimits | KitLimits | None = None,
     ) -> TemporalResult:
         """Delegate to :func:`~aidatasetkit.trends.aggregate_by_period`."""
         from aidatasetkit.trends import aggregate_by_period
@@ -786,6 +789,8 @@ class AIDataFacade:
             missing_periods=missing_periods,
             timezone_policy=timezone_policy,
             invalid_time=invalid_time,
+            timezone=timezone,
+            naive_timezone=naive_timezone,
             week_anchor=week_anchor,
             period_column=period_column,
             closed_periods_only=closed_periods_only,
@@ -804,7 +809,7 @@ class AIDataFacade:
         group_by: Sequence[str] | None = None,
         comparison_incomplete: bool = False,
         baseline_incomplete: bool = False,
-        limits: TemporalLimits | None = None,
+        limits: TemporalLimits | KitLimits | None = None,
     ) -> PeriodComparisonResult:
         """Delegate to :func:`~aidatasetkit.trends.compare_periods`."""
         from aidatasetkit.trends import compare_periods
@@ -835,7 +840,7 @@ class AIDataFacade:
         week_anchor: str = "MON",
         comparison_incomplete: bool = False,
         baseline_incomplete: bool = False,
-        limits: TemporalLimits | None = None,
+        limits: TemporalLimits | KitLimits | None = None,
     ) -> PeriodComparisonResult:
         """Delegate to :func:`~aidatasetkit.trends.period_over_period`."""
         from aidatasetkit.trends import period_over_period
@@ -866,7 +871,7 @@ class AIDataFacade:
         order_by: str,
         group_by: Sequence[str] | None = None,
         center: bool = False,
-        limits: TemporalLimits | None = None,
+        limits: TemporalLimits | KitLimits | None = None,
     ) -> RollingResult:
         """Delegate to :func:`~aidatasetkit.trends.rolling_metrics`."""
         from aidatasetkit.trends import rolling_metrics
@@ -895,7 +900,7 @@ class AIDataFacade:
         min_observations: int = 3,
         flat_epsilon: float = 1e-12,
         method: str = "ols_slope",
-        limits: TemporalLimits | None = None,
+        limits: TemporalLimits | KitLimits | None = None,
     ) -> TrendResult:
         """Delegate to :func:`~aidatasetkit.trends.detect_trend`."""
         from aidatasetkit.trends import detect_trend
@@ -923,7 +928,7 @@ class AIDataFacade:
         method: str = "zscore",
         threshold: float = 3.0,
         min_observations: int = 8,
-        limits: TemporalLimits | None = None,
+        limits: TemporalLimits | KitLimits | None = None,
     ) -> AnomalyResult:
         """Delegate to :func:`~aidatasetkit.trends.temporal_anomaly_candidates`."""
         from aidatasetkit.trends import temporal_anomaly_candidates
@@ -950,7 +955,7 @@ class AIDataFacade:
         seasonal_period: int,
         group_by: Sequence[str] | None = None,
         min_cycles: int = 2,
-        limits: TemporalLimits | None = None,
+        limits: TemporalLimits | KitLimits | None = None,
     ) -> SeasonalityResult:
         """Delegate to :func:`~aidatasetkit.trends.seasonality_indicators`."""
         from aidatasetkit.trends import seasonality_indicators
@@ -976,7 +981,7 @@ class AIDataFacade:
         statistic: str = "mean",
         left_label: str = "A",
         right_label: str = "B",
-        limits: TemporalLimits | None = None,
+        limits: TemporalLimits | KitLimits | None = None,
     ) -> DatasetComparisonResult:
         """Delegate to :func:`~aidatasetkit.trends.compare_datasets` (G5-10)."""
         from aidatasetkit.trends import compare_datasets
@@ -1006,7 +1011,7 @@ class AIDataFacade:
         statistic: str = "mean",
         weighted: bool = False,
         weight_column: str | None = None,
-        limits: TemporalLimits | None = None,
+        limits: TemporalLimits | KitLimits | None = None,
     ) -> SegmentComparisonResult:
         """Delegate to :func:`~aidatasetkit.trends.compare_segments` (G5-11)."""
         from aidatasetkit.trends import compare_segments
@@ -1039,7 +1044,7 @@ class AIDataFacade:
         frequency: str | None = None,
         week_anchor: str = "MON",
         missing_target: MissingPolicy = "raise",
-        limits: TemporalLimits | None = None,
+        limits: TemporalLimits | KitLimits | None = None,
     ) -> ForecastResult:
         """Delegate to :func:`~aidatasetkit.trends.forecast`."""
         from aidatasetkit.trends import forecast
@@ -1076,7 +1081,7 @@ class AIDataFacade:
         missing_target: MissingPolicy = "raise",
         min_train: int | None = None,
         step: int = 1,
-        limits: TemporalLimits | None = None,
+        limits: TemporalLimits | KitLimits | None = None,
     ) -> BacktestResult:
         """Delegate to :func:`~aidatasetkit.trends.backtest_forecast`."""
         from aidatasetkit.trends import backtest_forecast
@@ -1310,7 +1315,7 @@ class AIDataFacade:
         group_by: Sequence[str] | None = None,
         missing_groups: str = "keep",
         missing_periods: str = "omit",
-        limits: TemporalLimits | None = None,
+        limits: TemporalLimits | KitLimits | None = None,
     ) -> FinancialTrendResult:
         """Delegate to trends.financial_trend (G12-06)."""
         from aidatasetkit.trends import financial_trend
@@ -1398,7 +1403,7 @@ class AIDataFacade:
         *,
         separator: str = ".",
         list_join: str | None = None,
-        limits: FlattenLimits | None = None,
+        limits: FlattenLimits | KitLimits | None = None,
     ) -> FlattenedRecords:
         """Delegate to ingestion.flatten_records (G12-01, G12-07)."""
         from aidatasetkit.ingestion import flatten_records
@@ -1414,7 +1419,7 @@ class AIDataFacade:
         *,
         policy: MultiValuePolicy | None = None,
         id_column: str | None = None,
-        limits: MultiValueLimits | None = None,
+        limits: MultiValueLimits | KitLimits | None = None,
     ) -> MultiValueSplit:
         """Delegate to transform.split_multi_value (G12-04)."""
         from aidatasetkit.transform import split_multi_value
@@ -1431,7 +1436,7 @@ class AIDataFacade:
         *,
         by: str | None = None,
         policy: MultiValuePolicy | None = None,
-        limits: MultiValueLimits | None = None,
+        limits: MultiValueLimits | KitLimits | None = None,
         top: int | None = None,
     ) -> MultiValueFrequencies:
         """Delegate to transform.multi_value_frequencies (G12-04)."""
@@ -1589,7 +1594,7 @@ class AIDataFacade:
         train: pd.DataFrame,
         test: pd.DataFrame | None = None,
         *,
-        limits: IngestionLimits | None = None,
+        limits: IngestionLimits | KitLimits | None = None,
     ) -> AIDataFacade:
         """Take ownership of a training frame, and optionally a test frame.
 
@@ -1638,7 +1643,7 @@ class AIDataFacade:
         train: pd.DataFrame,
         test: pd.DataFrame | None,
         *,
-        limits: IngestionLimits | None,
+        limits: IngestionLimits | KitLimits | None,
     ) -> AIDataFacade:
         """The body of :meth:`load`; refusals are recorded by the caller."""
         if self._analytics_only:

@@ -29,6 +29,7 @@ import pandas as pd
 from pandas.api import types as pdt
 
 from aidatasetkit.core.config import KitConfig
+from aidatasetkit.core.decimals import is_decimal_column
 from aidatasetkit.core.exceptions import SchemaError, ValidationError
 from aidatasetkit.core.types import ColumnKind, ColumnKinds
 
@@ -59,6 +60,9 @@ def detect_kind(series: pd.Series) -> ColumnKind:
         # the real part alone and reported as if it described the column.
         return ColumnKind.OTHER
     if pdt.is_numeric_dtype(series):
+        return ColumnKind.NUMERIC
+    if series.dtype == object and is_decimal_column(series):
+        # ADK-6: Decimal values are numbers in every layer, not labels.
         return ColumnKind.NUMERIC
     if pdt.is_string_dtype(series) or series.dtype == object:
         return ColumnKind.CATEGORICAL

@@ -845,7 +845,63 @@ compare unequal.
 
 See [training-and-comparison.md](training-and-comparison.md).
 
+## Quality findings after the downstream consumer feedback (NEW-CF-001..004)
+
+- **Verdict.** `info` findings never raise the verdict, even when flagged for
+  review (D-070). A consequence: a check that should stop a build must be
+  `warning` or above; Tukey outliers no longer do. Declare a domain rule if a
+  value must not occur.
+- **Bounded columns.** Only the unit interval is recognised: a column whose
+  finite values all lie in `[0, 1]` has its outliers reported without the
+  review flag. A percentage on `[0, 100]`, a count, or a share that happens to
+  have no value above 0.5 is not distinguished from any other column, and a
+  `[0, 1]` column that is not a share (a probability score, say) is treated as
+  bounded too. There is no way yet to declare a column compositional.
+- **Class imbalance** is a ratio of class counts (rarest / largest), not a test
+  against what a model needs; with many classes a few rare classes are
+  reported even if the overall distribution is close to uniform.
+- **Linear dependence on wide tables.** Above 50 numeric features only exact
+  (numerically exact, singular value below 1e-7 of the largest) dependence is
+  reported; strong inexact redundancy is not measured. Above 500 features the
+  rank check declines as well, and with no more complete rows than features it
+  reports nothing. The `dependent_columns` list is capped at 50 names; the
+  full count is in `involved_count`.
+- **Numeric dominant values.** See [privacy.md](privacy.md): the default digest
+  of a numeric near-constant column's dominant value is weak protection, since
+  the median and quartiles are published.
+
+## Second consumer assessment (ADK-1..16)
+
+- Digit normalisation is opt-in on numeric casts only; `load_table` has no digit
+  option, so a CSV column of Arabic-Indic digits loads as text. The ASCII comma,
+  the Arabic comma (U+060C) and percent signs are not normalised.
+- An explicitly `+`-signed integer of 8 or more digits is treated as phone-like
+  text, like an E.164 number.
+- `parse_dates` with several formats is not chunked.
+- The AI-context label rule keeps the `name` of any mapping with exactly the
+  keys `name` and `label_type` (a type name); a hand-built payload of that shape
+  is trusted as a column label.
+- Report translation covers the HTML report's structure (headings, `lang`,
+  `dir`) only; Markdown and PDF reports and finding messages stay English. No
+  CLI flag for the report language yet.
+- `load_table` remains slower than a bare `pandas.read_csv` by design (the
+  validating pass and the code re-read, R1/R6).
+- The vectorised CSV code gates (ADK-11) trade memory for time: they hold several
+  byte-sized NumPy masks over the file snapshot, so peak memory during a load
+  rises (22 → 60 MiB traced at 100k rows; of the order of several times the
+  file size, bounded by `max_source_bytes`).
+- scipy and scikit-learn remain required (ADK-14, D-087).
+
 ## Not implemented
+
+**Text dataset checks (requested, not built).** A downstream consumer asked for
+checks specific to text datasets: duplicates after Arabic-aware normalisation
+(diacritics, tatweel, alef/yaa/taa-marbuta variants, whitespace), leakage of
+near-identical texts across train/test splits, and PII detection in free text.
+None of these exists. Registered as request REQ-TEXT-001 in
+[AIDATASETKIT_EXECUTION_ROADMAP.md](AIDATASETKIT_EXECUTION_ROADMAP.md); not
+scheduled.
+
 
 Hyperparameter tuning, cross-validation orchestration, parallel model training,
 feature importance, SHAP, resampling, automatic class weighting, model

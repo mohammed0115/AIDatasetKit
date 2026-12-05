@@ -9,12 +9,13 @@ from typing import Any
 
 import pandas as pd
 
-from aidatasetkit.core.arguments import is_option, require_instance
+from aidatasetkit.core.arguments import is_option
 from aidatasetkit.core.exceptions import (
     TransformResourceLimitError,
     ValidationError,
 )
 from aidatasetkit.core.fingerprint import dataset_fingerprint, schema_fingerprint
+from aidatasetkit.core.limits import KitLimits, resolve_limits
 from aidatasetkit.transform.types import (
     JOIN_TABLES,
     TransformLimits,
@@ -127,7 +128,7 @@ def apply_join(
     right: pd.DataFrame,
     operation: TransformOperation,
     *,
-    limits: TransformLimits | None = None,
+    limits: TransformLimits | KitLimits | None = None,
 ) -> JoinResult:
     """Execute a declared join with projected-size guards and multi-input evidence."""
     if not isinstance(left, pd.DataFrame) or not isinstance(right, pd.DataFrame):
@@ -139,11 +140,7 @@ def apply_join(
             f"apply_join expects operation_id {JOIN_TABLES!r}, "
             f"got {operation.operation_id!r}."
         )
-    policy = (
-        TransformLimits()
-        if limits is None
-        else require_instance(limits, TransformLimits, name="limits")
-    )
+    policy = resolve_limits(limits, TransformLimits)
     _reject_duplicate_columns(left, "left")
     _reject_duplicate_columns(right, "right")
 

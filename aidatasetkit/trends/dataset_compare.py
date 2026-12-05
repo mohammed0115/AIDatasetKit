@@ -15,13 +15,14 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from aidatasetkit.core.arguments import is_option, require_instance, require_label_list
+from aidatasetkit.core.arguments import is_option, require_label_list
 from aidatasetkit.core.exceptions import (
     SchemaError,
     TrendsResourceLimitError,
     ValidationError,
 )
 from aidatasetkit.core.fingerprint import dataset_fingerprint, schema_fingerprint
+from aidatasetkit.core.limits import KitLimits, resolve_limits
 from aidatasetkit.statistics import StatisticsEngine
 from aidatasetkit.trends.compare import absolute_change, percentage_change
 from aidatasetkit.trends.types import TemporalLimits
@@ -83,7 +84,7 @@ def compare_datasets(
     statistic: str = "mean",
     left_label: str = "A",
     right_label: str = "B",
-    limits: TemporalLimits | None = None,
+    limits: TemporalLimits | KitLimits | None = None,
 ) -> DatasetComparisonResult:
     """Compare two datasets: schema/fingerprint identity plus numeric deltas.
 
@@ -95,11 +96,7 @@ def compare_datasets(
         raise ValidationError("compare_datasets requires two pandas DataFrames.")
     if not is_option(statistic, {"mean", "sum", "count"}, name="statistic"):
         raise ValidationError("statistic must be one of mean/sum/count.")
-    policy = (
-        TemporalLimits()
-        if limits is None
-        else require_instance(limits, TemporalLimits, name="limits")
-    )
+    policy = resolve_limits(limits, TemporalLimits)
     _enforce(left, policy, "left")
     _enforce(right, policy, "right")
 

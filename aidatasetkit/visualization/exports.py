@@ -40,6 +40,7 @@ import pandas as pd
 from aidatasetkit.core.exceptions import MissingDependencyError, ValidationError
 
 __all__ = [
+    "CSV_LINE_TERMINATORS",
     "FORMULA_PREFIXES",
     "ExportResult",
     "export_csv",
@@ -181,56 +182,111 @@ class ExportResult:
         }
 
 
+#: Line endings :func:`export_csv` accepts. ``"\n"`` is the default on every
+#: platform (ADK-2): pandas would otherwise use ``os.linesep``, so the same call
+#: wrote different bytes on Windows and on Linux.
+CSV_LINE_TERMINATORS: tuple[str, ...] = ("\n", "\r\n")
+
+
+def _csv_write_options(bom: object, line_terminator: object) -> dict[str, str]:
+    if not isinstance(bom, bool):
+        raise ValidationError(f"bom must be True or False, got {bom!r}.")
+    if not isinstance(line_terminator, str) or line_terminator not in CSV_LINE_TERMINATORS:
+        raise ValidationError(
+            "line_terminator must be '\\n' or '\\r\\n', got "
+            f"{line_terminator!r}."
+        )
+    return {
+        "encoding": "utf-8-sig" if bom else "utf-8",
+        "lineterminator": line_terminator,
+    }
+
+
 def write_neutralized_csv(
-    frame: pd.DataFrame, path: str | Path, *, neutralize_formulas: bool = True
+    frame: pd.DataFrame,
+    path: str | Path,
+    *,
+    neutralize_formulas: bool = True,
+    bom: bool = False,
+    line_terminator: str = "\n",
 ) -> tuple[str, ...]:
     """Write ``frame`` as CSV under the SEC-010 policy; return the limitation note.
 
     Shared by :func:`export_csv` and the ``aidatasetkit transform`` command so the
-    two cannot drift apart.
+    two cannot drift apart. UTF-8, without a byte-order mark unless ``bom=True``;
+    rows end with ``line_terminator`` (``"\n"`` by default, on every platform).
     """
+    options = _csv_write_options(bom, line_terminator)
     if neutralize_formulas:
         safe, count = _neutralized(frame)
-        safe.to_csv(Path(path), index=False)
+        safe.to_csv(Path(path), index=False, **options)  # type: ignore[call-overload]
         return (_CSV_POLICY.format(count=count),)
-    frame.to_csv(Path(path), index=False)
+    frame.to_csv(Path(path), index=False, **options)  # type: ignore[call-overload]
     return (_POLICY_OFF.format(count=_count_risky(frame)),)
 
 
 def export_csv(
-    frame: pd.DataFrame, path: str | Path, *, neutralize_formulas: bool = True
+    frame: pd.DataFrame,
+    path: str | Path,
+    *,
+    neutralize_formulas: bool = True,
+    bom: bool = False,
+    line_terminator: str = "\n",
 ) -> ExportResult:
     """Write ``frame`` to CSV without its index.
 
     Text cells that a spreadsheet would read as a formula are prefixed with an
     apostrophe unless ``neutralize_formulas=False`` (SEC-010; see the module
     docstring). Numeric values are never changed.
+
+    Args:
+        bom: Write a UTF-8 byte-order mark (``utf-8-sig``). Excel needs it to
+            open UTF-8 text such as Arabic correctly; most other tools ignore
+            it. False by default.
+        line_terminator: ``"\n"`` (default, on every platform) or ``"\r\n"``.
+            Anything else is a ``ValidationError``.
     """
     if not isinstance(frame, pd.DataFrame):
         raise ValidationError("export_csv requires a DataFrame.")
     target = Path(path)
     limitations = write_neutralized_csv(
-        frame, target, neutralize_formulas=neutralize_formulas
+        frame,
+        target,
+        neutralize_formulas=neutralize_formulas,
+        bom=bom,
+        line_terminator=line_terminator,
     )
     return ExportResult(
         kind="csv_export",
         status="ok",
         path=str(target),
-        assumptions=("CSV encodes the current frame values only.",),
+        assumptions=(
+            "CSV encodes the current frame values only.",
+            f"Encoding {'utf-8-sig (with BOM)' if bom else 'utf-8 (no BOM)'}; "
+            f"line terminator {line_terminator!r}.",
+        ),
         limitations=limitations,
     )
 
 
 def export_excel(
-    frame: pd.DataFrame, path: str | Path, *, neutralize_formulas: bool = True
+    frame: pd.DataFrame,
+    path: str | Path,
+    *,
+    neutralize_formulas: bool = True,
+    right_to_left: bool = False,
 ) -> ExportResult:
     """Write ``frame`` to .xlsx without its index.
 
     Every text cell is stored as a string cell, never a formula, unless
     ``neutralize_formulas=False`` (SEC-010). Values are written verbatim.
+    ``right_to_left=True`` sets the sheet's right-to-left view (column A on the
+    right), as an Arabic workbook expects (ADK-15); cell values are unchanged.
     """
     if not isinstance(frame, pd.DataFrame):
         raise ValidationError("export_excel requires a DataFrame.")
+    if not isinstance(right_to_left, bool):
+        raise ValidationError(f"right_to_left must be True or False, got {right_to_left!r}.")
     try:
         import openpyxl  # noqa: F401
     except ImportError as error:
@@ -240,14 +296,13 @@ def export_excel(
         ) from error
     target = Path(path)
     count = _count_risky(frame)
-    if not neutralize_formulas:
-        frame.to_excel(target, index=False)
-        limitations: tuple[str, ...] = (_POLICY_OFF.format(count=count),)
-    else:
-        sheet = "Sheet1"
-        with pd.ExcelWriter(target, engine="openpyxl") as writer:
-            frame.to_excel(writer, index=False, sheet_name=sheet)
-            worksheet = writer.sheets[sheet]
+    sheet = "Sheet1"
+    with pd.ExcelWriter(target, engine="openpyxl") as writer:
+        frame.to_excel(writer, index=False, sheet_name=sheet)
+        worksheet = writer.sheets[sheet]
+        if right_to_left:
+            worksheet.sheet_view.rightToLeft = True
+        if neutralize_formulas:
             for row in worksheet.iter_rows():
                 for cell in row:
                     # A DataFrame holds values, never formulas: the only way a
@@ -255,7 +310,9 @@ def export_excel(
                     # with '='. Store it as the text it is.
                     if cell.data_type == "f":
                         cell.data_type = "s"
-        limitations = (_EXCEL_POLICY.format(count=count),)
+    limitations: tuple[str, ...] = (
+        (_EXCEL_POLICY if neutralize_formulas else _POLICY_OFF).format(count=count),
+    )
     return ExportResult(
         kind="excel_export",
         status="ok",

@@ -7,6 +7,7 @@ unseeded random number generator or on the wall clock.
 from __future__ import annotations
 
 import os
+import re
 import sys
 
 import numpy as np
@@ -347,3 +348,21 @@ def mixed_frame() -> pd.DataFrame:
             "timedelta_col": pd.to_timedelta([1, 2, 3, 4], unit="D"),
         }
     )
+
+
+_ADDRESS_IN_ID = re.compile(r" at 0x[0-9a-fA-F]+")
+
+
+def pytest_collection_modifyitems(config, items):
+    """Test IDs must be the same in every process (ADK-10).
+
+    pytest-xdist refuses to run when workers collect different IDs, and a
+    default ``repr`` with a memory address is the usual cause. Fail collection
+    with the offending IDs instead of letting a worker disagree.
+    """
+    unstable = [item.nodeid for item in items if _ADDRESS_IN_ID.search(item.nodeid)]
+    if unstable:
+        raise pytest.UsageError(
+            "test IDs contain memory addresses (give the parameter a stable repr "
+            "or ids=): " + ", ".join(unstable[:5])
+        )

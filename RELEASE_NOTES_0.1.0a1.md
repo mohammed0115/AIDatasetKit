@@ -72,7 +72,12 @@ preprocessing plans · feature lineage · audit artifacts · a CI-usable CLI.
 | SciPy | 1.11.4 | 1.18.0 |
 | scikit-learn | 1.6.1 | 1.9.0 |
 | matplotlib (`viz`) | 3.9.0 | 3.11.2 |
-| xgboost / lightgbm / catboost (`boosting`) | 2.0.0 / 4.0.0 / 1.2 | 3.4.1 / 4.7.0 / 1.2.10 |
+| xgboost / lightgbm / catboost (`boosting`) | 2.0.0 / 4.6.0 (see correction) / 1.2 | 3.4.1 / 4.7.0 / 1.2.10 |
+
+**Correction (2026-12-05, ADK-16).** This table first said lightgbm 4.0.0. The
+tagged `pyproject.toml` already declares `lightgbm>=4.6.0` (D-062: the first
+release with the fix for PYSEC-2024-231), so 4.6.0 is the floor of 0.1.0a1. No
+model imports lightgbm yet; the extra is reserved.
 
 The **declared floors** in `pyproject.toml` are exactly the minimum column: they
 say what was run, not what might work. There are no upper bounds; versions newer

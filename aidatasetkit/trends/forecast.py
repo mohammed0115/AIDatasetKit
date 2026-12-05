@@ -14,12 +14,13 @@ from typing import Any, Literal, cast
 import numpy as np
 import pandas as pd
 
-from aidatasetkit.core.arguments import is_option, missing_labels, require_instance, require_int
+from aidatasetkit.core.arguments import is_option, missing_labels, require_int
 from aidatasetkit.core.exceptions import (
     SchemaError,
     TrendsResourceLimitError,
     ValidationError,
 )
+from aidatasetkit.core.limits import KitLimits, resolve_limits
 from aidatasetkit.core.timeout import check_deadline
 from aidatasetkit.core.fingerprint import dataset_fingerprint
 from aidatasetkit.trends.types import PERIOD_FREQUENCIES, PeriodSpec, TemporalLimits
@@ -185,7 +186,7 @@ def naive_forecast(
     frequency: str | None = None,
     week_anchor: str = "MON",
     missing_target: MissingPolicy = "raise",
-    limits: TemporalLimits | None = None,
+    limits: TemporalLimits | KitLimits | None = None,
 ) -> ForecastResult:
     """Last-observation-carried-forward forecast (naive)."""
     return forecast(
@@ -214,7 +215,7 @@ def seasonal_naive_forecast(
     frequency: str | None = None,
     week_anchor: str = "MON",
     missing_target: MissingPolicy = "raise",
-    limits: TemporalLimits | None = None,
+    limits: TemporalLimits | KitLimits | None = None,
 ) -> ForecastResult:
     """Seasonal naive forecast with explicit ``seasonal_period``."""
     return forecast(
@@ -246,7 +247,7 @@ def forecast(
     frequency: str | None = None,
     week_anchor: str = "MON",
     missing_target: MissingPolicy = "raise",
-    limits: TemporalLimits | None = None,
+    limits: TemporalLimits | KitLimits | None = None,
 ) -> ForecastResult:
     """Generate deterministic baseline forecasts without future leakage."""
     policy = _check_forecast_request(
@@ -354,7 +355,7 @@ def _check_forecast_request(
     horizon: int,
     missing_target: str,
     frequency: str | None,
-    limits: TemporalLimits | None,
+    limits: TemporalLimits | KitLimits | None,
 ) -> TemporalLimits:
     """Request-level checks of :func:`forecast`, in the order it has always made them."""
     if not is_option(method, {METHOD_NAIVE, METHOD_SEASONAL_NAIVE}, name="method"):
@@ -372,11 +373,7 @@ def _check_forecast_request(
 
     _require_frame(frame)
     _require_columns(frame, [value_column, order_by])
-    policy = (
-        TemporalLimits()
-        if limits is None
-        else require_instance(limits, TemporalLimits, name="limits")
-    )
+    policy = resolve_limits(limits, TemporalLimits)
     _enforce_input_limits(frame, policy)
     if policy.max_horizon is not None and horizon > policy.max_horizon:
         raise TrendsResourceLimitError(
@@ -484,7 +481,7 @@ def backtest_forecast(
     missing_target: MissingPolicy = "raise",
     min_train: int | None = None,
     step: int = 1,
-    limits: TemporalLimits | None = None,
+    limits: TemporalLimits | KitLimits | None = None,
 ) -> BacktestResult:
     """Walk-forward backtest using the same ``forecast`` function (no duplicated logic).
 
@@ -500,11 +497,7 @@ def backtest_forecast(
         raise ValidationError("horizon must be a positive integer.")
     _require_frame(frame)
     _require_columns(frame, [value_column, order_by])
-    policy = (
-        TemporalLimits()
-        if limits is None
-        else require_instance(limits, TemporalLimits, name="limits")
-    )
+    policy = resolve_limits(limits, TemporalLimits)
     # Horizon gate before series prep / walk-forward loop (CTO-019).
     if policy.max_horizon is not None and horizon > policy.max_horizon:
         raise TrendsResourceLimitError(

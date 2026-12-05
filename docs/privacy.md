@@ -67,6 +67,28 @@ own non-sensitive data and it is never a safe default. The choice is recorded in
 section and changes the config fingerprint, so an artifact always says which mode
 produced it.
 
+### Numeric most frequent values only (D-072)
+
+```bash
+aidatasetkit audit train.csv --reveal-numeric-dominant
+```
+
+A narrower opt-in, with redaction still on: a column's most frequent value is
+written in plain text **when it is a finite number** (not a boolean, not
+text), in the column evidence and in the `constant_column` and
+`near_constant_column` findings. Text, booleans and every other value quoted in
+a finding stay digests. Python: `AuditBuilder(reveal_numeric_dominant_values=True)`.
+It is recorded as `reveal_numeric_dominant_values: true` in the config section
+and changes the config fingerprint; with `--include-values` it changes
+nothing.
+
+It stays off by default because a number can be as identifying as a name: the
+most frequent salary in a payroll extract is somebody's salary. For a numeric
+column that is nearly constant the digest protects less than it seems, since
+the median and quartiles (published as numeric summary statistics) usually
+equal the dominant value; the default keeps one rule for every column rather
+than a type-dependent exception.
+
 ## Hashes are identifiers, not encryption
 
 The digests in an artifact exist so two runs can be compared: *has the most
