@@ -449,6 +449,16 @@ def check_outliers(frame: pd.DataFrame, context: QualityContext) -> list[Quality
     Columns are skipped when the interquartile range is zero, when fewer than four
     finite values are present, or when the column is constant -- in each case the
     fences carry no information.
+
+    A column whose finite values all lie in ``[0, 1]`` (a proportion, a share,
+    one bin of a normalised histogram, often zero-inflated) is reported with
+    ``requires_review=False`` and ``details["bounded_unit_interval"] = True``
+    (D-070). On such a scale the fences describe skew, not error: a fence below
+    0 can never be crossed, and the upper fence of a mostly-zero share sits far
+    inside the valid range, so every ordinary non-zero share would ask for a
+    decision. The reported fences are clipped to ``[0, 1]``; the Tukey values
+    are kept as ``tukey_lower`` and ``tukey_upper``. Only the unit interval is
+    recognised; a percentage on ``[0, 100]`` is treated as any other column.
     """
     issues: list[QualityIssue] = []
     multiplier = context.config.outlier_iqr_multiplier
@@ -477,31 +487,54 @@ def check_outliers(frame: pd.DataFrame, context: QualityContext) -> list[Quality
         if not outlier_count:
             continue
 
+        bounded = bool(finite.min() >= 0.0 and finite.max() <= 1.0)
+        details: dict[str, object] = {
+            "outlier_count": outlier_count,
+            "outlier_ratio": outlier_count / finite.size,
+            "lower_bound": float(max(lower, 0.0)) if bounded else float(lower),
+            "upper_bound": float(min(upper, 1.0)) if bounded else float(upper),
+            "q25": summary.q25,
+            "q75": summary.q75,
+            "iqr": summary.iqr,
+            "multiplier": multiplier,
+        }
+        if bounded:
+            details["bounded_unit_interval"] = True
+            details["tukey_lower"] = float(lower)
+            details["tukey_upper"] = float(upper)
+            message = (
+                f"Column {profile.name!r} lies in [0, 1] and has {outlier_count} "
+                f"value(s) outside the Tukey fences, clipped to that range: "
+                f"[{details['lower_bound']:.4g}, {details['upper_bound']:.4g}] "
+                f"({outlier_count / finite.size:.1%} of finite values). On a "
+                "bounded scale this describes skew, not error; not flagged for "
+                "review."
+            )
+            recommendation = (
+                "A proportion or share is often zero-inflated; values far from "
+                "the bulk are still valid shares. Review them only if a share "
+                "should not reach these values."
+            )
+        else:
+            message = (
+                f"Column {profile.name!r} has {outlier_count} value(s) outside "
+                f"the Tukey fences [{lower:.4g}, {upper:.4g}] "
+                f"({outlier_count / finite.size:.1%} of finite values)."
+            )
+            recommendation = (
+                "These are candidates, not errors. Extreme values are often "
+                "the most informative rows; inspect them before deciding."
+            )
+
         issues.append(
             QualityIssue(
                 code="possible_outliers",
                 severity=Severity.INFO,
                 column=profile.name,
-                requires_review=True,
-                message=(
-                    f"Column {profile.name!r} has {outlier_count} value(s) outside "
-                    f"the Tukey fences [{lower:.4g}, {upper:.4g}] "
-                    f"({outlier_count / finite.size:.1%} of finite values)."
-                ),
-                details={
-                    "outlier_count": outlier_count,
-                    "outlier_ratio": outlier_count / finite.size,
-                    "lower_bound": float(lower),
-                    "upper_bound": float(upper),
-                    "q25": summary.q25,
-                    "q75": summary.q75,
-                    "iqr": summary.iqr,
-                    "multiplier": multiplier,
-                },
-                recommendation=(
-                    "These are candidates, not errors. Extreme values are often "
-                    "the most informative rows; inspect them before deciding."
-                ),
+                requires_review=not bounded,
+                message=message,
+                details=details,
+                recommendation=recommendation,
             )
         )
     return issues

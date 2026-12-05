@@ -73,8 +73,12 @@ def decide_verdict(
        condition it considers disqualifying, and re-litigating it here would put
        two disagreeing opinions in one library.
     3. Anything awaiting a person -- ``REVIEW_REQUIRED``. That is a finding
-       flagged ``requires_review``, or a feature the planner held back rather
-       than deciding for the analyst.
+       of ``WARNING`` severity or above flagged ``requires_review``, or a
+       feature the planner held back rather than deciding for the analyst. An
+       ``INFO`` finding never raises the verdict, even when it is flagged for
+       review (D-070): it is still recorded, and still listed among the review
+       items, but routine tail behaviour such as Tukey outliers must not turn a
+       clean table into ``REVIEW_REQUIRED``.
     4. Any ``WARNING`` -- ``READY_WITH_WARNINGS``.
     5. Otherwise ``READY``, which claims only that these checks found no blocker.
 
@@ -99,7 +103,7 @@ def decide_verdict(
         return Verdict.BLOCKED, tuple(reasons)
 
     for finding in findings:
-        if finding.requires_review:
+        if finding.requires_review and finding.severity is not Severity.INFO:
             where = f" on {finding.column.name}" if finding.column else ""
             reasons.append(f"{finding.code}{where} needs a decision")
     for decision in decisions:

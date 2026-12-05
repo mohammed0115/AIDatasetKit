@@ -24,6 +24,19 @@ Items from a downstream consumer's feedback (NEW-CF-001..004, D-069..D-072).
   between 16.7% and 20% is no longer reported at the default; pass
   `KitConfig(imbalance_threshold=0.25)` to keep the old binary cut exactly
   (a share below 20% is a ratio below 0.25).
+- **NEW-CF-002 (D-070).** An `info` finding never raises the verdict, even
+  when it carries `requires_review` (rule 3 of `decide_verdict` now counts only
+  `warning` and above). It is still recorded and still listed among the review
+  items. Before, every `possible_outliers` finding (info) was a verdict reason,
+  so a clean table came back `review_required` (in the reported case 60
+  reasons on 88 columns) and `aidatasetkit audit` exited 2 under the default
+  `--fail-on review`. `possible_outliers` on a column whose finite values all
+  lie in `[0, 1]` (a proportion, a share, a normalised histogram bin) is
+  reported with `requires_review=False` and `bounded_unit_interval: true`, its
+  fences clipped to `[0, 1]` (the Tukey values are kept as `tukey_lower` and
+  `tukey_upper`). **Migration:** a CI gate that relied on outliers to stop a
+  build no longer stops; declare the bound with a domain rule
+  (`domain_rule_violation` is a warning) if a value must not occur.
 
 ### Fixed
 
