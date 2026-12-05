@@ -222,12 +222,20 @@ def protect_codes(
         codes = _count_code_tokens(text[label].dropna().tolist(), float_column=float_column)
         if codes:
             replaced[label] = text[label]
+            phones = sum(
+                1 for token in text[label].dropna().tolist() if PHONE_LIKE.fullmatch(str(token))
+            )
             notes.append(
                 f"Column {label!r} was kept as text: {codes} of its values are digit "
-                "strings with leading zeros, phone numbers with a leading '+', or "
-                "integers longer than a number holds exactly (codes such as account "
-                "or region numbers), which reading it as numbers would change. Cast "
-                "it after loading if it is a quantity."
+                "strings with leading zeros or integers longer than a number holds "
+                "exactly (codes such as account or region numbers), which reading it "
+                "as numbers would change. Cast it after loading if it is a quantity."
+                if not phones
+                else f"Column {label!r} was kept as text: {phones} of its values look "
+                "like phone numbers (a '+' and 8 to 15 digits), and "
+                f"{codes} value(s) in all would change if read as numbers (the '+' "
+                "or leading zeros would be lost). Cast it after loading if it is a "
+                "quantity."
             )
     if not replaced:
         return frame, ()
