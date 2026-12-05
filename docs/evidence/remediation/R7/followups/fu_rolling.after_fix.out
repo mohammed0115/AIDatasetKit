@@ -1,0 +1,7 @@
+lib mean  [1.0, nan, nan, 4.0, nan] | oracle [1.0, inf, inf, 4.0, -inf]
+lib max   [1.0, nan, nan, 5.0, nan] | oracle [1.0, inf, inf, 5.0, 5.0]
+lib count [1.0, 2.0, 2.0, 2.0, 2.0] | oracle [1, 2, 2, 2, 2]
+warnings ('non_finite_values:v:2',)
+text -> refused ValidationError Column 'v' contains 3 non-numeric value(s); text, bytes and booleans are never coerced to numbers.
+text '1,000' -> refused ValidationError Column 'v' contains 3 non-numeric value(s); text, bytes and booleans are never coerced to numbers.
+bool -> refused ValidationError Column 'v' must be numeric; booleans are not numbers.
