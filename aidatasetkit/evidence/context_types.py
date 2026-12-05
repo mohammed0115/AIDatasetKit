@@ -190,7 +190,13 @@ class AnalyticalContext:
         return canonical_json(self.to_dict(), indent=indent)
 
     def serialized_size_bytes(self) -> int:
-        """Return UTF-8 byte length of the compact canonical JSON form."""
+        """Return the UTF-8 byte length of the compact canonical JSON form.
+
+        A method, not a property: call ``context.serialized_size_bytes()``. The
+        number is the length of ``to_json(indent=None)`` encoded as UTF-8, the
+        same measure :class:`ContextLimits.max_serialized_bytes` is enforced
+        against; an indented ``to_json(indent=2)`` is larger.
+        """
         return len(self.to_json(indent=None).encode("utf-8"))
 
     def section(self, key: str) -> ContextSection:

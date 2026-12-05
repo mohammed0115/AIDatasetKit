@@ -962,7 +962,7 @@ context = build_analytical_context(
 validate_analytical_context(context.to_dict())      # schema check before you send it
 
 doc = context.to_dict()
-print(doc["schema_version"], context.serialized_size_bytes, "bytes")
+print(doc["schema_version"], context.serialized_size_bytes(), "bytes")
 for key, section in doc["sections"].items():
     print(f"{key:20} {section['status']:10} {section['kind']}")
 
