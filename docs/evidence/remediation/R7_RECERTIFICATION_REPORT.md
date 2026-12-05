@@ -99,7 +99,7 @@ Weaker evidence, stated plainly:
 - G6-12, CERTIFIED_WITH_DOCUMENTED_LIMITATION: DEF-G12-001 is disclosed (deterministic_score now refuses missing values).
 - G11-07, CERTIFIED_WITH_DOCUMENTED_LIMITATION: in-memory chunking, R-028 and PERF-002 disclosed.
 - G11-20, CERTIFIED_WITH_DOCUMENTED_LIMITATION: the type-check debt is disclosed. Its basis text still says
-  "ratchet holds at 112", but the ratchet is now 0. Left for the owner or R8 to restate.
+  "ratchet holds at 112"; restated by D-067 (ratchet 0; G11-20 CERTIFIED), agreed by the independent R8 review.
 
 Previously certified capabilities touched by R7:
 - G5-04 and G5-05 carried NEW-R7-001, now fixed.
