@@ -886,6 +886,10 @@ See [training-and-comparison.md](training-and-comparison.md).
   CLI flag for the report language yet.
 - `load_table` remains slower than a bare `pandas.read_csv` by design (the
   validating pass and the code re-read, R1/R6).
+- The vectorised CSV code gates (ADK-11) trade memory for time: they hold several
+  byte-sized NumPy masks over the file snapshot, so peak memory during a load
+  rises (22 → 60 MiB traced at 100k rows; of the order of several times the
+  file size, bounded by `max_source_bytes`).
 - scipy and scikit-learn remain required (ADK-14, D-087).
 
 ## Not implemented
