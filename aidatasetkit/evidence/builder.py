@@ -28,10 +28,13 @@ from __future__ import annotations
 import datetime as _datetime
 import hashlib
 import logging
+import math
+import numbers
 import re
 from collections.abc import Hashable, Iterable, Mapping, Sequence
 from typing import Any
 
+import numpy as np
 import pandas as pd
 
 from aidatasetkit.core.config import KitConfig
@@ -148,6 +151,7 @@ _SAFE_TEXT_DETAIL_KEYS: frozenset[str] = frozenset(
         "other_column",
         "compared_with",
         "other_numeric_features",
+        "dependent_columns",
         "kind",
         "detected_kind",
         "dtype",
@@ -237,6 +241,15 @@ class AuditBuilder:
             safe default.
         dataset_name: A label for the artifact, such as a file name. Recorded as
             given; it is metadata, not identity.
+        reveal_numeric_dominant_values: Explicit opt-in, ignored when
+            ``redact_values`` is False (everything is shown then). With
+            redaction on, a column's most frequent value is shown in plain text
+            when it is a number (not a boolean, not text): in the column
+            evidence and in the ``constant_column`` and ``near_constant_column``
+            findings. Every other value stays a digest. False by default,
+            because a number can be as identifying as a name -- a most frequent
+            salary is somebody's salary (D-072). Recorded in the settings, and
+            so in the config fingerprint, only when on.
 
     Example:
         >>> builder = AuditBuilder(dataset_name="train.csv")           # doctest: +SKIP
@@ -244,10 +257,15 @@ class AuditBuilder:
     """
 
     def __init__(
-        self, *, redact_values: bool = True, dataset_name: str | None = None
+        self,
+        *,
+        redact_values: bool = True,
+        dataset_name: str | None = None,
+        reveal_numeric_dominant_values: bool = False,
     ) -> None:
         self._redact = redact_values
         self._dataset_name = dataset_name
+        self._reveal_numeric_dominant = bool(reveal_numeric_dominant_values)
 
     # ------------------------------------------------------------------ #
     # Building
@@ -533,7 +551,13 @@ class AuditBuilder:
         """
         if value is None:
             return None
+        if self._reveals(value):
+            return str(value)
         return self._represent(value)
+
+    def _reveals(self, value: Any) -> bool:
+        """Whether the D-072 opt-in shows this dominant value in plain text."""
+        return self._reveal_numeric_dominant and _is_plain_number(value)
 
     def _represent(self, value: Any) -> str:
         """:meth:`_dominant` for a value known not to be ``None``."""
@@ -556,6 +580,12 @@ class AuditBuilder:
         if self._redact:
             for key in sorted(details):
                 if key in _SAFE_TEXT_DETAIL_KEYS:
+                    continue
+                if (
+                    issue.code in _DOMINANT_VALUE_KEYS
+                    and key == _DOMINANT_VALUE_KEYS[issue.code]
+                    and self._reveals(details[key])
+                ):
                     continue
                 # A key that names a value hides one whatever its type; every
                 # other key hides one only when it is text.
@@ -787,6 +817,9 @@ class AuditBuilder:
         """
         resolved: dict[str, Any] = dict(settings or {})
         resolved.setdefault("redact_values", self._redact)
+        if self._redact and self._reveal_numeric_dominant:
+            # Only when on: default runs keep their config fingerprint.
+            resolved.setdefault("reveal_numeric_dominant_values", True)
         # Recorded as null rather than as the defaults when it was not supplied.
         # Claiming defaults we were never shown would put a wrong answer in the
         # one field whose whole job is to say what was in force.
@@ -803,6 +836,26 @@ class AuditBuilder:
         if model is not None:
             resolved.setdefault("model", model.canonical_name)
         return resolved
+
+
+#: The one details key holding a column's most frequent value, per finding code.
+#: Only these may be shown under ``reveal_numeric_dominant_values`` (D-072).
+_DOMINANT_VALUE_KEYS: dict[str, str] = {
+    "constant_column": "value",
+    "near_constant_column": "dominant_value",
+}
+
+
+def _is_plain_number(value: Any) -> bool:
+    """A finite real number that is not a boolean (Python or NumPy)."""
+    if isinstance(value, (bool, np.bool_)):
+        return False
+    if not isinstance(value, numbers.Real):
+        return False
+    try:
+        return math.isfinite(float(value))
+    except (OverflowError, TypeError, ValueError):
+        return False
 
 
 def _names_a_data_value(key: str) -> bool:

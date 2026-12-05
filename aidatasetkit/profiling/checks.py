@@ -92,6 +92,26 @@ _VIF_MAX_COLUMNS = 50
 #: column would otherwise be judged on one end of itself.
 _VIF_MAX_ROWS = 20_000
 
+#: Most numeric columns the linear-dependence (rank) check examines when the
+#: variance-inflation check declines. One thin SVD costs O(n * p**2); past this
+#: many columns the rank check declines too, and says so.
+_RANK_MAX_COLUMNS = 500
+
+#: Most matrix cells (rows x columns) the rank check holds at once. Rows are an
+#: evenly spaced deterministic subset when the complete rows exceed it; the
+#: float64 matrix and its thin SVD factor stay near 16 MB each.
+_RANK_MAX_CELLS = 2_000_000
+
+#: Singular values below this fraction of the largest, after every column is
+#: centred and scaled to unit length, count as a linear dependence. At 1e-7 the
+#: matching variance inflation factor is of the order of 1e14: the dependence is
+#: exact up to rounding (bins of a histogram that sum to one, a total next to
+#: its parts), not a strong correlation.
+_RANK_RELATIVE_TOLERANCE = 1e-7
+
+#: Most column labels a linear-dependence finding lists.
+_RANK_MAX_LISTED = 50
+
 
 # --------------------------------------------------------------------------- #
 # A. Missing values
@@ -449,6 +469,16 @@ def check_outliers(frame: pd.DataFrame, context: QualityContext) -> list[Quality
     Columns are skipped when the interquartile range is zero, when fewer than four
     finite values are present, or when the column is constant -- in each case the
     fences carry no information.
+
+    A column whose finite values all lie in ``[0, 1]`` (a proportion, a share,
+    one bin of a normalised histogram, often zero-inflated) is reported with
+    ``requires_review=False`` and ``details["bounded_unit_interval"] = True``
+    (D-070). On such a scale the fences describe skew, not error: a fence below
+    0 can never be crossed, and the upper fence of a mostly-zero share sits far
+    inside the valid range, so every ordinary non-zero share would ask for a
+    decision. The reported fences are clipped to ``[0, 1]``; the Tukey values
+    are kept as ``tukey_lower`` and ``tukey_upper``. Only the unit interval is
+    recognised; a percentage on ``[0, 100]`` is treated as any other column.
     """
     issues: list[QualityIssue] = []
     multiplier = context.config.outlier_iqr_multiplier
@@ -477,31 +507,54 @@ def check_outliers(frame: pd.DataFrame, context: QualityContext) -> list[Quality
         if not outlier_count:
             continue
 
+        bounded = bool(finite.min() >= 0.0 and finite.max() <= 1.0)
+        details: dict[str, object] = {
+            "outlier_count": outlier_count,
+            "outlier_ratio": outlier_count / finite.size,
+            "lower_bound": float(max(lower, 0.0)) if bounded else float(lower),
+            "upper_bound": float(min(upper, 1.0)) if bounded else float(upper),
+            "q25": summary.q25,
+            "q75": summary.q75,
+            "iqr": summary.iqr,
+            "multiplier": multiplier,
+        }
+        if bounded:
+            details["bounded_unit_interval"] = True
+            details["tukey_lower"] = float(lower)
+            details["tukey_upper"] = float(upper)
+            message = (
+                f"Column {profile.name!r} lies in [0, 1] and has {outlier_count} "
+                f"value(s) outside the Tukey fences, clipped to that range: "
+                f"[{details['lower_bound']:.4g}, {details['upper_bound']:.4g}] "
+                f"({outlier_count / finite.size:.1%} of finite values). On a "
+                "bounded scale this describes skew, not error; not flagged for "
+                "review."
+            )
+            recommendation = (
+                "A proportion or share is often zero-inflated; values far from "
+                "the bulk are still valid shares. Review them only if a share "
+                "should not reach these values."
+            )
+        else:
+            message = (
+                f"Column {profile.name!r} has {outlier_count} value(s) outside "
+                f"the Tukey fences [{lower:.4g}, {upper:.4g}] "
+                f"({outlier_count / finite.size:.1%} of finite values)."
+            )
+            recommendation = (
+                "These are candidates, not errors. Extreme values are often "
+                "the most informative rows; inspect them before deciding."
+            )
+
         issues.append(
             QualityIssue(
                 code="possible_outliers",
                 severity=Severity.INFO,
                 column=profile.name,
-                requires_review=True,
-                message=(
-                    f"Column {profile.name!r} has {outlier_count} value(s) outside "
-                    f"the Tukey fences [{lower:.4g}, {upper:.4g}] "
-                    f"({outlier_count / finite.size:.1%} of finite values)."
-                ),
-                details={
-                    "outlier_count": outlier_count,
-                    "outlier_ratio": outlier_count / finite.size,
-                    "lower_bound": float(lower),
-                    "upper_bound": float(upper),
-                    "q25": summary.q25,
-                    "q75": summary.q75,
-                    "iqr": summary.iqr,
-                    "multiplier": multiplier,
-                },
-                recommendation=(
-                    "These are candidates, not errors. Extreme values are often "
-                    "the most informative rows; inspect them before deciding."
-                ),
+                requires_review=not bounded,
+                message=message,
+                details=details,
+                recommendation=recommendation,
             )
         )
     return issues
@@ -562,7 +615,10 @@ def check_multicollinearity(
         and not profile.infinite_count
     ]
     if len(candidates) > _VIF_MAX_COLUMNS:
-        return [_multicollinearity_not_assessed(len(candidates))]
+        return [
+            _multicollinearity_not_assessed(len(candidates)),
+            *_linear_dependence(frame, candidates),
+        ]
 
     converted: dict[Hashable, np.ndarray] = {}
     for column in candidates:
@@ -696,17 +752,129 @@ def _centred_and_bounded(matrix: np.ndarray) -> np.ndarray:
 
 def _multicollinearity_not_assessed(eligible: int) -> QualityIssue:
     """Say that the check declined, rather than say nothing."""
+    rank_checked = eligible <= _RANK_MAX_COLUMNS
     return QualityIssue(
         code="multicollinearity_not_assessed",
         severity=Severity.INFO,
         message=(
             f"Multicollinearity was not assessed: {eligible} numeric features "
             f"exceed the {_VIF_MAX_COLUMNS} this check fits, and the work grows "
-            "with the cube of that count. No finding here is not evidence that "
-            "the features are independent."
+            "with the cube of that count. "
+            + (
+                "A rank check for exact linear dependence still ran; strong but "
+                "inexact redundancy is not measured. "
+                if rank_checked
+                else f"The rank check for exact linear dependence also declined "
+                f"(more than {_RANK_MAX_COLUMNS} features). "
+            )
+            + "No finding here is not evidence that the features are independent."
         ),
-        details={"eligible_columns": eligible, "column_limit": _VIF_MAX_COLUMNS},
+        details={
+            "eligible_columns": eligible,
+            "column_limit": _VIF_MAX_COLUMNS,
+            "rank_checked": rank_checked,
+            "rank_column_limit": _RANK_MAX_COLUMNS,
+        },
     )
+
+
+def _linear_dependence(
+    frame: pd.DataFrame, candidates: list[Hashable]
+) -> list[QualityIssue]:
+    """Report exact (or numerically exact) linear dependence among ``candidates``.
+
+    Runs when the variance-inflation check declines (more than
+    ``_VIF_MAX_COLUMNS`` columns), so an exact dependence such as histogram bins
+    summing to one is not lost on a wide table (NEW-CF-003, D-071). Every column
+    is centred and scaled to unit length; the singular values of that matrix
+    give its numerical rank and condition number. A singular value below
+    ``_RANK_RELATIVE_TOLERANCE`` times the largest is a dependence. The columns
+    named are those carrying weight in the corresponding right singular vectors.
+
+    Cost: one thin SVD, O(n * p**2), on at most ``_RANK_MAX_CELLS`` cells (an
+    evenly spaced, deterministic row subset when needed); declines above
+    ``_RANK_MAX_COLUMNS`` columns. Rows with a gap in any column are excluded,
+    nothing is imputed. Fewer complete rows than columns leaves the rank
+    undetermined and nothing is reported.
+    """
+    if len(candidates) > _RANK_MAX_COLUMNS:
+        return []
+    converted: dict[Hashable, np.ndarray] = {}
+    for column in candidates:
+        values = _as_finite_float(frame[column])
+        if values is not None:
+            converted[column] = values
+    columns = list(converted)
+    if len(columns) < 2:
+        return []
+
+    raw = np.column_stack([converted[column] for column in columns])
+    complete = raw[~np.isnan(raw).any(axis=1)]
+    available_rows = len(complete)
+    row_budget = max(_RANK_MAX_CELLS // len(columns), len(columns) + 1)
+    if available_rows > row_budget:
+        positions = np.linspace(0, available_rows - 1, row_budget).round().astype("int64")
+        complete = complete[positions]
+    if len(complete) <= len(columns):
+        return []
+
+    matrix = _centred_and_bounded(complete)
+    norms = np.linalg.norm(matrix, axis=0)
+    usable = norms > 0.0
+    if usable.sum() < 2:
+        return []
+    matrix = matrix[:, usable] / norms[usable]
+    kept = [column for column, keep in zip(columns, usable, strict=True) if keep]
+
+    try:
+        _, singular, right = np.linalg.svd(matrix, full_matrices=False)
+    except np.linalg.LinAlgError:
+        return []
+    largest = float(singular[0]) if singular.size else 0.0
+    if not np.isfinite(largest) or largest == 0.0:
+        return []
+    dependent = singular < _RANK_RELATIVE_TOLERANCE * largest
+    deficit = int(np.count_nonzero(dependent))
+    if not deficit:
+        return []
+
+    null_space = right[dependent]
+    weight = np.abs(null_space).max(axis=0)
+    involved = [column for column, w in zip(kept, weight, strict=True) if w > 1e-3]
+    smallest = float(singular[-1])
+    condition = largest / smallest if smallest > 0.0 else None
+    listed = involved[:_RANK_MAX_LISTED]
+    return [
+        QualityIssue(
+            code="possible_linear_dependence",
+            severity=Severity.WARNING,
+            requires_review=True,
+            message=(
+                f"{len(kept)} numeric features have numerical rank "
+                f"{len(kept) - deficit}: {deficit} exact linear "
+                f"dependenc{'y' if deficit == 1 else 'ies'} among "
+                f"{len(involved)} of them (for example parts that sum to a "
+                "fixed total). Each of those features is fully determined by "
+                "the others."
+            ),
+            details={
+                "rank": len(kept) - deficit,
+                "columns_tested": len(kept),
+                "rank_deficit": deficit,
+                "condition_number": condition,
+                "relative_tolerance": _RANK_RELATIVE_TOLERANCE,
+                "dependent_columns": listed,
+                "involved_count": len(involved),
+                "rows_used": int(len(complete)),
+                "rows_available": int(available_rows),
+            },
+            recommendation=(
+                "Drop one feature of each dependent group (for a composition, "
+                "one part) before fitting a linear model, or use a model that "
+                "tolerates it. " + _MULTICOLLINEARITY_RECOMMENDATION
+            ),
+        )
+    ]
 
 
 # --------------------------------------------------------------------------- #
@@ -717,40 +885,62 @@ def _multicollinearity_not_assessed(eligible: int) -> QualityIssue:
 def check_class_imbalance(
     frame: pd.DataFrame, context: QualityContext
 ) -> list[QualityIssue]:
-    """Report an uneven class distribution. No resampling or reweighting occurs."""
+    """Report an uneven class distribution. No resampling or reweighting occurs.
+
+    The test is relative to balance, not to an absolute share: the rarest
+    class's row count divided by the largest class's row count is compared with
+    ``imbalance_threshold`` (D-069). With the default ``0.2`` a target is
+    reported when its largest class has more than five times the rows of its
+    rarest. A perfectly balanced target has a ratio of exactly 1 and is never
+    reported, however many classes it has; the earlier absolute-share test
+    reported every balanced target with more than ``1 / threshold`` classes,
+    because the rarest share of ``k`` equal classes is ``1 / k``.
+    """
     target = context.target_profile
     if target is None or target.task_type is not TaskType.CLASSIFICATION:
         return []
-    if not target.class_ratios:
+    if not target.class_ratios or not target.class_counts:
         return []
 
-    minority_label = min(target.class_ratios, key=target.class_ratios.__getitem__)
+    counts = target.class_counts
+    minority_label = min(counts, key=counts.__getitem__)
+    majority_label = max(counts, key=counts.__getitem__)
+    minority_count = counts[minority_label]
+    majority_count = counts[majority_label]
+    if majority_count <= 0:
+        return []
+    minority_to_majority = minority_count / majority_count
+    threshold = context.config.imbalance_threshold
+    if minority_to_majority >= threshold:
+        return []
+
     minority_ratio = target.class_ratios[minority_label]
-    if minority_ratio >= context.config.imbalance_threshold:
-        return []
-
+    majority_ratio = target.class_ratios[majority_label]
     return [
         QualityIssue(
             code="class_imbalance",
             severity=Severity.WARNING,
             column=context.target,
             message=(
-                f"The rarest class {minority_label!r} covers {minority_ratio:.1%} of "
-                f"rows, below the configured {context.config.imbalance_threshold:.0%} "
-                "threshold."
+                f"The rarest class {minority_label!r} has {minority_count} row(s) "
+                f"({minority_ratio:.1%}), {minority_to_majority:.3g} times the "
+                f"{majority_count} row(s) of the largest class, below the "
+                f"configured minority-to-majority ratio of {threshold:.3g}."
             ),
             details={
-                "class_counts": dict(target.class_counts or {}),
+                "class_counts": dict(counts),
                 "class_ratios": dict(target.class_ratios),
                 "minority_label": minority_label,
                 "minority_ratio": minority_ratio,
+                "majority_ratio": majority_ratio,
+                "minority_to_majority_ratio": minority_to_majority,
                 "imbalance_ratio": target.imbalance_ratio,
-                "threshold": context.config.imbalance_threshold,
+                "threshold": threshold,
             },
             recommendation=(
                 "Accuracy is misleading at this ratio; a model predicting only the "
-                "majority class would score "
-                f"{1 - minority_ratio:.1%}. Judge by recall, precision, or ROC-AUC."
+                "largest class would score "
+                f"{majority_ratio:.1%}. Judge by recall, precision, or ROC-AUC."
             ),
         )
     ]

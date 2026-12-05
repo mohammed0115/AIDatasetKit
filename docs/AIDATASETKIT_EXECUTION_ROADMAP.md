@@ -239,3 +239,11 @@ G0.1 → G1-W1 → G1-W2 → G10-W1 → G2-W1 → G3-W1 → G3-W2 → G5-W1 → 
 ```
 
 الترتيب يتبع الاعتماديات المذكورة في كل بوابة. كل خطوة تحتاج تفويضًا منفصلًا.
+
+---
+
+## Requests after 0.1.0a1 (registered, not scheduled)
+
+| ID | Date | Source | Request | Status |
+|----|------|--------|---------|--------|
+| REQ-TEXT-001 | 2026-12-05 | a downstream consumer (feedback item D5) | Text dataset checks: (1) duplicate detection after Arabic-aware normalisation (diacritics, tatweel, alef/yaa/taa-marbuta variants, whitespace and punctuation); (2) train/test cross-split leakage of identical or near-identical texts; (3) PII detection in free text (emails, phone numbers, national IDs), reported as counts and digests, never raw. | REGISTERED — not built, not scheduled; needs an owner decision on scope and a design (normalisation must be documented and reversible in evidence; PII patterns must not become a compliance claim, see `docs/privacy.md`). |

@@ -152,6 +152,38 @@ class _Parser(argparse.ArgumentParser):
         raise SystemExit(EXIT_CODES["usage"])
 
 
+def _add_value_disclosure_options(parser: argparse.ArgumentParser) -> None:
+    """``--include-values`` and ``--reveal-numeric-dominant`` (D-072)."""
+    parser.add_argument(
+        "--include-values",
+        action="store_true",
+        help=(
+            "Turn OFF redaction everywhere: the most frequent value of each "
+            "column, and any value quoted inside a quality finding, are written "
+            "in plain text. Off by default, because those are real data."
+        ),
+    )
+    parser.add_argument(
+        "--reveal-numeric-dominant",
+        action="store_true",
+        help=(
+            "Keep redaction on, but show a column's most frequent value in plain "
+            "text when it is a number (in the column evidence and the constant "
+            "and near-constant findings). Off by default: a number can be as "
+            "identifying as a name. Recorded in the config fingerprint."
+        ),
+    )
+
+
+def _audit_builder(args: argparse.Namespace, path: Path) -> AuditBuilder:
+    """The artifact builder the redaction flags ask for."""
+    return AuditBuilder(
+        redact_values=not args.include_values,
+        dataset_name=path.name,
+        reveal_numeric_dominant_values=args.reveal_numeric_dominant,
+    )
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Return the argument parser. Separate so tests can inspect the contract."""
     from aidatasetkit import __version__
@@ -257,15 +289,7 @@ def build_parser() -> argparse.ArgumentParser:
             "the verdict. The source table is never modified."
         ),
     )
-    audit.add_argument(
-        "--include-values",
-        action="store_true",
-        help=(
-            "Turn OFF redaction everywhere: the most frequent value of each "
-            "column, and any value quoted inside a quality finding, are written "
-            "in plain text. Off by default, because those are real data."
-        ),
-    )
+    _add_value_disclosure_options(audit)
     audit.add_argument(
         "--encoding",
         default="utf-8",
@@ -673,9 +697,7 @@ def _audit(args: argparse.Namespace) -> int:
             warnings.append(blocked_reason)
             _logger.info("preprocessor fitting failed", exc_info=True)
 
-    artifact = AuditBuilder(
-        redact_values=not args.include_values, dataset_name=path.name
-    ).build(
+    artifact = _audit_builder(args, path).build(
         frame,
         profile=profile,
         quality=quality,
@@ -737,9 +759,7 @@ def _audit_chunked(
     profile = profile_delimited_chunks(
         path, options=options, limits=limits, **chunked_kwargs
     )
-    artifact = AuditBuilder(
-        redact_values=not args.include_values, dataset_name=path.name
-    ).build_chunked(profile, dataset_name=path.name)
+    artifact = _audit_builder(args, path).build_chunked(profile, dataset_name=path.name)
     written = _write(artifact, args.output)
     _print_summary(artifact, written, args.output)
     return _exit_code(artifact.verdict, args.fail_on)

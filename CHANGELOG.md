@@ -6,6 +6,60 @@ Versions before `1.0` may change public interfaces and the artifact schema; see
 
 ## Unreleased (changes since 0.1.0a1)
 
+### Changed (behaviour)
+
+Items from a downstream consumer's feedback (NEW-CF-001..004, D-069..D-072).
+
+- **NEW-CF-001 (D-069).** `class_imbalance` is judged relative to balance:
+  `KitConfig.imbalance_threshold` is now the smallest acceptable ratio of the
+  rarest class's row count to the largest class's row count (default `0.2`:
+  reported when the largest class has more than five times the rows of the
+  rarest). It was an absolute share of rows, so every perfectly balanced
+  target with more than five classes was reported (10 classes x 10 rows:
+  "rarest class covers 10.0% of rows, below the configured 20% threshold").
+  A balanced target is now never reported. Details gain
+  `minority_to_majority_ratio` and `majority_ratio`; the recommendation quotes
+  the largest class's share (it quoted `1 - minority share`, wrong for more
+  than two classes). **Migration:** a binary target whose minority share is
+  between 16.7% and 20% is no longer reported at the default; pass
+  `KitConfig(imbalance_threshold=0.25)` to keep the old binary cut exactly
+  (a share below 20% is a ratio below 0.25).
+- **NEW-CF-002 (D-070).** An `info` finding never raises the verdict, even
+  when it carries `requires_review` (rule 3 of `decide_verdict` now counts only
+  `warning` and above). It is still recorded and still listed among the review
+  items. Before, every `possible_outliers` finding (info) was a verdict reason,
+  so a clean table came back `review_required` (in the reported case 60
+  reasons on 88 columns) and `aidatasetkit audit` exited 2 under the default
+  `--fail-on review`. `possible_outliers` on a column whose finite values all
+  lie in `[0, 1]` (a proportion, a share, a normalised histogram bin) is
+  reported with `requires_review=False` and `bounded_unit_interval: true`, its
+  fences clipped to `[0, 1]` (the Tukey values are kept as `tukey_lower` and
+  `tukey_upper`). **Migration:** a CI gate that relied on outliers to stop a
+  build no longer stops; declare the bound with a domain rule
+  (`domain_rule_violation` is a warning) if a value must not occur.
+
+### Added
+
+- **NEW-CF-003 (D-071).** Above 50 numeric features, where the variance
+  inflation check declines (`multicollinearity_not_assessed`), a rank check
+  still runs: one thin SVD of the centred, unit-length columns (O(n x p^2), at
+  most 500 columns and 2,000,000 cells, evenly spaced row subset beyond that).
+  A singular value below `1e-7` of the largest is reported as
+  `possible_linear_dependence` (warning, review) with `rank`, `rank_deficit`,
+  `condition_number` and the `dependent_columns`, so exact dependence such as
+  histogram bins summing to one is no longer missed on a wide table.
+  `multicollinearity_not_assessed` gains `rank_checked` and
+  `rank_column_limit`. At 50 features or fewer nothing changes (the VIF check
+  already reports an exact dependence).
+- **NEW-CF-004 (D-072).** `AuditBuilder(reveal_numeric_dominant_values=True)`
+  and `aidatasetkit audit --reveal-numeric-dominant`: with redaction still on,
+  a column's most frequent value is shown in plain text when it is a finite
+  number (not a boolean, not text), in the column evidence and in the
+  `constant_column` and `near_constant_column` findings; everything else stays
+  a digest. Off by default (unchanged). Recorded as
+  `reveal_numeric_dominant_values: true` in the settings, and so in the config
+  fingerprint, only when on; default runs keep their fingerprint.
+
 ### Fixed
 
 - **NEW-DOC-001.** `aidatasetkit transform`: a recipe step that left out a
