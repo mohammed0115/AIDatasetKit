@@ -116,7 +116,7 @@ All three stay CERTIFIED, with a note in the register.
   - facade: `tests/integration/test_facade.py`
   - ingestion: `test_r6fix_ingestion` (both stacks), `test_ingestion`, `test_ingestion_limits`, `test_r3c_ingestion_snapshot`, `test_r4c_delimited_messages`
   - golden and chunked: `test_golden_fixtures` and `test_chunked_profiling` (both stacks)
-  - the remaining files in the R7 gate list are recorded in the commit that adds them to this report
+  - both stacks, all green (`R7/gate_tests.txt`): `test_g11_chunking_equivalence` (429), `test_r1a_text_limits`, `test_r1a_xlsx_security`, `test_r1a_columnar_security`, `tests/integration/test_audit_end_to_end` (107), `test_cli_ingestion`, `test_architecture_boundaries`, `tests/real_world/test_r6_findings`
 - Real-world Stage A (no downloads; cache from D-059) after both fixes: main and min each 19/19, 154 checks, 0 failed
   (`R7/stage_a_results_{main,min}.json`, `R7/stage_a_{main,min}.log`).
 - Not run here: the full suite and CI 16/16 on this tip. R8 must confirm both before any merge.

@@ -1,0 +1,12 @@
+tests/unit/test_golden_fixtures.py main:5 passed in 0.08s min:5 passed in 0.06s
+tests/unit/test_chunked_profiling.py main:35 passed in 15.10s min:35 passed in 11.08s
+tests/unit/test_g11_chunking_equivalence.py main:429 passed in 107.79s (0:01:47) min:429 passed in 74.71s (0:01:14)
+tests/unit/test_r1a_text_limits.py main:37 passed in 3.79s min:37 passed in 3.93s
+tests/unit/test_r1a_xlsx_security.py main:22 passed in 3.40s min:22 passed in 3.99s
+tests/unit/test_r1a_columnar_security.py main:23 passed in 3.70s min:23 passed in 3.60s
+tests/integration/test_audit_end_to_end.py main:107 passed in 167.13s (0:02:47) min:107 passed in 109.91s (0:01:49)
+tests/integration/test_cli_ingestion.py main:25 passed in 77.34s (0:01:17) min:25 passed in 48.75s
+tests/integration/test_architecture_boundaries.py main:186 passed in 5.66s min:186 passed in 5.22s
+tests/real_world/test_r6_findings.py main:9 passed in 2.60s min:9 passed in 1.81s
+
+[exited with code 0]
