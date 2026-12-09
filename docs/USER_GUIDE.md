@@ -759,9 +759,81 @@ print(result.n_clusters, result.cluster_sizes)
 print("silhouette (in-sample):", round(result.evaluation["silhouette"].value, 3))
 ```
 
-There is no hyperparameter tuning, cross-validation, model persistence or
-automatic model selection. See [training-and-comparison.md](training-and-comparison.md)
+There is no hyperparameter tuning, model persistence or automatic model
+selection. See [training-and-comparison.md](training-and-comparison.md)
 and [clustering.md](clustering.md).
+
+#### Cross-validation (Generation II)
+
+`cross_validate` estimates how one model does on rows it has not seen, using
+scikit-learn's own splitters (`KFold`, `StratifiedKFold`, `GroupKFold`,
+`TimeSeriesSplit`). It adds the parts scikit-learn leaves to you:
+
+- **a recommended strategy** (`recommend_validation`) with reasons that quote
+  the facts: task type, class counts, row count, time or group column;
+- **refusals** with the reason and the fix: shuffled folds when a
+  `time_column` is given, stratifying a continuous target, `strategy="group"`
+  without a `group_column`, fewer groups than folds, more folds than rows or
+  than rows of the smallest class;
+- **preprocessing fitted inside each fold**: every fold goes through the same
+  `ModelTrainer.train` / `evaluate` path as a single split, so no median,
+  scaler or category list is learned from evaluation rows;
+- **a baseline on the same folds** (the registry's dummy model) and the gap;
+- **mean, std and a bootstrap interval** of each metric (`scipy.stats.bootstrap`,
+  percentile method, seeded);
+- **leakage pre-checks**: exact duplicate rows whose copies sit on both sides of
+  a fold boundary (counted, never shown) and the profiling layer's
+  target-leakage findings;
+- **guidance**: `result.guidance.summary`, `.caveats`, `.next_steps`.
+
+```python
+import numpy as np
+import pandas as pd
+
+from aidatasetkit import cross_validate, recommend_validation
+
+rng = np.random.default_rng(5)
+n = 400
+data = pd.DataFrame({
+    "tenure": rng.integers(1, 60, n),
+    "tickets": rng.poisson(2, n),
+    "spend": rng.normal(100, 25, n).round(2),
+})
+data["churn"] = np.where(data["tenure"] + rng.normal(0, 8, n) < 15, "yes", "no")
+
+advice = recommend_validation(data, "churn")
+print(advice.strategy.value, advice.n_splits)
+for reason in advice.reasons:
+    print("-", reason)
+
+result = cross_validate(data, target="churn", model="logistic_regression",
+                        strategy="stratified", positive_label="yes")
+print(result.guidance.summary)
+for caveat in result.guidance.caveats:
+    print("caveat:", caveat)
+print(result.primary.values)                    # f1 per fold
+print(result.leakage.duplicate_rows_total)      # exact duplicates across folds
+
+# Rows ordered in time: shuffled folds are refused, forward-chaining is used.
+data["month"] = pd.date_range("2024-01-01", periods=n, freq="D").to_period("M").to_timestamp()
+timed = cross_validate(data, target="churn", model="decision_tree",
+                       strategy="time_series", time_column="month", n_splits=5)
+print(timed.plan.reason)
+
+# Your own scikit-learn estimator: cloned per fold, preprocessing still applied.
+from sklearn.ensemble import RandomForestClassifier
+mine = cross_validate(data.drop(columns="month"), target="churn",
+                      model=RandomForestClassifier(n_estimators=50, random_state=0),
+                      strategy="stratified", positive_label="yes")
+print(mine.model_name, round(mine.primary.mean, 3))
+```
+
+`group_column` and `time_column` decide the folds and are not used as model
+features. `strategy="auto"` (the default) uses the advisor. `strategy="repeated"`
+repeats k-fold (stratified for classification) with seeds `random_state`,
+`random_state + 1`, ...; the seeds are recorded in `result.plan.seeds`. The same
+methods exist on the facade: `AIDataFacade.for_analytics().cross_validate(...)`.
+Limits are listed in [limitations.md](limitations.md#cross-validation-gen-ii-w1).
 
 ### 4.9 Charts, exports and dashboards
 

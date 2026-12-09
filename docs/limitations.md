@@ -892,6 +892,39 @@ See [training-and-comparison.md](training-and-comparison.md).
   file size, bounded by `max_source_bytes`).
 - scipy and scikit-learn remain required (ADK-14, D-087).
 
+## Cross-validation (Gen II, W1)
+
+Status: implemented, **not certified** (independent review pending).
+
+- **The interval is optimistic.** The bootstrap interval is of the *mean fold
+  score*, resampling the fold scores. Folds share training rows, so the scores
+  are not independent and the real uncertainty is wider. With 5 folds the
+  interval rests on 5 numbers. Every result states this in its caveats.
+- **Fold scores of repeated runs are correlated.** Repeating k-fold with
+  different seeds steadies the mean; it does not add independent evidence.
+- **The target profile is read once from the whole frame** (task type and class
+  list), as model comparison does. Only that description is shared; every
+  fitted state (preprocessor, target encoder, model) is fitted per fold.
+- **`group_column` and `time_column` are not features.** They decide the folds
+  and are dropped before training. A column that is both a grouping and a
+  useful feature has to be supplied twice under two names.
+- **Groups and time cannot be combined.** scikit-learn has no splitter that keeps
+  groups apart and time in order at once; giving both is refused.
+- **Time series** folds are drawn over distinct time points, so rows that share
+  a timestamp stay on one side. Rows after the last evaluation block are not
+  used by any fold; early folds train on little data.
+- **A fold failure stops the run.** There is no partial cross-validation
+  result: a model that cannot be fitted on one fold raises.
+- **External estimators** get the library's conservative preprocessing
+  (imputation, scaling, dense one-hot) because their needs are unknown; their
+  capabilities are not verified the way registered models' are.
+- **Duplicate detection is exact only**, on row hashes of the model columns
+  (features and target). Near-duplicates are not detected.
+- **The advisor applies fixed rules** (time column, group column, fewer than 300
+  rows, task type). It does not inspect row order to detect an undeclared time
+  sequence; it only points out datetime columns that were not used.
+- Nested cross-validation and hyperparameter search are Wave 2.
+
 ## Not implemented
 
 **Text dataset checks (requested, not built).** A downstream consumer asked for
@@ -903,7 +936,7 @@ None of these exists. Registered as request REQ-TEXT-001 in
 scheduled.
 
 
-Hyperparameter tuning, cross-validation orchestration, parallel model training,
+Hyperparameter tuning, nested cross-validation, parallel model training,
 feature importance, SHAP, resampling, automatic class weighting, model
 persistence, and model selection of any kind. Several of these are deliberate
 product boundaries rather than missing work.

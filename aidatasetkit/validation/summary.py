@@ -118,8 +118,8 @@ def cross_validation_guidance(facts: GuidanceFacts) -> Guidance:
         _leakage_caveat(facts.leakage),
         (
             "The interval is of the mean fold score. Folds share training rows, so "
-            "their scores are not independent and the interval is narrower than the "
-            "true uncertainty; read it as a lower bound on the spread."
+            "their scores are not independent and the interval is likely narrower than "
+            "the true uncertainty; treat it as optimistic, not exact."
         ),
     )
     return build_guidance(_summary_text(facts), caveats, _next_steps(facts, caveats))
