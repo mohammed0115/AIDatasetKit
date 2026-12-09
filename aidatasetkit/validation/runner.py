@@ -248,9 +248,8 @@ class _FoldRunner:
         self.model_name = self.resolved.name
 
     def fold(self, assignment: FoldAssignment) -> FoldOutcome:
-        split = assignment.as_split()
-        train = split.take(self.frame)
-        evaluation = split.take(self.frame, evaluation=True)
+        train = assignment.take(self.frame)
+        evaluation = assignment.take(self.frame, evaluation=True)
         established = self.trainer.establish(train, self.target)
         self.quality_reports.append(established[1])
         fitted = self.trainer.train(

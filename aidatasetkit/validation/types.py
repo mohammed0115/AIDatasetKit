@@ -12,6 +12,7 @@ from enum import StrEnum
 from typing import Any
 
 import numpy as np
+import pandas as pd
 
 from aidatasetkit.core.types import TaskType
 from aidatasetkit.evaluation import MetricDirection
@@ -63,8 +64,8 @@ class FoldAssignment:
     def as_split(self) -> DataSplit:
         """The same rows as a training-layer :class:`DataSplit`.
 
-        Reused rather than re-implemented: it selects positionally, refuses a
-        frame of the wrong length, and owns the row-identity digest.
+        Reused rather than re-implemented: it owns the row-identity digest, so
+        a fold and a single split are fingerprinted the same way.
         """
         total = len(self.train_positions) + len(self.evaluation_positions)
         return DataSplit(
@@ -75,6 +76,15 @@ class FoldAssignment:
             random_state=-1 if self.seed is None else self.seed,
             note=f"cross-validation fold {self.index} (repeat {self.repeat})",
         )
+
+    def take(self, frame: pd.DataFrame, *, evaluation: bool = False) -> pd.DataFrame:
+        """One side of the fold, selected positionally (``iloc``).
+
+        Not ``DataSplit.take``: a forward-chaining fold leaves the later rows
+        out of both sides, so the fold's rows need not cover the frame.
+        """
+        positions = self.evaluation_positions if evaluation else self.train_positions
+        return frame.iloc[positions]
 
     @property
     def fingerprint(self) -> str:
