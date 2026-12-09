@@ -1225,6 +1225,57 @@ Status: implemented, **not certified** (independent review pending).
   from PyPI on Linux installs the CUDA build of torch; install the CPU wheel
   from the PyTorch index first. The hash locks list the PyPI (CUDA) files.
 
+## Agents and orchestration (Gen II, W8)
+
+- **The rules see the plan, not the data.** `validate_plan` reasons on roles,
+  declared dataset kinds, step order and each capability's declared argument
+  usage. A table declared `kind: "table"` that really is the holdout, or a
+  time-ordered table declared without `time_column`, is not recognised; the
+  engines' own data checks (held-out guard, temporal refusals) still apply when
+  each step runs, but the plan rules cannot be better than the declarations.
+- **"Selection" is what the capabilities declare.** `tune`,
+  `nested_cross_validate`, `select_then_evaluate` and `select_threshold` count
+  as selection steps. Comparing two `cross_validate` steps and picking one by
+  hand is a selection the rules cannot see.
+- **`HOLDOUT_USED_TWICE` counts steps, not rows.** Two steps reading the final
+  holdout are refused even when they compute unrelated things; put every
+  holdout measurement in one step or use validation rows.
+- **The leakage pre-check is the profiling checks' target-leakage findings.**
+  Only a column equal to the target in every row blocks training; the
+  heuristic signals are reported for review. A leak recorded after the outcome
+  that does not correlate with the target is not found. The check runs on the
+  whole table; leakage across folds is measured by `cross_validate` itself.
+- **Approvals are integrity records, not signatures.** An approval names the
+  plan hash and carries `record_hash`; any change to the plan or the record is
+  refused. Anyone holding the file can recompute `record_hash`, so it does not
+  prove who approved. Who may approve, and how the file is stored, is the
+  caller's decision.
+- **Arguments are JSON only.** Callables (a custom `scoring` function, a cancel
+  callback), configuration objects (`KitConfig`, preprocessing configuration),
+  class weights keyed by labels, an external estimator object and a widened
+  skops trust list cannot be set from a plan; they stay at the function
+  defaults (listed as `hidden_parameters` with the reason). Use the Python API
+  for them.
+- **The workspace must exist** for `lifecycle.save_model` (the parent
+  directory is not created by the executor; the CLI creates `--workspace`).
+  Paths are relative, without `..`, and must resolve inside it.
+- **A step that fails ends the run.** Later steps are `skipped`, never run
+  with partial inputs; there is no retry and no resume of a run.
+- **Results are what each engine's `to_dict()` returns.** Predictions,
+  probability tables and arrays are in `RunReport.outputs` (Python) or written
+  by the CLI's `--predictions-out`, not in the JSON report. Non-finite numbers
+  appear as `null` in the report. Timings (and engine fields ending in
+  `seconds`) differ between runs.
+- **The JSON Schema checker is a subset.** The generated schemas use a fixed
+  set of draft 2020-12 keywords (`aidatasetkit.capabilities.SUPPORTED_KEYWORDS`),
+  checked by a small built-in validator; there is no `$ref`, `format` or
+  conditional keyword, and no third-party validator is used at run time.
+- **Tool names** replace `.` with `__` in capability ids; interfaces with
+  stricter naming rules than `[A-Za-z0-9_-]{1,64}` are not covered.
+- **No server.** There is no HTTP or tool-server endpoint (GEN2 scope §9); the
+  Python API, the CLI and the exported JSON tool definitions are the
+  integration surface.
+
 ## Not implemented
 
 **Text dataset checks (requested, not built).** A downstream consumer asked for

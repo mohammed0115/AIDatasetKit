@@ -23,6 +23,7 @@ Contents
    - [4.10 Audit artifacts, the facade and run records](#410-audit-artifacts-the-facade-and-run-records)
    - [4.11 An AI-safe analytical context for an LLM](#411-an-ai-safe-analytical-context-for-an-llm)
    - [4.12 Command line](#412-command-line)
+   - [4.13 Agents and orchestration](#413-agents-and-orchestration-generation-ii)
 5. [Errors, resource limits and timeouts](#5-errors-resource-limits-and-timeouts)
 6. [Important defaults and gotchas](#6-important-defaults-and-gotchas)
 7. [FAQ and where to find more](#7-faq-and-where-to-find-more)
@@ -1690,7 +1691,10 @@ For several datasets with declared relationships use
 
 ### 4.12 Command line
 
-The `aidatasetkit` command has two subcommands: `audit` and `transform`.
+The `aidatasetkit` command's data subcommands are `audit` and `transform`; the agent
+and engine commands (`capabilities`, `plan`, `cross-validate`, `tune`, `explain`,
+`drift`, `forecast`, `backtest`, `save`, `load`, `predict`) are in
+[4.13](#413-agents-and-orchestration-generation-ii).
 
 ```bash
 # Audit a file; artifacts go to ./aidk-audit/runs/<run_id>/ and CURRENT names the latest
@@ -1752,6 +1756,159 @@ error: ValidationError: operations[1] (scale_columns): missing required paramete
 To see every parameter of an operation, build it in Python and print it:
 `print(normalize_text_operation(["region"], strip=True, case="lower").parameters)`.
 `join_tables` needs two inputs and is Python-only.
+
+### 4.13 Agents and orchestration (Generation II)
+
+An agent -- a program, often driven by a language model -- should not call the
+engines one by one and hope the order is right. It works through three layers:
+
+1. **Capabilities** (`aidatasetkit.capabilities`): one machine-readable entry per
+   public Gen II function: id, engine, summary, input JSON Schema, output schema
+   id, the optional extra it needs, whether it is *gated* and why, scientific
+   preconditions and an example. `available()` lists only what can run with the
+   extras installed now (checked with `importlib.util.find_spec`, so no optional
+   backend is imported). `export_tools(format)` gives the same schemas as plain
+   JSON Schema (`"json_schema"`) or in the two common tool-definition shapes
+   (`"function_parameters"`: `{"type": "function", "function": {name, description,
+   parameters}}`; `"input_schema"`: `{name, description, input_schema}`).
+2. **Plans** (`aidatasetkit.orchestration`): a `Plan` declares its tables by
+   *role* (`table`, `final_holdout`, `reference`, `current`; with `time_column`
+   for time-ordered rows) and lists steps. A step is a capability id plus JSON
+   arguments: values, `{"$data": "<role>"}` for a table, `{"$step": "<id>"}`
+   for an earlier result. A plan holds no data and no code; its SHA-256 hash
+   (canonical JSON) identifies it.
+3. **Validate -> approve -> execute -> report**. `validate_plan` applies the
+   structural checks and the scientific rules, each with a stable code:
+   `HOLDOUT_USED_FOR_TUNING`, `HOLDOUT_USED_FOR_TRAINING`,
+   `HOLDOUT_BEFORE_SELECTION`, `HOLDOUT_USED_TWICE`, `TEMPORAL_RANDOM_SPLIT`,
+   `LEAKAGE_CHECK_MISSING`, `FAIRNESS_SENSITIVE_MISSING`,
+   `MONITORING_REFERENCE_MISSING`, `FORECAST_TIME_ORDER_MISSING` (and
+   `UNKNOWN_CAPABILITY`, `PARAMS_INVALID`, `CAPABILITY_UNAVAILABLE`, ...; the full
+   list is `aidatasetkit.orchestration.RULES`). Steps that read the final
+   holdout, save or load model files, run a search (`tune`, nested CV,
+   select-then-evaluate) or train a deep-learning model are **gated**: `execute`
+   refuses to start until a person's `approve(plan, approver)` names them, and an
+   approval is void as soon as the plan changes. The `RunReport` holds every
+   step's result (`to_dict()` with its `schema`), guidance block and timing
+   (timings are informational only).
+
+```python
+import numpy as np
+import pandas as pd
+
+from aidatasetkit.capabilities import capability_id_for_tool, export_tools, validate_arguments
+from aidatasetkit.core.exceptions import ApprovalError
+from aidatasetkit.orchestration import approve, build_plan, execute, validate_plan
+
+rng = np.random.default_rng(7)
+n = 600
+data = pd.DataFrame({
+    "tenure": rng.integers(1, 72, n).astype(float),
+    "calls": rng.poisson(1.5, n).astype(float),
+    "plan": rng.choice(["basic", "plus"], n),
+})
+data["churned"] = np.where(-data["tenure"] / 18 + data["calls"] * 0.6
+                           + rng.normal(scale=0.8, size=n) > 0, "yes", "no")
+tables = {"development": data.iloc[:360], "validation": data.iloc[360:480],
+          "holdout": data.iloc[480:]}
+
+# 1. Discover: the tools an agent may call in this environment.
+tools = {tool["name"]: tool for tool in export_tools("input_schema")}
+print(len(tools), "tools; e.g.", tools["validation__cross_validate"]["description"][:60])
+
+# 2. Plan: the agent's tool calls become plan steps (arguments checked first).
+learn = {"target": "churned", "model": "logistic_regression", "positive_label": "yes"}
+calls = [
+    ("profiling__check_leakage", {"frame": {"$data": "development"}, "target": "churned"}),
+    ("validation__cross_validate", {"frame": {"$data": "development"}, **learn}),
+    ("optimization__tune", {"frame": {"$data": "development"}, **learn,
+                            "space": {"C": [0.1, 1.0]}, "budget": {"max_trials": 2}}),
+    ("training__fit_model", {"frame": {"$data": "development"}, **learn}),
+    ("diagnostics__select_threshold", {"result": {"$step": "s4"},
+                                       "frame": {"$data": "validation"}, "target": "churned"}),
+    ("diagnostics__apply_threshold", {"selection": {"$step": "s5"}, "result": {"$step": "s4"},
+                                      "frame": {"$data": "holdout"}, "target": "churned"}),
+]
+steps = []
+for number, (tool, arguments) in enumerate(calls, start=1):
+    capability = capability_id_for_tool(tool)
+    assert validate_arguments(capability, arguments) == []
+    steps.append({"id": f"s{number}", "capability": capability, "params": arguments})
+plan = build_plan("churn", steps=steps, datasets={
+    "development": {"kind": "table"}, "validation": {"kind": "table"},
+    "holdout": {"kind": "final_holdout"}})
+
+# 3. Validate: rules first, nothing runs.
+check = validate_plan(plan)
+print("valid:", check.valid, "gated:", dict(check.gated))
+
+# 4. Gated steps are refused without an approval.
+try:
+    execute(plan, [], tables)
+except ApprovalError as error:
+    print("refused: ApprovalError:", str(error)[:70])
+
+# 5. A person approves this exact plan; then it runs.
+approval = approve(plan, "data owner")
+report = execute(plan, [approval], tables)
+print("status:", report.status)
+for step in report.to_dict()["steps"]:
+    print(step["id"], step["capability"], step["status"], "-", step["guidance"]["summary"][:60])
+```
+
+Validation of a plan with a mistake returns the code and a fix, for example a
+plan that tunes on the holdout:
+
+```text
+HOLDOUT_USED_FOR_TUNING  s3  optimization.tune chooses on frame, which is the final holdout.
+                             fix: Choose on development or validation rows; score the holdout once at the end.
+```
+
+Two plan-step adapters make Generation I operations plannable:
+`training.fit_model` (task detection and one fit) and
+`profiling.check_leakage` (the quality checks' target-leakage findings; a
+column equal to the target **blocks** every later training step on that table).
+Paths (`lifecycle.save_model`, `lifecycle.load_model`) are relative to the
+`workspace=` passed to `execute` and may not leave it. A model is always named
+through the model registry; a plan can never name an import path, an object or
+code.
+
+The same flow on the command line, JSON in and JSON out:
+
+```bash
+aidatasetkit capabilities --format input_schema > tools.json   # or json_schema / function_parameters
+aidatasetkit plan validate plan.json                            # exit 2 when a rule refuses it
+aidatasetkit plan approve plan.json --approver "data owner" --output approval.json
+aidatasetkit plan execute plan.json --data development=dev.csv --data holdout=holdout.csv \
+    --approval approval.json --output report.json
+
+# Engine commands build a small plan and run it the same way:
+aidatasetkit cross-validate dev.csv --target churned --model logistic_regression
+aidatasetkit tune dev.csv --target churned --model logistic_regression \
+    --params '{"space": {"C": [0.1, 1.0]}}'               # exit 3: gated, no approval
+aidatasetkit tune ... --print-plan > tune.plan.json      # the exact plan it would run
+aidatasetkit plan approve tune.plan.json --approver "data owner" --output tune.approval.json
+aidatasetkit tune ... --approval tune.approval.json      # now it runs
+aidatasetkit explain dev.csv validation.csv --target churned --model random_forest_classifier
+aidatasetkit drift reference.csv current.csv
+aidatasetkit forecast sales.csv --value-column units --time-column month --frequency month \
+    --model '{"kind": "ets", "trend": "add"}' --horizon 6
+aidatasetkit backtest sales.csv --value-column units --time-column month --frequency month
+aidatasetkit save dev.csv --target churned --model logistic_regression --name churn --workspace models
+aidatasetkit load churn --workspace models
+aidatasetkit predict churn new_rows.csv --workspace models --predictions-out predictions.csv
+```
+
+Exit codes of these commands: `0` the plan is valid / every step completed;
+`1` the command could not run or a step failed (the report says which); `2` the
+plan breaks a rule; `3` a gated step has no approval, or a leakage pre-check
+blocked training. A gated step never runs without an approval file.
+
+What this layer does not do: it implements no algorithm (every number comes
+from an engine), it does not authenticate approvers (the approval's
+`record_hash` detects edits, it is not a signature), and it does not choose a
+model for you -- an agent's plan is still checked by the same rules a person's
+would be. See `docs/limitations.md` (Agents and orchestration).
 
 ---
 
