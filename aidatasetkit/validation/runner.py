@@ -1,0 +1,349 @@
+"""Cross-validating one model: folds from scikit-learn, fits from the trainer.
+
+The order, per fold:
+
+1. take the fold's training and evaluation rows positionally;
+2. profile and inspect the **training rows only** (``ModelTrainer.establish``);
+3. fit the model with ``ModelTrainer.train`` on the training rows -- which
+   plans and fits the preprocessor and the target encoder there and nowhere
+   else;
+4. score it with ``ModelTrainer.evaluate`` on the evaluation rows -- which
+   *applies* the fitted preprocessor and never refits it;
+5. do the same for the task's baseline model from the registry, on the same
+   rows.
+
+So the training layer's guarantee, "nothing is fitted on evaluation rows",
+holds inside every fold, because the fold is just another call to the same
+public path.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+from typing import Any
+
+import pandas as pd
+
+from aidatasetkit.core.config import KitConfig
+from aidatasetkit.core.exceptions import CrossValidationError
+from aidatasetkit.core.types import TargetProfile, TaskType
+from aidatasetkit.evaluation import (
+    CLASSIFICATION_METRICS,
+    DEFAULT_RANKING_METRIC,
+    REGRESSION_METRICS,
+    EvaluationReport,
+)
+from aidatasetkit.models import ModelFactory
+from aidatasetkit.preprocessing import BlueprintCache, PreprocessingConfig
+from aidatasetkit.profiling import TaskDetector
+from aidatasetkit.profiling.task_detector import UNRESOLVED
+from aidatasetkit.training import ModelTrainer
+from aidatasetkit.validation.advisor import recommend_validation, require_columns
+from aidatasetkit.validation.external import ResolvedModel, resolve_model
+from aidatasetkit.validation.leakage import (
+    duplicate_rows_across_boundary,
+    row_hashes,
+    target_leakage_signals,
+)
+from aidatasetkit.validation.strategies import FoldRequest, coerce_strategy, plan_folds
+from aidatasetkit.validation.summary import (
+    GuidanceFacts,
+    cross_validation_guidance,
+    fold_warnings,
+    summarise_metric,
+)
+from aidatasetkit.validation.types import (
+    CrossValidationResult,
+    FoldAssignment,
+    FoldOutcome,
+    LeakageReport,
+    SplitPlan,
+    Strategy,
+)
+
+__all__ = ["cross_validate"]
+
+_DEFAULT_SPLITS = 5
+
+
+def cross_validate(
+    frame: pd.DataFrame,
+    *,
+    target: str,
+    model: Any,
+    strategy: Strategy | str = "auto",
+    n_splits: int | None = None,
+    n_repeats: int | None = None,
+    group_column: str | None = None,
+    time_column: str | None = None,
+    task: TaskType | str | None = None,
+    positive_label: Any = UNRESOLVED,
+    model_params: dict[str, Any] | None = None,
+    metrics: Sequence[str] | None = None,
+    config: KitConfig | None = None,
+    preprocessing_config: PreprocessingConfig | None = None,
+) -> CrossValidationResult:
+    """Estimate how one model performs on unseen rows, fold by fold.
+
+    Args:
+        frame: Features, target, and any group or time column. Read, never
+            modified. ``group_column`` and ``time_column`` decide the folds and
+            are **not** used as features.
+        target: The label column.
+        model: A registered model name or alias, or an estimator object with
+            ``fit``/``predict``/``get_params``/``set_params`` (cloned per fold;
+            the library's preprocessing is still applied to its input).
+        strategy: ``"auto"`` (ask :func:`recommend_validation`), ``"kfold"``,
+            ``"stratified"``, ``"group"``, ``"time_series"`` or ``"repeated"``.
+        n_splits: Folds per pass. ``None``: the advisor's value for ``"auto"``,
+            otherwise 5.
+        n_repeats: Repeats for ``"repeated"`` (default 3). Refused elsewhere.
+        group_column: Rows sharing a value are kept on one side of every fold.
+        time_column: Datetime or numeric order column for ``"time_series"``.
+        task: Optional task hint, checked by the task detector.
+        positive_label: Event class for binary metrics (see the task detector).
+        model_params: Estimator parameters, passed unchanged.
+        metrics: Metrics to summarise, from the task's policy. The first is the
+            primary metric; by default the whole policy, primary ``f1`` or
+            ``rmse``.
+        config: Seed, shuffle and thresholds.
+        preprocessing_config: Preparation strategies, as for training.
+
+    Returns:
+        A :class:`~aidatasetkit.validation.types.CrossValidationResult`.
+
+    Raises:
+        CrossValidationError: If the strategy is invalid for this data; the
+            message names the fact and the fix.
+    """
+    settings = config if config is not None else KitConfig()
+    require_columns(frame, target, group_column, time_column)
+    profile = _target_profile(frame, target, task, positive_label, settings)
+    chosen, primary = _resolve_metrics(metrics, profile.task_type)
+    request = _fold_request(
+        frame, target, strategy, n_splits, n_repeats, group_column, time_column,
+        task, positive_label, settings,
+    )
+    plan = plan_folds(frame, frame[target], profile.task_type, request, settings)
+    model_frame = frame.drop(columns=[c for c in (group_column, time_column) if c is not None])
+    resolved = resolve_model(model, profile)
+    run = _FoldRunner(
+        model_frame, target, profile, resolved, model_params, settings,
+        preprocessing_config if preprocessing_config is not None else PreprocessingConfig(),
+    )
+    folds = [run.fold(assignment) for assignment in plan.folds]
+    return _assemble(frame, target, profile, plan, folds, run, chosen, primary, settings)
+
+
+def _target_profile(
+    frame: pd.DataFrame, target: str, task: Any, positive_label: Any, config: KitConfig
+) -> TargetProfile:
+    missing = int(frame[target].isna().sum())
+    if missing:
+        raise CrossValidationError(
+            f"The target {target!r} has {missing} missing value(s); those rows can "
+            "neither train nor be scored. Drop or fill them deliberately first."
+        )
+    if frame.shape[1] < 2:
+        raise CrossValidationError("The frame holds only the target; there are no features.")
+    return TaskDetector(config).detect(
+        frame[target], hint=task, target_name=target, positive_label=positive_label
+    )
+
+
+def _resolve_metrics(
+    metrics: Sequence[str] | None, task_type: TaskType
+) -> tuple[tuple[str, ...], str]:
+    policy = CLASSIFICATION_METRICS if task_type is TaskType.CLASSIFICATION else REGRESSION_METRICS
+    if metrics is None:
+        return tuple(policy), DEFAULT_RANKING_METRIC[task_type]
+    if isinstance(metrics, str):
+        metrics = (metrics,)
+    chosen = tuple(dict.fromkeys(str(name) for name in metrics))
+    unknown = [name for name in chosen if name not in policy]
+    if not chosen or unknown:
+        raise CrossValidationError(
+            f"metrics={list(metrics)!r}: a {task_type.value} run measures "
+            f"{list(policy)}; {unknown or 'none'} cannot be summarised."
+        )
+    return chosen, chosen[0]
+
+
+def _fold_request(
+    frame: pd.DataFrame,
+    target: str,
+    strategy: Strategy | str,
+    n_splits: int | None,
+    n_repeats: int | None,
+    group_column: str | None,
+    time_column: str | None,
+    task: Any,
+    positive_label: Any,
+    config: KitConfig,
+) -> FoldRequest:
+    """Turn ``strategy="auto"`` into the advisor's answer; validate the rest."""
+    if str(strategy).strip().lower() == "auto":
+        advice = recommend_validation(
+            frame, target, time_column=time_column, group_column=group_column,
+            task=task, positive_label=positive_label, config=config,
+        )
+        return FoldRequest(
+            strategy=advice.strategy,
+            n_splits=n_splits if n_splits is not None else advice.n_splits,
+            n_repeats=n_repeats if n_repeats is not None else (
+                advice.n_repeats if advice.strategy is Strategy.REPEATED else None
+            ),
+            group_column=group_column,
+            time_column=time_column,
+        )
+    return FoldRequest(
+        strategy=coerce_strategy(strategy),
+        n_splits=n_splits if n_splits is not None else _DEFAULT_SPLITS,
+        n_repeats=n_repeats,
+        group_column=group_column,
+        time_column=time_column,
+    )
+
+
+def baseline_for(task_type: TaskType) -> str:
+    """The registry's baseline model for ``task_type`` (first by name)."""
+    names = [
+        entry["canonical_name"]
+        for entry in ModelFactory.catalog(task=task_type, include_unavailable=False)
+        if entry["is_baseline"]
+    ]
+    if not names:
+        raise CrossValidationError(
+            f"No baseline model is registered for {task_type.value}; every result must "
+            "carry one, so the run is refused."
+        )
+    return str(names[0])
+
+
+@dataclass
+class _FoldRunner:
+    """Trains and scores the model and the baseline on each fold."""
+
+    frame: pd.DataFrame
+    target: str
+    profile: TargetProfile
+    resolved: ResolvedModel
+    model_params: dict[str, Any] | None
+    config: KitConfig
+    preprocessing: PreprocessingConfig
+
+    def __post_init__(self) -> None:
+        cache = BlueprintCache()
+        self.trainer = ModelTrainer(
+            config=self.config, preprocessing_config=self.preprocessing,
+            cache=cache, registry=self.resolved.registry,
+        )
+        self.baseline_trainer = ModelTrainer(
+            config=self.config, preprocessing_config=self.preprocessing, cache=cache
+        )
+        self.baseline = baseline_for(self.profile.task_type)
+        self.hashes = row_hashes(self.frame)
+        self.quality_reports: list[Any] = []
+        self.model_name = self.resolved.name
+
+    def fold(self, assignment: FoldAssignment) -> FoldOutcome:
+        split = assignment.as_split()
+        train = split.take(self.frame)
+        evaluation = split.take(self.frame, evaluation=True)
+        established = self.trainer.establish(train, self.target)
+        self.quality_reports.append(established[1])
+        fitted = self.trainer.train(
+            train, target=self.target, model=self.resolved.name,
+            target_profile=self.profile, model_params=self.model_params,
+            established=established,
+        )
+        self.model_name = fitted.model_name
+        report = self.trainer.evaluate(fitted, evaluation, target=self.target)
+        baseline = self.baseline_trainer.train(
+            train, target=self.target, model=self.baseline,
+            target_profile=self.profile, established=established,
+        )
+        baseline_report = self.baseline_trainer.evaluate(baseline, evaluation, target=self.target)
+        return FoldOutcome(
+            assignment=assignment,
+            metrics=_values(report),
+            baseline_metrics=_values(baseline_report),
+            unavailable={m.name: str(m.reason) for m in report.unavailable},
+            duplicate_rows_across_boundary=duplicate_rows_across_boundary(
+                self.hashes, assignment
+            ),
+            training=fitted,
+        )
+
+
+def _values(report: EvaluationReport) -> dict[str, float | None]:
+    return {metric.name: metric.value if metric.is_available else None for metric in report}
+
+
+def _assemble(
+    frame: pd.DataFrame,
+    target: str,
+    profile: TargetProfile,
+    plan: SplitPlan,
+    folds: list[FoldOutcome],
+    run: _FoldRunner,
+    chosen: tuple[str, ...],
+    primary: str,
+    config: KitConfig,
+) -> CrossValidationResult:
+    seed = int(config.random_state)
+    summaries = tuple(summarise_metric(name, folds, seed) for name in chosen)
+    leakage = LeakageReport(
+        duplicate_rows_per_fold=tuple(f.duplicate_rows_across_boundary for f in folds),
+        target_leakage_signals=target_leakage_signals(run.quality_reports),
+    )
+    classification = profile.task_type is TaskType.CLASSIFICATION
+    minority = _minority(profile) if classification else (None, None)
+    primary_summary = next(s for s in summaries if s.name == primary)
+    guidance = cross_validation_guidance(GuidanceFacts(
+        model=run.model_name,
+        baseline=run.baseline,
+        primary=primary_summary,
+        plan=plan,
+        smallest_fold=min(len(f.assignment.evaluation_positions) for f in folds),
+        leakage=leakage,
+        minority_ratio=minority[0],
+        minority_count=minority[1],
+        unused_datetime=_unused_datetime(frame, target, plan),
+    ))
+    return CrossValidationResult(
+        task_type=profile.task_type,
+        target_name=str(target),
+        model_name=run.model_name,
+        external_model=run.resolved.external,
+        baseline_model=run.baseline,
+        plan=plan,
+        folds=tuple(folds),
+        summaries=summaries,
+        primary_metric=primary,
+        leakage=leakage,
+        warnings=fold_warnings(folds, leakage, plan, classification),
+        guidance=guidance,
+        config_summary={
+            "random_state": seed,
+            "shuffle": bool(config.shuffle),
+            "preprocessing": run.preprocessing.to_dict(),
+        },
+    )
+
+
+def _minority(profile: TargetProfile) -> tuple[float | None, int | None]:
+    counts = profile.class_counts
+    if not counts:
+        return None, None
+    smallest = int(min(counts.values()))
+    return smallest / float(sum(counts.values())), smallest
+
+
+def _unused_datetime(frame: pd.DataFrame, target: str, plan: SplitPlan) -> tuple[str, ...]:
+    roles = {target, plan.group_column, plan.time_column}
+    return tuple(
+        str(column) for column in frame.columns
+        if column not in roles and pd.api.types.is_datetime64_any_dtype(frame[column])
+    )
