@@ -70,9 +70,17 @@ def test_ets_equals_statsmodels_called_directly(spec: ETS, period: int | None) -
 
     fitted, prediction = _quiet(direct)
     expected = prediction.summary_frame(alpha=0.1)
-    np.testing.assert_array_equal(result.forecast["forecast"].to_numpy(), expected["mean"])
-    np.testing.assert_array_equal(result.forecast["lower"].to_numpy(), expected["pi_lower"])
-    np.testing.assert_array_equal(result.forecast["upper"].to_numpy(), expected["pi_upper"])
+    # Exact for the analytic intervals. Simulated intervals (multiplicative
+    # models) come from the same seed but statsmodels' simulation may differ in
+    # the last bit between two calls on some BLAS builds, so 1e-12 relative.
+    check = (
+        np.testing.assert_array_equal
+        if prediction.method == "exact"
+        else lambda a, b: np.testing.assert_allclose(a, b, rtol=1e-12, atol=0)
+    )
+    check(result.forecast["forecast"].to_numpy(), expected["mean"])
+    check(result.forecast["lower"].to_numpy(), expected["pi_lower"])
+    check(result.forecast["upper"].to_numpy(), expected["pi_upper"])
     assert result.interval_method == prediction.method
     assert list(result.parameters.values()) == list(np.asarray(fitted.params, dtype=float))
     assert list(result.parameters) == list(fitted.model.param_names)
