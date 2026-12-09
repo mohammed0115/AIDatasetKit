@@ -82,6 +82,8 @@ Rules (checked by an architecture test, extending the existing import-boundary t
 
 **As built in W6 (D-103):** forecasting (E09) is a new layer-5 package `forecasting`, not `trends.models`/`trends.backtest`: `trends` (L03/layer 4 in the test) may not import `evidence` or carry an optional backend, and its Gen I API stays as it was. `forecasting` imports core, evidence, statistics and trends (the Gen I naive/seasonal-naive baselines); nothing below the facade imports it and it imports no other Gen II engine. statsmodels is loaded only when a model is fitted.
 
+**As built in W7 (D-105):** deep learning (E08) is the package `deep` at layer 3 of the architecture test, beside `models` (the L04 learning group above): `models` registers the two MLP strategies and may not import upwards, so the estimators live where it can reach them. `deep` imports `core` only; only `models` imports it, and every Gen II engine uses the MLP through the scikit-learn estimator contract, never through an import of `deep`. To give its `TrainingHistory` a guidance block without importing `evidence` (layer 4), `Guidance` and `build_guidance` moved to `core.guidance`; `evidence.guidance` re-exports the same objects. The registry gained `opt_in` registrations (resolved by name, left out of default listings and "every model" comparisons). PyTorch is imported only inside `fit`/prediction.
+
 **As built in W5 (D-102):** `monitoring` and `governance` sit at the Gen II engine layer of the architecture test (layer 5, below the facade), not at L09: governance reads fitted models and the held-out guard from `training`, and both read `lifecycle` (loaded models, signatures, the card field type). Nothing below the facade imports either, and they do not import each other. `DriftReport` carries, per column, the test, statistic, raw and adjusted p-value, PSI and level, plus every threshold with its kind (statistical, rule of thumb, guard) and source.
 
 ## 4. Shared contracts
@@ -137,7 +139,7 @@ Existing extras are kept unchanged (`boosting`, `viz`, `parquet`, `excel`, `dev`
 | `explain` | `shap` | MIT | `explain` (SHAP adapter only; permutation/PDP need nothing extra) |
 | `persistence` | `skops` | MIT | `lifecycle` (safe save/load) |
 | `forecasting` | `statsmodels` | BSD-3 | `forecasting` (ETS, ARIMA family; D-103/D-104) |
-| `deep` | `torch` (CPU wheel) | BSD-3 | `deep` |
+| `deep` | `torch>=2.13.0` (CPU wheel; D-106) | BSD-3 | `deep` |
 | `all` | extended to include the new extras except `deep` (size) | — | — |
 
 Versions get floors only after a security-advisory check, which is the same rule as for the existing extras.

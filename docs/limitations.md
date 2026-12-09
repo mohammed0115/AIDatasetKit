@@ -1175,6 +1175,49 @@ Status: implemented, **not certified** (independent review pending).
 - The Gen I baselines (`aidatasetkit.trends.forecast`, `backtest_forecast`)
   are unchanged: they still have no prediction intervals of their own.
 
+## Deep learning (Gen II, W7)
+
+Status: implemented, **not certified** (independent review pending).
+
+- **Tabular MLPs only, CPU only.** One architecture: `n_layers` fully
+  connected hidden layers of equal width with ReLU/tanh/GELU and optional
+  dropout. No CNN, RNN, Transformer, embedding layers for categories, batch
+  normalisation, GPU, mixed precision or distributed training (D-094).
+  Categorical columns reach the network one-hot encoded by the library's
+  preprocessing (or however you encode them for the estimator).
+- **Trees usually win on tables.** Gradient-boosted trees usually match or beat
+  an MLP on tabular data; the MLP is offered for comparison, not as a default,
+  and is never part of an "every model" comparison (`opt_in`).
+- **Reproducibility is per machine and version.** The same seed gives identical
+  predictions with the same PyTorch version, thread count and CPU. Another
+  PyTorch release or CPU instruction set can change results in the last digits.
+  `random_state=None` draws a seed (recorded in `history_`).
+- **The internal validation split is small by default** (10% of the rows given
+  to `fit`); on a few hundred rows the early-stopping epoch is noisy, and the
+  guidance says so under 30 validation rows. The losses in `history_` are the
+  training objective on those internal rows, not a held-out score.
+- **Budgets are checked between epochs.** `max_seconds` cannot interrupt an
+  epoch, and the first epoch always runs; `max_memory_mb` is an estimate of the
+  training tensors, parameters, gradients, AdamW state and one batch of
+  activations, not a measured peak (PyTorch's own workspace is not counted).
+- **`n_threads` sets PyTorch's intra-op threads for the call and restores the
+  previous value; inter-op threads are PyTorch's default.** Two threads in one
+  process training at the same time would share that process-wide setting.
+- **Checkpoints are for resuming training, from your own runs.** They are
+  written with `torch.save` and read with `torch.load(weights_only=True)`;
+  that restricted reader has had bypasses (fixed before the 2.13.0 floor), so a
+  checkpoint from someone else is untrusted input. A resume must use the same
+  rows and parameters (fingerprint); only the budgets may change. The time
+  budget counts per `fit` call.
+- **Saved models keep NumPy weights** and are loaded through skops like every
+  model; predicting with a loaded MLP still needs PyTorch installed.
+- **No MLP-specific explanations.** Permutation importance and partial
+  dependence work through the scikit-learn contract; SHAP's model-agnostic
+  explainer is slow on networks and there are no gradient-based attributions.
+- **The `deep` extra is not in `all`** (size). `pip install aidatasetkit[deep]`
+  from PyPI on Linux installs the CUDA build of torch; install the CPU wheel
+  from the PyTorch index first. The hash locks list the PyPI (CUDA) files.
+
 ## Not implemented
 
 **Text dataset checks (requested, not built).** A downstream consumer asked for

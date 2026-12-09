@@ -92,6 +92,7 @@ the extra to install:
 | `explain` | shap >= 0.46.0 | `shap_values` |
 | `persistence` | skops >= 0.13.0 | `save_model`, `load_model` |
 | `forecasting` | statsmodels >= 0.14.2 | ETS and ARIMA in `fit_forecast`, `rolling_backtest` |
+| `deep` | torch >= 2.13.0 (install the CPU wheel first) | the tabular MLP (`mlp_torch`, `TorchMLPClassifier`); not in `all` |
 | `dev` | pytest, build, twine, xlwt | running the test suite |
 
 ```bash
@@ -1375,6 +1376,100 @@ statsmodels' fitting warnings are recorded in `fit_warnings`, not hidden. The
 facade has the same two methods (`AIDataFacade.for_analytics().fit_forecast(...)`
 and `.rolling_backtest(...)`). Limits are listed in
 [limitations.md](limitations.md#forecasting-gen-ii-w6).
+
+#### A tabular neural network (MLP) on the CPU, compared with trees (Generation II)
+
+The deep-learning engine trains a multi-layer perceptron with **PyTorch**
+(`pip install 'aidatasetkit[deep]'`; install the CPU-only wheel first with
+`pip install torch --index-url https://download.pytorch.org/whl/cpu`, otherwise
+Linux pulls the much larger CUDA build). It is a guide over PyTorch: every
+layer, loss, optimiser, scheduler and random draw is PyTorch's; the library
+chooses defaults sized for tables, enforces budgets, makes a run reproducible
+and says what it means.
+
+**Start from the trees.** On tabular data, gradient-boosted trees usually
+match or beat an MLP at a fraction of the cost. Every MLP result says so and
+asks you to compare with `cross_validate` on the same folds; choose the MLP
+only if it wins by more than the interval.
+
+- **Two estimators**, `TorchMLPClassifier` and `TorchMLPRegressor`, are
+  ordinary scikit-learn estimators (`fit`, `predict`, `predict_proba`,
+  `get_params`, `set_params`, `clone`). In the registry they are
+  `mlp_torch_classifier` and `mlp_torch_regressor` (alias `mlp_torch`), used
+  **only when named**: "compare every model" never trains a network.
+- **Defaults for tables:** two hidden layers of 64 units, ReLU, AdamW
+  (learning rate 1e-3, weight decay 1e-4), mini-batches of 64, inputs
+  standardised (a regression target too, mapped back for predictions).
+- **Early stopping on rows carved from the training rows only:** 10% of the
+  rows passed to `fit` (stratified by class) are held out internally; after
+  `patience=10` epochs without improvement training stops and the **best
+  epoch's weights are restored**. Inside `cross_validate` that means each
+  fold's own training rows, never its evaluation rows.
+- **Learning-rate schedule and clipping:** `ReduceLROnPlateau` halves the
+  rate after `lr_patience=5` flat epochs; gradients are clipped to norm 1.0.
+- **Budgets that stop training:** `max_epochs` (200), `max_seconds` (checked
+  after each epoch; the first always runs), `max_memory_mb` (1024; the fit is
+  refused before anything is allocated). `n_threads=1` by default, for shared
+  machines and reproducible numbers. The device is always the CPU.
+- **Reproducible:** the same rows, parameters and `random_state` give the
+  same predictions (initialisation, dropout, the split and the batch order are
+  all seeded); your own torch random state is left untouched.
+- **Checkpoints and resume:** `fit(X, y, checkpoint_path="run.pt")` writes a
+  checkpoint after every epoch (`checkpoint_every=`) and at the stop;
+  `fit(..., checkpoint_path="run.pt", resume=True)` with a larger
+  `max_epochs` or `max_seconds` continues it and ends exactly where an
+  uninterrupted run would. Checkpoints are read with
+  `torch.load(weights_only=True)` and refused if they were written for other
+  rows or parameters. Load only checkpoints your own runs wrote.
+- **`history_`** is a `TrainingHistory`: per-epoch losses, learning rate and
+  gradient norm, why it stopped, the best epoch, rows used, threads, device,
+  PyTorch version and seed, with `to_dict()` and a `guidance` block.
+- **Saving:** a fitted MLP keeps NumPy weights only, so `save_model` /
+  `load_model` (skops) work as for any registered model; no checkpoint and no
+  `torch.load` is involved.
+
+```python
+import numpy as np
+import pandas as pd
+
+from aidatasetkit import TorchMLPClassifier, cross_validate
+from aidatasetkit.optimization import Budget, tune
+
+rng = np.random.default_rng(4)
+n = 400
+frame = pd.DataFrame({
+    "tenure": rng.uniform(0, 60, n),
+    "charges": rng.uniform(20, 120, n),
+    "plan": rng.choice(["basic", "plus", "pro"], n),
+})
+logit = 2.5 - 0.12 * frame["tenure"] + 0.02 * frame["charges"]
+frame["churn"] = np.where(rng.uniform(size=n) < 1 / (1 + np.exp(-logit)), "yes", "no")
+
+# The tree baseline first, then the MLP on exactly the same folds.
+trees = cross_validate(frame, target="churn", model="hist_gradient_boosting", n_splits=5)
+mlp = cross_validate(frame, target="churn", model="mlp_torch", n_splits=5,
+                     model_params={"max_epochs": 100, "max_seconds": 60})
+print(trees.primary.mean, mlp.primary.mean)        # mean f1 per model
+print(mlp.guidance.next_steps[0])                  # compare with the trees
+
+# One fit's history: why it stopped, which epoch was kept.
+history = mlp.folds[0].training.estimator.history_
+print(history.stop_reason, history.best_epoch, history.epochs_run, history.device)
+
+# A small default search space (width, depth, learning rate).
+search = tune(frame, target="churn", model="mlp_torch", method="random",
+              budget=Budget(max_trials=4), fixed_params={"max_epochs": 50})
+print(search.best_params)
+
+# The estimator on its own, with a checkpoint you can resume from.
+x = frame[["tenure", "charges"]].to_numpy()
+y = frame["churn"].to_numpy()
+net = TorchMLPClassifier(max_epochs=20).fit(x, y, checkpoint_path="churn_mlp.pt")
+net = TorchMLPClassifier(max_epochs=40).fit(x, y, checkpoint_path="churn_mlp.pt", resume=True)
+print(net.history_.resumed_from_epoch, net.history_.guidance.summary)
+```
+
+Limits are listed in [limitations.md](limitations.md#deep-learning-gen-ii-w7).
 
 ### 4.9 Charts, exports and dashboards
 

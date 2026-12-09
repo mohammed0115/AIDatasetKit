@@ -30,7 +30,7 @@ No DOI, page number or benchmark figure is written unless it was verified. Entri
 | REF-20 | NIST AI 100-1 (2023), *AI Risk Management Framework 1.0* | governance framing | KNOWN |
 | REF-21 | scikit-learn user guide: Cross-validation, Model selection, Inspection, Probability calibration | API semantics of the backend | KNOWN (versioned docs to cite per wave) |
 | REF-22 | statsmodels docs: `tsa.holtwinters`, `tsa.statespace.SARIMAX`, `ETSModel`, `tsa.arima.model.ARIMA` | forecasting backend (W6 uses `ETSModel` and `ARIMA`, D-103) | KNOWN |
-| REF-23 | PyTorch docs: `torch.nn`, `torch.optim`, reproducibility notes | deep backend | KNOWN |
+| REF-23 | PyTorch docs: `torch.nn`, `torch.optim` (`AdamW`, `lr_scheduler.ReduceLROnPlateau`), `torch.nn.utils.clip_grad_norm_`, `torch.load(weights_only=True)`, reproducibility notes | deep backend (W7 uses exactly these, D-105) | KNOWN |
 | REF-24 | skops docs: `skops.io` secure persistence | safe model persistence | KNOWN |
 | REF-25 | Siddiqi, *Credit Risk Scorecards* (Wiley, 2006) | Population Stability Index (PSI) and its conventional 0.1/0.25 bands | KNOWN — bands are a convention, not a statistical test; documented as such |
 | REF-26 | Benjamini & Hochberg (1995), "Controlling the False Discovery Rate: A Practical and Powerful Approach to Multiple Testing", *JRSS B* | multiple-testing adjustment of per-column drift p-values (`scipy.stats.false_discovery_control`) | KNOWN |
@@ -38,3 +38,5 @@ No DOI, page number or benchmark figure is written unless it was verified. Entri
 | REF-28 | US EEOC et al. (1978), *Uniform Guidelines on Employee Selection Procedures* (the "four-fifths rule") | selection-rate ratio remark in fairness guidance | KNOWN — a legal rule of thumb, not a statistical test |
 | REF-29 | Tashman (2000), "Out-of-sample tests of forecasting accuracy: an analysis and review", *International Journal of Forecasting* | rolling-origin evaluation, expanding vs sliding windows (G2-FOR-03) | KNOWN |
 | REF-30 | Makridakis & Hibon (2000), "The M3-Competition: results, conclusions and implications", *International Journal of Forecasting* | sMAPE in the competition form used here (G2-FOR-04) | KNOWN — sMAPE has several definitions; the one used is stated in `forecasting.metrics` |
+| REF-31 | Grinsztajn, Oyallon, Varoquaux (2022), "Why do tree-based models still outperform deep learning on typical tabular data?", NeurIPS Datasets and Benchmarks; Shwartz-Ziv & Armon (2022), "Tabular data: Deep learning is not all you need", *Information Fusion* | the standing advice to compare an MLP with gradient-boosted trees (G2-DL-01..04 guidance) | KNOWN |
+| REF-32 | Loshchilov & Hutter (2019), "Decoupled Weight Decay Regularization", ICLR; Prechelt (1998), "Early Stopping -- But When?", in *Neural Networks: Tricks of the Trade* | AdamW default optimiser; early stopping on a validation split with patience (G2-DL-02) | KNOWN |
