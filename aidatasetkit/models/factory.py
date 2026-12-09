@@ -150,10 +150,16 @@ class ModelFactory:
         task: TaskType | str | None = None,
         include_unavailable: bool = False,
         registry: ModelRegistry | None = None,
+        include_opt_in: bool = False,
     ) -> tuple[str, ...]:
-        """Return the canonical names this factory can construct."""
+        """Return the canonical names this factory can construct.
+
+        Models registered ``opt_in`` (used only when named) are left out unless
+        ``include_opt_in=True``.
+        """
         return cls._registry(registry).available(
-            task=task, include_unavailable=include_unavailable
+            task=task, include_unavailable=include_unavailable,
+            include_opt_in=include_opt_in,
         )
 
     @classmethod
@@ -163,16 +169,19 @@ class ModelFactory:
         task: TaskType | str | None = None,
         include_unavailable: bool = True,
         registry: ModelRegistry | None = None,
+        include_opt_in: bool = False,
     ) -> tuple[dict[str, Any], ...]:
         """Return serialisable metadata for every known model.
 
         Suitable for a notebook table, a CLI listing, or generated documentation.
-        Contains no estimator objects.
+        Contains no estimator objects. Models used only when named (``opt_in``)
+        are listed with ``include_opt_in=True``.
         """
         return tuple(
             entry.to_dict()
             for entry in cls._registry(registry).catalog(
-                task=task, include_unavailable=include_unavailable
+                task=task, include_unavailable=include_unavailable,
+                include_opt_in=include_opt_in,
             )
         )
 

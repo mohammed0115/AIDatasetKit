@@ -11,6 +11,13 @@ alias that could never be resolved unambiguously, is refused at registration
 time. A registry that accepted the second registration would hand back a
 different model than the one the caller's code was written against.
 
+**A model that is used only when named is listed only when asked for.**
+``opt_in=True`` (Gen II W7, D-105: the PyTorch MLP) keeps a model out of the
+default ``available()``/``catalog()`` listings, and therefore out of every
+"compare all models" default, while ``resolve``, ``in`` and the factory find it
+by name. A slow or optional-backend model then never changes what an existing
+comparison runs.
+
 **A model whose package is missing is still listed.** Optional backends are
 declared with ``requires_package`` and remain visible in the catalog, marked
 unavailable. Asking for one raises
@@ -59,6 +66,7 @@ _INSTALL_EXTRAS: dict[str, str] = {
     "xgboost": "boosting",
     "lightgbm": "boosting",
     "catboost": "boosting",
+    "torch": "deep",
 }
 
 
@@ -100,6 +108,7 @@ class ModelRegistration:
     strategy_type: type[ModelStrategy]
     aliases: tuple[str, ...] = ()
     requires_package: str | None = None
+    opt_in: bool = False
 
     @property
     def capabilities(self) -> ModelCapabilities:
@@ -152,6 +161,7 @@ class ModelRegistration:
             "backend": self.backend.value,
             "available": self.is_available,
             "requires_package": self.requires_package,
+            "opt_in": self.opt_in,
             "is_baseline": self.capabilities.is_baseline,
             "interpretability_level": self.capabilities.interpretability_level.value,
             "capabilities": self.capabilities.to_dict(),
@@ -238,6 +248,7 @@ class ModelRegistry:
         *,
         aliases: tuple[str, ...] | list[str] = (),
         requires_package: str | None = None,
+        opt_in: bool = False,
     ) -> ModelRegistration:
         """Add a strategy to this registry.
 
@@ -252,6 +263,8 @@ class ModelRegistry:
                 this model, for optional backends. It is the name ``find_spec``
                 resolves, which is not always the distribution name --
                 ``scikit-learn`` is imported as ``sklearn``.
+            opt_in: Leave the model out of the default listings (and so out of
+                "every model" comparisons); it is still resolved by name.
 
         Returns:
             The stored :class:`ModelRegistration`.
@@ -287,6 +300,7 @@ class ModelRegistry:
             strategy_type=strategy_type,
             aliases=alias_tuple,
             requires_package=requires_package,
+            opt_in=bool(opt_in),
         )
         self._entries[canonical] = entry
         for alias in alias_tuple:
@@ -455,7 +469,8 @@ class ModelRegistry:
         if suggestions:
             message += f" Did you mean {suggestions}?"
         scope = f" for {TaskType.coerce(task).value}" if task is not None else ""
-        message += f" Registered models{scope}: {sorted(self.available(task=task, include_unavailable=True))}."
+        listed = self.available(task=task, include_unavailable=True, include_opt_in=True)
+        message += f" Registered models{scope}: {sorted(listed)}."
         return message
 
     def available(
@@ -463,6 +478,7 @@ class ModelRegistry:
         *,
         task: TaskType | str | None = None,
         include_unavailable: bool = False,
+        include_opt_in: bool = False,
     ) -> tuple[str, ...]:
         """Return canonical names, sorted.
 
@@ -471,10 +487,14 @@ class ModelRegistry:
             include_unavailable: Include models whose optional package is not
                 installed. False by default, so the result lists what can
                 actually be constructed right now.
+            include_opt_in: Include models registered with ``opt_in=True``.
         """
         return tuple(
             entry.canonical_name
-            for entry in self.catalog(task=task, include_unavailable=include_unavailable)
+            for entry in self.catalog(
+                task=task, include_unavailable=include_unavailable,
+                include_opt_in=include_opt_in,
+            )
         )
 
     def catalog(
@@ -482,6 +502,7 @@ class ModelRegistry:
         *,
         task: TaskType | str | None = None,
         include_unavailable: bool = True,
+        include_opt_in: bool = False,
     ) -> tuple[ModelRegistration, ...]:
         """Return the registrations, sorted by canonical name.
 
@@ -490,6 +511,10 @@ class ModelRegistry:
             include_unavailable: Include models whose optional package is
                 missing. True by default, because a catalog exists to show what
                 the library knows about, not only what is installed.
+            include_opt_in: Include models registered with ``opt_in=True``
+                (used only when named). False by default, so the default
+                listing -- and every "all models" comparison built on it --
+                is what it was before such a model was registered.
         """
         wanted = TaskType.coerce(task) if task is not None else None
         entries = [
@@ -497,6 +522,7 @@ class ModelRegistry:
             for entry in self._entries.values()
             if (wanted is None or entry.task_type is wanted)
             and (include_unavailable or entry.is_available)
+            and (include_opt_in or not entry.opt_in)
         ]
         return tuple(sorted(entries, key=lambda entry: entry.canonical_name))
 
@@ -518,6 +544,7 @@ def register_model(
     aliases: tuple[str, ...] | list[str] = (),
     requires_package: str | None = None,
     registry: ModelRegistry | None = None,
+    opt_in: bool = False,
 ):
     """Class decorator registering a strategy in a registry.
 
@@ -536,7 +563,8 @@ def register_model(
     def decorate(strategy_type: type[ModelStrategy]) -> type[ModelStrategy]:
         target = registry if registry is not None else _DEFAULT_REGISTRY
         target.register(
-            strategy_type, aliases=aliases, requires_package=requires_package
+            strategy_type, aliases=aliases, requires_package=requires_package,
+            opt_in=opt_in,
         )
         return strategy_type
 
