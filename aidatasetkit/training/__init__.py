@@ -23,6 +23,7 @@ from aidatasetkit.training.comparison import (
     ModelComparator,
     ModelOutcome,
 )
+from aidatasetkit.training.inputs import InputColumn, describe_inputs
 from aidatasetkit.training.rows import (
     overlap_caveat,
     require_held_out,
@@ -39,10 +40,12 @@ __all__ = [
     "ClusteringRunner",
     "ComparisonResult",
     "DataSplit",
+    "InputColumn",
     "ModelComparator",
     "ModelOutcome",
     "ModelTrainer",
     "TrainingResult",
+    "describe_inputs",
     "overlap_caveat",
     "require_held_out",
     "rows_seen_in_training",

@@ -79,6 +79,11 @@ __all__ = [
     "HeldOutRowsError",
     "ExplanationError",
     "DiagnosticsError",
+    "ModelArtifactError",
+    "ArtifactIntegrityError",
+    "UntrustedTypeError",
+    "ModelVersionError",
+    "InputSignatureError",
     "WorkflowStateError",
     "PredictionValidationError",
 ]
@@ -687,6 +692,58 @@ class DiagnosticsError(ValidationError):
     target where only binary is defined, a single class on the evaluation rows,
     an invalid cost matrix, a grouping column with too many values, or a
     threshold applied to a model other than the one it was chosen for.
+    """
+
+
+class ModelArtifactError(AIDatasetKitError):
+    """A saved model could not be written or read (Gen II, W4, ``aidatasetkit.lifecycle``).
+
+    The base of every refusal about a model artifact: a malformed or unknown
+    manifest, a path that already holds something else, an object that is not
+    a fitted model. The subclasses name the specific checks.
+    """
+
+
+class ArtifactIntegrityError(ModelArtifactError):
+    """The artifact's files are not the files its manifest describes (Gen II, W4).
+
+    Raised before anything is deserialised: a SHA-256 that does not match, a
+    missing or extra file, a file name that is not a plain name inside the
+    artifact directory (``..``, an absolute path, a separator), or a symbolic
+    link.
+    """
+
+
+class UntrustedTypeError(ModelArtifactError):
+    """The model file holds types nobody declared as trusted (Gen II, W4).
+
+    ``skops`` lists every type it would have to construct that is not on its
+    own safe list; the library refuses each one that is neither on its
+    explicit default list nor in the caller's ``trusted=``. ``types`` names
+    them, so the caller can inspect and decide.
+    """
+
+    def __init__(self, message: str, *, types: tuple[str, ...] = ()) -> None:
+        super().__init__(message)
+        self.types = tuple(types)
+
+
+class ModelVersionError(ModelArtifactError):
+    """The model was saved with a different major version of a backend (Gen II, W4).
+
+    A different major version of scikit-learn or NumPy (or a manifest schema
+    this library does not know) can change what the stored state means. The
+    caller may accept the risk explicitly; the library does not by default.
+    """
+
+
+class InputSignatureError(ValidationError):
+    """Rows offered for prediction do not fit the model's input signature (Gen II, W4).
+
+    Raised when a column the model needs is missing (all of them are named), or
+    when a value cannot be coerced to the type the model was trained on.
+    Extra columns, unseen categories and out-of-range values are reported, not
+    refused.
     """
 
 

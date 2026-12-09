@@ -20,9 +20,12 @@ fitted preprocessor     What was learned from the training rows
 
 from __future__ import annotations
 
+import dataclasses
+import functools
+import typing
 from collections.abc import Hashable, Mapping, Sequence
 from dataclasses import dataclass, field
-from enum import StrEnum
+from enum import Enum, StrEnum
 from typing import Any
 
 from aidatasetkit.core.types import ColumnKind, PreprocessingProfile, jsonable
@@ -107,6 +110,45 @@ class FeatureAction(StrEnum):
     REVIEW = "review"
 
 
+@functools.cache
+def _enum_fields(cls: Any) -> dict[str, type[Enum]]:
+    """Fields of dataclass ``cls`` declared as an enum (or an optional enum)."""
+    found: dict[str, type[Enum]] = {}
+    for name, hint in typing.get_type_hints(cls).items():
+        candidates = typing.get_args(hint) or (hint,)
+        for candidate in candidates:
+            if isinstance(candidate, type) and issubclass(candidate, Enum):
+                found[name] = candidate
+                break
+    return found
+
+
+def _as_enum(enum_type: type[Enum], value: Any) -> Any:
+    if isinstance(value, str) and not isinstance(value, enum_type):
+        return enum_type(value)
+    return value
+
+
+def _restore_state(instance: Any, state: Any) -> None:
+    """Set a frozen dataclass's fields from its state, restoring enum members.
+
+    The dataclass ``__getstate__`` returns the field values in order. A
+    serialiser that stores a ``str`` subclass as plain ``str`` (``skops`` does,
+    for a :class:`~enum.StrEnum`) hands back ``"include"`` where
+    ``FeatureAction.INCLUDE`` was, and ``action is FeatureAction.INCLUDE`` would
+    then be false for every column. The declared enum type is restored here, so
+    the object is the one that was saved; pickle and ``copy`` are unaffected.
+    """
+    names = [f.name for f in dataclasses.fields(instance)]
+    values = dict(state) if isinstance(state, Mapping) else dict(zip(names, state))
+    enums = _enum_fields(type(instance))
+    for name in names:
+        value = values[name]
+        if name in enums:
+            value = _as_enum(enums[name], value)
+        object.__setattr__(instance, name, value)
+
+
 @dataclass(frozen=True, slots=True)
 class FeatureSpec:
     """What kind of feature this is, and what is known about it.
@@ -131,6 +173,9 @@ class FeatureSpec:
     ordinal_order: tuple[Any, ...] | None = None
     explicit_mapping: Mapping[Any, Any] | None = None
     review_codes: tuple[str, ...] = ()
+
+    def __setstate__(self, state: Any) -> None:
+        _restore_state(self, state)
 
     @property
     def requires_review(self) -> bool:
@@ -182,6 +227,9 @@ class FeatureDecision:
     steps: tuple[str, ...] = ()
     requires_review: bool = False
     details: Mapping[str, Any] = field(default_factory=dict)
+
+    def __setstate__(self, state: Any) -> None:
+        _restore_state(self, state)
 
     def to_dict(self) -> dict[str, Any]:
         """Return a JSON-serialisable mapping of the decision."""
@@ -247,6 +295,18 @@ class PreprocessingPlan:
     #: training data so it collides with no real category. Recorded on the plan
     #: because the builder must use the same one the plan described.
     categorical_sentinel: str = "__missing__"
+
+    def __setstate__(self, state: Any) -> None:
+        """Restore the fields, and the enum members of the configuration snapshot."""
+        from aidatasetkit.preprocessing.config import PreprocessingConfig
+
+        _restore_state(self, state)
+        enums = _enum_fields(PreprocessingConfig)
+        config = {
+            key: _as_enum(enums[key], value) if key in enums else value
+            for key, value in self.config.items()
+        }
+        object.__setattr__(self, "config", FrozenMapping(config))
 
     # ------------------------------------------------------------------ #
     # Feature groups

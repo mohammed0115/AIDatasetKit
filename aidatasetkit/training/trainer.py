@@ -47,6 +47,7 @@ from aidatasetkit.preprocessing import (
     TargetLabelEncoder,
 )
 from aidatasetkit.profiling import DataProfiler, DataQualityInspector
+from aidatasetkit.training.inputs import InputColumn, describe_inputs
 from aidatasetkit.training.rows import feature_row_hashes
 from aidatasetkit.training.weights import ClassWeighting, ClassWeightSpec, plan_class_weighting
 
@@ -92,6 +93,10 @@ class TrainingResult:
             values (see :mod:`aidatasetkit.training.rows`). Never serialised;
             lets explanations and diagnostics refuse training rows offered as
             held out.
+        input_profile: Each training feature column described without its
+            rows (dtype, missing count, numeric range, categories seen; see
+            :mod:`aidatasetkit.training.inputs`). The source of a saved model's
+            input signature (Gen II W4); not part of :meth:`to_dict`.
     """
 
     model_name: str
@@ -115,6 +120,7 @@ class TrainingResult:
     class_weighting: ClassWeighting | None = None
     input_columns: tuple[Any, ...] = field(default=(), repr=False, compare=False)
     train_row_hashes: np.ndarray | None = field(default=None, repr=False, compare=False)
+    input_profile: tuple[InputColumn, ...] = field(default=(), repr=False, compare=False)
 
     def predict(self, X: pd.DataFrame) -> np.ndarray:
         """Predict for new rows, transforming them with the fitted preprocessor.
@@ -333,6 +339,7 @@ class ModelTrainer:
             class_weighting=weighting,
             input_columns=tuple(features.columns),
             train_row_hashes=feature_row_hashes(features, tuple(features.columns)),
+            input_profile=describe_inputs(features, plan),
         )
 
     def evaluate(
