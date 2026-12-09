@@ -86,7 +86,12 @@ quality = [
     "mypy>=1.13.0",
     "pandas-stubs>=2.1.0",
 ]
-all = ["aidatasetkit[boosting,viz,parquet,excel,dev,quality]"]
+# Bayesian (TPE) hyper-parameter search in aidatasetkit.optimization (Gen II W2,
+# D-093/D-096). Imported lazily, only by method="bayesian"; grid and random
+# search need nothing extra. 4.0.0 is the first 4.x release (stable ask/tell
+# and TPESampler(seed=)); no advisory is listed for optuna in OSV (2026-12-09).
+optimization = ["optuna>=4.0.0"]
+all = ["aidatasetkit[boosting,viz,parquet,excel,optimization,dev,quality]"]
 
 [project.scripts]
 aidatasetkit = "aidatasetkit.cli.main:main"
@@ -146,6 +151,6 @@ warn_unused_configs = true
 warn_unused_ignores = true
 
 [[tool.mypy.overrides]]
-module = ["sklearn.*", "scipy.*", "openpyxl.*", "xlrd.*", "pyarrow.*"]
+module = ["sklearn.*", "scipy.*", "openpyxl.*", "xlrd.*", "pyarrow.*", "optuna.*"]
 ignore_missing_imports = true
 
