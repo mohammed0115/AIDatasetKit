@@ -100,6 +100,7 @@ class GuidanceFacts:
     minority_ratio: float | None = None
     minority_count: int | None = None
     unused_datetime: tuple[str, ...] = ()
+    class_weighted: bool = False
 
 
 def cross_validation_guidance(facts: GuidanceFacts) -> Guidance:
@@ -180,6 +181,12 @@ def _next_steps(facts: GuidanceFacts, caveats: Sequence[str | None]) -> tuple[st
         steps.append(
             "Do not choose this model on this evidence: try other models or more data, "
             "using the same strategy and random_state so the folds stay identical."
+        )
+    if imbalance_caveat(facts.minority_ratio, facts.minority_count) and not facts.class_weighted:
+        steps.append(
+            "The rarest class is under 10% of the rows: run again with "
+            "class_weight='balanced' (or a cost per class) and compare recall and f1 "
+            "with this run on the same folds."
         )
     steps.append(
         "Compare other models with the same strategy, n_splits and random_state; the "

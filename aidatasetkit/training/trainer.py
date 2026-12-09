@@ -47,6 +47,8 @@ from aidatasetkit.preprocessing import (
     TargetLabelEncoder,
 )
 from aidatasetkit.profiling import DataProfiler, DataQualityInspector
+from aidatasetkit.training.rows import feature_row_hashes
+from aidatasetkit.training.weights import ClassWeighting, ClassWeightSpec, plan_class_weighting
 
 __all__ = ["TrainingResult", "ModelTrainer"]
 
@@ -82,6 +84,14 @@ class TrainingResult:
         excluded_features: Columns the plan dropped outright, with the same
             reasoning.
         fit_seconds: Observational. Never part of a ranking or a fingerprint.
+        class_weighting: How the classes were weighted (G2-IMB-01), or ``None``
+            when the fit was unweighted.
+        input_columns: The feature columns of the training frame, in order.
+            Used with ``train_row_hashes`` to recognise training rows later.
+        train_row_hashes: Sorted 64-bit hashes of every training row's feature
+            values (see :mod:`aidatasetkit.training.rows`). Never serialised;
+            lets explanations and diagnostics refuse training rows offered as
+            held out.
     """
 
     model_name: str
@@ -102,6 +112,9 @@ class TrainingResult:
     review_features: tuple[str, ...] = ()
     excluded_features: tuple[str, ...] = ()
     fit_seconds: float | None = None
+    class_weighting: ClassWeighting | None = None
+    input_columns: tuple[Any, ...] = field(default=(), repr=False, compare=False)
+    train_row_hashes: np.ndarray | None = field(default=None, repr=False, compare=False)
 
     def predict(self, X: pd.DataFrame) -> np.ndarray:
         """Predict for new rows, transforming them with the fitted preprocessor.
@@ -157,6 +170,9 @@ class TrainingResult:
                 if self.target_encoding is None
                 else self.target_encoding.encoding.to_dict()
             ),
+            "class_weighting": (
+                None if self.class_weighting is None else self.class_weighting.to_dict()
+            ),
         }
 
 
@@ -210,6 +226,7 @@ class ModelTrainer:
         target_profile: TargetProfile,
         model_params: dict[str, Any] | None = None,
         established: tuple[Any, Any] | None = None,
+        class_weight: ClassWeightSpec | None = None,
     ) -> TrainingResult:
         """Fit one model on ``train_frame`` and nothing else.
 
@@ -229,13 +246,19 @@ class ModelTrainer:
                 the same answer -- including the leakage scan, which is the
                 expensive one. Supplying them once per run is a speed decision
                 and a correctness one: one conclusion about the data, shared.
+            class_weight: ``None`` (unweighted, the default), ``"balanced"``,
+                or a mapping from class label to a positive weight
+                (G2-IMB-01). Passed as the estimator's ``class_weight`` when it
+                has one, else as ``sample_weight`` to ``fit``; refused for a
+                model that takes neither and for a regression target.
 
         Returns:
             A :class:`TrainingResult`.
 
         Raises:
             TrainingError: If the target is absent, or the frame holds no rows.
-            IncompatibleModelError: If the model cannot serve this target.
+            IncompatibleModelError: If the model cannot serve this target, or
+                cannot take the requested class weights.
         """
         if target not in train_frame.columns:
             raise TrainingError(
@@ -281,7 +304,11 @@ class ModelTrainer:
                 "cannot serve a supervised target."
             )
         estimator = built
-        estimator.fit(matrix, y)
+        weighting = self._fit(
+            estimator, matrix, y, class_weight,
+            name=strategy.name, target_profile=target_profile, encoding=encoding,
+            model_params=model_params,
+        )
         elapsed = time.perf_counter() - started
 
         return TrainingResult(
@@ -303,6 +330,9 @@ class ModelTrainer:
             review_features=tuple(str(c) for c in plan.review_features),
             excluded_features=tuple(str(c) for c in plan.excluded_features),
             fit_seconds=float(elapsed),
+            class_weighting=weighting,
+            input_columns=tuple(features.columns),
+            train_row_hashes=feature_row_hashes(features, tuple(features.columns)),
         )
 
     def evaluate(
@@ -366,6 +396,35 @@ class ModelTrainer:
     # ------------------------------------------------------------------ #
     # Internals
     # ------------------------------------------------------------------ #
+
+    @staticmethod
+    def _fit(
+        estimator: Any,
+        matrix: Any,
+        y: Any,
+        class_weight: ClassWeightSpec | None,
+        *,
+        name: str,
+        target_profile: TargetProfile,
+        encoding: Any,
+        model_params: dict[str, Any] | None,
+    ) -> ClassWeighting | None:
+        """Fit ``estimator``, weighted by class when asked (G2-IMB-01)."""
+        if class_weight is None:
+            estimator.fit(matrix, y)
+            return None
+        weights = plan_class_weighting(
+            class_weight, estimator=estimator, model_name=name,
+            task_type=target_profile.task_type, y_encoded=np.asarray(y),
+            encoding=encoding, model_params=model_params,
+        )
+        if weights.estimator_params:
+            estimator.set_params(**weights.estimator_params)
+        if weights.sample_weight is None:
+            estimator.fit(matrix, y)
+        else:
+            estimator.fit(matrix, y, sample_weight=weights.sample_weight)
+        return weights.record
 
     def establish(self, train_frame: pd.DataFrame, target: str) -> tuple[Any, Any]:
         """Profile and inspect a training frame once, for every model to share.

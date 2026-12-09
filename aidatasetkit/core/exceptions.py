@@ -76,6 +76,9 @@ __all__ = [
     "CrossValidationError",
     "SearchError",
     "SearchSpaceError",
+    "HeldOutRowsError",
+    "ExplanationError",
+    "DiagnosticsError",
     "WorkflowStateError",
     "PredictionValidationError",
 ]
@@ -654,6 +657,36 @@ class SearchError(TrainingError):
     trial finished, or when a budget or method is invalid. A single failed
     trial is never raised: it is recorded in the result with its error class
     and message.
+    """
+
+
+class HeldOutRowsError(ValidationError):
+    """Rows offered as held-out are rows the model was trained on (Gen II, W3).
+
+    Explanations, calibration curves, thresholds and subgroup metrics are read
+    on rows the model has not seen. Raised when every row of the frame passed
+    for that purpose is an exact copy of a training row (same feature values),
+    or when a threshold would be scored on the very rows that chose it. A
+    partial overlap is reported as a caveat instead.
+    """
+
+
+class ExplanationError(ValidationError):
+    """An explanation was refused (Gen II, W3, ``aidatasetkit.explain``).
+
+    Raised before any computation: a model with no native importance, a feature
+    the model never received, too few runs or features to compare rankings, or
+    an option that does not apply to this task. The message names the fix.
+    """
+
+
+class DiagnosticsError(ValidationError):
+    """A calibration, threshold or subgroup request was refused (Gen II, W3).
+
+    Raised before any computation: a model without probabilities, a multiclass
+    target where only binary is defined, a single class on the evaluation rows,
+    an invalid cost matrix, a grouping column with too many values, or a
+    threshold applied to a model other than the one it was chosen for.
     """
 
 

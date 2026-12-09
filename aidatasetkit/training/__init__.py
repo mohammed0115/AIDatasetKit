@@ -23,10 +23,18 @@ from aidatasetkit.training.comparison import (
     ModelComparator,
     ModelOutcome,
 )
+from aidatasetkit.training.rows import (
+    overlap_caveat,
+    require_held_out,
+    rows_seen_in_training,
+)
 from aidatasetkit.training.split import DataSplit, split_rows
 from aidatasetkit.training.trainer import ModelTrainer, TrainingResult
+from aidatasetkit.training.weights import ClassWeighting, ClassWeightSpec
 
 __all__ = [
+    "ClassWeightSpec",
+    "ClassWeighting",
     "ClusteringResult",
     "ClusteringRunner",
     "ComparisonResult",
@@ -35,5 +43,8 @@ __all__ = [
     "ModelOutcome",
     "ModelTrainer",
     "TrainingResult",
+    "overlap_caveat",
+    "require_held_out",
+    "rows_seen_in_training",
     "split_rows",
 ]

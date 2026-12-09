@@ -38,7 +38,7 @@ from aidatasetkit.models import ModelFactory
 from aidatasetkit.preprocessing import BlueprintCache, PreprocessingConfig
 from aidatasetkit.profiling import TaskDetector
 from aidatasetkit.profiling.task_detector import UNRESOLVED
-from aidatasetkit.training import ModelTrainer
+from aidatasetkit.training import ClassWeightSpec, ModelTrainer
 from aidatasetkit.validation.advisor import recommend_validation, require_columns
 from aidatasetkit.validation.external import ResolvedModel, resolve_model
 from aidatasetkit.validation.leakage import (
@@ -83,6 +83,7 @@ def cross_validate(
     metrics: Sequence[str] | None = None,
     config: KitConfig | None = None,
     preprocessing_config: PreprocessingConfig | None = None,
+    class_weight: ClassWeightSpec | None = None,
 ) -> CrossValidationResult:
     """Estimate how one model performs on unseen rows, fold by fold.
 
@@ -109,6 +110,11 @@ def cross_validate(
             ``rmse``.
         config: Seed, shuffle and thresholds.
         preprocessing_config: Preparation strategies, as for training.
+        class_weight: ``None`` (unweighted), ``"balanced"`` or a mapping from
+            class label to weight, applied to the model in every training fold
+            (G2-IMB-01; see ``ModelTrainer.train``). The baseline stays
+            unweighted. Refused for regression and for a model that accepts
+            neither ``class_weight`` nor ``sample_weight``.
 
     Returns:
         A :class:`~aidatasetkit.validation.types.CrossValidationResult`.
@@ -128,6 +134,7 @@ def cross_validate(
     run = _FoldRunner(
         model_frame, target, profile, resolved, model_params, settings,
         preprocessing_config if preprocessing_config is not None else PreprocessingConfig(),
+        class_weight,
     )
     folds = [run.fold(assignment) for assignment in plan.folds]
     return _assemble(frame, target, profile, plan, folds, run, chosen, primary, settings)
@@ -288,6 +295,7 @@ class _FoldRunner:
     model_params: dict[str, Any] | None
     config: KitConfig
     preprocessing: PreprocessingConfig
+    class_weight: ClassWeightSpec | None = None
 
     def __post_init__(self) -> None:
         cache = BlueprintCache()
@@ -311,7 +319,7 @@ class _FoldRunner:
         fitted = self.trainer.train(
             train, target=self.target, model=self.resolved.name,
             target_profile=self.profile, model_params=self.model_params,
-            established=established,
+            established=established, class_weight=self.class_weight,
         )
         self.model_name = fitted.model_name
         report = self.trainer.evaluate(fitted, evaluation, target=self.target)
@@ -366,6 +374,7 @@ def _assemble(
         minority_ratio=minority[0],
         minority_count=minority[1],
         unused_datetime=_unused_datetime(frame, target, plan),
+        class_weighted=run.class_weight is not None,
     ))
     return CrossValidationResult(
         task_type=profile.task_type,
@@ -384,8 +393,15 @@ def _assemble(
             "random_state": seed,
             "shuffle": bool(config.shuffle),
             "preprocessing": run.preprocessing.to_dict(),
+            "class_weight": _requested_weights(run.class_weight),
         },
     )
+
+
+def _requested_weights(spec: ClassWeightSpec | None) -> Any:
+    if spec is None or isinstance(spec, str):
+        return spec
+    return {str(label): float(weight) for label, weight in dict(spec).items()}
 
 
 def _minority(profile: TargetProfile) -> tuple[float | None, int | None]:
