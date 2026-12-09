@@ -152,6 +152,23 @@ _LAZY_DEEP: frozenset[str] = frozenset(
 )
 
 
+
+#: Names resolved lazily from :mod:`aidatasetkit.capabilities` and
+#: :mod:`aidatasetkit.orchestration` (Gen II, W8).
+_LAZY_CAPABILITIES: frozenset[str] = frozenset({"Capability", "list_capabilities"})
+_LAZY_ORCHESTRATION: frozenset[str] = frozenset(
+    {
+        "Approval",
+        "Plan",
+        "PlanStep",
+        "RunReport",
+        "approve",
+        "build_plan",
+        "execute",
+        "validate_plan",
+    }
+)
+
 def __getattr__(name: str):
     """Resolve the high-level entry point on first use, not on import.
 
@@ -221,6 +238,14 @@ def __getattr__(name: str):
         import importlib
 
         return getattr(importlib.import_module("aidatasetkit.deep"), name)
+    if name in _LAZY_CAPABILITIES or name in _LAZY_ORCHESTRATION:
+        # Gen II capability registry and plans: they describe and call every
+        # engine, so they are resolved on first use; no optional backend is
+        # imported by listing capabilities or validating a plan.
+        import importlib
+
+        package = "capabilities" if name in _LAZY_CAPABILITIES else "orchestration"
+        return getattr(importlib.import_module(f"aidatasetkit.{package}"), name)
     if name == "Guidance":
         from aidatasetkit.evidence.guidance import Guidance
 
@@ -242,12 +267,14 @@ __all__ = [
     "AIDataFacade",
     "AIDatasetKitError",
     "ARIMA",
+    "Approval",
     "Backend",
     "BacktestReport",
     "BatchPrediction",
     "Budget",
     "CalibratedModel",
     "CalibrationReport",
+    "Capability",
     "ColumnKind",
     "ColumnKinds",
     "CostMatrix",
@@ -275,10 +302,13 @@ __all__ = [
     "NestedCrossValidationResult",
     "PartialDependence",
     "PerformanceCheck",
+    "Plan",
+    "PlanStep",
     "PredictionDrift",
     "PreprocessingProfile",
     "ProbabilisticEstimator",
     "RunMetadata",
+    "RunReport",
     "SavedModel",
     "SearchResult",
     "SearchSpace",
@@ -295,6 +325,8 @@ __all__ = [
     "ValidationRecommendation",
     "__version__",
     "apply_threshold",
+    "approve",
+    "build_plan",
     "calibrate_probabilities",
     "calibration_report",
     "check_performance",
@@ -303,11 +335,13 @@ __all__ = [
     "detect_column_kinds",
     "detect_drift",
     "evaluate_subgroups",
+    "execute",
     "explanation_stability",
     "fairness_from_predictions",
     "fairness_report",
     "fit_forecast",
     "forecast_metrics",
+    "list_capabilities",
     "load_model",
     "model_card",
     "native_importance",
@@ -324,4 +358,5 @@ __all__ = [
     "shap_values",
     "to_float_array",
     "tune",
+    "validate_plan",
 ]

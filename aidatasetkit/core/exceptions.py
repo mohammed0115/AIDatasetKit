@@ -90,6 +90,9 @@ __all__ = [
     "DeepLearningError",
     "CheckpointError",
     "DeepResourceLimitError",
+    "PlanError",
+    "PlanValidationError",
+    "ApprovalError",
     "WorkflowStateError",
     "PredictionValidationError",
 ]
@@ -823,6 +826,37 @@ class DeepResourceLimitError(LibraryResourceLimitError, DeepLearningError):
         self.configured_limit = configured_limit
         self.observed_value = observed_value
         super().__init__(message)
+
+
+class PlanError(ValidationError):
+    """A workflow plan could not be read, built or run (Gen II, W8, orchestration).
+
+    Raised for a plan document that is not a plan, a capability id or argument
+    that the registry does not know, data that was not supplied for a declared
+    role, or a path that would leave the run's workspace.
+    """
+
+
+class PlanValidationError(PlanError):
+    """A plan was refused by :func:`aidatasetkit.orchestration.validate_plan`.
+
+    ``issues`` holds every finding as ``{"code", "step", "message", "fix"}``
+    mappings; the codes are stable (``aidatasetkit.orchestration.RULES``).
+    Nothing in the plan was executed.
+    """
+
+    def __init__(self, message: str, *, issues: tuple[dict[str, object], ...] = ()) -> None:
+        self.issues = tuple(issues)
+        super().__init__(message)
+
+
+class ApprovalError(PlanError):
+    """A gated plan step has no matching approval (Gen II, W8).
+
+    Raised before any step runs: a gated step that no approval names, an
+    approval given for another version of the plan (its hash differs), or an
+    approval record that was edited after it was issued.
+    """
 
 
 class WorkflowStateError(AIDatasetKitError):

@@ -80,8 +80,18 @@ LAYERS: dict[str, int] = {
     "training": 4,
     "evaluation": 4,
     "prediction": 4,
-    "cli": 6,
+    # The CLI sits above orchestration (W8): its agent commands build plans.
+    "cli": 8,
     "facade": 5,
+    # Gen II capability registry (E19, W8, G2-CAP-01): describes every public
+    # function of the Gen II engines (and two plan-step adapters of Gen I
+    # training/profiling) from the code. It imports the engines it describes
+    # and nothing imports it except orchestration and the CLI (D-107).
+    "capabilities": 6,
+    # Gen II orchestration (E19, W8, G2-ORC-01..03): plans, rules, approvals
+    # and execution. The top library layer: it reaches the engines only
+    # through the capability registry and owns no algorithm (D-107).
+    "orchestration": 7,
     # Gen II validation engine (E10, G2-ISO-01): composes training, evaluation,
     # statistics and evidence through their public functions. It sits above
     # every package it uses and below nothing but the facade and the CLI.
@@ -534,6 +544,28 @@ FORBIDDEN_PAIRS: frozenset[tuple[str, str]] = frozenset(
         ("deep", "forecasting"),
         ("deep", "schemas"),
         ("deep", "security"),
+        # --- Gen II W8: only orchestration and the CLI import the capability
+        # registry, and only the CLI imports orchestration; orchestration
+        # reaches every engine through the registry, never directly (D-107). ---
+        *((component, "capabilities") for component in (
+            "core", "schemas", "security", "statistics", "ingestion", "contracts",
+            "profiling", "preprocessing", "models", "deep", "visualization", "evidence",
+            "transform", "trends", "segmentation", "training", "evaluation", "prediction",
+            "validation", "optimization", "explain", "diagnostics", "lifecycle",
+            "monitoring", "governance", "forecasting", "facade", "benchmark")),
+        *((component, "orchestration") for component in (
+            "core", "schemas", "security", "statistics", "ingestion", "contracts",
+            "profiling", "preprocessing", "models", "deep", "visualization", "evidence",
+            "transform", "trends", "segmentation", "training", "evaluation", "prediction",
+            "validation", "optimization", "explain", "diagnostics", "lifecycle",
+            "monitoring", "governance", "forecasting", "facade", "benchmark",
+            "capabilities")),
+        *(("orchestration", component) for component in (
+            "schemas", "security", "statistics", "ingestion", "contracts", "profiling",
+            "preprocessing", "models", "deep", "visualization", "evidence", "transform",
+            "trends", "segmentation", "training", "evaluation", "prediction", "validation",
+            "optimization", "explain", "diagnostics", "lifecycle", "monitoring",
+            "governance", "forecasting")),
     }
 )
 
@@ -673,8 +705,28 @@ ALLOWED_DEPENDENCIES: dict[str, frozenset[str]] = {
             "training",
         }
     ),
+    "capabilities": frozenset(
+        {
+            "core",
+            "deep",
+            "diagnostics",
+            "explain",
+            "forecasting",
+            "governance",
+            "lifecycle",
+            "models",
+            "monitoring",
+            "optimization",
+            "profiling",
+            "training",
+            "validation",
+        }
+    ),
+    "orchestration": frozenset({"capabilities", "core"}),
     "cli": frozenset(
         {
+            "capabilities",
+            "orchestration",
             "contracts",
             "core",
             "evidence",
