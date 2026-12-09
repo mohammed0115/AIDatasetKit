@@ -1008,6 +1008,8 @@ class TestTheFacadeDoesNotDoScienceOfItsOwn:
             # Gen II W5. Monitoring and governance — facade delegates only.
             "detect_drift", "prediction_drift", "check_performance",
             "fairness_report", "data_card",
+            # Gen II W6. Forecasting — facade delegates only.
+            "fit_forecast", "rolling_backtest",
             # D-028 residuals — facade delegates only.
             "categorical_association", "multivariate_summary",
             "ttest_independent", "mann_whitney_u", "build_eda_report",
