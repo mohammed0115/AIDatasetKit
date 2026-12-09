@@ -111,6 +111,26 @@ _LAZY_LIFECYCLE: frozenset[str] = frozenset(
 )
 
 
+#: Names resolved lazily from :mod:`aidatasetkit.monitoring` (Gen II, W5).
+_LAZY_MONITORING: frozenset[str] = frozenset(
+    {
+        "DriftReport",
+        "FeatureDrift",
+        "PerformanceCheck",
+        "PredictionDrift",
+        "check_performance",
+        "detect_drift",
+        "prediction_drift",
+    }
+)
+
+
+#: Names resolved lazily from :mod:`aidatasetkit.governance` (Gen II, W5).
+_LAZY_GOVERNANCE: frozenset[str] = frozenset(
+    {"DataCard", "FairnessReport", "data_card", "fairness_from_predictions", "fairness_report"}
+)
+
+
 def __getattr__(name: str):
     """Resolve the high-level entry point on first use, not on import.
 
@@ -161,6 +181,13 @@ def __getattr__(name: str):
         import importlib
 
         return getattr(importlib.import_module("aidatasetkit.lifecycle"), name)
+    if name in _LAZY_MONITORING or name in _LAZY_GOVERNANCE:
+        # Gen II monitoring and governance: they reach SciPy and scikit-learn,
+        # so they are resolved on first use for the same reason.
+        import importlib
+
+        engine = "monitoring" if name in _LAZY_MONITORING else "governance"
+        return getattr(importlib.import_module(f"aidatasetkit.{engine}"), name)
     if name == "Guidance":
         from aidatasetkit.evidence.guidance import Guidance
 
@@ -190,10 +217,14 @@ __all__ = [
     "ColumnKinds",
     "CostMatrix",
     "CrossValidationResult",
+    "DataCard",
     "DomainRule",
+    "DriftReport",
     "Estimator",
     "Explanation",
     "ExplanationStability",
+    "FairnessReport",
+    "FeatureDrift",
     "Guidance",
     "HoldoutSelectionResult",
     "Interpretability",
@@ -205,6 +236,8 @@ __all__ = [
     "ModelSignature",
     "NestedCrossValidationResult",
     "PartialDependence",
+    "PerformanceCheck",
+    "PredictionDrift",
     "PreprocessingProfile",
     "ProbabilisticEstimator",
     "RunMetadata",
@@ -223,10 +256,15 @@ __all__ = [
     "apply_threshold",
     "calibrate_probabilities",
     "calibration_report",
+    "check_performance",
     "cross_validate",
+    "data_card",
     "detect_column_kinds",
+    "detect_drift",
     "evaluate_subgroups",
     "explanation_stability",
+    "fairness_from_predictions",
+    "fairness_report",
     "load_model",
     "model_card",
     "native_importance",
@@ -234,6 +272,7 @@ __all__ = [
     "partial_dependence",
     "permutation_importance",
     "predict_batch",
+    "prediction_drift",
     "recommend_validation",
     "save_model",
     "select_then_evaluate",

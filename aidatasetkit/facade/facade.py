@@ -158,6 +158,12 @@ if TYPE_CHECKING:  # parameter and result types of the delegates (ARCH-004); imp
         ModelCard,
         SavedModel,
     )
+    from aidatasetkit.monitoring.types import (
+        DriftReport,
+        PerformanceCheck,
+        PredictionDrift,
+    )
+    from aidatasetkit.governance.types import DataCard, FairnessReport
     from aidatasetkit.training.weights import ClassWeightSpec
     from aidatasetkit.trends.compare import ComparisonResult as PeriodComparisonResult
     from aidatasetkit.trends.cross_dataset_compare import CrossDatasetCompareResult
@@ -1730,6 +1736,123 @@ class AIDataFacade:
         from aidatasetkit.lifecycle import model_card
 
         return model_card(source)
+
+    def detect_drift(
+        self,
+        reference: Any,
+        current: pd.DataFrame,
+        *,
+        columns: Iterable[Any] | None = None,
+        exclude: Iterable[Any] = (),
+        bins: int = 10,
+        max_categories: int = 50,
+        thresholds: Mapping[str, float] | None = None,
+        prediction: PredictionDrift | None = None,
+        performance: PerformanceCheck | None = None,
+        top_n: int = 5,
+    ) -> DriftReport:
+        """Delegate to :func:`~aidatasetkit.monitoring.detect_drift` (G2-MON-01/03).
+
+        Recommends; never retrains.
+        """
+        from aidatasetkit.monitoring import detect_drift
+
+        return detect_drift(
+            reference,
+            current,
+            columns=columns,
+            exclude=exclude,
+            bins=bins,
+            max_categories=max_categories,
+            thresholds=thresholds,
+            prediction=prediction,
+            performance=performance,
+            top_n=top_n,
+        )
+
+    def prediction_drift(
+        self,
+        model: Any,
+        reference: pd.DataFrame,
+        current: pd.DataFrame,
+        *,
+        bins: int = 10,
+        thresholds: Mapping[str, float] | None = None,
+    ) -> PredictionDrift:
+        """Delegate to :func:`~aidatasetkit.monitoring.prediction_drift` (G2-MON-02)."""
+        from aidatasetkit.monitoring import prediction_drift
+
+        return prediction_drift(model, reference, current, bins=bins, thresholds=thresholds)
+
+    def check_performance(
+        self,
+        model: Any,
+        frame: pd.DataFrame,
+        *,
+        target: str,
+        baseline: Any = None,
+        metric: str | None = None,
+        confidence_level: float = 0.95,
+        n_resamples: int = 1000,
+        random_state: int = 0,
+        min_rows: int = 30,
+    ) -> PerformanceCheck:
+        """Delegate to :func:`~aidatasetkit.monitoring.check_performance` (G2-MON-02)."""
+        from aidatasetkit.monitoring import check_performance
+
+        return check_performance(
+            model,
+            frame,
+            target=target,
+            baseline=baseline,
+            metric=metric,
+            confidence_level=confidence_level,
+            n_resamples=n_resamples,
+            random_state=random_state,
+            min_rows=min_rows,
+        )
+
+    def fairness_report(
+        self,
+        model: Any,
+        frame: pd.DataFrame,
+        *,
+        target: str,
+        sensitive: str,
+        min_group_rows: int = 30,
+        max_groups: int = 20,
+    ) -> FairnessReport:
+        """Delegate to :func:`~aidatasetkit.governance.fairness_report` (G2-GOV-01)."""
+        from aidatasetkit.governance import fairness_report
+
+        return fairness_report(
+            model,
+            frame,
+            target=target,
+            sensitive=sensitive,
+            min_group_rows=min_group_rows,
+            max_groups=max_groups,
+        )
+
+    def data_card(
+        self,
+        data: Any,
+        *,
+        name: str | None = None,
+        load_metadata: Any = None,
+        redact_values: bool = True,
+        config: KitConfig | None = None,
+    ) -> DataCard:
+        """Delegate to :func:`~aidatasetkit.governance.data_card` (G2-GOV-02)."""
+        from aidatasetkit.governance import data_card
+
+        return data_card(
+            data,
+            name=name,
+            load_metadata=load_metadata,
+            redact_values=redact_values,
+            config=config,
+        )
 
     def build_eda_report(
         self,

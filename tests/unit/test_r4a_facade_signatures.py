@@ -112,6 +112,12 @@ DELEGATES: dict[str, tuple[str, str, frozenset[str]]] = {
     "load_model": ("aidatasetkit.lifecycle", "load_model", frozenset()),
     "predict_batch": ("aidatasetkit.lifecycle", "predict_batch", frozenset()),
     "model_card": ("aidatasetkit.lifecycle", "model_card", frozenset()),
+    # Gen II W5: monitoring and governance delegates.
+    "detect_drift": ("aidatasetkit.monitoring", "detect_drift", frozenset()),
+    "prediction_drift": ("aidatasetkit.monitoring", "prediction_drift", frozenset()),
+    "check_performance": ("aidatasetkit.monitoring", "check_performance", frozenset()),
+    "fairness_report": ("aidatasetkit.governance", "fairness_report", frozenset()),
+    "data_card": ("aidatasetkit.governance", "data_card", frozenset()),
 }
 
 #: Public methods that call a library function but are deliberately not a

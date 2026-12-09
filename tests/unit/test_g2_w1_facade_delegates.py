@@ -40,6 +40,12 @@ GEN2_DELEGATES = {
     "load_model": "aidatasetkit.lifecycle",
     "predict_batch": "aidatasetkit.lifecycle",
     "model_card": "aidatasetkit.lifecycle",
+    # Gen II W5 (monitoring and governance).
+    "detect_drift": "aidatasetkit.monitoring",
+    "prediction_drift": "aidatasetkit.monitoring",
+    "check_performance": "aidatasetkit.monitoring",
+    "fairness_report": "aidatasetkit.governance",
+    "data_card": "aidatasetkit.governance",
 }
 
 

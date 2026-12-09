@@ -1005,6 +1005,9 @@ class TestTheFacadeDoesNotDoScienceOfItsOwn:
             "evaluate_subgroups",
             # Gen II W4. Model lifecycle — facade delegates only.
             "save_model", "load_model", "predict_batch", "model_card",
+            # Gen II W5. Monitoring and governance — facade delegates only.
+            "detect_drift", "prediction_drift", "check_performance",
+            "fairness_report", "data_card",
             # D-028 residuals — facade delegates only.
             "categorical_association", "multivariate_summary",
             "ttest_independent", "mann_whitney_u", "build_eda_report",
