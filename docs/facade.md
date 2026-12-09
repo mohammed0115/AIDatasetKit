@@ -176,8 +176,10 @@ the two splits' row fingerprints rather than their configuration.
 frozen model on the external test frame, which took part in nothing before it:
 not profiling, the quality verdict, planning, preprocessing fit, comparison,
 ranking, selection, or estimator fit. The session runs no decision-threshold
-search, and the Generation II delegates (`cross_validate`, `tune`,
-`nested_cross_validate`, `select_then_evaluate`) are stateless: each reads only
+search of its own, and the Generation II delegates (`cross_validate`, `tune`,
+`nested_cross_validate`, `select_then_evaluate`, and the W3 explain and
+diagnostics methods such as `select_threshold` and `calibrate_probabilities`)
+are stateless: each reads only
 the frames passed to it, never the session's test frame, so there is no other
 route by which the test rows could have been used. The result also counts test rows
 that are exact copies of training rows, because a model scored on rows it may

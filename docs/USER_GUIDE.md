@@ -58,10 +58,11 @@ Every result records what was done and why.
 - **Not a chatbot, and not an LLM client.** It makes no network calls and never
   calls a model provider. Building the context is where it stops; sending it is
   your code.
-- **Not AutoML.** It never picks a model or chooses a threshold.
+- **Not AutoML.** It never picks a model or chooses a threshold on its own.
   `compare_models()` ranks; you choose. `tune()` (Generation II) searches the
   parameters of the one model you name and reports every trial; it does not
-  choose between models.
+  choose between models. `select_threshold()` prices thresholds with the costs
+  you give, on validation rows you pass.
 - **Not an automatic cleaner.** Cleaning happens only through operations you
   declare, and each one is recorded.
 - **Not a compliance product.** It produces evidence, not certification.
@@ -926,6 +927,119 @@ The facade has the same three methods (`AIDataFacade.for_analytics().tune(...)`)
 they are stateless and never read a session's test frame, which stays reserved
 for `evaluate_final`. Limits are listed in
 [limitations.md](limitations.md#hyper-parameter-search-gen-ii-w2).
+
+#### Explaining, calibrating and checking a model (Generation II)
+
+Once a model is fitted, four questions remain: what does it rely on, are its
+probabilities honest, where should the decision threshold sit, and does it
+work equally well for every group. Every answer below is computed by
+scikit-learn (`sklearn.inspection`, `sklearn.calibration`, `sklearn.metrics`)
+or SciPy; the library adds the guard-rails and the plain-language reading:
+
+- **held-out rows only.** Explanations, calibration curves, thresholds and
+  subgroup metrics are read on rows the model did not train on. A fitted model
+  remembers its training rows (64-bit hashes of their feature values); a frame
+  made only of those rows is refused with `HeldOutRowsError`, and a partial
+  overlap is counted in `rows_also_in_training` and named in the caveats.
+- **explanations** (`aidatasetkit.explain`): `permutation_importance`
+  (per original column by default, so a one-hot column moves as one),
+  `partial_dependence` with ICE curves in your units, `native_importance`
+  (coefficients or `feature_importances_`, summed back to the original column),
+  `shap_values` (needs `pip install 'aidatasetkit[explain]'`), and
+  `explanation_stability` (Spearman rank correlation of the importances across
+  folds; an unstable ranking is flagged). Each result states its method and its
+  limits: *importance is association, not causation*; *correlated features
+  split importance*; impurity importance is biased towards continuous columns.
+- **calibration** (`aidatasetkit.diagnostics`): `calibration_report` (reliability
+  curve, Brier score, expected calibration error) on held-out rows, and
+  `calibrate_probabilities` (sigmoid or isotonic `CalibratedClassifierCV`) fitted
+  with stratified folds of the **training rows only**.
+- **thresholds**: `select_threshold` prices every candidate threshold with your
+  cost matrix on **validation** rows; `apply_threshold` applies the chosen one,
+  unchanged, to a holdout and refuses the validation rows themselves.
+- **class weights**: `class_weight="balanced"` or `{"yes": 5}` on
+  `ModelTrainer.train`, `cross_validate`, `calibrate_probabilities` and
+  `explanation_stability`. It is passed as the model's own `class_weight` where
+  it has one, else as `sample_weight`; a model with neither (k-nearest
+  neighbours) is refused. `cross_validate` suggests it when the rarest class is
+  under 10%.
+- **subgroups**: `evaluate_subgroups(..., by="plan")` gives the metrics per value
+  of a column you name; row, correct-prediction and squared-error counts add up
+  to the whole frame. Groups smaller than `min_group_rows` are flagged, and
+  nothing is inferred about people from other columns.
+
+```python
+import numpy as np
+import pandas as pd
+
+from aidatasetkit import (
+    apply_threshold, calibrate_probabilities, calibration_report, evaluate_subgroups,
+    explanation_stability, native_importance, partial_dependence, permutation_importance,
+    select_then_evaluate, select_threshold,
+)
+
+rng = np.random.default_rng(5)
+n = 900
+data = pd.DataFrame({
+    "tenure": rng.integers(1, 60, n),
+    "tickets": rng.poisson(2, n),
+    "spend": rng.normal(100, 25, n).round(2),
+    "plan": rng.choice(["basic", "plus", "family"], n),
+})
+data["churn"] = np.where(data["tenure"] - 3 * data["tickets"] + rng.normal(0, 8, n) < 5,
+                         "yes", "no")
+development, validation, holdout = data.iloc[:500], data.iloc[500:700], data.iloc[700:]
+
+# A fitted model: here the one select_then_evaluate refits on the development rows.
+model = select_then_evaluate(development, validation, target="churn",
+                             model="logistic_regression", space={"C": [0.1, 1.0]},
+                             strategy="stratified", positive_label="yes").training
+
+# What does it rely on? Measured on rows it never saw (training rows are refused).
+importance = permutation_importance(model, holdout, target="churn")
+print(importance.to_frame())
+print(importance.guidance.summary)
+print(importance.assumptions[1])          # "Importance is association, not causation ..."
+print(native_importance(model).to_frame())  # coefficients, summed back to "plan"
+
+curve = partial_dependence(model, holdout, feature="tenure")
+print(curve.output, curve.grid[0], round(curve.average[0], 3), curve.grid[-1],
+      round(curve.average[-1], 3))
+
+# Does the ranking hold across folds?
+stability = explanation_stability(development, target="churn", model="logistic_regression",
+                                  positive_label="yes", strategy="stratified", n_splits=4)
+print(round(stability.mean_rank_correlation, 2), stability.unstable)
+
+# Are its probabilities honest? Calibrate on training rows only, check on validation rows.
+calibrated = calibrate_probabilities(development, target="churn",
+                                     model="logistic_regression", positive_label="yes")
+before = calibration_report(calibrated.uncalibrated, validation, target="churn")
+after = calibration_report(calibrated.training, validation, target="churn")
+print(round(before.expected_calibration_error, 3), round(after.expected_calibration_error, 3))
+
+# A missed churner costs 5, a needless call costs 1: choose the threshold on
+# validation rows, then apply it unchanged to the holdout.
+selection = select_threshold(calibrated.training, validation, target="churn",
+                             costs={"false_positive": 1, "false_negative": 5})
+decision = apply_threshold(selection, calibrated.training, holdout, target="churn")
+print(round(selection.threshold, 3), decision.guidance.summary)
+
+# Same model, per plan: counts add up to the whole holdout.
+groups = evaluate_subgroups(calibrated.training, holdout, target="churn", by="plan")
+for group in groups.groups:
+    print(group.value, group.n_rows, round(group.metrics["f1"], 3))
+print(groups.guidance.summary)
+```
+
+Here logistic regression was already well calibrated, so calibration did not
+lower the error on the validation rows: the report says so rather than
+assuming calibration always helps. A calibrated model is an ensemble of
+several fits, so `native_importance` asks for `calibrated.uncalibrated`
+instead. The facade has the same ten methods
+(`AIDataFacade.for_analytics().permutation_importance(...)` and so on); they are
+stateless and never read the session's test frame. Limits are listed in
+[limitations.md](limitations.md#explanations-calibration-thresholds-and-subgroups-gen-ii-w3).
 
 ### 4.9 Charts, exports and dashboards
 

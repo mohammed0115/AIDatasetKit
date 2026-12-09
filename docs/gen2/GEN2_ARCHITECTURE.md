@@ -45,7 +45,7 @@ The same rule makes the library a readable portfolio: thin, well-tested layers w
 | E07 | Classical ML | `models`, `training` | existing; extended (class weights) | scikit-learn |
 | E08 | Deep learning | **`deep`** | new | PyTorch (extra `deep`), CPU first |
 | E09 | Time series and forecasting | `trends` (+ **`trends.models`**, **`trends.backtest`**) | extended | statsmodels (extra `forecasting`) |
-| E10 | Evaluation and validation | `evaluation` + **`validation`** | extended + new | scikit-learn |
+| E10 | Evaluation and validation | `evaluation` + **`validation`** + **`diagnostics`** (calibration, thresholds, subgroups; W3, D-098) | extended + new | scikit-learn |
 | E11 | Optimisation and experimentation | **`optimization`** | new | scikit-learn search; Optuna (extra `optimization`) |
 | E12 | Explainability | **`explain`** | new | scikit-learn inspection; SHAP (extra `explain`) |
 | E13 | Learning strategy | `training` (imbalance, cost) + **`validation`** policies | extended | — (coordination only) |
@@ -65,7 +65,7 @@ L10 public:        facade, cli, orchestration, capabilities
 L09 cross-cutting: evidence, governance, security          (callable from any layer below L10)
 L07 lifecycle:     lifecycle, monitoring, prediction
 L06 optimisation:  optimization, explain
-L05 validation:    validation, evaluation
+L05 validation:    validation, evaluation, diagnostics
 L04 learning:      models, training, deep, trends.models
 L03 analysis:      statistics, profiling, segmentation, visualization, trends
 L02 data:          ingestion, transform, contracts, preprocessing

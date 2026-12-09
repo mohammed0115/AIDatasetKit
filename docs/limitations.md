@@ -970,6 +970,70 @@ Status: implemented, **not certified** (independent review pending).
   rows that are exact copies of development rows; near-duplicates are not
   detected.
 
+## Explanations, calibration, thresholds and subgroups (Gen II, W3)
+
+Status: implemented, **not certified** (independent review pending).
+
+- **Importance is association, not causation.** Permutation, coefficient,
+  impurity and SHAP values say how much the fitted model relies on a column,
+  not what would happen to the outcome if the column changed. Every result
+  carries this in its assumptions.
+- **Correlated features split importance.** Shuffling or masking one column
+  of a correlated pair leaves the other in place, so both can look weak.
+  Permutation, partial dependence and SHAP (independent masker) all create
+  rows that may never occur together when features are correlated.
+- **The held-out check is exact-match only.** A frame is refused when every row
+  equals a training row (feature values and dtypes, via
+  `pandas.util.hash_pandas_object`); near-duplicates, or a frame whose dtypes
+  changed (integers read back as floats), are not recognised. It guards against
+  passing the training frame by mistake; it does not prove independence.
+- **Native importance describes the training fit.** Coefficient sizes are
+  comparable only when the features were standardised (the caveat says which);
+  `feature_importances_` follows each backend's own definition (impurity for
+  scikit-learn trees, gain or split counts for the boosting libraries) and is
+  biased towards continuous and high-cardinality columns. At the original
+  level a column's value is the sum of the absolute values of its encoded
+  columns. A calibrated ensemble has no single set and is refused.
+- **Partial dependence** varies one column at a time and averages over the other
+  columns as they are; it uses scikit-learn's `method="brute"`. Rows missing the
+  column are left out (and counted). Integer columns are evaluated through a
+  float copy. ICE curves are kept for at most `max_ice_rows` rows (seeded
+  sample); the average always uses every row.
+- **SHAP needs the `explain` extra** and explains one output: the prediction
+  (regression) or one class's probability. Up to 10 transformed columns the
+  exact explainer runs (2^10 coalitions per row); above that the permutation
+  explainer. Both are additive by construction, and the largest deviation is
+  reported. One-hot columns are masked one by one and summed back. Frames above
+  `max_rows` (200) are refused rather than run for a long time.
+- **Stability** is the mean pairwise Spearman correlation of importances across
+  folds (and seeds with `strategy="repeated"`); below 0.7 it is called unstable.
+  That line is a rule of thumb, not a test, and folds share training rows, so the
+  agreement is optimistic. A feature missing from a fold (an unseen category)
+  counts as 0 there.
+- **Calibration and thresholds are binary only.** A multiclass target is refused.
+  ECE depends on the number and kind of bins; it is computed from
+  `calibration_curve`'s bins weighted by their row counts (the one arithmetic
+  step written here, D-098).
+- **`calibrate_probabilities` fits the preprocessor once on all training rows**;
+  only the model and the calibrator are refitted per inner fold. Class weights
+  reach the calibration clones only through an estimator's own `class_weight`
+  parameter; weighting by `sample_weight` is refused there. Isotonic calibration
+  can overfit small data.
+- **The threshold minimises cost on the validation rows**, so its cost there is
+  optimistic; `apply_threshold` reports the honest one on a holdout and never
+  re-tunes. Ties go to the highest threshold. When predicting no positive is
+  cheapest, the threshold is set just above the highest validation score.
+- **Class weights** apply to classification, through the estimator's
+  `class_weight` parameter or `sample_weight` in `fit` (read from the built
+  estimator with scikit-learn's own checks); the baseline in `cross_validate`
+  stays unweighted. `tune` and `nested_cross_validate` do not take class weights
+  yet.
+- **Subgroups** are the values of the column you name, as given. A column with
+  more than `max_groups` (20) values is refused; bin it first. Group metrics are
+  not additive; the row, correct-prediction and squared-error counts are. Small
+  groups (under `min_group_rows`, 30) are flagged and left out of the gap. No
+  fairness metric or test is computed here (G2-GOV rows, W5).
+
 ## Not implemented
 
 **Text dataset checks (requested, not built).** A downstream consumer asked for
