@@ -13,7 +13,7 @@ This file records facts only. Judgements and gaps live in `SCIENTIFIC_GAP_ANALYS
 | CI on `main` | success (run 47505223232, 2026-12-05) | `gh run list --branch main` |
 | Last tag | `v0.1.0a1` on `c6a4c4f` (alpha, not on PyPI) | `CHANGELOG.md` |
 | Open PRs | none (#1 and #2 merged 2026-12-09 by owner decision, CI green on the exact head SHA) | `gh pr list` |
-| Independent review | R8 by a non-Claude model: ACCEPT_WITH_FINDINGS; RV8-001/002 fixed | `docs/evidence/remediation/` |
+| Independent review | R8 by a reviewer from a different model family: ACCEPT_WITH_FINDINGS; RV8-001/002 fixed | `docs/evidence/remediation/` |
 
 ## 2. Certified capability baseline (Generation I scope)
 
@@ -27,7 +27,7 @@ This file records facts only. Judgements and gaps live in `SCIENTIFIC_GAP_ANALYS
 | Audit status at CTO-036 (before remediation): VERIFIED / FAILED / SUSPENSION_RECOMMENDED / DOCUMENTED_LIMITATION / INSUFFICIENT_EVIDENCE | 190 / 34 / 4 / 3 / 1 |
 
 Caveats that must travel with the number 232:
-1. Recertification after remediation (R7, D-066) was accepted by the implementing agent acting as CTO. The register text says so: "self-acceptance, not independent". The R8 non-Claude review sampled and accepted it with findings; it did not re-derive every row.
+1. Recertification after remediation (R7, D-066) was accepted by the implementing agent acting as CTO. The register text says so: "self-acceptance, not independent". The R8 independent review (different model family) sampled and accepted it with findings; it did not re-derive every row.
 2. 232 counts **Generation I functional capabilities**, not scientific coverage. `docs/cto/CAPABILITY_MATRIX.csv` has 222 rows (+16 G0 = 232 with overlap rules in the register).
 3. "Certified" ≠ production-proven: Stage A real-data cases cover a subset only.
 

@@ -19,7 +19,7 @@ Waves run **one at a time** (7 GB RAM: never two test suites or a suite and a be
 | W7 | Deep learning (tabular MLP, CPU): G2-DL-01..04 | 12-27 | Scenario I passes; MLP inside CV unchanged |
 | W8 | Capability registry, orchestration, tool schemas, CLI: G2-CAP-01, G2-ORC-*, GUI-02 complete | 12-30 | Scenario G passes |
 | W9 | Interop protocols G2-INT-01; docs; user guide chapters | 12-31 | Scenario D/F protocol tests with fakes |
-| W10 | Certification: full suite on both stacks, independent review (non-Claude), fixes, tag `v0.2.0a1` (owner) | 2027-01-03 | Gate 8 ACCEPT; owner tags |
+| W10 | Certification: full suite on both stacks, independent review (different model family), fixes, tag `v0.2.0a1` (owner) | 2027-01-03 | Gate 8 ACCEPT; owner tags |
 
 Dates are targets, not promises. If a wave slips, later waves move; no gate is skipped to hold a date.
 
@@ -59,7 +59,7 @@ Dates are targets, not promises. If a wave slips, later waves move; no gate is s
 | 5 Scientific evaluation | scenario passes on representative data; leakage prevention shown | scenario scripts |
 | 6 Engineering quality | resource budgets, no input mutation, typed errors, floor stack | tests + CI |
 | 7 Integration | facade/CLI/orchestration paths, optional extra missing → clear error | integration tests |
-| 8 Independent review | a non-Claude reviewer re-runs tests and reads code and evidence | Cursor (GPT/Gemini/Grok) via `~/ai-review-bus` |
+| 8 Independent review | a reviewer from a different model family re-runs tests and reads code and evidence | Cursor (GPT/Gemini/Grok) via `~/ai-review-bus` |
 | 9 Certification | Gates 1–8 closed, CTO decision recorded | acting CTO, with owner informed |
 
 States used in the matrix: `MISSING → IMPLEMENTED_NOT_CERTIFIED → CERTIFIED | CERTIFIED_WITH_LIMITATIONS`, plus `PARTIAL`, `OUT_OF_SCOPE`, `EXTERNAL_INTEGRATION_ONLY`.
@@ -73,4 +73,4 @@ Coverage is reported only against the 54-row Gen II scope, as two separate numbe
 | 7 GB RAM; torch install size | W7 uses the CPU wheel in a separate venv; deep tests carry a marker and run in their own CI job |
 | Optional backends drift between versions | floors after advisory check; contract tests per adapter |
 | Speed pressure lowers quality | definition of done is non-negotiable; scope can shrink per wave, gates cannot |
-| Self-review mistaken for independence | Gate 8 only by a non-Claude model |
+| Self-review mistaken for independence | Gate 8 only by a reviewer from a different model family |

@@ -1,6 +1,6 @@
 # AIDatasetKit Generation II — Target Architecture
 
-Status: **APPROVED for execution by the acting CTO (D-090, 2026-12-09)** on the owner's instruction to execute the whole plan, library first. Independent review (Gate 8) of every wave stays with a non-Claude reviewer.
+Status: **APPROVED for execution by the acting CTO (D-090, 2026-12-09)** on the owner's instruction to execute the whole plan, library first. Independent review (Gate 8) of every wave stays with a reviewer from a different model family.
 Baseline: `docs/gen2/CURRENT_SYSTEM_BASELINE.md` (`main` @ `5964a94`).
 This one document replaces the separate vision, target-architecture, engine-responsibility, dependency-graph, shared-contracts, isolation, backend/adapter, optional-dependency, AIImageKit-interop, resource/security, compatibility and migration documents asked for in the Gen II brief (D-091): one source of truth per topic instead of twelve overlapping files.
 
