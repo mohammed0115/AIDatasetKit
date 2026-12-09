@@ -11,6 +11,10 @@ proof. It parses every module with :mod:`ast` and flags:
   and ``pd.read_pickle`` are both seen;
 * ``numpy.load(..., allow_pickle=<anything but False>)`` and any call with a
   ``shell=<anything but False>`` keyword;
+* ``torch.load`` unless it is spelled with the literal ``weights_only=True``
+  (PyTorch's restricted unpickler: tensors and plain containers only). The deep
+  package reads its own training checkpoints that way (Gen II W7, D-105);
+  ``torch.load`` without it, or with any other value, is still flagged;
 * ``getattr(builtins, ...)`` / ``getattr(__builtins__, ...)`` and
   ``importlib.import_module`` / ``__import__`` whose name is a forbidden module,
   including names built from string constants (``"pick" + "le"``).
@@ -190,6 +194,8 @@ def _import_aliases(tree: ast.AST) -> dict[str, str]:
 
 def _call_violation(node: ast.Call, aliases: dict[str, str]) -> str | None:
     name = _resolve(_call_name(node.func), aliases)
+    if name == "torch.load" and _weights_only(node):
+        return None
     if name in FORBIDDEN_CALL_NAMES:
         return f"call {name}()"
     if name.startswith(_FORBIDDEN_OS_PREFIXES):
@@ -236,6 +242,16 @@ def _constant_string(node: ast.AST) -> str | None:
         if left is not None and right is not None:
             return left + right
     return None
+
+
+def _weights_only(node: ast.Call) -> bool:
+    """Whether a call passes the literal keyword ``weights_only=True``."""
+    return any(
+        keyword.arg == "weights_only"
+        and isinstance(keyword.value, ast.Constant)
+        and keyword.value.value is True
+        for keyword in node.keywords
+    )
 
 
 def _is_false(node: ast.AST) -> bool:

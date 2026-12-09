@@ -24,6 +24,8 @@ FIXTURES = {
     "minidom": "import xml.dom.minidom\n",
     "joblib": 'import joblib\njoblib.load("m")\n',
     "torch_load": 'import torch\ntorch.load("m")\n',
+    "torch_load_not_weights_only": 'import torch\ntorch.load("m", weights_only=False)\n',
+    "torch_load_weights_only_variable": 'import torch\ntorch.load("m", weights_only=flag)\n',
     "marshal": 'import marshal\nmarshal.loads(b"")\n',
     "dill": "import dill\n",
     "os_system": 'import os\nos.system("ls")\n',
@@ -40,6 +42,8 @@ CLEAN = {
     "import_module_dynamic": "from importlib import import_module\nimport_module(name)\n",
     "etree": "import xml.etree.ElementTree as ET\n",
     "yaml_safe": 'import yaml\nyaml.safe_load("a")\n',
+    # Gen II W7: PyTorch's restricted unpickler, spelled literally.
+    "torch_load_weights_only": 'import torch\ntorch.load("m", weights_only=True)\n',
 }
 
 

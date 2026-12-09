@@ -334,6 +334,7 @@ FAMILY_CODES = {
     "ContextResourceLimitError": "CONTEXT_RESOURCE_LIMIT",
     "ResourceLimitError": "INGESTION_RESOURCE_LIMIT",
     "DiscoveryResourceLimitError": "DISCOVERY_RESOURCE_LIMIT",
+    "DeepResourceLimitError": "DEEP_RESOURCE_LIMIT",
     "OperationTimeoutError": "OPERATION_TIMEOUT",
 }
 

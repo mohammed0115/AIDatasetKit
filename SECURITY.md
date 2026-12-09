@@ -68,12 +68,24 @@ A model manifest contains numeric minima and maxima and category names from the
 training data (see [docs/limitations.md](docs/limitations.md#model-lifecycle-gen-ii-w4)).
 Load model files only from sources you trust, as you would run their code.
 
+## Training checkpoints (Gen II W7)
+
+The deep-learning extra (`aidatasetkit[deep]`) writes training checkpoints with
+`torch.save` and reads them only with `torch.load(weights_only=True)`, PyTorch's
+restricted unpickler for tensors and plain containers. The package-wide scan
+still refuses every other spelling of `torch.load`. A checkpoint is refused
+unless its format tag and its fingerprint (rows and parameters of the run)
+match. The restricted reader has had bypasses (GHSA-53q9-r3pm-6pq6,
+GHSA-63cw-57p8-fm3p), fixed before the `torch>=2.13.0` floor; treat a
+checkpoint you did not write yourself as untrusted code. Fitted MLPs are saved
+with `save_model` (skops, NumPy weights), never through a checkpoint.
+
 ## Dependencies and operator notes (R5-A)
 
 - Optional extras have security floors, not only tested floors: `pyarrow>=17.0.0`
   (`parquet`; CVE-2024-52338), `lightgbm>=4.6.0` (`boosting`, reserved;
   PYSEC-2024-231) and `skops>=0.13.0` (`persistence`; GHSA-m7f4-hrc6-fwg3,
-  GHSA-4v6w-xpmh-gfgp, GHSA-378x-6p4f-8jgm, GHSA-q49c-6v6g-wgq3; checked on OSV 2026-12-09). Advisory feeds also list pyarrow 15.0.0 through 23.0.0 under
+  GHSA-4v6w-xpmh-gfgp, GHSA-378x-6p4f-8jgm, GHSA-q49c-6v6g-wgq3; checked on OSV 2026-12-09), and `torch>=2.13.0` (`deep`; the newest OSV fixes are GHSA-63cw-57p8-fm3p in 2.10.0, GHSA-vgrw-7cvw-pwgx in 2.9.1 and GHSA-rrmf-rvhw-rf47 in 2.13.0; checked 2026-12-09). Advisory feeds also list pyarrow 15.0.0 through 23.0.0 under
   CVE-2026-25087; the advisory states the affected IPC pre-buffering path is
   not exposed in the Python bindings. Install a current pyarrow anyway when
   reading untrusted Parquet or Feather files.
