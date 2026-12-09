@@ -998,6 +998,11 @@ class TestTheFacadeDoesNotDoScienceOfItsOwn:
             "cross_validate", "recommend_validation",
             # Gen II W2. Optimisation engine — facade delegates only.
             "tune", "nested_cross_validate", "select_then_evaluate",
+            # Gen II W3. Explainability and diagnostics — facade delegates only.
+            "permutation_importance", "partial_dependence", "native_importance",
+            "shap_values", "explanation_stability", "calibration_report",
+            "calibrate_probabilities", "select_threshold", "apply_threshold",
+            "evaluate_subgroups",
             # D-028 residuals — facade delegates only.
             "categorical_association", "multivariate_summary",
             "ttest_independent", "mann_whitney_u", "build_eda_report",

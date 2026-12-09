@@ -24,6 +24,17 @@ GEN2_DELEGATES = {
     "tune": "aidatasetkit.optimization",
     "nested_cross_validate": "aidatasetkit.optimization",
     "select_then_evaluate": "aidatasetkit.optimization",
+    # Gen II W3 (explainability and diagnostics).
+    "permutation_importance": "aidatasetkit.explain",
+    "partial_dependence": "aidatasetkit.explain",
+    "native_importance": "aidatasetkit.explain",
+    "shap_values": "aidatasetkit.explain",
+    "explanation_stability": "aidatasetkit.explain",
+    "calibration_report": "aidatasetkit.diagnostics",
+    "calibrate_probabilities": "aidatasetkit.diagnostics",
+    "select_threshold": "aidatasetkit.diagnostics",
+    "apply_threshold": "aidatasetkit.diagnostics",
+    "evaluate_subgroups": "aidatasetkit.diagnostics",
 }
 
 

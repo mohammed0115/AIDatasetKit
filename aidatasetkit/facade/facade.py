@@ -76,7 +76,7 @@ from aidatasetkit.training import (
 )
 
 if TYPE_CHECKING:  # parameter and result types of the delegates (ARCH-004); imported lazily at runtime
-    from collections.abc import Iterable, Mapping, Sequence
+    from collections.abc import Callable, Iterable, Mapping, Sequence
     from pathlib import Path
 
     import numpy as np
@@ -135,6 +135,23 @@ if TYPE_CHECKING:  # parameter and result types of the delegates (ARCH-004); imp
         Strategy,
         ValidationRecommendation,
     )
+    from aidatasetkit.diagnostics.types import (
+        CalibratedModel,
+        CalibrationReport,
+        CostMatrix,
+        SubgroupEvaluation,
+        ThresholdEvaluation,
+        ThresholdSelection,
+    )
+    from aidatasetkit.explain.types import (
+        Explanation,
+        ExplanationMethod,
+        ExplanationStability,
+        Level,
+        PartialDependence,
+        ShapExplanation,
+    )
+    from aidatasetkit.training.weights import ClassWeightSpec
     from aidatasetkit.trends.compare import ComparisonResult as PeriodComparisonResult
     from aidatasetkit.trends.cross_dataset_compare import CrossDatasetCompareResult
     from aidatasetkit.trends.dataset_compare import DatasetComparisonResult
@@ -1188,8 +1205,9 @@ class AIDataFacade:
         metrics: Sequence[str] | None = None,
         config: KitConfig | None = None,
         preprocessing_config: PreprocessingConfig | None = None,
+        class_weight: ClassWeightSpec | None = None,
     ) -> CrossValidationResult:
-        """Delegate to :func:`~aidatasetkit.validation.cross_validate` (G2-VAL-01..09)."""
+        """Delegate to :func:`~aidatasetkit.validation.cross_validate` (G2-VAL-01..09, G2-IMB-01)."""
         from aidatasetkit.validation import cross_validate
 
         return cross_validate(
@@ -1207,6 +1225,7 @@ class AIDataFacade:
             metrics=metrics,
             config=config,
             preprocessing_config=preprocessing_config,
+            class_weight=class_weight,
         )
 
     def recommend_validation(
@@ -1385,6 +1404,260 @@ class AIDataFacade:
             cancel=cancel,
             config=config,
             preprocessing_config=preprocessing_config,
+        )
+
+    def permutation_importance(
+        self,
+        result: TrainingResult,
+        frame: pd.DataFrame,
+        *,
+        target: str,
+        scoring: str | Callable[..., float] | None = None,
+        n_repeats: int = 5,
+        random_state: int = 42,
+        level: Level | str = "original",
+    ) -> Explanation:
+        """Delegate to :func:`~aidatasetkit.explain.permutation_importance` (G2-EXP-01).
+
+        Stateless: ``frame`` must be held-out rows; training rows are refused.
+        """
+        from aidatasetkit.explain import permutation_importance
+
+        return permutation_importance(
+            result,
+            frame,
+            target=target,
+            scoring=scoring,
+            n_repeats=n_repeats,
+            random_state=random_state,
+            level=level,
+        )
+
+    def partial_dependence(
+        self,
+        result: TrainingResult,
+        frame: pd.DataFrame,
+        *,
+        feature: str,
+        ice: bool = True,
+        grid_resolution: int = 20,
+        percentiles: tuple[float, float] = (0.05, 0.95),
+        target_class: Any = None,
+        max_ice_rows: int = 100,
+        random_state: int = 42,
+    ) -> PartialDependence:
+        """Delegate to :func:`~aidatasetkit.explain.partial_dependence` (G2-EXP-02)."""
+        from aidatasetkit.explain import partial_dependence
+
+        return partial_dependence(
+            result,
+            frame,
+            feature=feature,
+            ice=ice,
+            grid_resolution=grid_resolution,
+            percentiles=percentiles,
+            target_class=target_class,
+            max_ice_rows=max_ice_rows,
+            random_state=random_state,
+        )
+
+    def native_importance(
+        self, result: TrainingResult, *, level: Level | str = "original"
+    ) -> Explanation:
+        """Delegate to :func:`~aidatasetkit.explain.native_importance` (G2-EXP-03)."""
+        from aidatasetkit.explain import native_importance
+
+        return native_importance(result, level=level)
+
+    def shap_values(
+        self,
+        result: TrainingResult,
+        frame: pd.DataFrame,
+        *,
+        background: pd.DataFrame | None = None,
+        level: Level | str = "original",
+        target_class: Any = None,
+        max_rows: int = 200,
+        background_rows: int = 50,
+        random_state: int = 42,
+    ) -> ShapExplanation:
+        """Delegate to :func:`~aidatasetkit.explain.shap_values` (G2-EXP-04, extra ``explain``)."""
+        from aidatasetkit.explain import shap_values
+
+        return shap_values(
+            result,
+            frame,
+            background=background,
+            level=level,
+            target_class=target_class,
+            max_rows=max_rows,
+            background_rows=background_rows,
+            random_state=random_state,
+        )
+
+    def explanation_stability(
+        self,
+        frame: pd.DataFrame,
+        *,
+        target: str,
+        model: Any,
+        method: ExplanationMethod | str = "permutation",
+        level: Level | str = "original",
+        strategy: Strategy | str = "auto",
+        n_splits: int | None = None,
+        n_repeats: int | None = None,
+        group_column: str | None = None,
+        time_column: str | None = None,
+        task: TaskType | str | None = None,
+        positive_label: Any = UNRESOLVED,
+        model_params: dict[str, Any] | None = None,
+        class_weight: ClassWeightSpec | None = None,
+        scoring: str | Callable[..., float] | None = None,
+        permutation_repeats: int = 5,
+        threshold: float = 0.7,
+        config: KitConfig | None = None,
+        preprocessing_config: PreprocessingConfig | None = None,
+    ) -> ExplanationStability:
+        """Delegate to :func:`~aidatasetkit.explain.explanation_stability` (G2-EXP-05)."""
+        from aidatasetkit.explain import explanation_stability
+
+        return explanation_stability(
+            frame,
+            target=target,
+            model=model,
+            method=method,
+            level=level,
+            strategy=strategy,
+            n_splits=n_splits,
+            n_repeats=n_repeats,
+            group_column=group_column,
+            time_column=time_column,
+            task=task,
+            positive_label=positive_label,
+            model_params=model_params,
+            class_weight=class_weight,
+            scoring=scoring,
+            permutation_repeats=permutation_repeats,
+            threshold=threshold,
+            config=config,
+            preprocessing_config=preprocessing_config,
+        )
+
+    def calibration_report(
+        self,
+        result: TrainingResult,
+        frame: pd.DataFrame,
+        *,
+        target: str,
+        n_bins: int = 10,
+        strategy: str = "uniform",
+    ) -> CalibrationReport:
+        """Delegate to :func:`~aidatasetkit.diagnostics.calibration_report` (G2-CAL-01)."""
+        from aidatasetkit.diagnostics import calibration_report
+
+        return calibration_report(
+            result,
+            frame,
+            target=target,
+            n_bins=n_bins,
+            strategy=strategy,
+        )
+
+    def calibrate_probabilities(
+        self,
+        train_frame: pd.DataFrame,
+        *,
+        target: str,
+        model: Any,
+        method: str = "sigmoid",
+        cv: int = 5,
+        task: TaskType | str | None = None,
+        positive_label: Any = UNRESOLVED,
+        model_params: dict[str, Any] | None = None,
+        class_weight: ClassWeightSpec | None = None,
+        config: KitConfig | None = None,
+        preprocessing_config: PreprocessingConfig | None = None,
+    ) -> CalibratedModel:
+        """Delegate to :func:`~aidatasetkit.diagnostics.calibrate_probabilities` (G2-CAL-02).
+
+        Stateless: only ``train_frame`` is read; the session's test frame never is.
+        """
+        from aidatasetkit.diagnostics import calibrate_probabilities
+
+        return calibrate_probabilities(
+            train_frame,
+            target=target,
+            model=model,
+            method=method,
+            cv=cv,
+            task=task,
+            positive_label=positive_label,
+            model_params=model_params,
+            class_weight=class_weight,
+            config=config,
+            preprocessing_config=preprocessing_config,
+        )
+
+    def select_threshold(
+        self,
+        result: TrainingResult,
+        frame: pd.DataFrame,
+        *,
+        target: str,
+        costs: CostMatrix | Mapping[str, float] | None = None,
+    ) -> ThresholdSelection:
+        """Delegate to :func:`~aidatasetkit.diagnostics.select_threshold` (G2-CAL-03).
+
+        Stateless: the threshold is chosen on the validation frame passed in,
+        never on the session's test frame.
+        """
+        from aidatasetkit.diagnostics import select_threshold
+
+        return select_threshold(
+            result,
+            frame,
+            target=target,
+            costs=costs,
+        )
+
+    def apply_threshold(
+        self,
+        selection: ThresholdSelection,
+        result: TrainingResult,
+        frame: pd.DataFrame,
+        *,
+        target: str,
+    ) -> ThresholdEvaluation:
+        """Delegate to :func:`~aidatasetkit.diagnostics.apply_threshold` (G2-CAL-03)."""
+        from aidatasetkit.diagnostics import apply_threshold
+
+        return apply_threshold(
+            selection,
+            result,
+            frame,
+            target=target,
+        )
+
+    def evaluate_subgroups(
+        self,
+        result: TrainingResult,
+        frame: pd.DataFrame,
+        *,
+        target: str,
+        by: str,
+        min_group_rows: int = 30,
+        max_groups: int = 20,
+    ) -> SubgroupEvaluation:
+        """Delegate to :func:`~aidatasetkit.diagnostics.evaluate_subgroups` (G2-EVA-01)."""
+        from aidatasetkit.diagnostics import evaluate_subgroups
+
+        return evaluate_subgroups(
+            result,
+            frame,
+            target=target,
+            by=by,
+            min_group_rows=min_group_rows,
+            max_groups=max_groups,
         )
 
     def build_eda_report(

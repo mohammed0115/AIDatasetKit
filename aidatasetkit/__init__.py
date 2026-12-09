@@ -60,6 +60,40 @@ _LAZY_OPTIMIZATION: frozenset[str] = frozenset(
 )
 
 
+#: Names resolved lazily from :mod:`aidatasetkit.explain` (Gen II, W3).
+_LAZY_EXPLAIN: frozenset[str] = frozenset(
+    {
+        "Explanation",
+        "ExplanationStability",
+        "PartialDependence",
+        "ShapExplanation",
+        "explanation_stability",
+        "native_importance",
+        "partial_dependence",
+        "permutation_importance",
+        "shap_values",
+    }
+)
+
+
+#: Names resolved lazily from :mod:`aidatasetkit.diagnostics` (Gen II, W3).
+_LAZY_DIAGNOSTICS: frozenset[str] = frozenset(
+    {
+        "CalibratedModel",
+        "CalibrationReport",
+        "CostMatrix",
+        "SubgroupEvaluation",
+        "ThresholdEvaluation",
+        "ThresholdSelection",
+        "apply_threshold",
+        "calibrate_probabilities",
+        "calibration_report",
+        "evaluate_subgroups",
+        "select_threshold",
+    }
+)
+
+
 def __getattr__(name: str):
     """Resolve the high-level entry point on first use, not on import.
 
@@ -93,6 +127,17 @@ def __getattr__(name: str):
         import importlib
 
         return getattr(importlib.import_module("aidatasetkit.optimization"), name)
+    if name in _LAZY_EXPLAIN:
+        # Gen II explainability engine: same reason; shap is imported only by
+        # shap_values, never here.
+        import importlib
+
+        return getattr(importlib.import_module("aidatasetkit.explain"), name)
+    if name in _LAZY_DIAGNOSTICS:
+        # Gen II diagnostics (calibration, thresholds, subgroups): same reason.
+        import importlib
+
+        return getattr(importlib.import_module("aidatasetkit.diagnostics"), name)
     if name == "Guidance":
         from aidatasetkit.evidence.guidance import Guidance
 
@@ -115,32 +160,52 @@ __all__ = [
     "AIDatasetKitError",
     "Backend",
     "Budget",
+    "CalibratedModel",
+    "CalibrationReport",
     "ColumnKind",
     "ColumnKinds",
+    "CostMatrix",
     "CrossValidationResult",
     "DomainRule",
     "Estimator",
+    "Explanation",
+    "ExplanationStability",
     "Guidance",
     "HoldoutSelectionResult",
     "Interpretability",
     "KitConfig",
     "KitLimits",
     "NestedCrossValidationResult",
+    "PartialDependence",
     "PreprocessingProfile",
     "ProbabilisticEstimator",
     "RunMetadata",
     "SearchResult",
     "SearchSpace",
     "Severity",
+    "ShapExplanation",
+    "SubgroupEvaluation",
     "TargetProfile",
     "TaskType",
+    "ThresholdEvaluation",
+    "ThresholdSelection",
     "ValidationRecommendation",
     "__version__",
+    "apply_threshold",
+    "calibrate_probabilities",
+    "calibration_report",
     "cross_validate",
     "detect_column_kinds",
+    "evaluate_subgroups",
+    "explanation_stability",
+    "native_importance",
     "nested_cross_validate",
+    "partial_dependence",
+    "permutation_importance",
     "recommend_validation",
     "select_then_evaluate",
+    "select_threshold",
+    "shap_values",
     "to_float_array",
     "tune",
 ]

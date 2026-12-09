@@ -96,6 +96,17 @@ DELEGATES: dict[str, tuple[str, str, frozenset[str]]] = {
     "tune": ("aidatasetkit.optimization", "tune", frozenset()),
     "nested_cross_validate": ("aidatasetkit.optimization", "nested_cross_validate", frozenset()),
     "select_then_evaluate": ("aidatasetkit.optimization", "select_then_evaluate", frozenset()),
+    # Gen II W3: explainability and diagnostics delegates.
+    "permutation_importance": ("aidatasetkit.explain", "permutation_importance", frozenset()),
+    "partial_dependence": ("aidatasetkit.explain", "partial_dependence", frozenset()),
+    "native_importance": ("aidatasetkit.explain", "native_importance", frozenset()),
+    "shap_values": ("aidatasetkit.explain", "shap_values", frozenset()),
+    "explanation_stability": ("aidatasetkit.explain", "explanation_stability", frozenset()),
+    "calibration_report": ("aidatasetkit.diagnostics", "calibration_report", frozenset()),
+    "calibrate_probabilities": ("aidatasetkit.diagnostics", "calibrate_probabilities", frozenset()),
+    "select_threshold": ("aidatasetkit.diagnostics", "select_threshold", frozenset()),
+    "apply_threshold": ("aidatasetkit.diagnostics", "apply_threshold", frozenset()),
+    "evaluate_subgroups": ("aidatasetkit.diagnostics", "evaluate_subgroups", frozenset()),
 }
 
 #: Public methods that call a library function but are deliberately not a

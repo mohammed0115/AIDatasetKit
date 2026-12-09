@@ -84,6 +84,14 @@ LAYERS: dict[str, int] = {
     # validation engine, so it sits beside it and may import it; validation and
     # everything below must not import optimisation (forbidden pairs below).
     "optimization": 5,
+    # Gen II explainability engine (E12, W3): explains fitted models on
+    # held-out rows; draws folds through validation for the stability check.
+    # Nothing below the facade imports it, nor do validation/optimization.
+    "explain": 5,
+    # Gen II diagnostics (E10 extension, W3): calibration, thresholds and
+    # subgroup metrics on held-out rows. Independent of explain and of the
+    # search engine; nothing below the facade imports it.
+    "diagnostics": 5,
     # Measurement harness may call any analytical layer; nothing imports it.
     "benchmark": 6,
 }
@@ -295,6 +303,51 @@ FORBIDDEN_PAIRS: frozenset[tuple[str, str]] = frozenset(
         ("security", "optimization"),
         ("benchmark", "optimization"),
         ("validation", "optimization"),
+        # --- Gen II W3: nothing below the facade imports explain or diagnostics;
+        # the engines they build on never reach back up, and the two stay
+        # independent of each other. ---
+        ("core", "explain"),
+        ("ingestion", "explain"),
+        ("transform", "explain"),
+        ("contracts", "explain"),
+        ("preprocessing", "explain"),
+        ("profiling", "explain"),
+        ("statistics", "explain"),
+        ("models", "explain"),
+        ("training", "explain"),
+        ("evaluation", "explain"),
+        ("evidence", "explain"),
+        ("prediction", "explain"),
+        ("trends", "explain"),
+        ("segmentation", "explain"),
+        ("visualization", "explain"),
+        ("schemas", "explain"),
+        ("security", "explain"),
+        ("benchmark", "explain"),
+        ("validation", "explain"),
+        ("optimization", "explain"),
+        ("core", "diagnostics"),
+        ("ingestion", "diagnostics"),
+        ("transform", "diagnostics"),
+        ("contracts", "diagnostics"),
+        ("preprocessing", "diagnostics"),
+        ("profiling", "diagnostics"),
+        ("statistics", "diagnostics"),
+        ("models", "diagnostics"),
+        ("training", "diagnostics"),
+        ("evaluation", "diagnostics"),
+        ("evidence", "diagnostics"),
+        ("prediction", "diagnostics"),
+        ("trends", "diagnostics"),
+        ("segmentation", "diagnostics"),
+        ("visualization", "diagnostics"),
+        ("schemas", "diagnostics"),
+        ("security", "diagnostics"),
+        ("benchmark", "diagnostics"),
+        ("validation", "diagnostics"),
+        ("optimization", "diagnostics"),
+        ("explain", "diagnostics"),
+        ("diagnostics", "explain"),
     }
 )
 
@@ -361,6 +414,8 @@ ALLOWED_DEPENDENCIES: dict[str, frozenset[str]] = {
             "trends",
             "validation",
             "visualization",
+            "explain",
+            "diagnostics",
         }
     ),
     "optimization": frozenset(
@@ -369,6 +424,20 @@ ALLOWED_DEPENDENCIES: dict[str, frozenset[str]] = {
             "evaluation",
             "evidence",
             "models",
+            "preprocessing",
+            "profiling",
+            "training",
+            "validation",
+        }
+    ),
+    "explain": frozenset(
+        {"core", "evidence", "preprocessing", "profiling", "training", "validation"}
+    ),
+    "diagnostics": frozenset(
+        {
+            "core",
+            "evaluation",
+            "evidence",
             "preprocessing",
             "profiling",
             "training",

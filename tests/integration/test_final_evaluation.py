@@ -241,7 +241,7 @@ class TestCopiesOfTrainingRows:
 class TestNoOtherRouteExists:
     @pytest.mark.parametrize(
         "name",
-        ["grid_search", "select_threshold", "optimize_threshold"],
+        ["grid_search", "optimize_threshold"],
     )
     def test_the_facade_has_no_search(self, name):
         assert not hasattr(AIDataFacade, name)
@@ -262,6 +262,33 @@ class TestNoOtherRouteExists:
         parameters = inspect.signature(method).parameters
         first = next(p for p in parameters.values() if p.name != "self")
         assert first.default is inspect.Parameter.empty
+        assert "self._" not in inspect.getsource(method)
+
+    @pytest.mark.parametrize(
+        "name",
+        [
+            "select_threshold", "apply_threshold", "calibrate_probabilities",
+            "calibration_report", "permutation_importance", "evaluate_subgroups",
+        ],
+    )
+    def test_the_w3_delegates_cannot_reach_the_test_frame(self, name):
+        """Gen II W3 added threshold selection and calibration as stateless delegates.
+
+        The threshold is chosen on a validation frame passed as a required
+        argument, and the calibrator sees only the training frame passed to it.
+        No W3 method reads a session attribute, so the session's test frame can
+        neither choose a threshold nor fit a calibrator; it stays reserved for
+        ``evaluate_final``.
+        """
+        import inspect
+
+        method = getattr(AIDataFacade, name)
+        parameters = inspect.signature(method).parameters
+        required = [
+            p for p in parameters.values()
+            if p.name != "self" and p.kind is p.POSITIONAL_OR_KEYWORD
+        ]
+        assert required and all(p.default is inspect.Parameter.empty for p in required)
         assert "self._" not in inspect.getsource(method)
 
     def test_cross_validation_cannot_reach_the_test_frame(self):
