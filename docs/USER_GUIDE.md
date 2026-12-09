@@ -1155,6 +1155,138 @@ the model's own decision rule (apply the threshold with `apply_threshold` or to
 Limits are listed in
 [limitations.md](limitations.md#model-lifecycle-gen-ii-w4).
 
+#### Monitoring a model in production, fairness and data cards (Generation II)
+
+After a model is in use, new rows arrive and labels arrive later, if at all.
+The monitoring engine answers three questions with SciPy and scikit-learn, and
+never acts on the answer: **no function retrains, refits or replaces a model**;
+the report recommends.
+
+- **`detect_drift(reference, current)`** compares each shared column.
+  Numeric: `scipy.stats.ks_2samp`, `scipy.stats.wasserstein_distance` (also
+  divided by the reference standard deviation) and a population stability
+  index (PSI) on ten reference-quantile bins. Categorical: `chi2_contingency`
+  on the counts, a PSI over the categories, and how many current values are in
+  categories the reference never had (counted, not listed). Both: the
+  Jensen-Shannon distance and the change in the missing share. p-values are
+  adjusted for the number of columns tested (Benjamini-Hochberg,
+  `scipy.stats.false_discovery_control`). Each column gets a level: `major`
+  (significant and PSI >= 0.25), `moderate` (significant and PSI >= 0.10, or a
+  missing share that moved by 5 points, or a changed dtype), `minor`
+  (significant but small, or a PSI shift that is not significant), `none`, or
+  `unknown` (fewer than 30 values on a side: no test is run). The 0.10/0.25
+  bands are a credit-scoring **rule of thumb** and say so in
+  `report.thresholds`; override any threshold with `thresholds={...}`.
+- **With only the model** (`detect_drift(model, current)` for a
+  `TrainingResult`, `CalibratedModel`, `LoadedModel` or `ModelSignature`), the
+  engine has a profile of the training columns, not the rows: it reports the
+  share of values outside the training range, the share in unseen categories
+  (when the categories were few enough to be listed) and new missing values.
+  It cannot test a distribution or see a shift inside the range; those
+  columns say `status="profile_only"`.
+- **`prediction_drift(model, reference, current)`** compares the model's own
+  outputs (predicted labels, the positive-class probability, or a regressor's
+  values) the same way. It needs no labels, so it is the earliest warning, and
+  it does not say the model got worse.
+- **`check_performance(model, labelled_rows, target=..., baseline=...)`**
+  scores the rows whose label has arrived (rows with a missing label are left
+  out and counted), with the evaluation's own metric definitions, and a
+  bootstrap interval (`scipy.stats.bootstrap`, rows resampled in pairs). It
+  calls the model **degraded only when the whole interval is worse than the
+  baseline**; an interval that contains the baseline is "no change detected".
+  The baseline is a number, a `CrossValidationResult` / `HoldoutSelectionResult`
+  measured with the same metric, or, for a `LoadedModel`, read from its
+  manifest's evidence.
+- **The report** (`DriftReport`) has a `severity` (`none`, `low`, `medium`,
+  `high`), the most drifted columns (`top_features`) and a `recommendation`:
+  `"investigate"`, `"collect labels"` or `"consider retraining"`, with a
+  sentence saying with what. Pass `prediction=` and `performance=` to fold
+  those results in.
+- **`fairness_report(model, held_out, target=..., sensitive="region")`**
+  reports, per value of a column **you name** (nothing is inferred), the
+  confusion counts, selection rate, true positive rate and false positive rate,
+  and across groups the demographic parity difference and ratio, the equal
+  opportunity (TPR) difference, the FPR difference and the equalized odds
+  difference. Groups under 30 rows are flagged and left out of the gaps.
+  `fairness_from_predictions(y_true, y_pred, groups, positive_label=...)` does
+  the same from arrays.
+- **`data_card(frame, name=...)`** describes a dataset from its profile and
+  provenance (fingerprints, versions, how it was loaded); each line shows the
+  key it came from. A column's most frequent value is never on the card, and by
+  default neither are minimum/maximum values or the first/last timestamp
+  (`redact_values=False` shows those).
+
+```python
+import numpy as np
+import pandas as pd
+
+from aidatasetkit import (
+    check_performance, cross_validate, data_card, detect_drift, fairness_report,
+    prediction_drift,
+)
+from aidatasetkit.profiling import TaskDetector
+from aidatasetkit.training import ModelTrainer
+
+
+def customers(n, seed, tenure_shift=0.0, noise=0.0):
+    rng = np.random.default_rng(seed)
+    frame = pd.DataFrame({
+        "tenure": rng.integers(1, 60, n) + tenure_shift,
+        "tickets": rng.poisson(2, n),
+        "plan": rng.choice(["basic", "plus", "family"], n),
+        "region": rng.choice(["north", "south"], n),
+    })
+    churn = frame["tenure"] - 3 * frame["tickets"] + rng.normal(0, 8, n) < 5
+    churn ^= rng.random(n) < noise
+    frame["churn"] = np.where(churn, "yes", "no")
+    return frame
+
+
+train, holdout = customers(800, 1), customers(300, 2)
+inputs = ["tenure", "tickets", "plan", "churn"]
+cv = cross_validate(train[inputs], target="churn", model="logistic_regression",
+                    positive_label="yes")
+profile = TaskDetector().detect(train["churn"], target_name="churn", positive_label="yes")
+model = ModelTrainer().train(train[inputs], target="churn", model="logistic_regression",
+                             target_profile=profile)
+
+# A month later: shorter tenures, and the old pattern holds less well.
+recent = customers(400, 3, tenure_shift=-20, noise=0.3)
+unlabelled = recent.drop(columns=["churn"])
+
+drift = detect_drift(holdout, unlabelled, exclude=["churn", "region"])
+print(drift.severity, drift.top_features, drift.recommendation)
+tenure = drift.feature("tenure")
+print(round(tenure.psi, 3), tenure.test, tenure.adjusted_p_value < 0.05, tenure.level)
+
+outputs = prediction_drift(model, holdout, unlabelled)
+print([(o.name, o.level) for o in outputs.outputs])
+
+# Labels arrive: compare with the cross-validated baseline (same metric, f1).
+check = check_performance(model, recent, target="churn", baseline=cv, n_resamples=500)
+print(check.decision, round(check.current, 3), round(check.baseline, 3),
+      (round(check.interval.low, 3), round(check.interval.high, 3)))
+
+report = detect_drift(holdout, recent, exclude=["churn", "region"],
+                      prediction=outputs, performance=check)
+print(report.recommendation, "-", report.recommendation_detail)
+
+# Only the model at hand (no reference rows): ranges, categories, missing values.
+print(detect_drift(model, unlabelled).feature("tenure").out_of_range_share)
+
+fairness = fairness_report(model, holdout, target="churn", sensitive="region")
+print(round(fairness.demographic_parity_difference, 3),
+      round(fairness.equal_opportunity_difference, 3))
+
+card = data_card(recent, name="recent customers")
+print(card.markdown.splitlines()[0], len(card.withheld), card.fields()[1])
+```
+
+Every result has `to_dict()` (JSON, with a `schema`) and a `guidance` block. The
+facade has the same five methods (`AIDataFacade.for_analytics().detect_drift(...)`
+and so on); they are stateless. Limits are listed in
+[limitations.md](limitations.md#monitoring-and-governance-gen-ii-w5).
+
 ### 4.9 Charts, exports and dashboards
 
 `VisualizationService` prepares chart specifications (data plus a spec) without

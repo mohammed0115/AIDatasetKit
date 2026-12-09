@@ -80,6 +80,8 @@ Rules (checked by an architecture test, extending the existing import-boundary t
 5. `orchestration` composes engines through their public APIs only and owns **no algorithm**.
 6. No engine mutates a caller's DataFrame. Every engine returns new objects; the existing tests that compare input frames before and after are extended to the new engines.
 
+**As built in W5 (D-102):** `monitoring` and `governance` sit at the Gen II engine layer of the architecture test (layer 5, below the facade), not at L09: governance reads fitted models and the held-out guard from `training`, and both read `lifecycle` (loaded models, signatures, the card field type). Nothing below the facade imports either, and they do not import each other. `DriftReport` carries, per column, the test, statistic, raw and adjusted p-value, PSI and level, plus every threshold with its kind (statistical, rule of thumb, guard) and source.
+
 ## 4. Shared contracts
 
 Reused, not duplicated:

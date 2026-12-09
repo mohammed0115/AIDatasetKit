@@ -1086,6 +1086,52 @@ Status: implemented, **not certified** (independent review pending).
   directory. `overwrite=True` replaces only a directory that holds a saved
   model's files and nothing else.
 
+## Monitoring and governance (Gen II, W5)
+
+Status: implemented, **not certified** (independent review pending).
+
+- **Nothing is retrained.** The monitoring engine recommends ("investigate",
+  "collect labels", "consider retraining"); no code path in `monitoring` or
+  `governance` fits a model, and a test instruments the training entry points
+  to prove it. Retraining is your decision and your run.
+- **Thresholds are rules of thumb where they say so.** The PSI bands (0.10,
+  0.25) are a credit-scoring convention, the 5-point missing-share change and
+  the 10%/25% profile shares are this library's conventions, and the
+  chi-square "expected count under 5" warning is Cochran's rule. Only the
+  significance level applies to a statistical test. Every threshold is in
+  `report.thresholds` with its kind and source.
+- **Levels need both a test and an effect size.** With many rows a tiny shift
+  is significant; a level of `moderate` or `major` also needs a PSI above the
+  band. With few rows a large PSI may not be significant and stays `minor`.
+- **The PSI is computed here** (no SciPy/scikit-learn function exists): numeric
+  bins are reference quantiles (ties collapse bins), zero proportions are
+  replaced by 1e-4 without renormalising, and categories are compared as text
+  (`1` and `1.0` differ).
+- **Multiple testing:** Benjamini-Hochberg controls the false discovery rate
+  across the columns of one report, not across reports over time; repeated
+  monitoring of the same columns will raise false alarms at the nominal rate.
+- **Profile-only references** (a model without its training rows) see only
+  values outside the training range, unseen listed categories and missing
+  values; a shift inside the range is invisible. A `LoadedModel` or
+  `ModelSignature` knows only whether a column ever had missing values in
+  training, not the rate.
+- **Skipped columns:** datetime columns (they move forward by construction),
+  categorical columns with more than 50 distinct reference values (identifier-
+  like; `max_categories=`), and columns whose dtype family changed (reported as
+  `type_changed`, level `moderate`).
+- **Performance checks** support accuracy, precision, recall and f1
+  (classification) and mae, mse, rmse and r2 (regression); not ROC-AUC. The
+  baseline is a fixed number; its own uncertainty is not included. Rows are
+  assumed independent. Each bootstrap resample calls the scikit-learn metric
+  once, so 1,000 resamples of f1 on a few hundred rows take a few seconds.
+- **Fairness** is defined here for two-class classifiers. The metrics can
+  conflict when base rates differ between groups; the library reports them and
+  chooses none. The four-fifths remark is a US employment rule of thumb, not a
+  test. Group values appear in the report as labels.
+- **Data cards** still reveal column names, counts, means, standard deviations,
+  quartiles and the median; on a small dataset a quartile can be one person's
+  value. The card records no consent, licence or collection process.
+
 ## Not implemented
 
 **Text dataset checks (requested, not built).** A downstream consumer asked for

@@ -179,8 +179,10 @@ ranking, selection, or estimator fit. The session runs no decision-threshold
 search of its own, and the Generation II delegates (`cross_validate`, `tune`,
 `nested_cross_validate`, `select_then_evaluate`, and the W3 explain and
 diagnostics methods such as `select_threshold` and `calibrate_probabilities`,
-and the W4 lifecycle methods `save_model`, `load_model`, `predict_batch` and
-`model_card`) are stateless: each reads only
+the W4 lifecycle methods `save_model`, `load_model`, `predict_batch` and
+`model_card`, and the W5 monitoring and governance methods `detect_drift`,
+`prediction_drift`, `check_performance`, `fairness_report` and `data_card`) are
+stateless: each reads only
 the frames, models and paths passed to it, never the session's test frame, so there is no other
 route by which the test rows could have been used. The result also counts test rows
 that are exact copies of training rows, because a model scored on rows it may

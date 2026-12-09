@@ -33,3 +33,6 @@ No DOI, page number or benchmark figure is written unless it was verified. Entri
 | REF-23 | PyTorch docs: `torch.nn`, `torch.optim`, reproducibility notes | deep backend | KNOWN |
 | REF-24 | skops docs: `skops.io` secure persistence | safe model persistence | KNOWN |
 | REF-25 | Siddiqi, *Credit Risk Scorecards* (Wiley, 2006) | Population Stability Index (PSI) and its conventional 0.1/0.25 bands | KNOWN — bands are a convention, not a statistical test; documented as such |
+| REF-26 | Benjamini & Hochberg (1995), "Controlling the False Discovery Rate: A Practical and Powerful Approach to Multiple Testing", *JRSS B* | multiple-testing adjustment of per-column drift p-values (`scipy.stats.false_discovery_control`) | KNOWN |
+| REF-27 | Cochran (1954), "Some Methods for Strengthening the Common chi-square Tests", *Biometrics* | expected-count-under-5 warning for chi-square drift tests | KNOWN — rule of thumb |
+| REF-28 | US EEOC et al. (1978), *Uniform Guidelines on Employee Selection Procedures* (the "four-fifths rule") | selection-rate ratio remark in fairness guidance | KNOWN — a legal rule of thumb, not a statistical test |

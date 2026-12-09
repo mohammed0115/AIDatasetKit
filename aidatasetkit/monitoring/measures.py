@@ -64,7 +64,7 @@ THRESHOLDS: tuple[DriftThreshold, ...] = (
     ),
     DriftThreshold(
         "psi_moderate", 0.10, "rule of thumb",
-        "Credit-scoring convention (Siddiqi 2006; Yurdakul 2018): PSI below 0.10 "
+        "Credit-scoring convention (Siddiqi 2006, REF-25): PSI below 0.10 "
         "is read as no material shift, 0.10 to 0.25 as a moderate shift.",
     ),
     DriftThreshold(
