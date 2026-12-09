@@ -92,6 +92,10 @@ LAYERS: dict[str, int] = {
     # subgroup metrics on held-out rows. Independent of explain and of the
     # search engine; nothing below the facade imports it.
     "diagnostics": 5,
+    # Gen II model lifecycle (E14, W4): saves, verifies, loads and describes
+    # fitted models and predicts in batches. It reads what training, prediction,
+    # ingestion and diagnostics produce; no engine below the facade imports it.
+    "lifecycle": 5,
     # Measurement harness may call any analytical layer; nothing imports it.
     "benchmark": 6,
 }
@@ -348,6 +352,30 @@ FORBIDDEN_PAIRS: frozenset[tuple[str, str]] = frozenset(
         ("optimization", "diagnostics"),
         ("explain", "diagnostics"),
         ("diagnostics", "explain"),
+        # --- Gen II W4: nothing below the facade imports lifecycle, and no other
+        # Gen II engine reaches into it (it reads them, never the reverse). ---
+        ("core", "lifecycle"),
+        ("ingestion", "lifecycle"),
+        ("transform", "lifecycle"),
+        ("contracts", "lifecycle"),
+        ("preprocessing", "lifecycle"),
+        ("profiling", "lifecycle"),
+        ("statistics", "lifecycle"),
+        ("models", "lifecycle"),
+        ("training", "lifecycle"),
+        ("evaluation", "lifecycle"),
+        ("evidence", "lifecycle"),
+        ("prediction", "lifecycle"),
+        ("trends", "lifecycle"),
+        ("segmentation", "lifecycle"),
+        ("visualization", "lifecycle"),
+        ("schemas", "lifecycle"),
+        ("security", "lifecycle"),
+        ("benchmark", "lifecycle"),
+        ("validation", "lifecycle"),
+        ("optimization", "lifecycle"),
+        ("explain", "lifecycle"),
+        ("diagnostics", "lifecycle"),
     }
 )
 
@@ -416,6 +444,7 @@ ALLOWED_DEPENDENCIES: dict[str, frozenset[str]] = {
             "visualization",
             "explain",
             "diagnostics",
+            "lifecycle",
         }
     ),
     "optimization": frozenset(
@@ -442,6 +471,17 @@ ALLOWED_DEPENDENCIES: dict[str, frozenset[str]] = {
             "profiling",
             "training",
             "validation",
+        }
+    ),
+    "lifecycle": frozenset(
+        {
+            "core",
+            "diagnostics",
+            "evidence",
+            "ingestion",
+            "prediction",
+            "preprocessing",
+            "training",
         }
     ),
     "validation": frozenset(

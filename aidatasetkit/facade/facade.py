@@ -76,6 +76,7 @@ from aidatasetkit.training import (
 )
 
 if TYPE_CHECKING:  # parameter and result types of the delegates (ARCH-004); imported lazily at runtime
+    import os
     from collections.abc import Callable, Iterable, Mapping, Sequence
     from pathlib import Path
 
@@ -150,6 +151,12 @@ if TYPE_CHECKING:  # parameter and result types of the delegates (ARCH-004); imp
         Level,
         PartialDependence,
         ShapExplanation,
+    )
+    from aidatasetkit.lifecycle.types import (
+        BatchPrediction,
+        LoadedModel,
+        ModelCard,
+        SavedModel,
     )
     from aidatasetkit.training.weights import ClassWeightSpec
     from aidatasetkit.trends.compare import ComparisonResult as PeriodComparisonResult
@@ -1659,6 +1666,70 @@ class AIDataFacade:
             min_group_rows=min_group_rows,
             max_groups=max_groups,
         )
+
+    def save_model(
+        self,
+        model: Any,
+        path: str | os.PathLike[str],
+        *,
+        metadata: Mapping[str, Any] | None = None,
+        evidence: Iterable[Any] | None = None,
+        overwrite: bool = False,
+    ) -> SavedModel:
+        """Delegate to :func:`~aidatasetkit.lifecycle.save_model` (G2-LIF-01)."""
+        from aidatasetkit.lifecycle import save_model
+
+        return save_model(model, path, metadata=metadata, evidence=evidence, overwrite=overwrite)
+
+    def load_model(
+        self,
+        path: str | os.PathLike[str],
+        *,
+        trusted: Iterable[str] | None = None,
+        expected_sha256: str | None = None,
+        allow_version_mismatch: bool = False,
+        max_model_bytes: int = 1024 * 1024 * 1024,
+    ) -> LoadedModel:
+        """Delegate to :func:`~aidatasetkit.lifecycle.load_model` (G2-LIF-02)."""
+        from aidatasetkit.lifecycle import load_model
+
+        return load_model(
+            path,
+            trusted=trusted,
+            expected_sha256=expected_sha256,
+            allow_version_mismatch=allow_version_mismatch,
+            max_model_bytes=max_model_bytes,
+        )
+
+    def predict_batch(
+        self,
+        model: Any,
+        rows: Any,
+        *,
+        chunk_size: int = 10_000,
+        id_column: str | None = None,
+        with_probabilities: bool = False,
+        options: Any = None,
+        limits: Any = None,
+    ) -> BatchPrediction:
+        """Delegate to :func:`~aidatasetkit.lifecycle.predict_batch` (G2-LIF-03/04)."""
+        from aidatasetkit.lifecycle import predict_batch
+
+        return predict_batch(
+            model,
+            rows,
+            chunk_size=chunk_size,
+            id_column=id_column,
+            with_probabilities=with_probabilities,
+            options=options,
+            limits=limits,
+        )
+
+    def model_card(self, source: Any) -> ModelCard:
+        """Delegate to :func:`~aidatasetkit.lifecycle.model_card` (G2-LIF-05)."""
+        from aidatasetkit.lifecycle import model_card
+
+        return model_card(source)
 
     def build_eda_report(
         self,

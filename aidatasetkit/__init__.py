@@ -94,6 +94,23 @@ _LAZY_DIAGNOSTICS: frozenset[str] = frozenset(
 )
 
 
+#: Names resolved lazily from :mod:`aidatasetkit.lifecycle` (Gen II, W4).
+_LAZY_LIFECYCLE: frozenset[str] = frozenset(
+    {
+        "BatchPrediction",
+        "LoadedModel",
+        "ModelCard",
+        "ModelManifest",
+        "ModelSignature",
+        "SavedModel",
+        "load_model",
+        "model_card",
+        "predict_batch",
+        "save_model",
+    }
+)
+
+
 def __getattr__(name: str):
     """Resolve the high-level entry point on first use, not on import.
 
@@ -138,6 +155,12 @@ def __getattr__(name: str):
         import importlib
 
         return getattr(importlib.import_module("aidatasetkit.diagnostics"), name)
+    if name in _LAZY_LIFECYCLE:
+        # Gen II model lifecycle: same reason; skops is imported only inside
+        # save_model / load_model, never here.
+        import importlib
+
+        return getattr(importlib.import_module("aidatasetkit.lifecycle"), name)
     if name == "Guidance":
         from aidatasetkit.evidence.guidance import Guidance
 
@@ -159,6 +182,7 @@ __all__ = [
     "AIDataFacade",
     "AIDatasetKitError",
     "Backend",
+    "BatchPrediction",
     "Budget",
     "CalibratedModel",
     "CalibrationReport",
@@ -175,11 +199,16 @@ __all__ = [
     "Interpretability",
     "KitConfig",
     "KitLimits",
+    "LoadedModel",
+    "ModelCard",
+    "ModelManifest",
+    "ModelSignature",
     "NestedCrossValidationResult",
     "PartialDependence",
     "PreprocessingProfile",
     "ProbabilisticEstimator",
     "RunMetadata",
+    "SavedModel",
     "SearchResult",
     "SearchSpace",
     "Severity",
@@ -198,11 +227,15 @@ __all__ = [
     "detect_column_kinds",
     "evaluate_subgroups",
     "explanation_stability",
+    "load_model",
+    "model_card",
     "native_importance",
     "nested_cross_validate",
     "partial_dependence",
     "permutation_importance",
+    "predict_batch",
     "recommend_validation",
+    "save_model",
     "select_then_evaluate",
     "select_threshold",
     "shap_values",

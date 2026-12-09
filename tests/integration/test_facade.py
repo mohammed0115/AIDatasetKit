@@ -1003,6 +1003,8 @@ class TestTheFacadeDoesNotDoScienceOfItsOwn:
             "shap_values", "explanation_stability", "calibration_report",
             "calibrate_probabilities", "select_threshold", "apply_threshold",
             "evaluate_subgroups",
+            # Gen II W4. Model lifecycle — facade delegates only.
+            "save_model", "load_model", "predict_batch", "model_card",
             # D-028 residuals — facade delegates only.
             "categorical_association", "multivariate_summary",
             "ttest_independent", "mann_whitney_u", "build_eda_report",

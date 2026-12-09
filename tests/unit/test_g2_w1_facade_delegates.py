@@ -35,6 +35,11 @@ GEN2_DELEGATES = {
     "select_threshold": "aidatasetkit.diagnostics",
     "apply_threshold": "aidatasetkit.diagnostics",
     "evaluate_subgroups": "aidatasetkit.diagnostics",
+    # Gen II W4 (model lifecycle).
+    "save_model": "aidatasetkit.lifecycle",
+    "load_model": "aidatasetkit.lifecycle",
+    "predict_batch": "aidatasetkit.lifecycle",
+    "model_card": "aidatasetkit.lifecycle",
 }
 
 

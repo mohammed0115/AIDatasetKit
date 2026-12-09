@@ -107,6 +107,11 @@ DELEGATES: dict[str, tuple[str, str, frozenset[str]]] = {
     "select_threshold": ("aidatasetkit.diagnostics", "select_threshold", frozenset()),
     "apply_threshold": ("aidatasetkit.diagnostics", "apply_threshold", frozenset()),
     "evaluate_subgroups": ("aidatasetkit.diagnostics", "evaluate_subgroups", frozenset()),
+    # Gen II W4: model lifecycle delegates.
+    "save_model": ("aidatasetkit.lifecycle", "save_model", frozenset()),
+    "load_model": ("aidatasetkit.lifecycle", "load_model", frozenset()),
+    "predict_batch": ("aidatasetkit.lifecycle", "predict_batch", frozenset()),
+    "model_card": ("aidatasetkit.lifecycle", "model_card", frozenset()),
 }
 
 #: Public methods that call a library function but are deliberately not a
