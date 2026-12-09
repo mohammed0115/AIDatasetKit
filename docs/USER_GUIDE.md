@@ -58,8 +58,10 @@ Every result records what was done and why.
 - **Not a chatbot, and not an LLM client.** It makes no network calls and never
   calls a model provider. Building the context is where it stops; sending it is
   your code.
-- **Not AutoML.** It never picks a model, tunes a parameter, or chooses a
-  threshold. `compare_models()` ranks; you choose.
+- **Not AutoML.** It never picks a model or chooses a threshold.
+  `compare_models()` ranks; you choose. `tune()` (Generation II) searches the
+  parameters of the one model you name and reports every trial; it does not
+  choose between models.
 - **Not an automatic cleaner.** Cleaning happens only through operations you
   declare, and each one is recorded.
 - **Not a compliance product.** It produces evidence, not certification.
@@ -759,8 +761,8 @@ print(result.n_clusters, result.cluster_sizes)
 print("silhouette (in-sample):", round(result.evaluation["silhouette"].value, 3))
 ```
 
-There is no hyperparameter tuning, model persistence or automatic model
-selection. See [training-and-comparison.md](training-and-comparison.md)
+There is no model persistence or automatic model selection; hyper-parameter
+search is a separate, explicit call (`tune`, below). See [training-and-comparison.md](training-and-comparison.md)
 and [clustering.md](clustering.md).
 
 #### Cross-validation (Generation II)
@@ -834,6 +836,96 @@ repeats k-fold (stratified for classification) with seeds `random_state`,
 `random_state + 1`, ...; the seeds are recorded in `result.plan.seeds`. The same
 methods exist on the facade: `AIDataFacade.for_analytics().cross_validate(...)`.
 Limits are listed in [limitations.md](limitations.md#cross-validation-gen-ii-w1).
+
+#### Hyper-parameter search (Generation II)
+
+`tune` searches the parameters of **one** model and scores every configuration
+with `cross_validate`, so preprocessing is fitted inside every fold and every
+trial sees the same folds. The search itself is scikit-learn's
+`ParameterGrid` (`method="grid"`), `ParameterSampler` (`method="random"`,
+seeded) or Optuna's TPE sampler (`method="bayesian"`, seeded; needs
+`pip install 'aidatasetkit[optimization]'`). What the library adds:
+
+- **a typed search space**: `IntRange`, `FloatRange` (optionally `log=True`),
+  `Categorical` (a plain list works too), checked against the parameters the
+  model really accepts before any trial runs — a typo is refused with a
+  suggestion; registered models have small documented default spaces
+  (`aidatasetkit.optimization.DEFAULT_SPACES`);
+- **budgets**: `Budget(max_trials=..., max_seconds=...)`, checked between trials,
+  plus a cancel signal (`threading.Event` or a callable); the result says why the
+  search stopped (`exhausted`, `max_trials`, `max_seconds`, `cancelled`);
+- **failed trials are recorded**, with the error class and message, and the
+  search carries on; only "every trial failed" raises;
+- **a reference run with the default parameters** and the task's baseline, so
+  the guidance can say whether tuning gained more than the fold-to-fold noise;
+- **a trade-off set**: the trials no other trial beats on score, fit time and
+  model size at once (`result.pareto`);
+- **guidance**: "the best value sits at the edge of its range — widen it",
+  "the gain is within noise", "only 4 of 12 configurations were tried", and
+  always "this best score is optimistic".
+
+The best cross-validated score of a search is optimistic, because the same
+folds chose the winner. Two functions give an honest number:
+
+- `nested_cross_validate` runs the whole search inside each outer training fold
+  and scores the chosen configuration on the outer test fold, which the inner
+  search never sees; it also reports how stable the chosen values are;
+- `select_then_evaluate(dev_frame, holdout_frame, ...)` tunes on the development
+  rows only, refits the best on all of them, and scores it **once** on the
+  holdout. The holdout is never passed to the search.
+
+```python
+import numpy as np
+import pandas as pd
+
+from aidatasetkit import Budget, nested_cross_validate, select_then_evaluate, tune
+from aidatasetkit.optimization import FloatRange, IntRange
+
+rng = np.random.default_rng(5)
+n = 400
+data = pd.DataFrame({
+    "tenure": rng.integers(1, 60, n),
+    "tickets": rng.poisson(2, n),
+    "spend": rng.normal(100, 25, n).round(2),
+})
+data["churn"] = np.where(data["tenure"] + rng.normal(0, 8, n) < 15, "yes", "no")
+development, holdout = data.iloc[:300], data.iloc[300:]
+
+search = tune(development, target="churn", model="decision_tree_classifier",
+              space={"max_depth": IntRange(1, 6), "min_samples_leaf": [1, 10, 30]},
+              strategy="stratified", positive_label="yes")
+print(search.best_params, round(search.best.mean, 3), search.stop_reason.value)
+print(search.guidance.summary)
+for caveat in search.guidance.caveats:
+    print("caveat:", caveat)
+print("trade-off set:", search.pareto)
+
+# Random search on a log scale, at most 8 trials or 60 seconds.
+quick = tune(development, target="churn", model="logistic_regression",
+             space={"C": FloatRange(1e-3, 1e2, log=True)}, method="random",
+             budget=Budget(max_trials=8, max_seconds=60), positive_label="yes")
+print(len(quick.trials), quick.best_params)
+
+# An honest estimate of "tune, then fit": nested cross-validation ...
+nested = nested_cross_validate(development, target="churn", model="logistic_regression",
+                               space={"C": [0.01, 0.1, 1.0]}, outer="stratified",
+                               outer_splits=3, positive_label="yes")
+print(round(nested.summary.mean, 3), [p.to_dict()["chosen"] for p in nested.stability])
+
+# ... or a holdout that the search never sees, scored once at the end.
+final = select_then_evaluate(development, holdout, target="churn",
+                             model="logistic_regression", space={"C": [0.01, 0.1, 1.0]},
+                             strategy="stratified", positive_label="yes")
+print(final.model_params, round(final.holdout_score, 3), final.guidance.summary)
+```
+
+`method="bayesian"` takes the same arguments; without Optuna it raises
+`MissingDependencyError` naming the extra, and grid and random search keep
+working. `budget` applies to each inner search of `nested_cross_validate`.
+The facade has the same three methods (`AIDataFacade.for_analytics().tune(...)`);
+they are stateless and never read a session's test frame, which stays reserved
+for `evaluate_final`. Limits are listed in
+[limitations.md](limitations.md#hyper-parameter-search-gen-ii-w2).
 
 ### 4.9 Charts, exports and dashboards
 

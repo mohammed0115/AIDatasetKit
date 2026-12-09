@@ -3,9 +3,10 @@
 This page describes what the library does when it trains a model, what it
 measures, and what a comparison result does and does not claim.
 
-**It is not hyperparameter optimization.** There is no search, no grid, no
-Bayesian anything. Every model is fitted at its published defaults unless you
-pass parameters yourself, and comparing ten models is exactly ten fits.
+**It is not hyperparameter optimization.** Training and comparison never
+search: every model is fitted at its published defaults unless you pass
+parameters yourself, and comparing ten models is exactly ten fits. Search is a
+separate, explicit call (`aidatasetkit.optimization.tune`, Generation II).
 
 ## What training means
 

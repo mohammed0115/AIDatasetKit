@@ -175,9 +175,11 @@ the two splits' row fingerprints rather than their configuration.
 **The final evaluation is the independent one.** `evaluate_final()` scores the
 frozen model on the external test frame, which took part in nothing before it:
 not profiling, the quality verdict, planning, preprocessing fit, comparison,
-ranking, selection, or estimator fit. The library runs no hyperparameter search,
-no decision-threshold search and no cross-validation, so there is no other route
-by which the test rows could have been used. The result also counts test rows
+ranking, selection, or estimator fit. The session runs no decision-threshold
+search, and the Generation II delegates (`cross_validate`, `tune`,
+`nested_cross_validate`, `select_then_evaluate`) are stateless: each reads only
+the frames passed to it, never the session's test frame, so there is no other
+route by which the test rows could have been used. The result also counts test rows
 that are exact copies of training rows, because a model scored on rows it may
 have memorised is not being tested on them.
 
@@ -263,7 +265,10 @@ functions need no target.
 
 - **Cross-validation.** One train/evaluation split. `compare_models(cv=5)` does
   not exist and does not silently appear.
-- **Hyperparameter tuning.** No `tune()`, no search space.
+- **Hyperparameter tuning inside the session.** `tune()`,
+  `nested_cross_validate()` and `select_then_evaluate()` exist as stateless
+  delegates to `aidatasetkit.optimization` (Generation II); they take frames as
+  arguments and never change or read the session.
 - **Persistence.** No `ai.save()`. A fitted model lives as long as its result.
 - **Parallelism.** Correctness first.
 - **Automatic model selection.** By design, permanently.

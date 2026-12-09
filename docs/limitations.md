@@ -923,7 +923,52 @@ Status: implemented, **not certified** (independent review pending).
 - **The advisor applies fixed rules** (time column, group column, fewer than 300
   rows, task type). It does not inspect row order to detect an undeclared time
   sequence; it only points out datetime columns that were not used.
-- Nested cross-validation and hyperparameter search are Wave 2.
+- Nested cross-validation and hyperparameter search: see the next section.
+
+## Hyper-parameter search (Gen II, W2)
+
+Status: implemented, **not certified** (independent review pending).
+
+- **The best score of a search is optimistic.** The same folds measure every
+  configuration and choose the winner. Use `nested_cross_validate` or
+  `select_then_evaluate` for the estimate you report; every search says so in
+  its caveats.
+- **Budgets are checked between trials.** A trial that has started finishes, so
+  `max_seconds` can be overrun by one trial (which, with cross-validation, is
+  one full k-fold run). The first trial always runs. There is no per-trial
+  timeout and no parallel trials.
+- **Cancellation is cooperative** and also between trials. A cancelled nested
+  run raises instead of returning a partial estimate.
+- **The reference run with default parameters costs one extra cross-validation**
+  (`compare_to_defaults=False` skips it) and counts against `max_seconds`.
+- **The trade-off set uses wall-clock fit time**, which varies from run to run
+  and machine to machine; the Pareto set over time is indicative, not
+  reproducible. The size axis is a proxy (bytes of NumPy arrays reachable from
+  the fitted model), comparable across configurations of one model, not an
+  on-disk size.
+- **Grid over a continuous range** uses `grid_points` values (default 5), evenly
+  spaced or evenly on a log scale, ends included. Values between them are never
+  tried.
+- **Edge and noise guidance uses fixed rules**: a continuous value within 2% of
+  an end (on its own scale) counts as "at the edge"; "within noise" means the
+  gain over the defaults is not larger than the larger fold std. Neither is a
+  statistical test.
+- **Default spaces are starting points**, small (at most 16 configurations) and
+  chosen from common practice, not tuned on data. Models with nothing to tune
+  (`linear_regression`, the dummy baselines) have none.
+- **Bayesian search needs Optuna** (`pip install 'aidatasetkit[optimization]'`).
+  Optuna's TPE on a finite space can propose the same configuration twice; each
+  proposal is still a trial and counts against the budget.
+- **Choices are plain values** (`None`, bool, int, float, str). An estimator or a
+  callable as a choice is refused; pass it through `fixed_params` in a separate
+  run.
+- **Nested cross-validation is expensive**: outer folds x inner folds x trials
+  full fits, plus a baseline fit per fold. `budget` applies to each inner
+  search.
+- **`select_then_evaluate` checks the holdout's columns and, with a
+  `time_column`, that it comes after the development rows.** It counts holdout
+  rows that are exact copies of development rows; near-duplicates are not
+  detected.
 
 ## Not implemented
 
@@ -936,7 +981,7 @@ None of these exists. Registered as request REQ-TEXT-001 in
 scheduled.
 
 
-Hyperparameter tuning, nested cross-validation, parallel model training,
+Parallel model training,
 feature importance, SHAP, resampling, automatic class weighting, model
 persistence, and model selection of any kind. Several of these are deliberate
 product boundaries rather than missing work.
