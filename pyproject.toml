@@ -105,7 +105,15 @@ explain = ["shap>=0.46.0"]
 # GHSA-4v6w-xpmh-gfgp fixed in 0.12.0, GHSA-378x-6p4f-8jgm in 0.13.0; checked
 # 2026-12-09); verified on the floor stack (Python 3.11, NumPy 1.26) with -W error.
 persistence = ["skops>=0.13.0"]
-all = ["aidatasetkit[boosting,viz,parquet,excel,optimization,explain,persistence,dev,quality]"]
+# ETS and ARIMA forecasts in aidatasetkit.forecasting (Gen II W6, D-093/D-104).
+# Imported lazily, only when a model is fitted; the naive and seasonal-naive
+# baselines (aidatasetkit.trends) and the forecast metrics need nothing extra.
+# 0.14.2 is the first release built for NumPy 2 that still installs on the
+# floor stack (Python 3.11, NumPy 1.26, pandas 2.1.4, SciPy 1.11.4); verified
+# there with -W error. No advisory is listed for statsmodels or patsy in OSV
+# (2026-12-09).
+forecasting = ["statsmodels>=0.14.2"]
+all = ["aidatasetkit[boosting,viz,parquet,excel,optimization,explain,persistence,forecasting,dev,quality]"]
 
 [project.scripts]
 aidatasetkit = "aidatasetkit.cli.main:main"
@@ -165,6 +173,6 @@ warn_unused_configs = true
 warn_unused_ignores = true
 
 [[tool.mypy.overrides]]
-module = ["sklearn.*", "scipy.*", "openpyxl.*", "xlrd.*", "pyarrow.*", "optuna.*", "shap.*", "skops.*"]
+module = ["sklearn.*", "scipy.*", "openpyxl.*", "xlrd.*", "pyarrow.*", "optuna.*", "shap.*", "skops.*", "statsmodels.*"]
 ignore_missing_imports = true
 

@@ -29,3 +29,6 @@ shap==0.54.1
 # Gen II W4: the persistence extra (skops model files). The + extras CI cells
 # install it; the core floor stack does not, and its save/load tests skip there.
 skops==0.16.0
+# Gen II W6: the forecasting extra (statsmodels ETS/ARIMA). The + extras CI cells
+# install it; the core floor stack does not, and its model tests skip there.
+statsmodels==0.15.0
