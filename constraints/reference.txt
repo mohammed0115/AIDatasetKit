@@ -26,3 +26,6 @@ optuna==5.1.0
 # Gen II W3: the explain extra (SHAP values). The + extras CI cells install it;
 # the core floor stack does not, and its SHAP tests skip there.
 shap==0.54.1
+# Gen II W4: the persistence extra (skops model files). The + extras CI cells
+# install it; the core floor stack does not, and its save/load tests skip there.
+skops==0.16.0

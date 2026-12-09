@@ -98,7 +98,14 @@ optimization = ["optuna>=4.0.0"]
 # floor stack (Python 3.11, NumPy 1.26); verified there with -W error. No
 # advisory is listed for shap in OSV (2026-12-09).
 explain = ["shap>=0.46.0"]
-all = ["aidatasetkit[boosting,viz,parquet,excel,optimization,explain,dev,quality]"]
+# Safe model persistence in aidatasetkit.lifecycle (Gen II W4, D-093/D-101).
+# Imported lazily, only by save_model / load_model; the signature check and
+# batch prediction of an in-memory model need nothing extra. 0.13.0 is the
+# first release outside every OSV advisory for skops (GHSA-m7f4-hrc6-fwg3 and
+# GHSA-4v6w-xpmh-gfgp fixed in 0.12.0, GHSA-378x-6p4f-8jgm in 0.13.0; checked
+# 2026-12-09); verified on the floor stack (Python 3.11, NumPy 1.26) with -W error.
+persistence = ["skops>=0.13.0"]
+all = ["aidatasetkit[boosting,viz,parquet,excel,optimization,explain,persistence,dev,quality]"]
 
 [project.scripts]
 aidatasetkit = "aidatasetkit.cli.main:main"
@@ -158,6 +165,6 @@ warn_unused_configs = true
 warn_unused_ignores = true
 
 [[tool.mypy.overrides]]
-module = ["sklearn.*", "scipy.*", "openpyxl.*", "xlrd.*", "pyarrow.*", "optuna.*", "shap.*"]
+module = ["sklearn.*", "scipy.*", "openpyxl.*", "xlrd.*", "pyarrow.*", "optuna.*", "shap.*", "skops.*"]
 ignore_missing_imports = true
 
