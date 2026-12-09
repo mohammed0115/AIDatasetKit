@@ -1203,11 +1203,13 @@ Status: implemented, **not certified** (independent review pending).
 - **`n_threads` sets PyTorch's intra-op threads for the call and restores the
   previous value; inter-op threads are PyTorch's default.** Two threads in one
   process training at the same time would share that process-wide setting.
-- **Windows: import torch first if it fails to load.** With older native
-  packages (for example the floor versions of xgboost, lightgbm or catboost)
-  imported first, loading torch can fail with `WinError 1114` on `c10.dll`; the
-  library then raises `MissingDependencyError` saying so. Import `torch` at the
-  start of the program, or upgrade those packages.
+- **Windows: torch 2.13.0+cpu does not load on Python 3.11.9.** On the CI
+  runner that combination fails with `WinError 1114` on `c10.dll`, even when
+  torch is imported first; the library raises `MissingDependencyError` saying
+  so. The Windows floor cell therefore runs without the `deep` extra; deep on
+  Windows is tested with Python 3.12 and torch 2.15. If you see the error,
+  install the latest Microsoft Visual C++ Redistributable or use a newer Python
+  and torch.
 - **Checkpoints are for resuming training, from your own runs.** They are
   written with `torch.save` and read with `torch.load(weights_only=True)`;
   that restricted reader has had bypasses (fixed before the 2.13.0 floor), so a

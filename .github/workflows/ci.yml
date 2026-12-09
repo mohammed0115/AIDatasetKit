@@ -44,10 +44,17 @@ jobs:
           # The deep extra (Gen II W7) takes the CPU-only torch wheel from the PyTorch
           # index: the pinned torch==X resolves to X+cpu there, which sorts above
           # PyPI's X (on Linux the CUDA build). Core cells install no torch.
+          # The Windows floor cell leaves deep out: torch 2.13.0+cpu fails to load
+          # on the runner's Python 3.11.9 (WinError 1114 on c10.dll, even imported
+          # first; D-106). Deep on Windows is tested by the reference cell.
           INDEX=()
           if [ "${{ matrix.extras }}" = "true" ]; then
             EXTRAS="dev,viz,boosting,parquet,excel,optimization,explain,persistence,forecasting,deep"
             INDEX=(--extra-index-url https://download.pytorch.org/whl/cpu)
+            if [ "${{ runner.os }}" = "Windows" ] && [ "${{ matrix.environment }}" = "minimum" ]; then
+              EXTRAS="${EXTRAS%,deep}"
+              INDEX=()
+            fi
           else
             EXTRAS="dev"
           fi

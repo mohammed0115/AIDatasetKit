@@ -18,17 +18,6 @@ from aidatasetkit.core import KitConfig
 
 RANDOM_SEED = 20240101
 
-if sys.platform == "win32":  # pragma: no cover - exercised on Windows CI only
-    # On Windows, torch's c10.dll fails to initialise (WinError 1114) when an
-    # older C++ runtime was loaded first by another native package; the floor
-    # cell's older gradient-boosting wheels do exactly that. Importing torch
-    # before them is the documented remedy (see limitations.md), applied here
-    # so the suite's import order matches it.
-    try:
-        import torch  # noqa: F401
-    except ImportError:
-        pass
-
 #: The variables a fresh Windows interpreter cannot start without, and nothing
 #: else. ``SystemRoot`` is not optional there: scikit-learn imports joblib, joblib
 #: imports asyncio, and asyncio's Windows event loop initialises Winsock, which

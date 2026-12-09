@@ -45,10 +45,10 @@ def require_torch() -> ModuleType:
     except OSError as error:
         raise MissingDependencyError(
             "PyTorch is installed but its native libraries failed to load "
-            f"({error}). On Windows, 'WinError 1114' usually means another "
-            "library loaded an older C++ runtime first: import torch at the "
-            "start of the program, before numpy-based native packages such as "
-            "xgboost, lightgbm or catboost, or upgrade those packages."
+            f"({error}). On Windows, 'WinError 1114' on c10.dll means a C++ "
+            "runtime DLL the wheel needs is missing or too old: install the latest "
+            "Microsoft Visual C++ Redistributable, or use a newer Python and torch "
+            "(the combination Python 3.11.9 with torch 2.13.0+cpu fails this way)."
         ) from error
 
 

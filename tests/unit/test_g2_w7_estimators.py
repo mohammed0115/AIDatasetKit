@@ -94,7 +94,7 @@ def test_a_torch_that_fails_to_load_is_reported_with_the_remedy(monkeypatch) -> 
         raise OSError("[WinError 1114] Error loading c10.dll")
 
     monkeypatch.setattr(_backend.importlib, "import_module", broken)
-    with pytest.raises(MissingDependencyError, match="import torch at the"):
+    with pytest.raises(MissingDependencyError, match="Visual C\\+\\+ Redistributable"):
         _backend.require_torch()
 
 
