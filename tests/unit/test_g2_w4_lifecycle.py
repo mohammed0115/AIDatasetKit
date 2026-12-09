@@ -288,6 +288,9 @@ def test_a_minor_scikit_learn_difference_warns_and_others_are_noted(saved: Path)
         lambda d: d["signature"].update(schema="other"),
         lambda d: d.update(model={**d["model"], "task_type": "clustering"}),
         lambda d: d["preprocessing"].update(plan_fingerprint="0" * 32),
+        lambda d: d.update(environment=["scikit-learn"]),
+        lambda d: d.update(evidence=[1]),
+        lambda d: d["training"].pop("row_count"),
     ],
 )
 def test_a_manifest_that_is_not_ours_is_refused(saved: Path, change) -> None:

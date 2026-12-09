@@ -239,6 +239,7 @@ class ModelManifest:
             )
         data = copy.deepcopy(dict(data))
         try:
+            _require_sections(data)
             TaskType(data["model"]["task_type"])
             return cls(
                 created_at=str(data["created_at"]),
@@ -503,6 +504,26 @@ class ModelCard:
             "sections": [s.to_dict() for s in self.sections],
             "guidance": self.guidance.to_dict(),
         }
+
+
+#: Manifest sections that must be JSON objects.
+_OBJECT_SECTIONS = (
+    "library", "environment", "model", "target", "preprocessing", "training",
+    "metadata", "files", "trust",
+)
+
+
+def _require_sections(data: Mapping[str, Any]) -> None:
+    """Refuse a manifest whose sections do not have the shape save_model writes."""
+    wrong = [key for key in _OBJECT_SECTIONS if not isinstance(data[key], Mapping)]
+    if data["calibration"] is not None and not isinstance(data["calibration"], Mapping):
+        wrong.append("calibration")
+    if not isinstance(data["evidence"], list) or not all(
+        isinstance(item, Mapping) for item in data["evidence"]
+    ):
+        wrong.append("evidence")
+    if wrong:
+        raise ModelArtifactError(f"manifest.json sections {wrong} do not have the expected shape.")
 
 
 def _optional_float(value: Any) -> float | None:

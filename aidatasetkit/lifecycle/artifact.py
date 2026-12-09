@@ -319,7 +319,13 @@ def load_model(
     _require_hash(data, manifest, expected_sha256)
     notes = _check_versions(manifest, allow_version_mismatch)
     payload, found = deserialise(data, caller_trust)
-    training = _rebuild(payload, manifest)
+    try:
+        training = _rebuild(payload, manifest)
+    except (KeyError, TypeError, ValueError) as error:
+        raise ModelArtifactError(
+            f"The manifest and model.skops do not describe one model ({type(error).__name__}: "
+            f"{error})."
+        ) from error
     by_caller = tuple(t for t in found if t not in DEFAULT_TRUSTED_TYPES)
     return LoadedModel(
         path=str(root),
