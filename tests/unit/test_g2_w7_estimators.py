@@ -87,6 +87,17 @@ def test_without_torch_fitting_names_the_extra(monkeypatch) -> None:
         TorchMLPClassifier(max_epochs=1).fit(x, y)
 
 
+def test_a_torch_that_fails_to_load_is_reported_with_the_remedy(monkeypatch) -> None:
+    from aidatasetkit.deep import _backend
+
+    def broken(name: str):
+        raise OSError("[WinError 1114] Error loading c10.dll")
+
+    monkeypatch.setattr(_backend.importlib, "import_module", broken)
+    with pytest.raises(MissingDependencyError, match="import torch at the"):
+        _backend.require_torch()
+
+
 # --------------------------------------------------------------------------- #
 # Registry (no torch needed)
 # --------------------------------------------------------------------------- #

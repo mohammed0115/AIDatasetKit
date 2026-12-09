@@ -42,6 +42,14 @@ def require_torch() -> ModuleType:
             "pip install torch --index-url https://download.pytorch.org/whl/cpu). "
             "The tree models in the registry need nothing extra."
         ) from error
+    except OSError as error:
+        raise MissingDependencyError(
+            "PyTorch is installed but its native libraries failed to load "
+            f"({error}). On Windows, 'WinError 1114' usually means another "
+            "library loaded an older C++ runtime first: import torch at the "
+            "start of the program, before numpy-based native packages such as "
+            "xgboost, lightgbm or catboost, or upgrade those packages."
+        ) from error
 
 
 @contextmanager

@@ -1203,6 +1203,11 @@ Status: implemented, **not certified** (independent review pending).
 - **`n_threads` sets PyTorch's intra-op threads for the call and restores the
   previous value; inter-op threads are PyTorch's default.** Two threads in one
   process training at the same time would share that process-wide setting.
+- **Windows: import torch first if it fails to load.** With older native
+  packages (for example the floor versions of xgboost, lightgbm or catboost)
+  imported first, loading torch can fail with `WinError 1114` on `c10.dll`; the
+  library then raises `MissingDependencyError` saying so. Import `torch` at the
+  start of the program, or upgrade those packages.
 - **Checkpoints are for resuming training, from your own runs.** They are
   written with `torch.save` and read with `torch.load(weights_only=True)`;
   that restricted reader has had bypasses (fixed before the 2.13.0 floor), so a
