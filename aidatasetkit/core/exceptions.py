@@ -74,6 +74,8 @@ __all__ = [
     "InternalError",
     "TrainingError",
     "CrossValidationError",
+    "SearchError",
+    "SearchSpaceError",
     "WorkflowStateError",
     "PredictionValidationError",
 ]
@@ -632,6 +634,26 @@ class CrossValidationError(TrainingError):
     The message names the fact that triggered the refusal and the fix. A
     subclass of :class:`TrainingError`, so code that already catches training
     refusals keeps catching these.
+    """
+
+
+class SearchSpaceError(ValidationError):
+    """A hyper-parameter search space was refused (Gen II, W2).
+
+    Raised before any trial runs: a parameter the model does not accept, an
+    empty or reversed range, a choice that is not a plain JSON value, a
+    continuous range given to a method that needs a finite list, or a model
+    that has no default space. The message names the parameter and the fix.
+    """
+
+
+class SearchError(TrainingError):
+    """A hyper-parameter search could not produce a result (Gen II, W2).
+
+    Raised when every trial failed, when the search was cancelled before any
+    trial finished, or when a budget or method is invalid. A single failed
+    trial is never raised: it is recorded in the result with its error class
+    and message.
     """
 
 

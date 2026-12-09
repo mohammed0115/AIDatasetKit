@@ -62,7 +62,7 @@ from aidatasetkit.validation.types import (
     Strategy,
 )
 
-__all__ = ["cross_validate"]
+__all__ = ["baseline_for", "cross_validate", "plan_validation", "resolve_target_profile"]
 
 _DEFAULT_SPLITS = 5
 
@@ -118,14 +118,11 @@ def cross_validate(
             message names the fact and the fix.
     """
     settings = config if config is not None else KitConfig()
-    require_columns(frame, target, group_column, time_column)
-    profile = _target_profile(frame, target, task, positive_label, settings)
-    chosen, primary = _resolve_metrics(metrics, profile.task_type)
-    request = _fold_request(
+    profile, plan = _profile_and_plan(
         frame, target, strategy, n_splits, n_repeats, group_column, time_column,
         task, positive_label, settings,
     )
-    plan = plan_folds(frame, frame[target], profile.task_type, request, settings)
+    chosen, primary = _resolve_metrics(metrics, profile.task_type)
     model_frame = frame.drop(columns=[c for c in (group_column, time_column) if c is not None])
     resolved = resolve_model(model, profile)
     run = _FoldRunner(
@@ -136,9 +133,68 @@ def cross_validate(
     return _assemble(frame, target, profile, plan, folds, run, chosen, primary, settings)
 
 
-def _target_profile(
+def plan_validation(
+    frame: pd.DataFrame,
+    *,
+    target: str,
+    strategy: Strategy | str = "auto",
+    n_splits: int | None = None,
+    n_repeats: int | None = None,
+    group_column: str | None = None,
+    time_column: str | None = None,
+    task: TaskType | str | None = None,
+    positive_label: Any = UNRESOLVED,
+    config: KitConfig | None = None,
+) -> SplitPlan:
+    """The folds :func:`cross_validate` would use, without fitting anything.
+
+    Same arguments, same checks and the same refusals as
+    :func:`cross_validate`; nothing is trained. Useful to look at the folds
+    first, and used by the optimisation engine to draw the outer folds of a
+    nested cross-validation.
+
+    Raises:
+        CrossValidationError: If the strategy is invalid for this data.
+    """
+    settings = config if config is not None else KitConfig()
+    return _profile_and_plan(
+        frame, target, strategy, n_splits, n_repeats, group_column, time_column,
+        task, positive_label, settings,
+    )[1]
+
+
+def _profile_and_plan(
+    frame: pd.DataFrame,
+    target: str,
+    strategy: Strategy | str,
+    n_splits: int | None,
+    n_repeats: int | None,
+    group_column: str | None,
+    time_column: str | None,
+    task: Any,
+    positive_label: Any,
+    config: KitConfig,
+) -> tuple[TargetProfile, SplitPlan]:
+    require_columns(frame, target, group_column, time_column)
+    profile = resolve_target_profile(frame, target, task, positive_label, config)
+    request = _fold_request(
+        frame, target, strategy, n_splits, n_repeats, group_column, time_column,
+        task, positive_label, config,
+    )
+    return profile, plan_folds(frame, frame[target], profile.task_type, request, config)
+
+
+def resolve_target_profile(
     frame: pd.DataFrame, target: str, task: Any, positive_label: Any, config: KitConfig
 ) -> TargetProfile:
+    """The task detector's verdict on ``frame[target]``, after the W1 refusals.
+
+    Refuses a target with missing values and a frame with no feature column,
+    exactly as :func:`cross_validate` does.
+
+    Raises:
+        CrossValidationError: For a missing target value or no feature.
+    """
     missing = int(frame[target].isna().sum())
     if missing:
         raise CrossValidationError(

@@ -19,12 +19,14 @@ What it does:
   (mean, std, and a ``scipy.stats.bootstrap`` interval of the mean), counts
   exact duplicate rows across fold boundaries, and words the result as a
   guidance block (summary, caveats, next steps);
-* recommends a strategy from facts about the data (:func:`recommend_validation`).
+* recommends a strategy from facts about the data (:func:`recommend_validation`);
+* shows the folds without fitting anything (:func:`plan_validation`).
 
 What it does not do:
 
 * implement a splitter, a metric, a resampling scheme or a model;
-* search hyperparameters or select a model (nested selection is Wave 2);
+* search hyperparameters or select a model (that is :mod:`aidatasetkit.optimization`,
+  which calls this package and is never called by it);
 * fix data: duplicates and leakage are reported, never removed;
 * persist anything.
 
@@ -32,7 +34,7 @@ Nothing below the facade may import this package (architecture test).
 """
 
 from aidatasetkit.validation.advisor import recommend_validation
-from aidatasetkit.validation.runner import cross_validate
+from aidatasetkit.validation.runner import cross_validate, plan_validation
 from aidatasetkit.validation.types import (
     CROSS_VALIDATION_SCHEMA,
     RECOMMENDATION_SCHEMA,
@@ -58,5 +60,6 @@ __all__ = [
     "Strategy",
     "ValidationRecommendation",
     "cross_validate",
+    "plan_validation",
     "recommend_validation",
 ]
