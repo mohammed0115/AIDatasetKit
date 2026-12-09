@@ -21,7 +21,6 @@ fitted preprocessor     What was learned from the training rows
 from __future__ import annotations
 
 import dataclasses
-import functools
 import typing
 from collections.abc import Hashable, Mapping, Sequence
 from dataclasses import dataclass, field
@@ -110,17 +109,22 @@ class FeatureAction(StrEnum):
     REVIEW = "review"
 
 
-@functools.cache
-def _enum_fields(cls: Any) -> dict[str, type[Enum]]:
+#: Per dataclass, the fields declared as an enum; filled on first use.
+_ENUM_FIELDS: dict[type, dict[str, type[Enum]]] = {}
+
+
+def _enum_fields(cls: type) -> dict[str, type[Enum]]:
     """Fields of dataclass ``cls`` declared as an enum (or an optional enum)."""
-    found: dict[str, type[Enum]] = {}
-    for name, hint in typing.get_type_hints(cls).items():
-        candidates = typing.get_args(hint) or (hint,)
-        for candidate in candidates:
-            if isinstance(candidate, type) and issubclass(candidate, Enum):
-                found[name] = candidate
-                break
-    return found
+    if cls not in _ENUM_FIELDS:
+        found: dict[str, type[Enum]] = {}
+        for name, hint in typing.get_type_hints(cls).items():
+            candidates = typing.get_args(hint) or (hint,)
+            for candidate in candidates:
+                if isinstance(candidate, type) and issubclass(candidate, Enum):
+                    found[name] = candidate
+                    break
+        _ENUM_FIELDS[cls] = found
+    return _ENUM_FIELDS[cls]
 
 
 def _as_enum(enum_type: type[Enum], value: Any) -> Any:
