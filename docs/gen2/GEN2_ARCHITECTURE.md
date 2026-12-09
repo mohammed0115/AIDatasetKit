@@ -44,7 +44,7 @@ The same rule makes the library a readable portfolio: thin, well-tested layers w
 | E06 | Feature engineering | `preprocessing` | existing | scikit-learn |
 | E07 | Classical ML | `models`, `training` | existing; extended (class weights) | scikit-learn |
 | E08 | Deep learning | **`deep`** | new | PyTorch (extra `deep`), CPU first |
-| E09 | Time series and forecasting | `trends` (+ **`trends.models`**, **`trends.backtest`**) | extended | statsmodels (extra `forecasting`) |
+| E09 | Time series and forecasting | `trends` (Gen I baselines) + **`forecasting`** (as built, D-103; planned as `trends.models`/`trends.backtest`) | extended + new | statsmodels (extra `forecasting`) |
 | E10 | Evaluation and validation | `evaluation` + **`validation`** + **`diagnostics`** (calibration, thresholds, subgroups; W3, D-098) | extended + new | scikit-learn |
 | E11 | Optimisation and experimentation | **`optimization`** | new | scikit-learn search; Optuna (extra `optimization`) |
 | E12 | Explainability | **`explain`** | new | scikit-learn inspection; SHAP (extra `explain`) |
@@ -79,6 +79,8 @@ Rules (checked by an architecture test, extending the existing import-boundary t
 4. `validation` uses `training` and `evaluation` through their public functions. It never reaches into private helpers.
 5. `orchestration` composes engines through their public APIs only and owns **no algorithm**.
 6. No engine mutates a caller's DataFrame. Every engine returns new objects; the existing tests that compare input frames before and after are extended to the new engines.
+
+**As built in W6 (D-103):** forecasting (E09) is a new layer-5 package `forecasting`, not `trends.models`/`trends.backtest`: `trends` (L03/layer 4 in the test) may not import `evidence` or carry an optional backend, and its Gen I API stays as it was. `forecasting` imports core, evidence, statistics and trends (the Gen I naive/seasonal-naive baselines); nothing below the facade imports it and it imports no other Gen II engine. statsmodels is loaded only when a model is fitted.
 
 **As built in W5 (D-102):** `monitoring` and `governance` sit at the Gen II engine layer of the architecture test (layer 5, below the facade), not at L09: governance reads fitted models and the held-out guard from `training`, and both read `lifecycle` (loaded models, signatures, the card field type). Nothing below the facade imports either, and they do not import each other. `DriftReport` carries, per column, the test, statistic, raw and adjusted p-value, PSI and level, plus every threshold with its kind (statistical, rule of thumb, guard) and source.
 
@@ -134,7 +136,7 @@ Existing extras are kept unchanged (`boosting`, `viz`, `parquet`, `excel`, `dev`
 | `optimization` | `optuna` | MIT | `optimization` (Bayesian / TPE search) |
 | `explain` | `shap` | MIT | `explain` (SHAP adapter only; permutation/PDP need nothing extra) |
 | `persistence` | `skops` | MIT | `lifecycle` (safe save/load) |
-| `forecasting` | `statsmodels` | BSD-3 | `trends.models` (ETS, ARIMA family) |
+| `forecasting` | `statsmodels` | BSD-3 | `forecasting` (ETS, ARIMA family; D-103/D-104) |
 | `deep` | `torch` (CPU wheel) | BSD-3 | `deep` |
 | `all` | extended to include the new extras except `deep` (size) | — | — |
 

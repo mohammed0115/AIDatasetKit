@@ -1132,6 +1132,49 @@ Status: implemented, **not certified** (independent review pending).
   quartiles and the median; on a small dataset a quartile can be one person's
   value. The card records no consent, licence or collection process.
 
+## Forecasting (Gen II, W6)
+
+Status: implemented, **not certified** (independent review pending).
+
+- **statsmodels does the modelling.** ETS is `ETSModel`, ARIMA/SARIMA is
+  statsmodels' `ARIMA`; their estimates, convergence and intervals are
+  statsmodels' own (results differ slightly between statsmodels versions).
+  Multiplicative ETS intervals are simulated (1000 paths, fixed seed), so
+  they move a little with `random_state`. Intervals assume the model is right;
+  the backtest's coverage check is the only test of that.
+- **No order or model search.** ARIMA orders and ETS components are yours;
+  compare candidates with `rolling_backtest` on the same origins. Choosing
+  the best of many candidates on one backtest overstates its accuracy.
+- **No seasonal-period inference.** The period is passed explicitly; the
+  frequency only suggests a usual one in the guidance. One seasonal period per
+  model (no multiple seasonalities, no calendar or holiday effects, no
+  exogenous variables).
+- **Regular series only.** Rows must be sorted, one per period, evenly spaced
+  and complete; nothing is sorted, filled or resampled. Datetime columns need a
+  frequency `pandas.infer_freq` can find, integer columns an even step, and
+  text labels `frequency=` in the Gen I vocabulary.
+- **Guards are rules of thumb:** two full seasons for a seasonal model, eight
+  observations for a non-seasonal one (ARIMA: more with higher orders), at most
+  200 origins per backtest and 100,000 observations.
+- **The baseline verdict is approximate.** "Beats the baseline beyond noise"
+  means the percentile bootstrap interval of the mean per-origin difference in
+  scaled error is above zero. Origins with overlapping horizons are not
+  independent, so the interval is optimistic; under 5 origins no verdict is
+  given. The coverage binomial test treats points as independent too.
+- **MASE and sMAPE are computed here** (no library function exists): MASE is
+  scaled per origin by the in-sample seasonal-naive error of that origin's
+  training window (plain naive without a period) and is undefined when that
+  error is zero; sMAPE leaves out pairs where actual and forecast are both zero.
+- **Fitting warnings are reported, not fixed.** statsmodels' convergence and
+  starting-value warnings are recorded per origin in `fit_warnings` and
+  counted in the guidance; a forecast from a non-converged fit is still
+  returned.
+- **Forecast models are not saved.** `save_model` covers scikit-learn models
+  only; refit a forecasting model from its spec (recorded in the result with
+  the fitted parameters).
+- The Gen I baselines (`aidatasetkit.trends.forecast`, `backtest_forecast`)
+  are unchanged: they still have no prediction intervals of their own.
+
 ## Not implemented
 
 **Text dataset checks (requested, not built).** A downstream consumer asked for

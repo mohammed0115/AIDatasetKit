@@ -29,10 +29,12 @@ No DOI, page number or benchmark figure is written unless it was verified. Entri
 | REF-19 | Kaufman et al. (2012), "Leakage in Data Mining: Formulation, Detection, and Avoidance", ACM TKDD | leakage taxonomy | KNOWN |
 | REF-20 | NIST AI 100-1 (2023), *AI Risk Management Framework 1.0* | governance framing | KNOWN |
 | REF-21 | scikit-learn user guide: Cross-validation, Model selection, Inspection, Probability calibration | API semantics of the backend | KNOWN (versioned docs to cite per wave) |
-| REF-22 | statsmodels docs: `tsa.holtwinters`, `tsa.statespace.SARIMAX`, `ETSModel` | forecasting backend | KNOWN |
+| REF-22 | statsmodels docs: `tsa.holtwinters`, `tsa.statespace.SARIMAX`, `ETSModel`, `tsa.arima.model.ARIMA` | forecasting backend (W6 uses `ETSModel` and `ARIMA`, D-103) | KNOWN |
 | REF-23 | PyTorch docs: `torch.nn`, `torch.optim`, reproducibility notes | deep backend | KNOWN |
 | REF-24 | skops docs: `skops.io` secure persistence | safe model persistence | KNOWN |
 | REF-25 | Siddiqi, *Credit Risk Scorecards* (Wiley, 2006) | Population Stability Index (PSI) and its conventional 0.1/0.25 bands | KNOWN — bands are a convention, not a statistical test; documented as such |
 | REF-26 | Benjamini & Hochberg (1995), "Controlling the False Discovery Rate: A Practical and Powerful Approach to Multiple Testing", *JRSS B* | multiple-testing adjustment of per-column drift p-values (`scipy.stats.false_discovery_control`) | KNOWN |
 | REF-27 | Cochran (1954), "Some Methods for Strengthening the Common chi-square Tests", *Biometrics* | expected-count-under-5 warning for chi-square drift tests | KNOWN — rule of thumb |
 | REF-28 | US EEOC et al. (1978), *Uniform Guidelines on Employee Selection Procedures* (the "four-fifths rule") | selection-rate ratio remark in fairness guidance | KNOWN — a legal rule of thumb, not a statistical test |
+| REF-29 | Tashman (2000), "Out-of-sample tests of forecasting accuracy: an analysis and review", *International Journal of Forecasting* | rolling-origin evaluation, expanding vs sliding windows (G2-FOR-03) | KNOWN |
+| REF-30 | Makridakis & Hibon (2000), "The M3-Competition: results, conclusions and implications", *International Journal of Forecasting* | sMAPE in the competition form used here (G2-FOR-04) | KNOWN — sMAPE has several definitions; the one used is stated in `forecasting.metrics` |

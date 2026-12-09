@@ -88,6 +88,10 @@ the extra to install:
 | `parquet` | pyarrow >= 17.0.0 | `.parquet`, `.feather`, `.arrow` files |
 | `viz` | matplotlib >= 3.9.0 | rendering charts to images, `export_pdf_report` |
 | `boosting` | xgboost, lightgbm, catboost | reserved; no model uses it yet |
+| `optimization` | optuna >= 4.0.0 | Bayesian search in `tune(method="bayesian")` |
+| `explain` | shap >= 0.46.0 | `shap_values` |
+| `persistence` | skops >= 0.13.0 | `save_model`, `load_model` |
+| `forecasting` | statsmodels >= 0.14.2 | ETS and ARIMA in `fit_forecast`, `rolling_backtest` |
 | `dev` | pytest, build, twine, xlwt | running the test suite |
 
 ```bash
@@ -598,8 +602,11 @@ backtest = backtest_forecast(monthly, value_column="revenue", order_by="month",
 print(backtest.to_dict()["metrics"])
 ```
 
-Forecast methods are deliberately simple baselines: `naive` and
-`seasonal_naive` (with `seasonal_period=`). Also available:
+Forecast methods here are deliberately simple baselines: `naive` and
+`seasonal_naive` (with `seasonal_period=`). For ETS and ARIMA models with
+prediction intervals, backtested against these baselines, see
+[Forecasting with ETS and ARIMA](#forecasting-with-ets-and-arima-backtested-against-baselines-generation-ii)
+in 4.8 (extra `forecasting`). Also available:
 `seasonality_indicators`, `temporal_anomaly_candidates`, `compare_periods`,
 `compare_segments`, `compare_datasets`, `before_after` and `actual_vs_target`.
 
@@ -1286,6 +1293,88 @@ Every result has `to_dict()` (JSON, with a `schema`) and a `guidance` block. The
 facade has the same five methods (`AIDataFacade.for_analytics().detect_drift(...)`
 and so on); they are stateless. Limits are listed in
 [limitations.md](limitations.md#monitoring-and-governance-gen-ii-w5).
+
+#### Forecasting with ETS and ARIMA, backtested against baselines (Generation II)
+
+The forecasting engine fits exponential smoothing and ARIMA models with
+**statsmodels** (`pip install 'aidatasetkit[forecasting]'`) and never lets a
+model look good on its own: every result is compared with the naive and
+seasonal-naive forecasts of section 4.5 on exactly the same points.
+
+- **`fit_forecast(frame, value_column=..., time_column=..., model=..., horizon=...)`**
+  fits the model on the whole series and returns forecasts with prediction
+  intervals (`interval=0.9` by default), the naive and seasonal-naive forecasts
+  beside them, and a backtest over the 12 most recent origins that says
+  whether the model beats those baselines **beyond noise**.
+  `ETS(error=, trend=, damped_trend=, seasonal=)` is statsmodels' `ETSModel`;
+  `ARIMA(order=(p, d, q), seasonal_order=(P, D, Q), trend=)` is statsmodels'
+  `ARIMA`. Orders are yours; nothing searches for them.
+- **`rolling_backtest(...)`** fits the model at rolling origins (`horizon`,
+  `step`, `min_train_size`, `window="expanding"` or `"sliding"`). At each
+  origin the model sees only the observations before it; a test instruments
+  every fit to prove it. There is no shuffled or random option.
+- **Metrics** (`forecast_metrics` for your own arrays): MAE and RMSE from
+  scikit-learn; **MASE** (errors divided by the in-sample seasonal-naive error
+  of the training window: below 1 beats that benchmark) and **sMAPE**; interval
+  **coverage** and width, with a binomial test that names intervals "too
+  narrow" or "too wide".
+- **Refusals with the fix:** rows out of time order, repeated or missing
+  periods, uneven spacing, missing values, and a seasonal model with fewer
+  than two full seasons of history. Sort, aggregate
+  (`aggregate_by_period(..., missing_periods="complete")`) and fill
+  explicitly; the library never does it for you. The seasonal period is never
+  guessed: pass `seasonal_period=` (12 for monthly data with a yearly pattern).
+
+```python
+import numpy as np
+import pandas as pd
+
+from aidatasetkit import ARIMA, ETS, fit_forecast, rolling_backtest
+from aidatasetkit.trends import aggregate_by_period
+
+rng = np.random.default_rng(11)
+days = pd.date_range("2020-01-01", "2024-12-31", freq="D")
+level = 40 + 0.02 * np.arange(len(days)) + 12 * np.sin(2 * np.pi * (days.month - 1) / 12)
+orders = pd.DataFrame({"ordered_at": days, "amount": rng.poisson(level).astype(float)})
+monthly = aggregate_by_period(
+    orders, time_column="ordered_at", frequency="month",
+    aggregations=[{"column": "amount", "fn": "sum", "name": "sales"}],
+    missing_periods="complete",
+).frame                                   # "period" = "2020-01" ... "2024-12"
+
+# How would the model have done, origin by origin, against the baselines?
+report = rolling_backtest(
+    monthly, value_column="sales", time_column="period", frequency="month",
+    model=ETS(trend="add", seasonal="add"), seasonal_period=12,
+    horizon=3, step=3, min_train_size=36,
+)
+print(report.guidance.summary)
+gap = report.comparison("seasonal_naive")
+print(gap.verdict, round(gap.model_score, 3), round(gap.baseline_score, 3))   # MASE
+print(report.metrics["model"].coverage_verdict, report.metrics["model"].coverage)
+
+# A seasonal ARIMA on the same origins, for comparison.
+sarima = rolling_backtest(
+    monthly, value_column="sales", time_column="period", frequency="month",
+    model=ARIMA(order=(1, 0, 0), seasonal_order=(0, 1, 1)), seasonal_period=12,
+    horizon=3, step=3, min_train_size=36,
+)
+print(sarima.comparison("seasonal_naive").verdict, sarima.fit_warnings[:1])
+
+# The forecast itself, with 90% intervals and both baselines beside it.
+forecast = fit_forecast(
+    monthly, value_column="sales", time_column="period", frequency="month",
+    model=ETS(trend="add", seasonal="add"), seasonal_period=12, horizon=6,
+)
+print(forecast.forecast.round(1))
+print(forecast.guidance.caveats[:2])
+```
+
+Every result has `to_dict()` (JSON, with a `schema`) and a `guidance` block;
+statsmodels' fitting warnings are recorded in `fit_warnings`, not hidden. The
+facade has the same two methods (`AIDataFacade.for_analytics().fit_forecast(...)`
+and `.rolling_backtest(...)`). Limits are listed in
+[limitations.md](limitations.md#forecasting-gen-ii-w6).
 
 ### 4.9 Charts, exports and dashboards
 
