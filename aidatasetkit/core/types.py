@@ -113,6 +113,9 @@ class Backend(_CoercibleStrEnum):
     CATBOOST = "catboost"
     PYTORCH = "pytorch"
     TENSORFLOW = "tensorflow"
+    #: A caller-supplied estimator object (Gen II cross-validation, Scenario H).
+    #: The library did not build it and does not know its backend.
+    EXTERNAL = "external"
 
 
 class Interpretability(_CoercibleStrEnum):

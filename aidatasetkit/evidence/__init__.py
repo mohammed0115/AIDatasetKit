@@ -73,6 +73,7 @@ from aidatasetkit.evidence.fingerprint import (
     dataset_fingerprint,
     schema_fingerprint,
 )
+from aidatasetkit.evidence.guidance import Guidance, build_guidance
 from aidatasetkit.evidence.policy import VERDICT_ORDER, decide_verdict, verdict_at_least
 from aidatasetkit.evidence.report import render_report
 from aidatasetkit.evidence.serialization import canonical, canonical_json, label_token
@@ -128,6 +129,7 @@ __all__ = [
     "FeatureLineage",
     "FindingEvidence",
     "FitScope",
+    "Guidance",
     "IngestionEvidence",
     "CURRENT_NAME",
     "KNOWN_LIMITATIONS",
@@ -144,6 +146,7 @@ __all__ = [
     "VERDICT_ORDER",
     "Verdict",
     "build_analytical_context",
+    "build_guidance",
     "build_multi_dataset_context",
     "relationship_payload",
     "result_payload",

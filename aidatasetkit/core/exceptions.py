@@ -73,6 +73,7 @@ __all__ = [
     "KeyLimitError",
     "InternalError",
     "TrainingError",
+    "CrossValidationError",
     "WorkflowStateError",
     "PredictionValidationError",
 ]
@@ -618,6 +619,19 @@ class TrainingError(AIDatasetKitError):
     backend's own refusal -- an estimator that declines its input raises its own
     error, and wrapping every one of those would hide real defects behind a
     uniform message.
+    """
+
+
+class CrossValidationError(TrainingError):
+    """A cross-validation strategy was refused for this data (Gen II, W1).
+
+    Raised before any fold is fitted, when the requested strategy cannot give an
+    honest estimate: a shuffled split of rows ordered in time, stratification of
+    a continuous target, a group strategy without groups or with fewer groups
+    than folds, more folds than rows or than members of the smallest class.
+    The message names the fact that triggered the refusal and the fix. A
+    subclass of :class:`TrainingError`, so code that already catches training
+    refusals keeps catching these.
     """
 
 
