@@ -45,6 +45,21 @@ _LAZY_VALIDATION: frozenset[str] = frozenset(
 )
 
 
+#: Names resolved lazily from :mod:`aidatasetkit.optimization` (Gen II, W2).
+_LAZY_OPTIMIZATION: frozenset[str] = frozenset(
+    {
+        "Budget",
+        "HoldoutSelectionResult",
+        "NestedCrossValidationResult",
+        "SearchResult",
+        "SearchSpace",
+        "nested_cross_validate",
+        "select_then_evaluate",
+        "tune",
+    }
+)
+
+
 def __getattr__(name: str):
     """Resolve the high-level entry point on first use, not on import.
 
@@ -73,6 +88,11 @@ def __getattr__(name: str):
         import importlib
 
         return getattr(importlib.import_module("aidatasetkit.validation"), name)
+    if name in _LAZY_OPTIMIZATION:
+        # Gen II optimisation engine: same reason; Optuna is never imported here.
+        import importlib
+
+        return getattr(importlib.import_module("aidatasetkit.optimization"), name)
     if name == "Guidance":
         from aidatasetkit.evidence.guidance import Guidance
 
@@ -94,18 +114,23 @@ __all__ = [
     "AIDataFacade",
     "AIDatasetKitError",
     "Backend",
+    "Budget",
     "ColumnKind",
     "ColumnKinds",
     "CrossValidationResult",
     "DomainRule",
     "Estimator",
     "Guidance",
+    "HoldoutSelectionResult",
     "Interpretability",
     "KitConfig",
     "KitLimits",
+    "NestedCrossValidationResult",
     "PreprocessingProfile",
     "ProbabilisticEstimator",
     "RunMetadata",
+    "SearchResult",
+    "SearchSpace",
     "Severity",
     "TargetProfile",
     "TaskType",
@@ -113,6 +138,9 @@ __all__ = [
     "__version__",
     "cross_validate",
     "detect_column_kinds",
+    "nested_cross_validate",
     "recommend_validation",
+    "select_then_evaluate",
     "to_float_array",
+    "tune",
 ]

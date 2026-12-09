@@ -20,6 +20,10 @@ from aidatasetkit.facade import AIDataFacade
 GEN2_DELEGATES = {
     "cross_validate": "aidatasetkit.validation",
     "recommend_validation": "aidatasetkit.validation",
+    # Gen II W2 (optimisation engine).
+    "tune": "aidatasetkit.optimization",
+    "nested_cross_validate": "aidatasetkit.optimization",
+    "select_then_evaluate": "aidatasetkit.optimization",
 }
 
 

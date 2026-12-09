@@ -80,6 +80,10 @@ LAYERS: dict[str, int] = {
     # statistics and evidence through their public functions. It sits above
     # every package it uses and below nothing but the facade and the CLI.
     "validation": 5,
+    # Gen II optimisation engine (E11, W2): scores every trial through the
+    # validation engine, so it sits beside it and may import it; validation and
+    # everything below must not import optimisation (forbidden pairs below).
+    "optimization": 5,
     # Measurement harness may call any analytical layer; nothing imports it.
     "benchmark": 6,
 }
@@ -270,6 +274,27 @@ FORBIDDEN_PAIRS: frozenset[tuple[str, str]] = frozenset(
         ("schemas", "validation"),
         ("security", "validation"),
         ("benchmark", "validation"),
+        # --- Gen II W2: nothing below the facade imports optimization, and the
+        # validation engine it builds on never reaches back up into it. ---
+        ("core", "optimization"),
+        ("ingestion", "optimization"),
+        ("transform", "optimization"),
+        ("contracts", "optimization"),
+        ("preprocessing", "optimization"),
+        ("profiling", "optimization"),
+        ("statistics", "optimization"),
+        ("models", "optimization"),
+        ("training", "optimization"),
+        ("evaluation", "optimization"),
+        ("evidence", "optimization"),
+        ("prediction", "optimization"),
+        ("trends", "optimization"),
+        ("segmentation", "optimization"),
+        ("visualization", "optimization"),
+        ("schemas", "optimization"),
+        ("security", "optimization"),
+        ("benchmark", "optimization"),
+        ("validation", "optimization"),
     }
 )
 
@@ -332,9 +357,22 @@ ALLOWED_DEPENDENCIES: dict[str, frozenset[str]] = {
             "statistics",
             "training",
             "transform",
+            "optimization",
             "trends",
             "validation",
             "visualization",
+        }
+    ),
+    "optimization": frozenset(
+        {
+            "core",
+            "evaluation",
+            "evidence",
+            "models",
+            "preprocessing",
+            "profiling",
+            "training",
+            "validation",
         }
     ),
     "validation": frozenset(
@@ -666,3 +704,30 @@ def test_the_validation_layer_rule_catches_a_violation(tmp_path: Path) -> None:
     targets = {_component_from_module(module) for module in _imported_modules(probe)}
     assert "validation" in targets
     assert ("training", "validation") in FORBIDDEN_PAIRS
+
+
+#: Packages that must never import the Gen II optimisation engine (W2).
+LOWER_THAN_OPTIMIZATION = (*LOWER_THAN_VALIDATION, "evidence", "validation")
+
+
+@pytest.mark.parametrize("package", LOWER_THAN_OPTIMIZATION)
+def test_no_lower_layer_imports_optimization(package: str) -> None:
+    """Optimisation builds on validation; nothing it builds on may import it."""
+    assert (package, "optimization") in FORBIDDEN_PAIRS
+    assert LAYERS[package] <= LAYERS["optimization"]
+    offenders = [
+        f"{path.relative_to(PACKAGE_ROOT)} imports {module}"
+        for path in (PACKAGE_ROOT / package).rglob("*.py")
+        for module in _imported_modules(path)
+        if _component_from_module(module) == "optimization"
+    ]
+    assert not offenders, offenders
+
+
+def test_the_optimization_layer_rule_catches_a_violation(tmp_path: Path) -> None:
+    """Guards the check itself: an import of optimization from validation is caught."""
+    probe = tmp_path / "probe.py"
+    probe.write_text("from aidatasetkit.optimization import tune\n", encoding="utf-8")
+    targets = {_component_from_module(module) for module in _imported_modules(probe)}
+    assert "optimization" in targets
+    assert ("validation", "optimization") in FORBIDDEN_PAIRS

@@ -945,12 +945,24 @@ class TestTheFacadeDoesNotDoScienceOfItsOwn:
                 assert forbidden not in source, f"{path.name} names {forbidden}"
 
     def test_there_is_no_one_click_entry_point(self):
-        """§51: the explicit sequence is the educational design."""
+        """§51: the explicit sequence is the educational design.
+
+        Gen II W2 (D-096) added ``tune``: an explicit, stateless delegate that
+        takes the frame, the target and *one* model, and returns every trial
+        with guidance. It neither picks a model nor changes the session, so it
+        is not a one-click entry point; the guard below pins that.
+        """
         for forbidden in (
             "run", "auto", "solve", "fit_everything", "best_model",
-            "select_best_model", "tune", "optimize", "grid_search",
+            "select_best_model", "optimize", "grid_search",
         ):
             assert not hasattr(AIDataFacade, forbidden), f"AIDataFacade.{forbidden}"
+        import inspect
+
+        tune = inspect.signature(AIDataFacade.tune).parameters
+        assert tune["model"].default is inspect.Parameter.empty
+        assert tune["frame"].default is inspect.Parameter.empty
+        assert "self._" not in inspect.getsource(AIDataFacade.tune)
 
     def test_the_public_surface_is_small(self):
         public = {
@@ -984,6 +996,8 @@ class TestTheFacadeDoesNotDoScienceOfItsOwn:
             "forecast", "backtest_forecast",
             # Gen II W1. Validation engine — facade delegates only.
             "cross_validate", "recommend_validation",
+            # Gen II W2. Optimisation engine — facade delegates only.
+            "tune", "nested_cross_validate", "select_then_evaluate",
             # D-028 residuals — facade delegates only.
             "categorical_association", "multivariate_summary",
             "ttest_independent", "mann_whitney_u", "build_eda_report",

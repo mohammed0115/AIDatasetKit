@@ -92,6 +92,10 @@ DELEGATES: dict[str, tuple[str, str, frozenset[str]]] = {
     # Gen II W1: validation engine delegates.
     "cross_validate": ("aidatasetkit.validation", "cross_validate", frozenset()),
     "recommend_validation": ("aidatasetkit.validation", "recommend_validation", frozenset()),
+    # Gen II W2: optimisation engine delegates.
+    "tune": ("aidatasetkit.optimization", "tune", frozenset()),
+    "nested_cross_validate": ("aidatasetkit.optimization", "nested_cross_validate", frozenset()),
+    "select_then_evaluate": ("aidatasetkit.optimization", "select_then_evaluate", frozenset()),
 }
 
 #: Public methods that call a library function but are deliberately not a

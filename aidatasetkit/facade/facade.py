@@ -121,6 +121,15 @@ if TYPE_CHECKING:  # parameter and result types of the delegates (ARCH-004); imp
     from aidatasetkit.transform.scaling import FittedTableScaler
     from aidatasetkit.transform.types import TransformLimits, TransformResult
     from aidatasetkit.transform.validated_join import ValidatedJoinResult
+    from aidatasetkit.optimization.space import SpaceLike
+    from aidatasetkit.optimization.types import (
+        Budget,
+        CancelSignal,
+        HoldoutSelectionResult,
+        Method,
+        NestedCrossValidationResult,
+        SearchResult,
+    )
     from aidatasetkit.validation.types import (
         CrossValidationResult,
         Strategy,
@@ -1224,6 +1233,160 @@ class AIDataFacade:
             config=config,
         )
 
+    def tune(
+        self,
+        frame: pd.DataFrame,
+        *,
+        target: str,
+        model: Any,
+        space: SpaceLike | None = None,
+        method: Method | str = "grid",
+        budget: Budget | None = None,
+        metric: str | None = None,
+        strategy: Strategy | str = "auto",
+        n_splits: int | None = None,
+        n_repeats: int | None = None,
+        group_column: str | None = None,
+        time_column: str | None = None,
+        task: TaskType | str | None = None,
+        positive_label: Any = UNRESOLVED,
+        fixed_params: Mapping[str, Any] | None = None,
+        compare_to_defaults: bool = True,
+        cancel: CancelSignal | None = None,
+        config: KitConfig | None = None,
+        preprocessing_config: PreprocessingConfig | None = None,
+    ) -> SearchResult:
+        """Delegate to :func:`~aidatasetkit.optimization.tune` (G2-OPT-01..06).
+
+        Stateless: it searches only the frame passed in and never reads the
+        session's test frame.
+        """
+        from aidatasetkit.optimization import tune
+
+        return tune(
+            frame,
+            target=target,
+            model=model,
+            space=space,
+            method=method,
+            budget=budget,
+            metric=metric,
+            strategy=strategy,
+            n_splits=n_splits,
+            n_repeats=n_repeats,
+            group_column=group_column,
+            time_column=time_column,
+            task=task,
+            positive_label=positive_label,
+            fixed_params=fixed_params,
+            compare_to_defaults=compare_to_defaults,
+            cancel=cancel,
+            config=config,
+            preprocessing_config=preprocessing_config,
+        )
+
+    def nested_cross_validate(
+        self,
+        frame: pd.DataFrame,
+        *,
+        target: str,
+        model: Any,
+        space: SpaceLike | None = None,
+        method: Method | str = "grid",
+        budget: Budget | None = None,
+        metric: str | None = None,
+        outer: Strategy | str = "auto",
+        inner: Strategy | str = "auto",
+        outer_splits: int | None = None,
+        inner_splits: int | None = 3,
+        group_column: str | None = None,
+        time_column: str | None = None,
+        task: TaskType | str | None = None,
+        positive_label: Any = UNRESOLVED,
+        fixed_params: Mapping[str, Any] | None = None,
+        cancel: CancelSignal | None = None,
+        config: KitConfig | None = None,
+        preprocessing_config: PreprocessingConfig | None = None,
+    ) -> NestedCrossValidationResult:
+        """Delegate to :func:`~aidatasetkit.optimization.nested_cross_validate` (G2-VAL-06)."""
+        from aidatasetkit.optimization import nested_cross_validate
+
+        return nested_cross_validate(
+            frame,
+            target=target,
+            model=model,
+            space=space,
+            method=method,
+            budget=budget,
+            metric=metric,
+            outer=outer,
+            inner=inner,
+            outer_splits=outer_splits,
+            inner_splits=inner_splits,
+            group_column=group_column,
+            time_column=time_column,
+            task=task,
+            positive_label=positive_label,
+            fixed_params=fixed_params,
+            cancel=cancel,
+            config=config,
+            preprocessing_config=preprocessing_config,
+        )
+
+    def select_then_evaluate(
+        self,
+        dev_frame: pd.DataFrame,
+        holdout_frame: pd.DataFrame,
+        *,
+        target: str,
+        model: Any,
+        space: SpaceLike | None = None,
+        method: Method | str = "grid",
+        budget: Budget | None = None,
+        metric: str | None = None,
+        strategy: Strategy | str = "auto",
+        n_splits: int | None = None,
+        n_repeats: int | None = None,
+        group_column: str | None = None,
+        time_column: str | None = None,
+        task: TaskType | str | None = None,
+        positive_label: Any = UNRESOLVED,
+        fixed_params: Mapping[str, Any] | None = None,
+        compare_to_defaults: bool = True,
+        cancel: CancelSignal | None = None,
+        config: KitConfig | None = None,
+        preprocessing_config: PreprocessingConfig | None = None,
+    ) -> HoldoutSelectionResult:
+        """Delegate to :func:`~aidatasetkit.optimization.select_then_evaluate` (G2-OPT-05).
+
+        Stateless: both frames are arguments; the session's own test frame is
+        never read, so it stays reserved for :meth:`evaluate_final`.
+        """
+        from aidatasetkit.optimization import select_then_evaluate
+
+        return select_then_evaluate(
+            dev_frame,
+            holdout_frame,
+            target=target,
+            model=model,
+            space=space,
+            method=method,
+            budget=budget,
+            metric=metric,
+            strategy=strategy,
+            n_splits=n_splits,
+            n_repeats=n_repeats,
+            group_column=group_column,
+            time_column=time_column,
+            task=task,
+            positive_label=positive_label,
+            fixed_params=fixed_params,
+            compare_to_defaults=compare_to_defaults,
+            cancel=cancel,
+            config=config,
+            preprocessing_config=preprocessing_config,
+        )
+
     def build_eda_report(
         self,
         *,
@@ -2312,10 +2475,11 @@ class AIDataFacade:
         fitting a preprocessor (fitted on the training side of the split), not in
         comparison or ranking (validation rows only), not in selection (a
         person's choice from that ranking), and not in fitting the estimator.
-        The library performs no hyperparameter search and no threshold search,
-        and :meth:`cross_validate` is stateless -- it scores only the frame it
-        is handed and never reads the session's test frame -- so there is no
-        other route by which it could.
+        The session performs no threshold search, and :meth:`cross_validate`,
+        :meth:`tune`, :meth:`nested_cross_validate` and
+        :meth:`select_then_evaluate` are stateless -- each reads only the frames
+        it is handed and never the session's test frame -- so there is no other
+        route by which it could.
 
         **Calling this freezes the experiment.** A score seen on the test rows
         that could still send you back to compare, select or retrain would make
