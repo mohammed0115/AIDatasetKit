@@ -33,3 +33,7 @@ skops==0.13.0
 # Gen II W6: the forecasting extra (statsmodels ETS/ARIMA). The + extras CI cells
 # install it; the core floor stack does not, and its model tests skip there.
 statsmodels==0.14.2
+# Gen II W7: the deep extra (PyTorch, CPU wheel). The + extras CI cells install it
+# from the PyTorch CPU index (--extra-index-url); the core floor stack does not,
+# and its training tests skip there.
+torch==2.13.0

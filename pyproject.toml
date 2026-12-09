@@ -113,6 +113,16 @@ persistence = ["skops>=0.13.0"]
 # there with -W error. No advisory is listed for statsmodels or patsy in OSV
 # (2026-12-09).
 forecasting = ["statsmodels>=0.14.2"]
+# Tabular MLP in aidatasetkit.deep (Gen II W7, D-093/D-106). Imported lazily,
+# only when a network is trained or used; the model registry, the tree models
+# and every other engine need nothing extra. Install the CPU-only wheel first
+# (pip install torch --index-url https://download.pytorch.org/whl/cpu): a plain
+# install from PyPI on Linux pulls the CUDA build and its NVIDIA libraries.
+# 2.13.0 is the first release outside every OSV advisory for torch that names a
+# fixed version (the newest fixes: GHSA-63cw-57p8-fm3p, checkpoint RCE, 2.10.0;
+# GHSA-vgrw-7cvw-pwgx 2.9.1; GHSA-rrmf-rvhw-rf47, torch.jit.script, 2.13.0;
+# checked 2026-12-09). Not in "all" (size, D-093).
+deep = ["torch>=2.13.0"]
 all = ["aidatasetkit[boosting,viz,parquet,excel,optimization,explain,persistence,forecasting,dev,quality]"]
 
 [project.scripts]
@@ -144,6 +154,7 @@ filterwarnings = [
 markers = [
     "optional_backend: requires an optional model backend to be installed",
     "warning_gate: first-party warning cleanliness under -W error",
+    "deep: needs the deep extra (PyTorch); skipped where torch is not installed",
 ]
 
 [tool.ruff]

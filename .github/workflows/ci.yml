@@ -41,8 +41,17 @@ jobs:
         shell: bash
         run: |
           python -m pip install --upgrade pip
-          if [ "${{ matrix.extras }}" = "true" ]; then EXTRAS="dev,viz,boosting,parquet,excel,optimization,explain,persistence,forecasting"; else EXTRAS="dev"; fi
-          python -m pip install -c "constraints/${{ matrix.environment }}.txt" -e ".[${EXTRAS}]"
+          # The deep extra (Gen II W7) takes the CPU-only torch wheel from the PyTorch
+          # index: the pinned torch==X resolves to X+cpu there, which sorts above
+          # PyPI's X (on Linux the CUDA build). Core cells install no torch.
+          INDEX=()
+          if [ "${{ matrix.extras }}" = "true" ]; then
+            EXTRAS="dev,viz,boosting,parquet,excel,optimization,explain,persistence,forecasting,deep"
+            INDEX=(--extra-index-url https://download.pytorch.org/whl/cpu)
+          else
+            EXTRAS="dev"
+          fi
+          python -m pip install "${INDEX[@]}" -c "constraints/${{ matrix.environment }}.txt" -e ".[${EXTRAS}]"
           python -m pip freeze
       - name: Import comes from this checkout
         shell: bash
