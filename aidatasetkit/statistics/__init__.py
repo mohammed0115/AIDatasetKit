@@ -49,7 +49,11 @@ from aidatasetkit.statistics.multivariate import (
     multivariate_summary,
 )
 from aidatasetkit.statistics.eda_report import EdaReport, build_eda_report
-from aidatasetkit.statistics.bootstrap import BootstrapInterval, bootstrap_mean_interval
+from aidatasetkit.statistics.bootstrap import (
+    BootstrapInterval,
+    bootstrap_mean_interval,
+    bootstrap_paired_interval,
+)
 
 __all__ = [
     "BootstrapInterval",
@@ -66,6 +70,7 @@ __all__ = [
     "Quartiles",
     "StatisticsEngine",
     "bootstrap_mean_interval",
+    "bootstrap_paired_interval",
     "build_eda_report",
     "categorical_association",
     "central_moment",

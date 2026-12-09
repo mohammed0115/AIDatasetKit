@@ -84,6 +84,8 @@ __all__ = [
     "UntrustedTypeError",
     "ModelVersionError",
     "InputSignatureError",
+    "MonitoringError",
+    "GovernanceError",
     "WorkflowStateError",
     "PredictionValidationError",
 ]
@@ -744,6 +746,24 @@ class InputSignatureError(ValidationError):
     when a value cannot be coerced to the type the model was trained on.
     Extra columns, unseen categories and out-of-range values are reported, not
     refused.
+    """
+
+
+class MonitoringError(ValidationError):
+    """A drift or performance check was refused (Gen II, W5, ``aidatasetkit.monitoring``).
+
+    Raised before any computation: frames without rows or shared columns, a
+    reference the engine cannot read, a metric it does not support, or a
+    baseline that is missing or measured with another metric.
+    """
+
+
+class GovernanceError(ValidationError):
+    """A fairness report or data card was refused (Gen II, W5, ``aidatasetkit.governance``).
+
+    Raised before any computation: no sensitive column named (it is never
+    inferred), a model that is not a binary classifier, too many groups, or a
+    source the data card cannot describe.
     """
 
 
