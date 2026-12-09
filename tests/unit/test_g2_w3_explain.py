@@ -188,6 +188,18 @@ def test_classifier_partial_dependence_is_the_probability_of_the_chosen_class() 
     assert "never increasing" in yes.guidance.summary
 
 
+def test_an_integer_column_gets_a_grid_of_its_values() -> None:
+    frame = _linear(300).assign(x1=lambda f: f["x1"].round().astype("int64"))
+    frame["y"] = 3.0 * frame["x1"] - 2.0 * frame["x2"]
+    train, held = _split(frame, 200)
+    result = _fit(train, "y", "linear_regression")
+    curve = partial_dependence(result, held, feature="x1", grid_resolution=50)
+    assert set(curve.grid) <= set(float(v) for v in held["x1"])
+    slope = np.polyfit(np.asarray(curve.grid, dtype=float), np.asarray(curve.average), 1)[0]
+    assert slope == pytest.approx(3.0, abs=1e-9)
+    assert held["x1"].dtype == "int64"
+
+
 def test_categorical_partial_dependence_uses_the_categories() -> None:
     train, held = _split(_churn())
     result = _fit(train, "churn", "logistic_regression", "yes")

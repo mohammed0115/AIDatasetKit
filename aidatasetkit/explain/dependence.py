@@ -79,6 +79,10 @@ def partial_dependence(
     categorical = not pd.api.types.is_numeric_dtype(X[feature]) or pd.api.types.is_bool_dtype(
         X[feature]
     )
+    if not categorical and pd.api.types.is_integer_dtype(X[feature]):
+        # scikit-learn refuses integer columns (the grid would be rounded); a
+        # float copy of the column holds the same values.
+        X = X.assign(**{feature: X[feature].astype("float64")})
     model = frame_model(result)
     response, index, label, output = _response(result, model, target_class)
     bunch = sklearn_partial_dependence(
