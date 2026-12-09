@@ -48,11 +48,32 @@ output is HTML-escaped, so a column named `<script>alert(1)</script>` renders as
 text rather than executing — but treat any artifact built from untrusted input as
 untrusted content.
 
+## Model files (Gen II W4)
+
+`save_model` writes models with skops (`aidatasetkit[persistence]`), never with
+pickle or joblib, and the package-wide deny-list keeps refusing pickle, joblib
+and similar loaders in library code. `load_model` treats a model directory as
+untrusted input:
+
+- file names in `manifest.json` must be plain names inside the directory;
+  `..`, separators, absolute paths and symbolic links are refused;
+- the SHA-256 of `model.skops` is checked before anything is deserialised, and
+  the bytes that were hashed are the bytes that are loaded; pass
+  `expected_sha256=` with a hash kept elsewhere, because a hash stored next to
+  the file only detects accidental or partial change;
+- every type skops would construct must be on the library's explicit default
+  list or named by the caller in `trusted=[...]`; `trusted=True` is not offered.
+
+A model manifest contains numeric minima and maxima and category names from the
+training data (see [docs/limitations.md](docs/limitations.md#model-lifecycle-gen-ii-w4)).
+Load model files only from sources you trust, as you would run their code.
+
 ## Dependencies and operator notes (R5-A)
 
 - Optional extras have security floors, not only tested floors: `pyarrow>=17.0.0`
-  (`parquet`; CVE-2024-52338) and `lightgbm>=4.6.0` (`boosting`, reserved;
-  PYSEC-2024-231). Advisory feeds also list pyarrow 15.0.0 through 23.0.0 under
+  (`parquet`; CVE-2024-52338), `lightgbm>=4.6.0` (`boosting`, reserved;
+  PYSEC-2024-231) and `skops>=0.13.0` (`persistence`; GHSA-m7f4-hrc6-fwg3,
+  GHSA-4v6w-xpmh-gfgp, GHSA-378x-6p4f-8jgm). Advisory feeds also list pyarrow 15.0.0 through 23.0.0 under
   CVE-2026-25087; the advisory states the affected IPC pre-buffering path is
   not exposed in the Python bindings. Install a current pyarrow anyway when
   reading untrusted Parquet or Feather files.

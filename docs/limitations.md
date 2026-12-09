@@ -1034,6 +1034,58 @@ Status: implemented, **not certified** (independent review pending).
   groups (under `min_group_rows`, 30) are flagged and left out of the gap. No
   fairness metric or test is computed here (G2-GOV rows, W5).
 
+## Model lifecycle (Gen II, W4)
+
+Status: implemented, **not certified** (independent review pending).
+
+- **skops is required to save or load** (`pip install 'aidatasetkit[persistence]'`,
+  `skops>=0.13.0`). Without it both refuse with `MissingDependencyError`; there is
+  no pickle or joblib fallback. The signature check and `predict_batch` on an
+  in-memory model need nothing extra.
+- **The SHA-256 detects change, not authorship.** It is stored in the manifest
+  beside the file, so someone who can rewrite both can re-sign a modified
+  model. Against that, two things help: the trusted-type check (a forged file
+  still cannot make the library construct a type nobody trusted) and
+  `expected_sha256=`, a hash you kept somewhere the forger cannot write.
+- **Trusting a type trusts its code.** The default list names the library's own
+  preprocessing classes and the scikit-learn/NumPy internals its registered
+  models produce (trees, boosting losses and bin mappers, neighbour trees,
+  calibration wrappers). An external estimator, a boosting backend's model or a
+  multiclass `gradient_boosting_classifier` under older skops (which reports
+  `_loss.CyHalfMultinomialLoss`) needs `trusted=[...]` on load; the manifest
+  lists such types under `trust.requires_caller_trust`.
+- **Version policy.** A different major version of scikit-learn or NumPy is
+  refused (allow it with `allow_version_mismatch=True`, which warns); a different
+  scikit-learn minor version warns (`ModelVersionWarning`); other differences
+  (Python, pandas, SciPy, skops) are reported in `version_notes`. skops does not
+  promise that state saved under one scikit-learn version means the same under
+  another: re-check a reloaded model on held-out rows after any upgrade.
+- **Chunked predictions:** labels are identical to a one-shot prediction; a
+  probability or regression value may differ in the last bit (about 1e-16),
+  because BLAS blocks rows differently for different batch sizes. Save/load
+  round trips on the same machine are bit-identical.
+- **What the manifest reveals about the training data:** the row count, each
+  numeric column's minimum and maximum, and the categories seen in each
+  categorical column (up to 200 per column; above that only the count). These
+  are real values from the data; do not share a model file more widely than
+  those values may travel. Training rows and their hashes are never saved, so
+  the held-out guards of W3 cannot recognise a reloaded model's training rows.
+- **Signature rules:** a column is required when the fitted preprocessor reads
+  it; columns the plan excluded may be absent. Numbers stored as text are parsed
+  with `pandas.to_numeric`; text that does not parse is refused, timestamps in a
+  numeric column are refused, booleans are read as 0/1. Categories are compared
+  as text, as the preprocessor reads them, so `1.0` and `1` are different
+  categories. Unseen categories are not reported for a column whose categories
+  were too many to list.
+- **Evidence is copied, not checked.** The manifest keeps the headline numbers
+  of the result records you pass (cross-validation, nested cross-validation,
+  holdout selection, threshold selection and evaluation, calibration report);
+  the library does not verify that they were computed for this model. A saved
+  threshold is evidence only: predictions use the model's own decision rule.
+- **Format:** a directory of three files, not a single archive. Copy the whole
+  directory. `overwrite=True` replaces only a directory that holds a saved
+  model's files and nothing else.
+
 ## Not implemented
 
 **Text dataset checks (requested, not built).** A downstream consumer asked for
@@ -1046,6 +1098,7 @@ scheduled.
 
 
 Parallel model training,
-feature importance, SHAP, resampling, automatic class weighting, model
-persistence, and model selection of any kind. Several of these are deliberate
-product boundaries rather than missing work.
+resampling, automatic class weighting, and automatic model selection of any
+kind. Several of these are deliberate product boundaries rather than missing
+work. (Feature importance and SHAP arrived in Gen II W3, explicit class weights
+in W3, and model persistence in W4; see the sections above.)

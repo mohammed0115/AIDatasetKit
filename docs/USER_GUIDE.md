@@ -762,8 +762,9 @@ print(result.n_clusters, result.cluster_sizes)
 print("silhouette (in-sample):", round(result.evaluation["silhouette"].value, 3))
 ```
 
-There is no model persistence or automatic model selection; hyper-parameter
-search is a separate, explicit call (`tune`, below). See [training-and-comparison.md](training-and-comparison.md)
+There is no automatic model selection; hyper-parameter search is a separate,
+explicit call (`tune`, below), and saving a model is another (`save_model`,
+below). See [training-and-comparison.md](training-and-comparison.md)
 and [clustering.md](clustering.md).
 
 #### Cross-validation (Generation II)
@@ -1040,6 +1041,119 @@ instead. The facade has the same ten methods
 (`AIDataFacade.for_analytics().permutation_importance(...)` and so on); they are
 stateless and never read the session's test frame. Limits are listed in
 [limitations.md](limitations.md#explanations-calibration-thresholds-and-subgroups-gen-ii-w3).
+
+#### Saving, loading and batch prediction (Generation II)
+
+A fitted model is saved with [skops](https://skops.readthedocs.io/) (install
+`pip install 'aidatasetkit[persistence]'`), never with pickle or joblib. The
+library adds what skops leaves to you: a manifest, a hash check, a trusted-type
+list, an input signature, and a model card.
+
+- **`save_model(model, path, evidence=[...], metadata={...})`** writes a
+  directory with three files: `model.skops` (the fitted estimator, preprocessor
+  and label encoder), `manifest.json` (library, Python, scikit-learn, NumPy,
+  pandas, SciPy and skops versions; model name, task, target, classes and
+  positive label; the input signature; the preprocessing summary; the training
+  row count -- never a row; the headline numbers of any cross-validation,
+  holdout, threshold or calibration result you pass as evidence; and the
+  SHA-256 of `model.skops`) and `MODEL_CARD.md`. It accepts a `TrainingResult`
+  or a `CalibratedModel`, and refuses an existing directory unless
+  `overwrite=True` and it holds only a saved model.
+- **`load_model(path)`** checks, in this order: the file names in the manifest
+  (plain names only; `..`, separators, absolute paths and symbolic links are
+  refused), the SHA-256 of the model bytes (and `expected_sha256=` if you kept
+  it from a trusted place), the backend versions (a different major version of
+  scikit-learn or NumPy is refused unless `allow_version_mismatch=True`; a
+  different scikit-learn minor version gives a `ModelVersionWarning`), and the
+  types skops would have to construct. Any type outside the library's explicit
+  default list is refused, named, until you pass it in `trusted=[...]`
+  yourself. Only then are the same, already-hashed bytes deserialised.
+- **the signature check** runs on every frame before the model sees it: a
+  missing column the model needs is refused with the full list; extra columns
+  and the target column are ignored and reported; numbers stored as text are
+  parsed (`pandas.to_numeric`, and text that is not a number is refused);
+  unseen categories, values outside the training range and new missing values
+  are counted and named in the caveats, not refused.
+- **`predict_batch(model, rows, chunk_size=...)`** takes a loaded model (or an
+  in-memory `TrainingResult` / `CalibratedModel`) and a DataFrame, an iterable of
+  DataFrames, or a `pathlib.Path` to a file that `load_table` reads within its
+  resource limits. Labels are identical to a one-shot prediction for any chunk
+  size.
+- **`model_card(loaded)`** builds the card from the manifest only; each line
+  shows the manifest key it came from.
+
+```python
+import tempfile
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+from aidatasetkit import (
+    calibrate_probabilities, cross_validate, load_model, model_card, predict_batch,
+    save_model, select_threshold,
+)
+from aidatasetkit.core.exceptions import InputSignatureError
+
+rng = np.random.default_rng(5)
+n = 900
+data = pd.DataFrame({
+    "tenure": rng.integers(1, 60, n),
+    "tickets": rng.poisson(2, n),
+    "spend": rng.normal(100, 25, n).round(2),
+    "plan": rng.choice(["basic", "plus", "family"], n),
+})
+data["churn"] = np.where(data["tenure"] - 3 * data["tickets"] + rng.normal(0, 8, n) < 5,
+                         "yes", "no")
+development, validation, new_rows = data.iloc[:500], data.iloc[500:700], data.iloc[700:]
+
+cv = cross_validate(development, target="churn", model="logistic_regression",
+                    positive_label="yes")
+model = calibrate_probabilities(development, target="churn", model="logistic_regression",
+                                positive_label="yes")
+threshold = select_threshold(model.training, validation, target="churn",
+                             costs={"false_positive": 1, "false_negative": 5})
+
+folder = Path(tempfile.mkdtemp())
+saved = save_model(model, folder / "churn-model", evidence=[cv, threshold],
+                   metadata={"owner": "retention team"})
+print(sorted(p.name for p in (folder / "churn-model").iterdir()))
+print(saved.sha256[:12], saved.guidance.summary)
+
+# Later, possibly on another machine: verify, then load.
+loaded = load_model(folder / "churn-model", expected_sha256=saved.sha256)
+print(loaded.guidance.summary)
+
+# New rows arrive as a CSV file, without the answer, with a column the model never saw.
+rows = new_rows.drop(columns=["churn"]).assign(region="north")
+rows.loc[rows.index[0], "tenure"] = 400          # far outside the training range
+rows.loc[rows.index[1], "plan"] = "premium"      # a plan the model never saw
+rows.to_csv(folder / "new.csv", index=False)
+batch = predict_batch(loaded, folder / "new.csv", chunk_size=50, with_probabilities=True)
+print(batch.row_count, batch.chunk_count, batch.to_frame().head(3))
+print(batch.signature.extra_columns, batch.signature.rows_out_of_range,
+      batch.signature.unseen_categories)
+for caveat in batch.guidance.caveats:
+    print("-", caveat)
+
+card = model_card(loaded)
+print(card.markdown.splitlines()[0])
+print(card.fields()[0])                 # CardField(label='Model', key='model/name', ...)
+
+# A missing column is refused, with the list.
+try:
+    predict_batch(loaded, rows.drop(columns=["tenure"]))
+except InputSignatureError as error:
+    print(type(error).__name__, str(error)[:80])
+```
+
+The first chunk with a missing column stops the run before any prediction. The
+cost-based threshold saved as evidence is recorded, not applied: predictions use
+the model's own decision rule (apply the threshold with `apply_threshold` or to
+`batch.probabilities` yourself). The facade has the same four methods
+(`AIDataFacade.for_analytics().save_model(...)` and so on); they are stateless.
+Limits are listed in
+[limitations.md](limitations.md#model-lifecycle-gen-ii-w4).
 
 ### 4.9 Charts, exports and dashboards
 

@@ -49,7 +49,7 @@ The same rule makes the library a readable portfolio: thin, well-tested layers w
 | E11 | Optimisation and experimentation | **`optimization`** | new | scikit-learn search; Optuna (extra `optimization`) |
 | E12 | Explainability | **`explain`** | new | scikit-learn inspection; SHAP (extra `explain`) |
 | E13 | Learning strategy | `training` (imbalance, cost) + **`validation`** policies | extended | — (coordination only) |
-| E14 | Model lifecycle | **`lifecycle`** + `prediction` | new + existing | skops (extra `persistence`) |
+| E14 | Model lifecycle | **`lifecycle`** + `prediction` (W4, D-100) | new + existing | skops (extra `persistence`) |
 | E15 | Monitoring | **`monitoring`** | new | SciPy |
 | E16 | Generative / multimodal | **`interop`** (contracts only) | new, contracts only | — |
 | E17 | Governance, privacy, security | `security`, privacy/redaction in `evidence` + **`governance`** | extended + new | — |
@@ -140,7 +140,7 @@ Versions get floors only after a security-advisory check, which is the same rule
 
 ## 7. Model lifecycle and safe persistence
 
-- **Format:** a directory (or zip) holding:
+- **Format:** a directory (D-100: no archive layer of our own, so no extraction step) holding:
   - `model.skops`: the estimator, saved with skops. It refuses unknown types on load unless the caller passes an explicit trusted list.
   - `manifest.json`:
     - schema version and library version;
@@ -156,6 +156,7 @@ Versions get floors only after a security-advisory check, which is the same rule
     - the SHA-256 of every file.
 - **Load:** verify hashes, then signature compatibility, then backend version compatibility (warn on minor, refuse on major), then the skops trusted-type check. Any failure is refused with a typed error. There is **no** `pickle` path.
 - `prediction` gains `predict_batch` over a loaded artifact, with schema validation of incoming frames (missing columns refused; extra columns ignored and reported).
+- **As built in W4 (D-100):** `predict_batch` lives in `lifecycle` and calls `prediction.predict_frame` per chunk, so `prediction` stays free of signatures; the signature is checked on every inference frame rather than at load (there is no frame at load); the manifest hashes `model.skops` only (the manifest cannot hash itself and `MODEL_CARD.md` is derived from it); it records the preprocessing plan fingerprint and the training row count, but no dataset fingerprint, because a fitted `TrainingResult` does not carry one; limitations live in the guidance block and `docs/limitations.md`, not in each manifest.
 
 ## 8. AIImageKit and text interoperability
 
