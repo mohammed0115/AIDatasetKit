@@ -183,7 +183,14 @@ def test_an_approved_run_reports_every_step_and_is_reproducible() -> None:
             return [without_timings(item) for item in value]
         return value
 
-    assert without_timings(first) == without_timings(second)
+    one, two = without_timings(first), without_timings(second)
+    # The search's trade-off set (score vs fit time vs size) and the guidance
+    # built from it depend on measured fit times; every trial's score does not.
+    tune_one, tune_two = one["steps"][2], two["steps"][2]
+    assert tune_one["result"]["trials"] == tune_two["result"]["trials"]
+    for report in (one, two):
+        report["steps"][2] = None
+    assert one == two
     assert first.result("fit").training is not None
 
 
