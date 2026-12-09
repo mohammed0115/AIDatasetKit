@@ -31,7 +31,7 @@ KNOWN_LONG: dict[str, int] = {
     "transform/cross_dataset.py::cross_dataset_aggregate": 237,
     "ingestion/loader.py::_from_file": 236,
     "cli/main.py::_audit": 229,
-    "cli/main.py::build_parser": 225,
+    "cli/main.py::build_parser": 170,
     "contracts/discovery.py::discover_relationships": 179,
     "trends/signals.py::seasonality_indicators": 166,
     "profiling/chunked.py::_scan": 164,

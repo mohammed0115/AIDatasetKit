@@ -38,6 +38,7 @@ from aidatasetkit.core.exceptions import (
     ConfigurationError,
     IncompatibleModelError,
 )
+from aidatasetkit.cli.agent import add_agent_commands, run_agent_command
 from aidatasetkit.ingestion import (
     IngestionLimits,
     SUPPORTED_ENCODINGS,
@@ -374,6 +375,16 @@ def build_parser() -> argparse.ArgumentParser:
     )
     _add_limit_options(audit)
 
+    _add_transform_command(subparsers)
+    add_agent_commands(subparsers)
+    audit.add_argument(
+        "--debug", action="store_true", help="Show the full traceback on failure."
+    )
+    return parser
+
+
+def _add_transform_command(subparsers: Any) -> None:
+    """The ``transform`` subcommand (moved out of :func:`build_parser` unchanged)."""
     transform = subparsers.add_parser(
         "transform",
         help="Apply a declared JSON transform recipe to a table (no eval/exec).",
@@ -423,10 +434,6 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Show a traceback on unexpected failures.",
     )
-    audit.add_argument(
-        "--debug", action="store_true", help="Show the full traceback on failure."
-    )
-    return parser
 
 
 def _add_limit_options(subparser: argparse.ArgumentParser) -> None:
@@ -486,6 +493,9 @@ def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
     try:
+        agent_code = run_agent_command(args)
+        if agent_code is not None:
+            return agent_code
         if args.command == "transform":
             return _transform(args)
         return _audit(args)
