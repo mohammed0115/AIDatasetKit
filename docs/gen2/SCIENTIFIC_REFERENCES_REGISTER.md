@@ -1,0 +1,35 @@
+# Scientific References Register — Generation II
+
+Rule: a capability cites a reference here before it is implemented (Gate 1). Each entry records what it is used for and its **verification state**:
+- `KNOWN`: a standard text whose bibliographic data is reproduced from long-established knowledge; the link or edition is not yet checked online.
+- `VERIFIED`: checked at the source (URL and date recorded).
+
+No DOI, page number or benchmark figure is written unless it was verified. Entries are upgraded to `VERIFIED` during the wave that relies on them.
+
+| ID | Reference | Used for | State |
+|---|---|---|---|
+| REF-01 | Hastie, Tibshirani, Friedman — *The Elements of Statistical Learning*, 2nd ed. | CV and its biases (wrong vs right way to do CV with selection), bootstrap, model assessment | KNOWN |
+| REF-02 | James, Witten, Hastie, Tibshirani — *An Introduction to Statistical Learning* (2nd ed.) | k-fold vs LOOCV trade-offs, bias–variance, resampling | KNOWN |
+| REF-03 | Varma & Simon (2006), "Bias in error estimation when using cross-validation for model selection", *BMC Bioinformatics* | nested cross-validation | KNOWN |
+| REF-04 | Cawley & Talbot (2010), "On over-fitting in model selection and subsequent selection bias in performance evaluation", *JMLR* | test-set protection, nested CV | KNOWN |
+| REF-05 | Efron & Tibshirani — *An Introduction to the Bootstrap* | bootstrap confidence intervals | KNOWN |
+| REF-06 | Bergstra & Bengio (2012), "Random Search for Hyper-Parameter Optimization", *JMLR* | random search | KNOWN |
+| REF-07 | Akiba et al. (2019), "Optuna: A Next-generation Hyperparameter Optimization Framework", KDD | TPE/Bayesian search via Optuna | KNOWN |
+| REF-08 | Breiman (2001), "Random Forests", *Machine Learning*; Fisher, Rudin, Dominici (2019), "All Models are Wrong, but Many are Useful", *JMLR* | permutation importance and its caveats | KNOWN |
+| REF-09 | Friedman (2001), "Greedy Function Approximation: A Gradient Boosting Machine", *Annals of Statistics*; Goldstein et al. (2015) ICE plots | partial dependence, ICE | KNOWN |
+| REF-10 | Lundberg & Lee (2017), "A Unified Approach to Interpreting Model Predictions", NeurIPS | SHAP | KNOWN |
+| REF-11 | Niculescu-Mizil & Caruana (2005), "Predicting Good Probabilities with Supervised Learning", ICML; Guo et al. (2017), "On Calibration of Modern Neural Networks", ICML | calibration, ECE | KNOWN |
+| REF-12 | Elkan (2001), "The Foundations of Cost-Sensitive Learning", IJCAI | cost-sensitive thresholds, class weights | KNOWN |
+| REF-13 | Hyndman & Athanasopoulos — *Forecasting: Principles and Practice* (3rd ed., online) | ETS, ARIMA, time-series CV, MASE, prediction intervals | KNOWN |
+| REF-14 | Hyndman & Koehler (2006), "Another look at measures of forecast accuracy", *IJF* | MASE | KNOWN |
+| REF-15 | Goodfellow, Bengio, Courville — *Deep Learning* (MIT Press, 2016) | MLP, backpropagation, regularisation, early stopping | KNOWN |
+| REF-16 | Rabanser, Günnemann, Lipton (2019), "Failing Loudly: An Empirical Study of Methods for Detecting Dataset Shift", NeurIPS | drift detection (KS, chi-square) | KNOWN |
+| REF-17 | Hardt, Price, Srebro (2016), "Equality of Opportunity in Supervised Learning", NeurIPS | equal-opportunity difference | KNOWN |
+| REF-18 | Mitchell et al. (2019), "Model Cards for Model Reporting", FAT*; Gebru et al. (2021), "Datasheets for Datasets", CACM | model cards, data cards | KNOWN |
+| REF-19 | Kaufman et al. (2012), "Leakage in Data Mining: Formulation, Detection, and Avoidance", ACM TKDD | leakage taxonomy | KNOWN |
+| REF-20 | NIST AI 100-1 (2023), *AI Risk Management Framework 1.0* | governance framing | KNOWN |
+| REF-21 | scikit-learn user guide: Cross-validation, Model selection, Inspection, Probability calibration | API semantics of the backend | KNOWN (versioned docs to cite per wave) |
+| REF-22 | statsmodels docs: `tsa.holtwinters`, `tsa.statespace.SARIMAX`, `ETSModel` | forecasting backend | KNOWN |
+| REF-23 | PyTorch docs: `torch.nn`, `torch.optim`, reproducibility notes | deep backend | KNOWN |
+| REF-24 | skops docs: `skops.io` secure persistence | safe model persistence | KNOWN |
+| REF-25 | Siddiqi, *Credit Risk Scorecards* (Wiley, 2006) | Population Stability Index (PSI) and its conventional 0.1/0.25 bands | KNOWN — bands are a convention, not a statistical test; documented as such |

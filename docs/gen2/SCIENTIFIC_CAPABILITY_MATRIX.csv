@@ -1,0 +1,55 @@
+capability_id,engine,domain,capability,status_now,existing_mapping,backend,extra,wave,acceptance_criterion,certification
+G2-VAL-01,E10,validation,K-fold cross-validation with preprocessing fitted inside each fold,MISSING,training.trainer guarantee reused,scikit-learn,,W1,fold metrics equal manual per-fold training; no evaluation row moves fitted state (proved per fold),NOT_CERTIFIED
+G2-VAL-02,E10,validation,Stratified k-fold for classification,MISSING,training.split stratification rules,scikit-learn,,W1,class proportions per fold within 1 row of expected; rare-class refusal documented,NOT_CERTIFIED
+G2-VAL-03,E10,validation,Group k-fold (no group on both sides),MISSING,,scikit-learn,,W1,no group id appears in train and evaluation of the same fold (property test),NOT_CERTIFIED
+G2-VAL-04,E10,validation,Time-series (forward-chaining) validation; random split refused on temporal data,MISSING,trends date inference,scikit-learn,,W1,every evaluation timestamp > every training timestamp per fold; shuffle on datetime-ordered task raises,NOT_CERTIFIED
+G2-VAL-05,E10,validation,Repeated k-fold with seeds recorded,MISSING,,scikit-learn,,W1,same seed → identical result; different seed recorded per repeat,NOT_CERTIFIED
+G2-VAL-06,E10,validation,"Nested cross-validation (selection inside, estimate outside)",MISSING,,scikit-learn,,W2,inner search never sees outer evaluation rows (instrumented test),NOT_CERTIFIED
+G2-VAL-07,E04,statistics,Bootstrap confidence interval for a metric,MISSING,statistics engine,NumPy/SciPy,,W1,percentile CI matches scipy.stats.bootstrap on fixed seed within tolerance,NOT_CERTIFIED
+G2-VAL-08,E10,validation,Baseline comparison in every CV run (dummy model),PARTIAL,models dummy_* exist,scikit-learn,,W1,CV result always carries baseline metrics and the gap,NOT_CERTIFIED
+G2-VAL-09,E10,validation,"Leakage checks before validation (duplicates across folds, target-derived features)",PARTIAL,profiling leakage signals,pandas,,W1,exact-duplicate rows across a fold boundary are reported,NOT_CERTIFIED
+G2-OPT-01,E11,optimisation,Grid search over a typed search space,MISSING,models registry params,scikit-learn,,W2,best params equal exhaustive manual CV loop on toy data,NOT_CERTIFIED
+G2-OPT-02,E11,optimisation,Random search with seed and trial budget,MISSING,,scikit-learn,,W2,trial count ≤ budget; reproducible with seed,NOT_CERTIFIED
+G2-OPT-03,E11,optimisation,Bayesian (TPE) search,MISSING,,Optuna,optimization,W2,missing extra → MissingDependencyError; with extra finds optimum of known quadratic objective,NOT_CERTIFIED
+G2-OPT-04,E11,optimisation,Time/trial budgets with cancellation and failed-trial records,MISSING,core.resource,—,,W2,failed trials present in result; stop reason recorded,NOT_CERTIFIED
+G2-OPT-05,E11,optimisation,Test set never used for selection; final evaluation separate,MISSING,,—,,W2,API makes holdout untouchable during search (test proves no access),NOT_CERTIFIED
+G2-OPT-06,E11,optimisation,Multi-objective trade-off report (score vs fit time vs size),MISSING,comparison ranking,—,,W2,Pareto set correct on fixed table,NOT_CERTIFIED
+G2-EXP-01,E12,explainability,Permutation importance on evaluation rows,MISSING,native importances only,scikit-learn,,W3,matches sklearn.inspection.permutation_importance; computed on held-out rows only,NOT_CERTIFIED
+G2-EXP-02,E12,explainability,Partial dependence and ICE,MISSING,,scikit-learn,,W3,PD of linear model equals coefficient slope analytically,NOT_CERTIFIED
+G2-EXP-03,E12,explainability,Native importance (trees/linear) with method caveat,PARTIAL,capabilities interpretability,scikit-learn,,W3,"explanation carries method, scope, assumption 'not causal'",NOT_CERTIFIED
+G2-EXP-04,E12,explainability,SHAP adapter,MISSING,,SHAP,explain,W3,additivity: base + sum(shap) == prediction within tolerance,NOT_CERTIFIED
+G2-EXP-05,E12,explainability,Explanation stability across folds/seeds,MISSING,,—,,W3,rank correlation reported; unstable explanations flagged,NOT_CERTIFIED
+G2-CAL-01,E10,evaluation,"Calibration curve, Brier score, ECE",PARTIAL,metrics has some,scikit-learn,,W3,ECE on synthetic perfectly-calibrated data ≈ 0,NOT_CERTIFIED
+G2-CAL-02,E10,evaluation,Probability calibration (sigmoid/isotonic) fitted inside training rows only,MISSING,,scikit-learn,,W3,calibrator never fitted on evaluation rows,NOT_CERTIFIED
+G2-CAL-03,E10,evaluation,Threshold selection on validation rows with cost matrix,MISSING,,—,,W3,optimal threshold equals analytic answer on fixed scores,NOT_CERTIFIED
+G2-IMB-01,E13,strategy,Class weights / cost-sensitive learning where the model supports it,MISSING,capabilities,scikit-learn,,W3,refused for models without sample_weight/class_weight support,NOT_CERTIFIED
+G2-EVA-01,E10,evaluation,Subgroup evaluation (metrics per segment),MISSING,segmentation,—,,W3,per-group metrics sum consistently with overall counts,NOT_CERTIFIED
+G2-LIF-01,E14,lifecycle,Safe model save (skops + manifest + SHA-256),MISSING,none (pickle banned),skops,persistence,W4,round-trip predictions identical; manifest complete,NOT_CERTIFIED
+G2-LIF-02,E14,lifecycle,"Safe load: hash, signature, version, trusted-type checks",MISSING,,skops,persistence,W4,tampered file / unknown type / major version mismatch each refused with typed error,NOT_CERTIFIED
+G2-LIF-03,E14,lifecycle,Model signature and input validation at inference,MISSING,prediction,—,,W4,missing column refused; extra ignored and reported,NOT_CERTIFIED
+G2-LIF-04,E14,lifecycle,Batch inference over a loaded artifact,PARTIAL,prediction.predict_frame,—,,W4,chunked predictions equal one-shot predictions,NOT_CERTIFIED
+G2-LIF-05,E14,lifecycle,Model card generated from manifest,MISSING,evidence report,—,,W4,card fields traceable to manifest values,NOT_CERTIFIED
+G2-MON-01,E15,monitoring,"Data drift: PSI, KS (numeric), chi-square (categorical)",MISSING,,SciPy,,W5,statistics equal scipy on fixed samples; identical data → no drift,NOT_CERTIFIED
+G2-MON-02,E15,monitoring,Prediction drift and performance degradation when labels arrive,MISSING,,—,,W5,degradation flagged only when CI excludes baseline,NOT_CERTIFIED
+G2-MON-03,E15,monitoring,Drift report with retraining recommendation (never automatic retraining),MISSING,evidence,—,,W5,report recommends; no code path retrains,NOT_CERTIFIED
+G2-GOV-01,E17,governance,"Fairness metrics across a sensitive attribute (demographic parity, equal opportunity diff)",MISSING,,—,,W5,values equal hand computation; small groups flagged,NOT_CERTIFIED
+G2-GOV-02,E17,governance,Data card from profile + provenance,MISSING,"profiling, provenance",—,,W5,card fields traceable,NOT_CERTIFIED
+G2-FOR-01,E09,forecasting,Exponential smoothing (ETS),MISSING,trends.forecast naive/seasonal,statsmodels,forecasting,W6,matches statsmodels directly; intervals present,NOT_CERTIFIED
+G2-FOR-02,E09,forecasting,ARIMA / SARIMA,MISSING,,statsmodels,forecasting,W6,matches statsmodels on fixed series,NOT_CERTIFIED
+G2-FOR-03,E09,forecasting,Rolling-origin backtesting with horizon,MISSING,,—,,W6,no future row used for any origin (property test),NOT_CERTIFIED
+G2-FOR-04,E09,forecasting,"Forecast metrics MASE, sMAPE, coverage of intervals",PARTIAL,trends metrics,—,,W6,MASE of seasonal-naive on its own data = 1,NOT_CERTIFIED
+G2-FOR-05,E09,forecasting,Baselines always reported with any model forecast,PARTIAL,naive/seasonal exist,—,,W6,forecast result includes baseline comparison,NOT_CERTIFIED
+G2-DL-01,E08,deep learning,Tabular MLP classifier/regressor (CPU),MISSING,models strategy contract,PyTorch,deep,W7,learns XOR / linear target to tolerance; seed-reproducible,NOT_CERTIFIED
+G2-DL-02,E08,deep learning,"Training runtime: loop, validation loop, early stopping, LR schedule, gradient clipping",MISSING,,PyTorch,deep,W7,early stopping restores best epoch; budgets stop training,NOT_CERTIFIED
+G2-DL-03,E08,deep learning,Checkpoints and resume,MISSING,lifecycle,PyTorch,deep,W7,"resume equals uninterrupted run (same seed, CPU)",NOT_CERTIFIED
+G2-DL-04,E08,deep learning,Deep models inside CV/search/evaluation contracts,MISSING,Fittable contract,PyTorch,deep,W7,MLP usable by validation.cross_validate unchanged,NOT_CERTIFIED
+G2-CAP-01,E19,tooling,Capability registry with runtime availability (installed extras),MISSING,models registry,—,,W8,capability disappears from 'available' when its extra is absent,NOT_CERTIFIED
+G2-ORC-01,E19,orchestration,Plan → validate → approve → execute → report workflow,MISSING,facade,—,,W8,execution refused without approval for gated steps; plan JSON inspectable,NOT_CERTIFIED
+G2-ORC-02,E19,orchestration,"Scientific rules in plan validation (temporal split, test-set protection, leakage checks)",MISSING,,—,,W8,invalid plans rejected with reason,NOT_CERTIFIED
+G2-ORC-03,E19,tooling,JSON tool schemas for agents + CLI commands for new engines,PARTIAL,"cli, evidence.agent_context",—,,W8,schemas validate; CLI round-trip tests,NOT_CERTIFIED
+G2-INT-01,E16,interop,DatasetReference / SampleAlignment / TensorBatch protocols,MISSING,,—,,W9,protocol conformance tests with a fake image dataset,NOT_CERTIFIED
+G2-ISO-01,E01,architecture,Layer import rules enforced by test,PARTIAL,existing boundary tests,—,,W1,violations fail CI,NOT_CERTIFIED
+G2-ISO-02,E01,architecture,Optional backends lazy; missing extra → MissingDependencyError,PARTIAL,models optional backends,—,,each wave,import aidatasetkit loads no optional backend (importtime test),NOT_CERTIFIED
+G2-DL-00,E08,scope,"CNN/RNN/Transformer, RL, generative, foundation models",OUT_OF_SCOPE,,—,,—,documented only,NOT_CERTIFIED
+G2-GUI-01,E18,guidance,"Every Gen II result carries guidance: summary, caveats, next steps (plain language)",MISSING,evidence reports,—,,W1 (helper) + each wave,"each new result type exposes guidance; tests assert caveats present for known risky cases (small sample, imbalance, temporal data)",NOT_CERTIFIED
+G2-GUI-02,E19,guidance,"Method advisor: recommends validation strategy, metrics and candidate models from the data profile, with reasons",PARTIAL,"profiling.task_detector, models capabilities",—,,W1 (validation) + W8,recommendation reason cites the profile facts that triggered it,NOT_CERTIFIED
