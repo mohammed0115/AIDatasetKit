@@ -96,6 +96,16 @@ LAYERS: dict[str, int] = {
     # fitted models and predicts in batches. It reads what training, prediction,
     # ingestion and diagnostics produce; no engine below the facade imports it.
     "lifecycle": 5,
+    # Gen II monitoring (E15, W5): compares current rows and a model's outputs
+    # and scores with reference rows or a model's saved input profile. It reads
+    # lifecycle (loaded models, signatures, manifest evidence), prediction,
+    # training and statistics; it never fits. Nothing below the facade imports it.
+    "monitoring": 5,
+    # Gen II governance (E17, W5): fairness metrics of a fitted model on held-out
+    # rows, and data cards from a profile and provenance (reusing the model
+    # card's field type from lifecycle). Placed with the engines rather than as
+    # a low cross-cutting layer because it reads fitted models (D-102).
+    "governance": 5,
     # Measurement harness may call any analytical layer; nothing imports it.
     "benchmark": 6,
 }
@@ -376,6 +386,56 @@ FORBIDDEN_PAIRS: frozenset[tuple[str, str]] = frozenset(
         ("optimization", "lifecycle"),
         ("explain", "lifecycle"),
         ("diagnostics", "lifecycle"),
+        # --- Gen II W5: nothing below the facade imports monitoring or governance;
+        # the engines they read never reach back up, and the two stay independent. ---
+        ("core", "monitoring"),
+        ("ingestion", "monitoring"),
+        ("transform", "monitoring"),
+        ("contracts", "monitoring"),
+        ("preprocessing", "monitoring"),
+        ("profiling", "monitoring"),
+        ("statistics", "monitoring"),
+        ("models", "monitoring"),
+        ("training", "monitoring"),
+        ("evaluation", "monitoring"),
+        ("evidence", "monitoring"),
+        ("prediction", "monitoring"),
+        ("trends", "monitoring"),
+        ("segmentation", "monitoring"),
+        ("visualization", "monitoring"),
+        ("schemas", "monitoring"),
+        ("security", "monitoring"),
+        ("benchmark", "monitoring"),
+        ("validation", "monitoring"),
+        ("optimization", "monitoring"),
+        ("explain", "monitoring"),
+        ("diagnostics", "monitoring"),
+        ("lifecycle", "monitoring"),
+        ("core", "governance"),
+        ("ingestion", "governance"),
+        ("transform", "governance"),
+        ("contracts", "governance"),
+        ("preprocessing", "governance"),
+        ("profiling", "governance"),
+        ("statistics", "governance"),
+        ("models", "governance"),
+        ("training", "governance"),
+        ("evaluation", "governance"),
+        ("evidence", "governance"),
+        ("prediction", "governance"),
+        ("trends", "governance"),
+        ("segmentation", "governance"),
+        ("visualization", "governance"),
+        ("schemas", "governance"),
+        ("security", "governance"),
+        ("benchmark", "governance"),
+        ("validation", "governance"),
+        ("optimization", "governance"),
+        ("explain", "governance"),
+        ("diagnostics", "governance"),
+        ("lifecycle", "governance"),
+        ("monitoring", "governance"),
+        ("governance", "monitoring"),
     }
 )
 
@@ -445,6 +505,8 @@ ALLOWED_DEPENDENCIES: dict[str, frozenset[str]] = {
             "explain",
             "diagnostics",
             "lifecycle",
+            "monitoring",
+            "governance",
         }
     ),
     "optimization": frozenset(
@@ -483,6 +545,20 @@ ALLOWED_DEPENDENCIES: dict[str, frozenset[str]] = {
             "preprocessing",
             "training",
         }
+    ),
+    "monitoring": frozenset(
+        {
+            "core",
+            "evaluation",
+            "evidence",
+            "lifecycle",
+            "prediction",
+            "statistics",
+            "training",
+        }
+    ),
+    "governance": frozenset(
+        {"core", "evidence", "lifecycle", "profiling", "training"}
     ),
     "validation": frozenset(
         {
