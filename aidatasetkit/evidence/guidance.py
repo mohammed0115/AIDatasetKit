@@ -8,22 +8,24 @@ result therefore carries one small block next to its raw values:
 * ``caveats``: the assumptions and risks that apply to *this* result;
 * ``next_steps``: what to do now.
 
-What this module does: hold that block (:class:`Guidance`) and provide small
-builder functions, each of which returns one caveat sentence when its condition
+What this module does: re-export that block (:class:`Guidance`, defined in
+:mod:`aidatasetkit.core.guidance` since Gen II W7 so the learning layer can
+carry it too, D-105) with :func:`build_guidance`, and provide small builder
+functions, each of which returns one caveat sentence when its condition
 is met and ``None`` otherwise, so an engine composes guidance from facts it has
 already measured.
 
 What it does not do: compute any statistic, read any data, or decide anything.
 The engines pass in numbers they measured; this module only words them. It
-imports nothing from the rest of the library, which is what lets any engine use
-it without a dependency cycle.
+imports nothing from the rest of the library but the foundation layer, which is
+what lets any engine use it without a dependency cycle.
 """
 
 from __future__ import annotations
 
 from collections.abc import Iterable
-from dataclasses import dataclass
-from typing import Any
+
+from aidatasetkit.core.guidance import Guidance, build_guidance
 
 __all__ = [
     "Guidance",
@@ -50,48 +52,6 @@ HIGH_VARIATION_RATIO = 0.10
 #: A class making up less than this share of the rows is called a minority
 #: class. Accuracy and an unstratified split both mislead below it.
 MINORITY_CLASS_RATIO = 0.10
-
-
-@dataclass(frozen=True, slots=True)
-class Guidance:
-    """What a result means, what to watch for, and what to do next.
-
-    Attributes:
-        summary: One or two plain sentences, with the measured numbers.
-        caveats: Risks and assumptions that apply to this result. Empty when
-            none of the known risky cases was detected -- which is not a
-            guarantee that the result is sound.
-        next_steps: Concrete actions, most important first.
-    """
-
-    summary: str
-    caveats: tuple[str, ...] = ()
-    next_steps: tuple[str, ...] = ()
-
-    def to_dict(self) -> dict[str, Any]:
-        """Return a JSON-safe mapping of the block."""
-        return {
-            "summary": self.summary,
-            "caveats": list(self.caveats),
-            "next_steps": list(self.next_steps),
-        }
-
-
-def build_guidance(
-    summary: str,
-    caveats: Iterable[str | None] = (),
-    next_steps: Iterable[str | None] = (),
-) -> Guidance:
-    """Assemble a :class:`Guidance`, dropping caveats and steps that did not fire.
-
-    Duplicates are removed while keeping first-seen order, so two builders that
-    word the same risk identically do not repeat it to the reader.
-    """
-    return Guidance(
-        summary=summary,
-        caveats=tuple(dict.fromkeys(text for text in caveats if text)),
-        next_steps=tuple(dict.fromkeys(text for text in next_steps if text)),
-    )
 
 
 def small_fold_caveat(
