@@ -23,3 +23,6 @@ xlwt==1.3.0
 # Gen II W2: the optimization extra (Bayesian search). The minimum + extras CI
 # cells install it; the core floor stack does not, and its tests skip there.
 optuna==5.1.0
+# Gen II W3: the explain extra (SHAP values). The + extras CI cells install it;
+# the core floor stack does not, and its SHAP tests skip there.
+shap==0.54.1

@@ -1,11 +1,12 @@
 # Hash-pinned lock of the reference stack (R5-A). Generated, do not edit by hand:
 #
 #   printf 'setuptools>=68\nwheel\n' > build.in
-#   uv pip compile pyproject.toml build.in --extra dev --extra viz --extra boosting --extra parquet --extra excel --extra optimization --extra quality \
+#   uv pip compile pyproject.toml build.in --extra dev --extra viz --extra boosting --extra parquet --extra excel --extra optimization --extra explain --extra quality \
 #     -c constraints/reference.txt -c constraints/quality.txt --python-version 3.12 --universal --generate-hashes --no-header
 #
-# uv 0.13.0, 2026-12-04; regenerated 2026-12-09 with the optimization extra (Gen II W2),
-# keeping every earlier pin (the old lock was the -o preference file). --universal resolves once for every platform (markers
+# uv 0.13.0, 2026-12-04; regenerated 2026-12-09 with the optimization extra (Gen II W2)
+# and again with the explain extra (Gen II W3), each time keeping every earlier pin
+# (the old lock was the -o preference file). --universal resolves once for every platform (markers
 # select per OS); every pin carries the sha256 of every file PyPI publishes for
 # that version, so Windows, macOS and Linux wheels are all covered (checked
 # against the PyPI JSON digests; see docs/evidence/remediation/R5_A/).
@@ -398,7 +399,9 @@ charset-normalizer==3.5.3 \
 cloudpickle==3.1.3 \
     --hash=sha256:1654f4f18e416447210a63c5c25a135d65a292156aa5fa519dfa4baf7726dddb \
     --hash=sha256:cbe9fde14429a5db009ea05ce94e5182cf998c97b96918d50c10f73f9c2f4f33
-    # via joblib
+    # via
+    #   joblib
+    #   shap
 colorama==0.4.6 ; os_name == 'nt' or sys_platform == 'win32' \
     --hash=sha256:08695f5cb7ed6e0531a20572697297273c47b8cae5a63ffc6d6ed5c201be6e44 \
     --hash=sha256:4f1d9991f5acc0ca119f9d443620b77f9d6b33703e51011c16baf57afb285fc6
@@ -1377,6 +1380,7 @@ numpy==2.5.2 \
     #   pandas-stubs
     #   scikit-learn
     #   scipy
+    #   shap
     #   xgboost
 nvidia-nccl-cu13==2.32.7 ; sys_platform == 'linux' \
     --hash=sha256:aeb74cd018c1825f5bd5a7c3420a288c648001368b85ac3c5569aa4e7658d4ca \
@@ -1403,6 +1407,7 @@ packaging==26.4 \
     #   optuna
     #   plotly
     #   pytest
+    #   shap
     #   twine
     #   wheel
 pandas==3.0.5 \
@@ -1452,6 +1457,7 @@ pandas==3.0.5 \
     #   -c constraints/reference.txt
     #   aidatasetkit (pyproject.toml)
     #   catboost
+    #   shap
 pandas-stubs==3.1.0.261029 \
     --hash=sha256:70f631f2d0781c4500b1cd5f84cab7d7279a3d114674d69655536a4a99a3a67f \
     --hash=sha256:dcfb5b14d399beae72cce558db6d2a0d89c10301275557f1c00d5393e9cb190e
@@ -1792,6 +1798,7 @@ scikit-learn==1.9.0 \
     # via
     #   -c constraints/reference.txt
     #   aidatasetkit (pyproject.toml)
+    #   shap
 scipy==1.18.0 \
     --hash=sha256:09143f676d157d9f546d663504ef9c1becb819824f1afc018814176411942446 \
     --hash=sha256:0d13bca67c096d89fb95ced0d8921807300fce0275643aef9533cc63a0773468 \
@@ -1840,6 +1847,7 @@ scipy==1.18.0 \
     #   catboost
     #   lightgbm
     #   scikit-learn
+    #   shap
     #   xgboost
 secretstorage==3.5.0 ; platform_machine != 'ppc64le' and platform_machine != 's390x' and sys_platform == 'linux' \
     --hash=sha256:0ce65888c0725fcb2c5bc0fdb8e5438eece02c523557ea40ce0703c266248137 \
@@ -1849,10 +1857,44 @@ setuptools==84.2.1 \
     --hash=sha256:3ff8b3b5492a0aa66960f4419365a86b84e013070d4313e4d4a6894f5d64d6bc \
     --hash=sha256:ca140b45d5325a9478f880e351484f62fef15f336462e449ca0c03c873d589c2
     # via -r /home/mohammed/.cache/r5a-tmp/build.in
+shap==0.54.1 \
+    --hash=sha256:017958eaba102ae405803138f2ec9808b7909e52704c843e47e4967ac7a38270 \
+    --hash=sha256:0574520c471ccfccc20f208cbe94170852027e79e36ac34f68fe2152888440a0 \
+    --hash=sha256:06efbb969326fea8bbe39ef4e3f73dc2d41c7cc08a89d3f8e3a0e480e1534004 \
+    --hash=sha256:074821de63800eb8a119286c865d76605586ea3f7215ffdae5f00b2e69a0fe07 \
+    --hash=sha256:0b7b70f7983b931e35dbef7c751447d5d9d4b67eba6ccc38fb07fcec841959e7 \
+    --hash=sha256:102f7b748e3f4e7deaf53cf005958186e47db9c13768de3612ec27e8760bced7 \
+    --hash=sha256:113a23d64f3b7b81e12c2e5510562c3227e7e83fa4ab27fdff835ec3237fb17a \
+    --hash=sha256:178312062dd3d2bcf0213722f2e6aef599e1a145fe52cd25e07c1337be6705da \
+    --hash=sha256:1a007d085e27fec8d6b32dad4f4b317e4d4443eaf91447b57cb3307cee998b74 \
+    --hash=sha256:1de58fde32686a2757bada96a7cb0a77649aa519800e5ab059faaab3900c6720 \
+    --hash=sha256:1f3fbed967d39e24819ad31bf7af02f385c16879f8d1a246d9aabbd1ade48d22 \
+    --hash=sha256:21ebf8eb8f9d407105ced63a2c60dadce23e21be35e1e8c167554a1c780c6782 \
+    --hash=sha256:372e562b9581f63b2ebcf42023ab0ca5aab57a82ac080e107a28d43d17b733a7 \
+    --hash=sha256:487ef4b66d53769d1274d1b499f2279bfa5e40cb9b00a12744888a06234066b9 \
+    --hash=sha256:50975579e2e4562bfef8984ad4b82fe62bac28e3df6503de99cfc8373f736eda \
+    --hash=sha256:58e4dd674e75fdba27a0cb8fdbe31fedfcfb3c66ec4daec74111a4014ef9e89c \
+    --hash=sha256:61f0db25d4296d3c8eaedfb3dd33f8b5c92019b42143e0ce980da4608bbe98f5 \
+    --hash=sha256:64bdcddc736fd84991d94b7f85c9e6e94a5efb20b597326bdea59e2a943143d0 \
+    --hash=sha256:6924c0c77962b434b9bb475a387c24e07bac6b118c8300575176e5d34d5d1c77 \
+    --hash=sha256:bad8cf790ec78c7e9ac5311affe819b37d5cf28413ccfab9686011af0848e63b \
+    --hash=sha256:bcdc28e7fa6784e3e1b631522cf77e8654d8dde302029e1b4fb5a6d995ebe85d \
+    --hash=sha256:d968bdbe630271efadd913939b0745d25cd3cca07426a12fe5d38e5bc883bd8c \
+    --hash=sha256:e40e58a72aee0b8cd26fa998a0b00cebc5bbba9d5bc842569e179c8c28533598 \
+    --hash=sha256:e6ac3ef69d44753d7030b0df41977cdbe44bd59c405e6c0f036399931b671232 \
+    --hash=sha256:f0eb821c206a74eb5bfeef72976f230e01c9b6b176dee8996bd9639dbd263b38 \
+    --hash=sha256:f4842232639ec9717f63e9088e81955359fc78f9998b86c707bcbb6cb79f44f1
+    # via
+    #   -c constraints/reference.txt
+    #   aidatasetkit (pyproject.toml)
 six==1.17.0 \
     --hash=sha256:4721f391ed90541fddacab5acf947aa0d3dc7d27b2e1e8eda2be8970586c3274 \
     --hash=sha256:ff70335d468e7eb6ec65b95b99d3a2836546063f63acc5171de367e834932a81
     # via catboost
+slicer==0.0.8 \
+    --hash=sha256:2e7553af73f0c0c2d355f4afcc3ecf97c6f2156fcf4593955c3f56cf6c4d6eb7 \
+    --hash=sha256:6c206258543aecd010d497dc2eca9d2805860a0b3758673903456b7df7934dc3
+    # via shap
 sqlalchemy==2.1.10 \
     --hash=sha256:00be316a58033765b73b1a863275a973c14c21e0ea0800cca0c7e82f5ef4132c \
     --hash=sha256:00e8ad332db1bee2f77141aade7a216355359e78707cbfec50b57de0235a35ea \
@@ -1936,7 +1978,9 @@ threadpoolctl==3.8.0 \
 tqdm==4.70.1 \
     --hash=sha256:c293e525e6fef9c20e8728fd4612df02a0aa31bb5fe91ecd93e123b1b7bffa73 \
     --hash=sha256:cefd0eca11b2a37a3aee776544d4f4ae913f02688135b5556b8788dfa474afc4
-    # via optuna
+    # via
+    #   optuna
+    #   shap
 twine==7.0.0 \
     --hash=sha256:85cdb29c518efef867360ae4acd4b0dfd61c8654a22fca08e6f8539f05022177 \
     --hash=sha256:b854164df26db268af05f49aa5c0344b10e27a494343ff05b1e0bad3b135f5a7

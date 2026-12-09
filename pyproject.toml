@@ -91,7 +91,14 @@ quality = [
 # search need nothing extra. 4.0.0 is the first 4.x release (stable ask/tell
 # and TPESampler(seed=)); no advisory is listed for optuna in OSV (2026-12-09).
 optimization = ["optuna>=4.0.0"]
-all = ["aidatasetkit[boosting,viz,parquet,excel,optimization,dev,quality]"]
+# SHAP values in aidatasetkit.explain.shap_values (Gen II W3, D-093/D-099).
+# Imported lazily, only by shap_values; permutation importance, partial
+# dependence, native importance, calibration and thresholds need nothing extra.
+# 0.46.0 is the first release built for NumPy 2 that still installs on the
+# floor stack (Python 3.11, NumPy 1.26); verified there with -W error. No
+# advisory is listed for shap in OSV (2026-12-09).
+explain = ["shap>=0.46.0"]
+all = ["aidatasetkit[boosting,viz,parquet,excel,optimization,explain,dev,quality]"]
 
 [project.scripts]
 aidatasetkit = "aidatasetkit.cli.main:main"
@@ -151,6 +158,6 @@ warn_unused_configs = true
 warn_unused_ignores = true
 
 [[tool.mypy.overrides]]
-module = ["sklearn.*", "scipy.*", "openpyxl.*", "xlrd.*", "pyarrow.*", "optuna.*"]
+module = ["sklearn.*", "scipy.*", "openpyxl.*", "xlrd.*", "pyarrow.*", "optuna.*", "shap.*"]
 ignore_missing_imports = true
 
