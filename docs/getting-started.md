@@ -51,10 +51,13 @@ step names the capability that asked for it.
 
 ### Aliases name a family, not a model
 
-Eight short aliases each answer for both a classifier and a regressor:
+Nine short aliases each answer for both a classifier and a regressor:
 
 `random_forest` · `extra_trees` · `decision_tree` · `gradient_boosting` ·
-`hist_gradient_boosting` · `knn` · `dummy` · `baseline`
+`hist_gradient_boosting` · `knn` · `dummy` · `baseline` · `mlp_torch`
+
+(`mlp_torch`, the PyTorch MLP of Gen II W7, needs the `deep` extra and is used
+only when named; it is never part of an "all models" comparison.)
 
 Pass `--task` to say which, or use the canonical name:
 

@@ -28,6 +28,9 @@ three tree-based ones also take a ``csr_matrix`` -- but not one containing
 handed. Since the profile describes one data contract rather than three
 independent facts, they declare the pair that holds and keep the half that
 matters: a learned direction for a gap, rather than a median nobody measured.
+
+The PyTorch MLP (``mlp_torch_classifier``, Gen II W7) is registered ``opt_in``:
+it is trained only when named and is not one of the nine counted above.
 """
 
 from aidatasetkit.models.classification.boosting import (
@@ -40,6 +43,7 @@ from aidatasetkit.models.classification.forest import (
     RandomForestClassifierStrategy,
 )
 from aidatasetkit.models.classification.logistic import LogisticRegressionStrategy
+from aidatasetkit.models.classification.mlp_torch import TorchMLPClassifierStrategy
 from aidatasetkit.models.classification.naive_bayes import GaussianNBStrategy
 from aidatasetkit.models.classification.neighbors import KNeighborsClassifierStrategy
 from aidatasetkit.models.classification.tree import DecisionTreeClassifierStrategy
@@ -54,4 +58,5 @@ __all__ = [
     "KNeighborsClassifierStrategy",
     "LogisticRegressionStrategy",
     "RandomForestClassifierStrategy",
+    "TorchMLPClassifierStrategy",
 ]

@@ -60,6 +60,12 @@ LAYERS: dict[str, int] = {
     "profiling": 2,
     "preprocessing": 3,
     "models": 3,
+    # Gen II deep learning (E08, W7): sklearn-compatible MLP estimators and the
+    # PyTorch training runtime (lazy torch). Beside models, in the learning
+    # layer of GEN2_ARCHITECTURE §3, because models registers the MLP and may
+    # not reach up a layer; it imports core only (guidance from core.guidance)
+    # and only models imports it (D-105).
+    "deep": 3,
     "visualization": 3,
     # Evidence reads every layer below it and is read by none of them. That is
     # what lets an audit record be reshaped without touching a measurement.
@@ -476,6 +482,58 @@ FORBIDDEN_PAIRS: frozenset[tuple[str, str]] = frozenset(
         ("forecasting", "lifecycle"),
         ("forecasting", "monitoring"),
         ("forecasting", "governance"),
+        # --- Gen II W7: only models (which registers the MLP) imports deep, and
+        # deep imports nothing but core: the estimators stay usable by every engine
+        # through the scikit-learn contract, never through an import of deep. ---
+        ("core", "deep"),
+        ("schemas", "deep"),
+        ("security", "deep"),
+        ("statistics", "deep"),
+        ("ingestion", "deep"),
+        ("contracts", "deep"),
+        ("profiling", "deep"),
+        ("preprocessing", "deep"),
+        ("visualization", "deep"),
+        ("evidence", "deep"),
+        ("transform", "deep"),
+        ("trends", "deep"),
+        ("segmentation", "deep"),
+        ("training", "deep"),
+        ("evaluation", "deep"),
+        ("prediction", "deep"),
+        ("validation", "deep"),
+        ("optimization", "deep"),
+        ("explain", "deep"),
+        ("diagnostics", "deep"),
+        ("lifecycle", "deep"),
+        ("monitoring", "deep"),
+        ("governance", "deep"),
+        ("forecasting", "deep"),
+        ("cli", "deep"),
+        ("deep", "statistics"),
+        ("deep", "ingestion"),
+        ("deep", "contracts"),
+        ("deep", "profiling"),
+        ("deep", "preprocessing"),
+        ("deep", "models"),
+        ("deep", "visualization"),
+        ("deep", "evidence"),
+        ("deep", "transform"),
+        ("deep", "trends"),
+        ("deep", "segmentation"),
+        ("deep", "training"),
+        ("deep", "evaluation"),
+        ("deep", "prediction"),
+        ("deep", "validation"),
+        ("deep", "optimization"),
+        ("deep", "explain"),
+        ("deep", "diagnostics"),
+        ("deep", "lifecycle"),
+        ("deep", "monitoring"),
+        ("deep", "governance"),
+        ("deep", "forecasting"),
+        ("deep", "schemas"),
+        ("deep", "security"),
     }
 )
 
@@ -515,7 +573,8 @@ ALLOWED_DEPENDENCIES: dict[str, frozenset[str]] = {
     "contracts": frozenset({"core"}),
     "profiling": frozenset({"core", "ingestion", "statistics"}),
     "preprocessing": frozenset({"core"}),
-    "models": frozenset({"core"}),
+    "models": frozenset({"core", "deep"}),
+    "deep": frozenset({"core"}),
     "visualization": frozenset({"core", "profiling", "statistics"}),
     "evidence": frozenset({"contracts", "core", "ingestion", "profiling"}),
     "transform": frozenset({"contracts", "core", "statistics"}),

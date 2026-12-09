@@ -146,6 +146,12 @@ _LAZY_FORECASTING: frozenset[str] = frozenset(
 )
 
 
+#: Names resolved lazily from :mod:`aidatasetkit.deep` (Gen II, W7).
+_LAZY_DEEP: frozenset[str] = frozenset(
+    {"TorchMLPClassifier", "TorchMLPRegressor", "TrainingHistory"}
+)
+
+
 def __getattr__(name: str):
     """Resolve the high-level entry point on first use, not on import.
 
@@ -209,6 +215,12 @@ def __getattr__(name: str):
         import importlib
 
         return getattr(importlib.import_module("aidatasetkit.forecasting"), name)
+    if name in _LAZY_DEEP:
+        # Gen II deep learning: the estimators reach scikit-learn; PyTorch is
+        # imported only when a network is trained or used, never here.
+        import importlib
+
+        return getattr(importlib.import_module("aidatasetkit.deep"), name)
     if name == "Guidance":
         from aidatasetkit.evidence.guidance import Guidance
 
@@ -277,6 +289,9 @@ __all__ = [
     "TaskType",
     "ThresholdEvaluation",
     "ThresholdSelection",
+    "TorchMLPClassifier",
+    "TorchMLPRegressor",
+    "TrainingHistory",
     "ValidationRecommendation",
     "__version__",
     "apply_threshold",

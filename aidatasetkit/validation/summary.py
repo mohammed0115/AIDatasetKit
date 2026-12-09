@@ -101,6 +101,7 @@ class GuidanceFacts:
     minority_count: int | None = None
     unused_datetime: tuple[str, ...] = ()
     class_weighted: bool = False
+    neural_network: bool = False
 
 
 def cross_validation_guidance(facts: GuidanceFacts) -> Guidance:
@@ -187,6 +188,13 @@ def _next_steps(facts: GuidanceFacts, caveats: Sequence[str | None]) -> tuple[st
             "The rarest class is under 10% of the rows: run again with "
             "class_weight='balanced' (or a cost per class) and compare recall and f1 "
             "with this run on the same folds."
+        )
+    if facts.neural_network:
+        steps.append(
+            "On tabular data, gradient-boosted trees usually match or beat a neural "
+            "network (MLP): run cross_validate again with model='hist_gradient_boosting' "
+            "and the same strategy, n_splits and random_state, and prefer the MLP only "
+            "if it is better by more than the interval width."
         )
     steps.append(
         "Compare other models with the same strategy, n_splits and random_state; the "

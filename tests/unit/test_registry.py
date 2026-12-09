@@ -486,7 +486,8 @@ class TestIsolationFromTheBuiltInRegistry:
         the count says which invariant kept that from happening.
         """
         names = [entry.canonical_name for entry in default_registry()]
-        assert len(names) == len(set(names)) == 24
+        # 24 built-in models plus the two opt-in PyTorch MLPs (Gen II W7).
+        assert len(names) == len(set(names)) == 26
 
     def test_every_shared_alias_maps_to_exactly_one_model_per_family(self):
         """The alias namespace stayed resolvable as the second family arrived."""
@@ -498,8 +499,9 @@ class TestIsolationFromTheBuiltInRegistry:
                 seen[key] = entry.canonical_name
         assert seen
 
-    #: The eight aliases S6 made ambiguous, named once so the number is a fact
-    #: rather than a count nobody checked.
+    #: The eight aliases S6 made ambiguous, plus ``mlp_torch`` (Gen II W7: the
+    #: opt-in PyTorch MLP classifier and regressor), named once so the number is
+    #: a fact rather than a count nobody checked.
     SHARED_ALIASES = (
         "baseline",
         "decision_tree",
@@ -508,10 +510,11 @@ class TestIsolationFromTheBuiltInRegistry:
         "gradient_boosting",
         "hist_gradient_boosting",
         "knn",
+        "mlp_torch",
         "random_forest",
     )
 
-    def test_the_shared_aliases_are_exactly_these_eight(self):
+    def test_the_shared_aliases_are_exactly_these_nine(self):
         """Derived from the registry, so the documented list cannot drift from it.
 
         docs/getting-started.md enumerates these for users, and an earlier

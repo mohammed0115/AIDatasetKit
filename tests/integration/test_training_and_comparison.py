@@ -477,7 +477,9 @@ class TestStateIsolation:
         assert a is not b
 
     def test_the_registry_is_unchanged_by_training(self, classification_run):
-        assert len(default_registry()) == 24
+        # 24 built-in models plus the two opt-in PyTorch MLPs (Gen II W7), which
+        # are registered whether or not torch is installed.
+        assert len(default_registry()) == 26
         assert ModelFactory.available(task="classification")[0] == (
             "decision_tree_classifier"
         )

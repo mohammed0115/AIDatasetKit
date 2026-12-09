@@ -87,6 +87,9 @@ __all__ = [
     "MonitoringError",
     "GovernanceError",
     "ForecastingError",
+    "DeepLearningError",
+    "CheckpointError",
+    "DeepResourceLimitError",
     "WorkflowStateError",
     "PredictionValidationError",
 ]
@@ -778,6 +781,48 @@ class ForecastingError(ValidationError):
     raised when the statistical backend fails to fit at a backtest origin (the
     origin is named; no partial backtest is returned).
     """
+
+
+class DeepLearningError(ValidationError):
+    """A deep-learning request was refused (Gen II, W7, ``aidatasetkit.deep``).
+
+    Raised before any training step: a parameter outside its allowed range or
+    an option that does not apply. A subclass of ``ValueError`` (through
+    :class:`ValidationError`), as scikit-learn estimators raise for invalid
+    parameters at ``fit``.
+    """
+
+
+class CheckpointError(DeepLearningError):
+    """A training checkpoint could not be written, read or resumed from (Gen II, W7).
+
+    Raised when the file is not a checkpoint of this library, when it was
+    written for other data or other training parameters (its fingerprint does
+    not match), or when it cannot be read with ``torch.load(weights_only=True)``.
+    """
+
+
+class DeepResourceLimitError(LibraryResourceLimitError, DeepLearningError):
+    """Deep training would exceed its memory budget (Gen II, W7, ``max_memory_mb``).
+
+    Raised before any tensor is allocated, from an estimate of the training
+    tensors, the parameters, their gradients and the optimiser state.
+    """
+
+    code = "DEEP_RESOURCE_LIMIT"
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        limit_name: str,
+        configured_limit: int | float,
+        observed_value: int | float,
+    ) -> None:
+        self.limit_name = limit_name
+        self.configured_limit = configured_limit
+        self.observed_value = observed_value
+        super().__init__(message)
 
 
 class WorkflowStateError(AIDatasetKitError):

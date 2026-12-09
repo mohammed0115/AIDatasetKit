@@ -375,6 +375,9 @@ def _assemble(
         minority_count=minority[1],
         unused_datetime=_unused_datetime(frame, target, plan),
         class_weighted=run.class_weight is not None,
+        neural_network=any(
+            f.training is not None and _is_neural_network(f.training.estimator) for f in folds
+        ),
     ))
     return CrossValidationResult(
         task_type=profile.task_type,
@@ -396,6 +399,11 @@ def _assemble(
             "class_weight": _requested_weights(run.class_weight),
         },
     )
+
+
+def _is_neural_network(estimator: Any) -> bool:
+    """Whether a fitted estimator declares itself a neural network (W7 MLPs do)."""
+    return getattr(estimator, "model_family", None) == "neural_network"
 
 
 def _requested_weights(spec: ClassWeightSpec | None) -> Any:

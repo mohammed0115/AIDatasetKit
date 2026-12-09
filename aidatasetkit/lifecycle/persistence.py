@@ -43,8 +43,14 @@ __all__ = [
 #: The library's own classes inside a saved model: the fitted preprocessor,
 #: its plan records and transformers, and the target encoder. They hold data
 #: and call scikit-learn; constructing them runs no code from the file.
+#: The two PyTorch MLP estimators (Gen II W7, D-105) are on the list because a
+#: fitted one holds only NumPy weights, a scikit-learn scaler and plain
+#: containers -- never a torch object -- and is restored by scikit-learn's own
+#: ``__setstate__``; the network is rebuilt from the weights at prediction.
 _LIBRARY_TYPES = (
     "aidatasetkit.core.types.PreprocessingProfile",
+    "aidatasetkit.deep.estimator.TorchMLPClassifier",
+    "aidatasetkit.deep.estimator.TorchMLPRegressor",
     "aidatasetkit.preprocessing.builder.FittedPreprocessor",
     "aidatasetkit.preprocessing.target.TargetLabelEncoder",
     "aidatasetkit.preprocessing.transformers.CategoricalCaster",

@@ -54,6 +54,14 @@ _KNN = SearchSpace({
     "weights": Categorical(("uniform", "distance")),
 })
 
+_MLP = SearchSpace({
+    # Width and depth of the network (Gen II W7); tabular data rarely needs more.
+    "hidden_units": Categorical((32, 64)),
+    "n_layers": Categorical((1, 2)),
+    # AdamW's step size: the parameter that most often decides whether it trains.
+    "learning_rate": FloatRange(1e-3, 1e-2, log=True, grid_points=3),
+})
+
 #: Canonical model name -> its default search space.
 DEFAULT_SPACES: dict[str, SearchSpace] = {
     # Inverse regularisation strength, over five orders of magnitude.
@@ -72,6 +80,8 @@ DEFAULT_SPACES: dict[str, SearchSpace] = {
     "hist_gradient_boosting_regressor": _HIST_BOOSTING,
     "knn_classifier": _KNN,
     "knn_regressor": _KNN,
+    "mlp_torch_classifier": _MLP,
+    "mlp_torch_regressor": _MLP,
 }
 
 _NOTHING_TO_TUNE = {

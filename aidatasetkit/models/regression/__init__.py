@@ -43,6 +43,9 @@ beside a proportion reaches easily. That was measured on scikit-learn 1.9.0;
 :mod:`aidatasetkit.models.regression.linear`; the second reason was found by
 adversarial review after an earlier version of this catalog declared OLS
 scale-free on the strength of a frame that sat just under the cliff.
+
+The PyTorch MLP (``mlp_torch_regressor``, Gen II W7) is registered ``opt_in``:
+it is trained only when named and is not part of the catalog counted above.
 """
 
 from aidatasetkit.models.regression.boosting import (
@@ -58,6 +61,7 @@ from aidatasetkit.models.regression.linear import (
     LinearRegressionStrategy,
     RidgeRegressionStrategy,
 )
+from aidatasetkit.models.regression.mlp_torch import TorchMLPRegressorStrategy
 from aidatasetkit.models.regression.neighbors import KNeighborsRegressorStrategy
 from aidatasetkit.models.regression.tree import DecisionTreeRegressorStrategy
 
@@ -71,4 +75,5 @@ __all__ = [
     "LinearRegressionStrategy",
     "RandomForestRegressorStrategy",
     "RidgeRegressionStrategy",
+    "TorchMLPRegressorStrategy",
 ]

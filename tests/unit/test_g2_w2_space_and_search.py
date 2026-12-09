@@ -120,7 +120,9 @@ def test_unknown_parameters_are_refused_with_a_suggestion() -> None:
 @pytest.mark.parametrize("name", sorted(DEFAULT_SPACES))
 def test_every_default_space_names_real_parameters_of_its_model(name: str) -> None:
     space = default_space(name)
-    accepted = ModelFactory.create(name).get_params(deep=False)
+    # Built from the strategy without the availability check, so the spaces of
+    # optional-backend models (the W7 PyTorch MLP) are checked without torch too.
+    accepted = ModelFactory.registration(name).strategy_type().build().get_params(deep=False)
     space.check_names(accepted, name)
     assert space.grid_size <= 16
 
