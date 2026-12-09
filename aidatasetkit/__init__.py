@@ -131,6 +131,21 @@ _LAZY_GOVERNANCE: frozenset[str] = frozenset(
 )
 
 
+#: Names resolved lazily from :mod:`aidatasetkit.forecasting` (Gen II, W6).
+_LAZY_FORECASTING: frozenset[str] = frozenset(
+    {
+        "ARIMA",
+        "BacktestReport",
+        "ETS",
+        "ForecastMetrics",
+        "ModelForecast",
+        "fit_forecast",
+        "forecast_metrics",
+        "rolling_backtest",
+    }
+)
+
+
 def __getattr__(name: str):
     """Resolve the high-level entry point on first use, not on import.
 
@@ -188,6 +203,12 @@ def __getattr__(name: str):
 
         engine = "monitoring" if name in _LAZY_MONITORING else "governance"
         return getattr(importlib.import_module(f"aidatasetkit.{engine}"), name)
+    if name in _LAZY_FORECASTING:
+        # Gen II forecasting: same reason; statsmodels is imported only when a
+        # model is fitted, never here.
+        import importlib
+
+        return getattr(importlib.import_module("aidatasetkit.forecasting"), name)
     if name == "Guidance":
         from aidatasetkit.evidence.guidance import Guidance
 
@@ -208,7 +229,9 @@ def __dir__() -> list[str]:
 __all__ = [
     "AIDataFacade",
     "AIDatasetKitError",
+    "ARIMA",
     "Backend",
+    "BacktestReport",
     "BatchPrediction",
     "Budget",
     "CalibratedModel",
@@ -220,11 +243,13 @@ __all__ = [
     "DataCard",
     "DomainRule",
     "DriftReport",
+    "ETS",
     "Estimator",
     "Explanation",
     "ExplanationStability",
     "FairnessReport",
     "FeatureDrift",
+    "ForecastMetrics",
     "Guidance",
     "HoldoutSelectionResult",
     "Interpretability",
@@ -232,6 +257,7 @@ __all__ = [
     "KitLimits",
     "LoadedModel",
     "ModelCard",
+    "ModelForecast",
     "ModelManifest",
     "ModelSignature",
     "NestedCrossValidationResult",
@@ -265,6 +291,8 @@ __all__ = [
     "explanation_stability",
     "fairness_from_predictions",
     "fairness_report",
+    "fit_forecast",
+    "forecast_metrics",
     "load_model",
     "model_card",
     "native_importance",
@@ -274,6 +302,7 @@ __all__ = [
     "predict_batch",
     "prediction_drift",
     "recommend_validation",
+    "rolling_backtest",
     "save_model",
     "select_then_evaluate",
     "select_threshold",

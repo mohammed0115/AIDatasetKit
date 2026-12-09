@@ -46,6 +46,9 @@ GEN2_DELEGATES = {
     "check_performance": "aidatasetkit.monitoring",
     "fairness_report": "aidatasetkit.governance",
     "data_card": "aidatasetkit.governance",
+    # Gen II W6 (forecasting).
+    "fit_forecast": "aidatasetkit.forecasting",
+    "rolling_backtest": "aidatasetkit.forecasting",
 }
 
 

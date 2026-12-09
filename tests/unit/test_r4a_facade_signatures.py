@@ -118,6 +118,9 @@ DELEGATES: dict[str, tuple[str, str, frozenset[str]]] = {
     "check_performance": ("aidatasetkit.monitoring", "check_performance", frozenset()),
     "fairness_report": ("aidatasetkit.governance", "fairness_report", frozenset()),
     "data_card": ("aidatasetkit.governance", "data_card", frozenset()),
+    # Gen II W6: forecasting delegates.
+    "fit_forecast": ("aidatasetkit.forecasting", "fit_forecast", frozenset()),
+    "rolling_backtest": ("aidatasetkit.forecasting", "rolling_backtest", frozenset()),
 }
 
 #: Public methods that call a library function but are deliberately not a

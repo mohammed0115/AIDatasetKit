@@ -164,6 +164,7 @@ if TYPE_CHECKING:  # parameter and result types of the delegates (ARCH-004); imp
         PredictionDrift,
     )
     from aidatasetkit.governance.types import DataCard, FairnessReport
+    from aidatasetkit.forecasting.types import BacktestReport, ModelForecast
     from aidatasetkit.training.weights import ClassWeightSpec
     from aidatasetkit.trends.compare import ComparisonResult as PeriodComparisonResult
     from aidatasetkit.trends.cross_dataset_compare import CrossDatasetCompareResult
@@ -1852,6 +1853,78 @@ class AIDataFacade:
             load_metadata=load_metadata,
             redact_values=redact_values,
             config=config,
+        )
+
+    def fit_forecast(
+        self,
+        frame: pd.DataFrame,
+        *,
+        value_column: Hashable,
+        time_column: Hashable,
+        model: Any,
+        horizon: int,
+        seasonal_period: int | None = None,
+        frequency: str | None = None,
+        week_anchor: str = "MON",
+        interval: float = 0.9,
+        evaluate: bool = True,
+        evaluation_origins: int = 12,
+        random_state: int = 0,
+    ) -> ModelForecast:
+        """Delegate to :func:`~aidatasetkit.forecasting.fit_forecast` (G2-FOR-01/02/05)."""
+        from aidatasetkit.forecasting import fit_forecast
+
+        return fit_forecast(
+            frame,
+            value_column=value_column,
+            time_column=time_column,
+            model=model,
+            horizon=horizon,
+            seasonal_period=seasonal_period,
+            frequency=frequency,
+            week_anchor=week_anchor,
+            interval=interval,
+            evaluate=evaluate,
+            evaluation_origins=evaluation_origins,
+            random_state=random_state,
+        )
+
+    def rolling_backtest(
+        self,
+        frame: pd.DataFrame,
+        *,
+        value_column: Hashable,
+        time_column: Hashable,
+        model: Any,
+        horizon: int = 1,
+        step: int = 1,
+        min_train_size: int | None = None,
+        window: str = "expanding",
+        seasonal_period: int | None = None,
+        frequency: str | None = None,
+        week_anchor: str = "MON",
+        interval: float = 0.9,
+        max_origins: int = 200,
+        random_state: int = 0,
+    ) -> BacktestReport:
+        """Delegate to :func:`~aidatasetkit.forecasting.rolling_backtest` (G2-FOR-03/05)."""
+        from aidatasetkit.forecasting import rolling_backtest
+
+        return rolling_backtest(
+            frame,
+            value_column=value_column,
+            time_column=time_column,
+            model=model,
+            horizon=horizon,
+            step=step,
+            min_train_size=min_train_size,
+            window=window,
+            seasonal_period=seasonal_period,
+            frequency=frequency,
+            week_anchor=week_anchor,
+            interval=interval,
+            max_origins=max_origins,
+            random_state=random_state,
         )
 
     def build_eda_report(
