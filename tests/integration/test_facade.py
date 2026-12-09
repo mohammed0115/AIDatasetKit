@@ -982,6 +982,8 @@ class TestTheFacadeDoesNotDoScienceOfItsOwn:
             "rolling_metrics", "detect_trend", "temporal_anomaly_candidates",
             "seasonality_indicators", "compare_datasets", "compare_segments",
             "forecast", "backtest_forecast",
+            # Gen II W1. Validation engine — facade delegates only.
+            "cross_validate", "recommend_validation",
             # D-028 residuals — facade delegates only.
             "categorical_association", "multivariate_summary",
             "ttest_independent", "mann_whitney_u", "build_eda_report",
