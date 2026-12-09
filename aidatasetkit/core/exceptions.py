@@ -86,6 +86,7 @@ __all__ = [
     "InputSignatureError",
     "MonitoringError",
     "GovernanceError",
+    "ForecastingError",
     "WorkflowStateError",
     "PredictionValidationError",
 ]
@@ -764,6 +765,18 @@ class GovernanceError(ValidationError):
     Raised before any computation: no sensitive column named (it is never
     inferred), a model that is not a binary classifier, too many groups, or a
     source the data card cannot describe.
+    """
+
+
+class ForecastingError(ValidationError):
+    """A forecast or backtest was refused (Gen II, W6, ``aidatasetkit.forecasting``).
+
+    Raised before any model is fitted: timestamps out of order, repeated or
+    irregular, missing values in the series, a seasonal model without a
+    seasonal period or with fewer than two full seasons of history, an option
+    that does not apply, or more backtest origins than the guard allows. Also
+    raised when the statistical backend fails to fit at a backtest origin (the
+    origin is named; no partial backtest is returned).
     """
 
 

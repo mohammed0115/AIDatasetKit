@@ -106,6 +106,12 @@ LAYERS: dict[str, int] = {
     # card's field type from lifecycle). Placed with the engines rather than as
     # a low cross-cutting layer because it reads fitted models (D-102).
     "governance": 5,
+    # Gen II forecasting (E09, W6): fits ETS/ARIMA through statsmodels (lazy),
+    # backtests against the Gen I naive baselines from trends, reads the shared
+    # guidance helper and the bootstrap interval. A new package rather than
+    # trends.models so trends (layer 4) stays free of evidence and of the
+    # optional backend (D-103). Nothing below the facade imports it.
+    "forecasting": 5,
     # Measurement harness may call any analytical layer; nothing imports it.
     "benchmark": 6,
 }
@@ -436,6 +442,40 @@ FORBIDDEN_PAIRS: frozenset[tuple[str, str]] = frozenset(
         ("lifecycle", "governance"),
         ("monitoring", "governance"),
         ("governance", "monitoring"),
+        # --- Gen II W6: nothing below the facade imports forecasting, and it
+        # stays independent of the other Gen II engines in both directions. ---
+        ("core", "forecasting"),
+        ("ingestion", "forecasting"),
+        ("transform", "forecasting"),
+        ("contracts", "forecasting"),
+        ("preprocessing", "forecasting"),
+        ("profiling", "forecasting"),
+        ("statistics", "forecasting"),
+        ("models", "forecasting"),
+        ("training", "forecasting"),
+        ("evaluation", "forecasting"),
+        ("evidence", "forecasting"),
+        ("prediction", "forecasting"),
+        ("trends", "forecasting"),
+        ("segmentation", "forecasting"),
+        ("visualization", "forecasting"),
+        ("schemas", "forecasting"),
+        ("security", "forecasting"),
+        ("benchmark", "forecasting"),
+        ("validation", "forecasting"),
+        ("optimization", "forecasting"),
+        ("explain", "forecasting"),
+        ("diagnostics", "forecasting"),
+        ("lifecycle", "forecasting"),
+        ("monitoring", "forecasting"),
+        ("governance", "forecasting"),
+        ("forecasting", "validation"),
+        ("forecasting", "optimization"),
+        ("forecasting", "explain"),
+        ("forecasting", "diagnostics"),
+        ("forecasting", "lifecycle"),
+        ("forecasting", "monitoring"),
+        ("forecasting", "governance"),
     }
 )
 
@@ -507,6 +547,7 @@ ALLOWED_DEPENDENCIES: dict[str, frozenset[str]] = {
             "lifecycle",
             "monitoring",
             "governance",
+            "forecasting",
         }
     ),
     "optimization": frozenset(
@@ -560,6 +601,7 @@ ALLOWED_DEPENDENCIES: dict[str, frozenset[str]] = {
     "governance": frozenset(
         {"core", "evidence", "lifecycle", "profiling", "training"}
     ),
+    "forecasting": frozenset({"core", "evidence", "statistics", "trends"}),
     "validation": frozenset(
         {
             "core",
