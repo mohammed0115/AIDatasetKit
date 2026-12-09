@@ -241,7 +241,22 @@ class TestCopiesOfTrainingRows:
 class TestNoOtherRouteExists:
     @pytest.mark.parametrize(
         "name",
-        ["tune", "grid_search", "cross_validate", "select_threshold", "optimize_threshold"],
+        ["tune", "grid_search", "select_threshold", "optimize_threshold"],
     )
     def test_the_facade_has_no_search(self, name):
         assert not hasattr(AIDataFacade, name)
+
+    def test_cross_validation_cannot_reach_the_test_frame(self):
+        """Gen II W1 added ``cross_validate`` as a stateless delegate.
+
+        It scores only the frame passed to it (a required argument) and reads
+        no session attribute, so the external test frame cannot reach it
+        through the facade. The no-state rule itself is pinned by
+        tests/unit/test_g2_w1_facade_delegates.py.
+        """
+        import inspect
+
+        parameters = inspect.signature(AIDataFacade.cross_validate).parameters
+        frame = parameters["frame"]
+        assert frame.default is inspect.Parameter.empty
+        assert "self._" not in inspect.getsource(AIDataFacade.cross_validate)
