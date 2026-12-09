@@ -291,10 +291,12 @@ def test_every_trial_used_the_same_folds() -> None:
 
 
 def _stable(payload: dict) -> dict:
-    """The result without wall-clock fields (and the Pareto set they feed)."""
+    """The result without wall-clock fields and what they feed (the Pareto set,
+    and the next step that counts it)."""
     if isinstance(payload, dict):
         return {k: _stable(v) for k, v in payload.items()
-                if k not in {"seconds", "fit_seconds", "elapsed_seconds", "pareto"}}
+                if k not in {"seconds", "fit_seconds", "elapsed_seconds", "pareto",
+                             "next_steps"}}
     if isinstance(payload, list):
         return [_stable(v) for v in payload]
     return payload
