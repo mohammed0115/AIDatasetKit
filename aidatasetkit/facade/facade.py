@@ -20,8 +20,10 @@ of the previous one. Those are the failures a session object exists to prevent.
 There is no ``run()``, no ``auto()``, no ``best_model()``. Comparison ranks;
 choosing is a person's job, and a facade that quietly trained rank one would be
 teaching that the ranking is an answer rather than a measurement. There is no
-tuning, no cross-validation, and no persistence -- those are absent from the
-library, and a convenience method cannot conjure them.
+tuning and no persistence -- those are absent from the library, and a
+convenience method cannot conjure them. Cross-validation (Gen II) is a stateless
+delegate to :mod:`aidatasetkit.validation`: it takes a frame and touches no
+session state, so it can never see the external test frame.
 
 .. rubric:: The escape hatch
 
@@ -119,6 +121,11 @@ if TYPE_CHECKING:  # parameter and result types of the delegates (ARCH-004); imp
     from aidatasetkit.transform.scaling import FittedTableScaler
     from aidatasetkit.transform.types import TransformLimits, TransformResult
     from aidatasetkit.transform.validated_join import ValidatedJoinResult
+    from aidatasetkit.validation.types import (
+        CrossValidationResult,
+        Strategy,
+        ValidationRecommendation,
+    )
     from aidatasetkit.trends.compare import ComparisonResult as PeriodComparisonResult
     from aidatasetkit.trends.cross_dataset_compare import CrossDatasetCompareResult
     from aidatasetkit.trends.dataset_compare import DatasetComparisonResult
@@ -1154,6 +1161,68 @@ class AIDataFacade:
         from aidatasetkit.statistics import mann_whitney_u
 
         return mann_whitney_u(a, b, alternative=alternative, nan_policy=nan_policy)
+
+    def cross_validate(
+        self,
+        frame: pd.DataFrame,
+        *,
+        target: str,
+        model: Any,
+        strategy: Strategy | str = "auto",
+        n_splits: int | None = None,
+        n_repeats: int | None = None,
+        group_column: str | None = None,
+        time_column: str | None = None,
+        task: TaskType | str | None = None,
+        positive_label: Any = UNRESOLVED,
+        model_params: dict[str, Any] | None = None,
+        metrics: Sequence[str] | None = None,
+        config: KitConfig | None = None,
+        preprocessing_config: PreprocessingConfig | None = None,
+    ) -> CrossValidationResult:
+        """Delegate to :func:`~aidatasetkit.validation.cross_validate` (G2-VAL-01..09)."""
+        from aidatasetkit.validation import cross_validate
+
+        return cross_validate(
+            frame,
+            target=target,
+            model=model,
+            strategy=strategy,
+            n_splits=n_splits,
+            n_repeats=n_repeats,
+            group_column=group_column,
+            time_column=time_column,
+            task=task,
+            positive_label=positive_label,
+            model_params=model_params,
+            metrics=metrics,
+            config=config,
+            preprocessing_config=preprocessing_config,
+        )
+
+    def recommend_validation(
+        self,
+        frame: pd.DataFrame,
+        target: str,
+        *,
+        time_column: str | None = None,
+        group_column: str | None = None,
+        task: TaskType | str | None = None,
+        positive_label: Any = UNRESOLVED,
+        config: KitConfig | None = None,
+    ) -> ValidationRecommendation:
+        """Delegate to :func:`~aidatasetkit.validation.recommend_validation` (G2-GUI-02)."""
+        from aidatasetkit.validation import recommend_validation
+
+        return recommend_validation(
+            frame,
+            target,
+            time_column=time_column,
+            group_column=group_column,
+            task=task,
+            positive_label=positive_label,
+            config=config,
+        )
 
     def build_eda_report(
         self,
@@ -2243,8 +2312,10 @@ class AIDataFacade:
         fitting a preprocessor (fitted on the training side of the split), not in
         comparison or ranking (validation rows only), not in selection (a
         person's choice from that ranking), and not in fitting the estimator.
-        The library performs no hyperparameter search, no threshold search and
-        no cross-validation, so there is no other route by which it could.
+        The library performs no hyperparameter search and no threshold search,
+        and :meth:`cross_validate` is stateless -- it scores only the frame it
+        is handed and never reads the session's test frame -- so there is no
+        other route by which it could.
 
         **Calling this freezes the experiment.** A score seen on the test rows
         that could still send you back to compare, select or retrain would make

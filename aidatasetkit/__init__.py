@@ -39,6 +39,12 @@ except PackageNotFoundError:  # pragma: no cover - source checkout without insta
 getLogger(__name__).addHandler(NullHandler())
 
 
+#: Names resolved lazily from :mod:`aidatasetkit.validation` (Gen II, W1).
+_LAZY_VALIDATION: frozenset[str] = frozenset(
+    {"CrossValidationResult", "ValidationRecommendation", "cross_validate", "recommend_validation"}
+)
+
+
 def __getattr__(name: str):
     """Resolve the high-level entry point on first use, not on import.
 
@@ -61,6 +67,16 @@ def __getattr__(name: str):
         from aidatasetkit.profiling.context import DomainRule
 
         return DomainRule
+    if name in _LAZY_VALIDATION:
+        # Gen II validation engine: reaches scikit-learn and SciPy, so it is
+        # resolved on first use for the same reason as the facade.
+        import importlib
+
+        return getattr(importlib.import_module("aidatasetkit.validation"), name)
+    if name == "Guidance":
+        from aidatasetkit.evidence.guidance import Guidance
+
+        return Guidance
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
@@ -80,8 +96,10 @@ __all__ = [
     "Backend",
     "ColumnKind",
     "ColumnKinds",
+    "CrossValidationResult",
     "DomainRule",
     "Estimator",
+    "Guidance",
     "Interpretability",
     "KitConfig",
     "KitLimits",
@@ -91,7 +109,10 @@ __all__ = [
     "Severity",
     "TargetProfile",
     "TaskType",
+    "ValidationRecommendation",
     "__version__",
+    "cross_validate",
     "detect_column_kinds",
+    "recommend_validation",
     "to_float_array",
 ]

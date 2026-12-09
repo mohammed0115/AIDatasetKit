@@ -89,6 +89,9 @@ DELEGATES: dict[str, tuple[str, str, frozenset[str]]] = {
     "split_multi_value": ("aidatasetkit.transform", "split_multi_value", frozenset()),
     "multi_value_frequencies": ("aidatasetkit.transform", "multi_value_frequencies", frozenset()),
     "refuse_postgresql": ("aidatasetkit.ingestion", "refuse_postgresql", frozenset()),
+    # Gen II W1: validation engine delegates.
+    "cross_validate": ("aidatasetkit.validation", "cross_validate", frozenset()),
+    "recommend_validation": ("aidatasetkit.validation", "recommend_validation", frozenset()),
 }
 
 #: Public methods that call a library function but are deliberately not a

@@ -76,6 +76,10 @@ LAYERS: dict[str, int] = {
     "prediction": 4,
     "cli": 6,
     "facade": 5,
+    # Gen II validation engine (E10, G2-ISO-01): composes training, evaluation,
+    # statistics and evidence through their public functions. It sits above
+    # every package it uses and below nothing but the facade and the CLI.
+    "validation": 5,
     # Measurement harness may call any analytical layer; nothing imports it.
     "benchmark": 6,
 }
@@ -245,6 +249,27 @@ FORBIDDEN_PAIRS: frozenset[tuple[str, str]] = frozenset(
         ("training", "segmentation"),
         ("evaluation", "segmentation"),
         ("prediction", "segmentation"),
+        # --- Gen II, G2-ISO-01: nothing below the facade imports validation. ---
+        # Validation orchestrates training and evaluation; a lower layer that
+        # imported it would make the estimate a dependency of what it measures.
+        ("core", "validation"),
+        ("ingestion", "validation"),
+        ("transform", "validation"),
+        ("contracts", "validation"),
+        ("preprocessing", "validation"),
+        ("profiling", "validation"),
+        ("statistics", "validation"),
+        ("models", "validation"),
+        ("training", "validation"),
+        ("evaluation", "validation"),
+        ("evidence", "validation"),
+        ("prediction", "validation"),
+        ("trends", "validation"),
+        ("segmentation", "validation"),
+        ("visualization", "validation"),
+        ("schemas", "validation"),
+        ("security", "validation"),
+        ("benchmark", "validation"),
     }
 )
 
@@ -308,7 +333,20 @@ ALLOWED_DEPENDENCIES: dict[str, frozenset[str]] = {
             "training",
             "transform",
             "trends",
+            "validation",
             "visualization",
+        }
+    ),
+    "validation": frozenset(
+        {
+            "core",
+            "evaluation",
+            "evidence",
+            "models",
+            "preprocessing",
+            "profiling",
+            "statistics",
+            "training",
         }
     ),
     "cli": frozenset(
@@ -594,3 +632,37 @@ def test_the_import_graph_is_acyclic() -> None:
 
     for module in sorted(graph):
         walk(module, ())
+
+
+#: Packages that must never import the Gen II validation engine (G2-ISO-01).
+LOWER_THAN_VALIDATION = (
+    "core", "ingestion", "transform", "contracts", "preprocessing", "profiling",
+    "statistics", "models", "training", "evaluation",
+)
+
+
+@pytest.mark.parametrize("package", LOWER_THAN_VALIDATION)
+def test_no_lower_layer_imports_validation(package: str) -> None:
+    """G2-ISO-01: validation sits above what it measures, and only above it.
+
+    Checked two ways: the pair is declared forbidden (so a future edit of the
+    tables cannot quietly allow it), and no module of ``package`` imports it.
+    """
+    assert (package, "validation") in FORBIDDEN_PAIRS
+    assert LAYERS[package] <= LAYERS["validation"]
+    offenders = [
+        f"{path.relative_to(PACKAGE_ROOT)} imports {module}"
+        for path in (PACKAGE_ROOT / package).rglob("*.py")
+        for module in _imported_modules(path)
+        if _component_from_module(module) == "validation"
+    ]
+    assert not offenders, offenders
+
+
+def test_the_validation_layer_rule_catches_a_violation(tmp_path: Path) -> None:
+    """Guards the check itself: an import of validation from training is caught."""
+    probe = tmp_path / "probe.py"
+    probe.write_text("from aidatasetkit.validation import cross_validate\n", encoding="utf-8")
+    targets = {_component_from_module(module) for module in _imported_modules(probe)}
+    assert "validation" in targets
+    assert ("training", "validation") in FORBIDDEN_PAIRS
