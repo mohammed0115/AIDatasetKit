@@ -1,7 +1,7 @@
 # AIDatasetKit — Current System Baseline (Generation I → Generation II)
 
 Status: **DRAFT — Phase A0 (Discovery), day 1.** Read-only analysis; no source change.
-Measured on: 2026-12-09, worktree from `origin/main` @ `874cfe7`.
+Measured on: 2026-12-09, worktree from `origin/main` @ `5964a94` (PR #1 and #2 merged 2026-12-09).
 Source of truth for certification: `docs/cto/CERTIFICATION_STATUS_REGISTER.csv`.
 This file records facts only. Judgements and gaps live in `SCIENTIFIC_GAP_ANALYSIS.md` (pending).
 
@@ -9,10 +9,10 @@ This file records facts only. Judgements and gaps live in `SCIENTIFIC_GAP_ANALYS
 
 | Item | Value | Evidence |
 |---|---|---|
-| `main` | `874cfe7` | `git rev-parse origin/main` |
+| `main` | `5964a94` (fast-forward of PR #1 + #2, 2026-12-09) | `git rev-parse origin/main` |
 | CI on `main` | success (run 47505223232, 2026-12-05) | `gh run list --branch main` |
 | Last tag | `v0.1.0a1` on `c6a4c4f` (alpha, not on PyPI) | `CHANGELOG.md` |
-| Open PRs | #1 `fix/consumer-feedback-1` (7db175d), #2 `fix/consumer-feedback-2` (5964a94), both CI-green, awaiting owner merge | `gh pr list` |
+| Open PRs | none (#1 and #2 merged 2026-12-09 by owner decision, CI green on the exact head SHA) | `gh pr list` |
 | Independent review | R8 by a non-Claude model: ACCEPT_WITH_FINDINGS; RV8-001/002 fixed | `docs/evidence/remediation/` |
 
 ## 2. Certified capability baseline (Generation I scope)
