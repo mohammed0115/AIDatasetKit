@@ -68,6 +68,12 @@ def native_importance(result: TrainingResult, *, level: Level | str = Level.ORIG
         method = ExplanationMethod.IMPURITY
         magnitude = np.asarray(estimator.feature_importances_, dtype="float64")
         signed_row = None
+    elif hasattr(estimator, "calibrated_classifiers_"):
+        raise ExplanationError(
+            f"This {result.model_name!r} is a calibrated ensemble of several fitted copies, "
+            "with no single set of native importances. Read them from the uncalibrated "
+            "model (CalibratedModel.uncalibrated), or use permutation_importance."
+        )
     else:
         raise ExplanationError(
             f"{result.model_name!r} exposes neither coef_ nor feature_importances_, so "
