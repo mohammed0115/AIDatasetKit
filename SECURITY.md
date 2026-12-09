@@ -73,7 +73,7 @@ Load model files only from sources you trust, as you would run their code.
 - Optional extras have security floors, not only tested floors: `pyarrow>=17.0.0`
   (`parquet`; CVE-2024-52338), `lightgbm>=4.6.0` (`boosting`, reserved;
   PYSEC-2024-231) and `skops>=0.13.0` (`persistence`; GHSA-m7f4-hrc6-fwg3,
-  GHSA-4v6w-xpmh-gfgp, GHSA-378x-6p4f-8jgm). Advisory feeds also list pyarrow 15.0.0 through 23.0.0 under
+  GHSA-4v6w-xpmh-gfgp, GHSA-378x-6p4f-8jgm, GHSA-q49c-6v6g-wgq3; checked on OSV 2026-12-09). Advisory feeds also list pyarrow 15.0.0 through 23.0.0 under
   CVE-2026-25087; the advisory states the affected IPC pre-buffering path is
   not exposed in the Python bindings. Install a current pyarrow anyway when
   reading untrusted Parquet or Feather files.
