@@ -267,5 +267,25 @@ class KitConfig:
         return dataclasses.replace(self, **changes)
 
     def to_dict(self) -> dict[str, Any]:
-        """Return a JSON-serialisable mapping of every configured value."""
-        return dataclasses.asdict(self)
+        """Return a JSON-serialisable mapping of every configured value.
+
+        Settings added after the artifact's config fingerprint was fixed
+        (:data:`_RECORDED_WHEN_CHANGED`) appear only when they differ from
+        their default, so a default run keeps its fingerprint (the rule of
+        NEW-CF-004); ``KitConfig(**config.to_dict())`` still round-trips.
+        """
+        values = dataclasses.asdict(self)
+        for name in _RECORDED_WHEN_CHANGED:
+            if values[name] == _DEFAULTS[name]:
+                del values[name]
+        return values
+
+
+#: Settings recorded only when changed (D-111, W9): the leakage grouping thresholds.
+_RECORDED_WHEN_CHANGED: tuple[str, ...] = (
+    "leakage_group_min_features",
+    "leakage_group_min_share",
+)
+_DEFAULTS: dict[str, Any] = {
+    field.name: field.default for field in dataclasses.fields(KitConfig)
+}

@@ -30,6 +30,11 @@ PACKAGE_ROOT = Path(aidatasetkit.__file__).parent
 #: (file, enclosing function) -> list of (dropna, sort) per groupby call, in
 #: source order. "default" means the argument is not passed.
 POLICY: dict[tuple[str, str], list[tuple[str, str]]] = {
+    # W9 (D-110/D-111): split names per group (keys never null after the
+    # notna filter; order irrelevant), and the class each repeated feature
+    # value pins (null feature values are not evidence, so dropped).
+    ("interop/records.py", "_groups_across_splits"): [("default", "False")],
+    ("profiling/checks.py", "_is_weak_determinism"): [("True", "default")],
     # Key cardinality: null keys are a group of their own, order as found.
     ("contracts/discovery.py", "_score_pair"): [("False", "False"), ("False", "False")],
     ("contracts/relationship.py", "validate_relationship"): [

@@ -225,3 +225,13 @@ def test_the_result_is_deterministic() -> None:
     first = [i.to_dict() for i in _issues(_descriptors(30))]
     second = [i.to_dict() for i in _issues(_descriptors(30))]
     assert first == second
+
+
+def test_the_new_thresholds_keep_default_fingerprints() -> None:
+    """Recorded only when changed (NEW-CF-004 rule), so default audits keep their identity."""
+    assert "leakage_group_min_features" not in KitConfig().to_dict()
+    changed = KitConfig(leakage_group_min_features=25, leakage_group_min_share=0.5)
+    recorded = changed.to_dict()
+    assert recorded["leakage_group_min_features"] == 25
+    assert recorded["leakage_group_min_share"] == 0.5
+    assert KitConfig(**recorded) == changed and KitConfig(**KitConfig().to_dict()) == KitConfig()

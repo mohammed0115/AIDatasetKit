@@ -742,7 +742,8 @@ class RecordsFrame:
             return 0
         assigned = self._rows.loc[self._rows[self.split_column].notna(),
                                   [self.group_column, self.split_column]]
-        spread = assigned.groupby(self.group_column, sort=False)[self.split_column].nunique()
+        spread = assigned.groupby(self.group_column, observed=True, sort=False)[
+            self.split_column].nunique()
         return int((spread > 1).sum())
 
     def split_frames(self) -> dict[str, pd.DataFrame]:
