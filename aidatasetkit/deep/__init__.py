@@ -20,7 +20,11 @@ What it does:
 * checkpoints (``torch.save``, read back with ``weights_only=True``) and resume
   equal to an uninterrupted run -- G2-DL-03;
 * through the scikit-learn contract, use by ``cross_validate``, ``tune``,
-  ``permutation_importance`` and ``calibration_report`` unchanged -- G2-DL-04.
+  ``permutation_importance`` and ``calibration_report`` unchanged -- G2-DL-04;
+* :func:`flatten_batch` / :func:`batch_targets`: samples handed over by another
+  library as an ``interop.TensorBatch`` (with a ``DatasetReference``) become
+  MLP rows, without importing any image, audio or text library -- G2-INT-01,
+  Scenario D (W9).
 
 What it does not do:
 
@@ -33,7 +37,8 @@ What it does not do:
 
 PyTorch is the optional extra ``deep``; it is imported only when a network is
 trained or used, and its absence raises ``MissingDependencyError`` naming
-``pip install 'aidatasetkit[deep]'``. Only ``models`` imports this package.
+``pip install 'aidatasetkit[deep]'``. Only ``models`` and the capability
+registry import this package; it imports ``core`` and ``interop`` (W9).
 """
 
 from aidatasetkit.deep._backend import INSTALL_HINT, require_torch
@@ -48,6 +53,7 @@ from aidatasetkit.deep.history import (
     TrainingHistory,
 )
 from aidatasetkit.deep.settings import DEFAULTS, MLPSettings
+from aidatasetkit.deep.tensors import batch_targets, flatten_batch
 
 __all__ = [
     "CHECKPOINT_FORMAT",
@@ -61,6 +67,8 @@ __all__ = [
     "TorchMLPClassifier",
     "TorchMLPRegressor",
     "TrainingHistory",
+    "batch_targets",
     "estimate_megabytes",
+    "flatten_batch",
     "require_torch",
 ]

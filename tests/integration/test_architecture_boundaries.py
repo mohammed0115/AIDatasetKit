@@ -57,14 +57,20 @@ LAYERS: dict[str, int] = {
     # Declared schema contracts for one table. Validates frames; never mutates
     # them and never reaches into evidence.
     "contracts": 1,
+    # Gen II interop contracts (E16, W9, G2-INT-01): the DatasetReference /
+    # TensorBatch protocols, records with a role schema and alignment by sample
+    # id. Data layer (L02); it imports core only, and only deep (to consume a
+    # TensorBatch) and the capability registry import it (D-110).
+    "interop": 1,
     "profiling": 2,
     "preprocessing": 3,
     "models": 3,
     # Gen II deep learning (E08, W7): sklearn-compatible MLP estimators and the
     # PyTorch training runtime (lazy torch). Beside models, in the learning
     # layer of GEN2_ARCHITECTURE §3, because models registers the MLP and may
-    # not reach up a layer; it imports core only (guidance from core.guidance)
-    # and only models imports it (D-105).
+    # not reach up a layer; it imports core (guidance from core.guidance) and,
+    # since W9, interop (to consume a TensorBatch, D-110); only models and the
+    # capability registry import it (D-105).
     "deep": 3,
     "visualization": 3,
     # Evidence reads every layer below it and is read by none of them. That is
@@ -560,6 +566,20 @@ FORBIDDEN_PAIRS: frozenset[tuple[str, str]] = frozenset(
             "validation", "optimization", "explain", "diagnostics", "lifecycle",
             "monitoring", "governance", "forecasting", "facade", "benchmark",
             "capabilities")),
+        # --- Gen II W9: interop imports nothing but core; only deep and the
+        # capability registry import it (D-110). ---
+        *(("interop", component) for component in (
+            "schemas", "security", "statistics", "ingestion", "contracts", "profiling",
+            "preprocessing", "models", "deep", "visualization", "evidence", "transform",
+            "trends", "segmentation", "training", "evaluation", "prediction", "validation",
+            "optimization", "explain", "diagnostics", "lifecycle", "monitoring",
+            "governance", "forecasting", "capabilities", "orchestration")),
+        *((component, "interop") for component in (
+            "core", "schemas", "security", "statistics", "ingestion", "contracts",
+            "profiling", "preprocessing", "models", "visualization", "evidence",
+            "transform", "trends", "segmentation", "training", "evaluation", "prediction",
+            "validation", "optimization", "explain", "diagnostics", "lifecycle",
+            "monitoring", "governance", "forecasting", "orchestration")),
         *(("orchestration", component) for component in (
             "schemas", "security", "statistics", "ingestion", "contracts", "profiling",
             "preprocessing", "models", "deep", "visualization", "evidence", "transform",
@@ -606,7 +626,8 @@ ALLOWED_DEPENDENCIES: dict[str, frozenset[str]] = {
     "profiling": frozenset({"core", "ingestion", "statistics"}),
     "preprocessing": frozenset({"core"}),
     "models": frozenset({"core", "deep"}),
-    "deep": frozenset({"core"}),
+    "deep": frozenset({"core", "interop"}),
+    "interop": frozenset({"core"}),
     "visualization": frozenset({"core", "profiling", "statistics"}),
     "evidence": frozenset({"contracts", "core", "ingestion", "profiling"}),
     "transform": frozenset({"contracts", "core", "statistics"}),
@@ -713,6 +734,7 @@ ALLOWED_DEPENDENCIES: dict[str, frozenset[str]] = {
             "explain",
             "forecasting",
             "governance",
+            "interop",
             "lifecycle",
             "models",
             "monitoring",

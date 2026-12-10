@@ -1,0 +1,352 @@
+{
+  "schema": "aiaudiokit.records",
+  "schema_version": "1.0.0",
+  "producer": {
+    "name": "aiaudiokit",
+    "version": "0.0.0+fixture"
+  },
+  "index_fingerprint": "d50d6056b6fd0a71475665564e74c7c2bc52ddcd6909292f6e70d15d005b0b73",
+  "rows": 30,
+  "files": {
+    "csv": {
+      "name": "records.csv",
+      "sha256": "fbccada52e5141b1729ae6ef47fba6d04a659c155440493072136437972301d5",
+      "bytes": 10023
+    },
+    "parquet": null
+  },
+  "csv": {
+    "encoding": "utf-8",
+    "delimiter": ",",
+    "quotechar": "\"",
+    "line_terminator": "\n",
+    "header": true,
+    "null": "",
+    "true": "true",
+    "false": "false",
+    "text_escape": {
+      "applies_to": "string columns",
+      "prefixes": [
+        "=",
+        "+",
+        "-",
+        "@",
+        "\t",
+        "\r"
+      ],
+      "mark": "'",
+      "rule": "a string cell starting with one of prefixes or with mark is written with mark in front; readers remove one leading mark"
+    }
+  },
+  "columns": [
+    {
+      "name": "audio_id",
+      "role": "id",
+      "dtype": "string",
+      "nullable": false,
+      "description": "SHA-256 of the file bytes",
+      "family": null,
+      "normalisation": null
+    },
+    {
+      "name": "relpath",
+      "role": "path",
+      "dtype": "string",
+      "nullable": false,
+      "description": "file relative to the dataset root",
+      "family": null,
+      "normalisation": null
+    },
+    {
+      "name": "label",
+      "role": "target",
+      "dtype": "string",
+      "nullable": true,
+      "description": "label of the file",
+      "family": null,
+      "normalisation": null
+    },
+    {
+      "name": "split",
+      "role": "split",
+      "dtype": "string",
+      "nullable": true,
+      "description": "split of the file",
+      "family": null,
+      "normalisation": null
+    },
+    {
+      "name": "group_id",
+      "role": "group",
+      "dtype": "string",
+      "nullable": false,
+      "description": "near-duplicate and declared group",
+      "family": null,
+      "normalisation": null
+    },
+    {
+      "name": "feat.spectral.b0",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "band energy",
+      "family": "spectral",
+      "normalisation": "dB, standardised"
+    },
+    {
+      "name": "feat.spectral.b1",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "band energy",
+      "family": "spectral",
+      "normalisation": "dB, standardised"
+    },
+    {
+      "name": "feat.spectral.b2",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "band energy",
+      "family": "spectral",
+      "normalisation": "dB, standardised"
+    },
+    {
+      "name": "feat.spectral.b3",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "band energy",
+      "family": "spectral",
+      "normalisation": "dB, standardised"
+    },
+    {
+      "name": "feat.spectral.b4",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "band energy",
+      "family": "spectral",
+      "normalisation": "dB, standardised"
+    },
+    {
+      "name": "feat.spectral.b5",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "band energy",
+      "family": "spectral",
+      "normalisation": "dB, standardised"
+    },
+    {
+      "name": "feat.spectral.b6",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "band energy",
+      "family": "spectral",
+      "normalisation": "dB, standardised"
+    },
+    {
+      "name": "feat.spectral.b7",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "band energy",
+      "family": "spectral",
+      "normalisation": "dB, standardised"
+    },
+    {
+      "name": "feat.mfcc.c00",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "MFCC mean",
+      "family": "mfcc",
+      "normalisation": "standardised"
+    },
+    {
+      "name": "feat.mfcc.c01",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "MFCC mean",
+      "family": "mfcc",
+      "normalisation": "standardised"
+    },
+    {
+      "name": "feat.mfcc.c02",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "MFCC mean",
+      "family": "mfcc",
+      "normalisation": "standardised"
+    },
+    {
+      "name": "feat.mfcc.c03",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "MFCC mean",
+      "family": "mfcc",
+      "normalisation": "standardised"
+    },
+    {
+      "name": "feat.mfcc.c04",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "MFCC mean",
+      "family": "mfcc",
+      "normalisation": "standardised"
+    },
+    {
+      "name": "feat.mfcc.c05",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "MFCC mean",
+      "family": "mfcc",
+      "normalisation": "standardised"
+    },
+    {
+      "name": "feat.mfcc.c06",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "MFCC mean",
+      "family": "mfcc",
+      "normalisation": "standardised"
+    },
+    {
+      "name": "feat.mfcc.c07",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "MFCC mean",
+      "family": "mfcc",
+      "normalisation": "standardised"
+    },
+    {
+      "name": "feat.mfcc.c08",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "MFCC mean",
+      "family": "mfcc",
+      "normalisation": "standardised"
+    },
+    {
+      "name": "feat.mfcc.c09",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "MFCC mean",
+      "family": "mfcc",
+      "normalisation": "standardised"
+    },
+    {
+      "name": "feat.mfcc.c10",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "MFCC mean",
+      "family": "mfcc",
+      "normalisation": "standardised"
+    },
+    {
+      "name": "feat.mfcc.c11",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "MFCC mean",
+      "family": "mfcc",
+      "normalisation": "standardised"
+    },
+    {
+      "name": "status",
+      "role": "qa",
+      "dtype": "string",
+      "nullable": false,
+      "description": "QA status",
+      "family": null,
+      "normalisation": null
+    },
+    {
+      "name": "quality_verdict",
+      "role": "qa",
+      "dtype": "string",
+      "nullable": true,
+      "description": "pass or fail",
+      "family": null,
+      "normalisation": null
+    },
+    {
+      "name": "snr_db",
+      "role": "qa",
+      "dtype": "float64",
+      "nullable": true,
+      "description": "estimated SNR, dB",
+      "family": null,
+      "normalisation": null
+    },
+    {
+      "name": "sample_rate",
+      "role": "meta",
+      "dtype": "int64",
+      "nullable": false,
+      "description": "sample rate in Hz",
+      "family": null,
+      "normalisation": null
+    },
+    {
+      "name": "duration_s",
+      "role": "meta",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "duration in seconds",
+      "family": null,
+      "normalisation": null
+    },
+    {
+      "name": "transcript",
+      "role": "meta",
+      "dtype": "string",
+      "nullable": true,
+      "description": "speech-to-text output, never a feature",
+      "family": null,
+      "normalisation": null
+    }
+  ],
+  "feature_families": [
+    {
+      "name": "spectral",
+      "dims": 8,
+      "description": "band energies",
+      "normalisation": "dB, standardised"
+    },
+    {
+      "name": "mfcc",
+      "dims": 12,
+      "description": "MFCC means",
+      "normalisation": "standardised"
+    }
+  ],
+  "settings": {
+    "features": [
+      "spectral",
+      "mfcc"
+    ]
+  },
+  "excluded": {},
+  "index_truncated": false,
+  "qa_truncated": false,
+  "guidance": {
+    "summary": "Synthetic fixture; no real samples.",
+    "caveats": [],
+    "next_steps": []
+  },
+  "caveats": [],
+  "next_steps": []
+}

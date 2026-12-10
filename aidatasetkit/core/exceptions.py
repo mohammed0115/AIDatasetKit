@@ -93,6 +93,11 @@ __all__ = [
     "PlanError",
     "PlanValidationError",
     "ApprovalError",
+    "InteropError",
+    "RecordsSchemaError",
+    "UnknownRoleError",
+    "RecordsIntegrityError",
+    "AlignmentError",
     "WorkflowStateError",
     "PredictionValidationError",
 ]
@@ -856,6 +861,59 @@ class ApprovalError(PlanError):
     Raised before any step runs: a gated step that no approval names, an
     approval given for another version of the plan (its hash differs), or an
     approval record that was edited after it was issued.
+    """
+
+
+class InteropError(ValidationError):
+    """Data handed over by another library was refused (Gen II, W9, ``aidatasetkit.interop``).
+
+    Raised for an object that does not satisfy a protocol it is passed as
+    (``DatasetReference``, ``TensorBatch``), and for records whose content
+    contradicts their schema. A subclass of ``ValueError`` through
+    :class:`ValidationError`.
+    """
+
+
+class RecordsSchemaError(InteropError):
+    """A records schema (the ``schema.json`` sidecar) or its CSV was refused (Gen II, W9).
+
+    Raised for a sidecar that is not a records schema, an unsupported schema
+    version, a column without a name, role or known dtype, a role that may
+    appear once appearing twice, a CSV header that differs from the declared
+    columns, or a cell that cannot be read as its declared dtype.
+    """
+
+
+class UnknownRoleError(RecordsSchemaError):
+    """A records schema gives a column a role outside the closed set (Gen II, W9).
+
+    The roles are ``id``, ``path``, ``target``, ``group``, ``split``,
+    ``feature``, ``qa`` and ``meta``. An unknown role is refused rather than
+    guessed, because a guess could put a label or a QA verdict among the model
+    inputs. ``column`` and ``role`` name the offending entry.
+    """
+
+    def __init__(self, message: str, *, column: str, role: object) -> None:
+        self.column = column
+        self.role = role
+        super().__init__(message)
+
+
+class RecordsIntegrityError(RecordsSchemaError):
+    """A records CSV does not match the fingerprint or row count its schema records.
+
+    The sidecar written by the producing library holds the SHA-256 and the row
+    count of the CSV; a difference means the CSV was edited or replaced after
+    the schema was written (Gen II, W9).
+    """
+
+
+class AlignmentError(InteropError):
+    """Samples of several modalities could not be aligned by sample id (Gen II, W9).
+
+    Raised for a repeated sample id inside one modality, an empty or invalid
+    id, no shared sample, a missing sample when completeness was required, or a
+    split assignment that puts one sample or one group on two sides.
     """
 
 

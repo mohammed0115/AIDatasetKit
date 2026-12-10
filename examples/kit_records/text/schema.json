@@ -1,0 +1,396 @@
+{
+  "schema": "aitextkit.records",
+  "schema_version": "1.0.0",
+  "producer": {
+    "name": "aitextkit",
+    "version": "0.0.0+fixture"
+  },
+  "index_fingerprint": "a4d54b1783e5883b0397e9538224b328c616cf63d958f64f90a29853d906097c",
+  "rows": 40,
+  "files": {
+    "csv": {
+      "name": "records.csv",
+      "sha256": "c752279ecf6a784a4620847465542fe3dc7a181bca3ef6b3707aeaa41b729d82",
+      "bytes": 13206
+    },
+    "parquet": null
+  },
+  "csv": {
+    "encoding": "utf-8",
+    "delimiter": ",",
+    "quotechar": "\"",
+    "line_terminator": "\n",
+    "header": true,
+    "null": "",
+    "true": "true",
+    "false": "false",
+    "text_escape": {
+      "applies_to": "string columns",
+      "prefixes": [
+        "=",
+        "+",
+        "-",
+        "@",
+        "\t",
+        "\r"
+      ],
+      "mark": "'",
+      "rule": "a string cell starting with one of prefixes or with mark is written with mark in front; readers remove one leading mark"
+    }
+  },
+  "columns": [
+    {
+      "name": "text_id",
+      "role": "id",
+      "dtype": "string",
+      "nullable": false,
+      "description": "SHA-256 of the text in NFC",
+      "family": null,
+      "normalisation": null
+    },
+    {
+      "name": "ref",
+      "role": "path",
+      "dtype": "string",
+      "nullable": false,
+      "description": "row holding the text",
+      "family": null,
+      "normalisation": null
+    },
+    {
+      "name": "label",
+      "role": "target",
+      "dtype": "string",
+      "nullable": true,
+      "description": "label of the row (empty: unlabelled)",
+      "family": null,
+      "normalisation": null
+    },
+    {
+      "name": "split",
+      "role": "split",
+      "dtype": "string",
+      "nullable": true,
+      "description": "split of the row",
+      "family": null,
+      "normalisation": null
+    },
+    {
+      "name": "group_id",
+      "role": "group",
+      "dtype": "string",
+      "nullable": false,
+      "description": "duplicate cluster and declared group",
+      "family": null,
+      "normalisation": null
+    },
+    {
+      "name": "feat.length.log_chars",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "length",
+      "family": "length",
+      "normalisation": "log1p"
+    },
+    {
+      "name": "feat.length.log_words",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "length",
+      "family": "length",
+      "normalisation": "log1p"
+    },
+    {
+      "name": "feat.length.log_lines",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "length",
+      "family": "length",
+      "normalisation": "log1p"
+    },
+    {
+      "name": "feat.length.mean_word_chars",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "length",
+      "family": "length",
+      "normalisation": "log1p"
+    },
+    {
+      "name": "feat.script.arabic_share",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "script shares",
+      "family": "script",
+      "normalisation": "0-1"
+    },
+    {
+      "name": "feat.script.latin_share",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "script shares",
+      "family": "script",
+      "normalisation": "0-1"
+    },
+    {
+      "name": "feat.script.other_share",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "script shares",
+      "family": "script",
+      "normalisation": "0-1"
+    },
+    {
+      "name": "feat.script.diacritic_ratio",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "script shares",
+      "family": "script",
+      "normalisation": "0-1"
+    },
+    {
+      "name": "feat.ngram.000",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "hashed character n-grams",
+      "family": "ngram",
+      "normalisation": "L2-normalised"
+    },
+    {
+      "name": "feat.ngram.001",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "hashed character n-grams",
+      "family": "ngram",
+      "normalisation": "L2-normalised"
+    },
+    {
+      "name": "feat.ngram.002",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "hashed character n-grams",
+      "family": "ngram",
+      "normalisation": "L2-normalised"
+    },
+    {
+      "name": "feat.ngram.003",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "hashed character n-grams",
+      "family": "ngram",
+      "normalisation": "L2-normalised"
+    },
+    {
+      "name": "feat.ngram.004",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "hashed character n-grams",
+      "family": "ngram",
+      "normalisation": "L2-normalised"
+    },
+    {
+      "name": "feat.ngram.005",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "hashed character n-grams",
+      "family": "ngram",
+      "normalisation": "L2-normalised"
+    },
+    {
+      "name": "feat.ngram.006",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "hashed character n-grams",
+      "family": "ngram",
+      "normalisation": "L2-normalised"
+    },
+    {
+      "name": "feat.ngram.007",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "hashed character n-grams",
+      "family": "ngram",
+      "normalisation": "L2-normalised"
+    },
+    {
+      "name": "feat.ngram.008",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "hashed character n-grams",
+      "family": "ngram",
+      "normalisation": "L2-normalised"
+    },
+    {
+      "name": "feat.ngram.009",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "hashed character n-grams",
+      "family": "ngram",
+      "normalisation": "L2-normalised"
+    },
+    {
+      "name": "feat.ngram.010",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "hashed character n-grams",
+      "family": "ngram",
+      "normalisation": "L2-normalised"
+    },
+    {
+      "name": "feat.ngram.011",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "hashed character n-grams",
+      "family": "ngram",
+      "normalisation": "L2-normalised"
+    },
+    {
+      "name": "feat.ngram.012",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "hashed character n-grams",
+      "family": "ngram",
+      "normalisation": "L2-normalised"
+    },
+    {
+      "name": "feat.ngram.013",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "hashed character n-grams",
+      "family": "ngram",
+      "normalisation": "L2-normalised"
+    },
+    {
+      "name": "feat.ngram.014",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "hashed character n-grams",
+      "family": "ngram",
+      "normalisation": "L2-normalised"
+    },
+    {
+      "name": "feat.ngram.015",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "hashed character n-grams",
+      "family": "ngram",
+      "normalisation": "L2-normalised"
+    },
+    {
+      "name": "status",
+      "role": "qa",
+      "dtype": "string",
+      "nullable": false,
+      "description": "QA status",
+      "family": null,
+      "normalisation": null
+    },
+    {
+      "name": "language",
+      "role": "qa",
+      "dtype": "string",
+      "nullable": false,
+      "description": "language hint",
+      "family": null,
+      "normalisation": null
+    },
+    {
+      "name": "pii_count",
+      "role": "qa",
+      "dtype": "int64",
+      "nullable": false,
+      "description": "e-mail addresses and phone numbers",
+      "family": null,
+      "normalisation": null
+    },
+    {
+      "name": "dialect_hint",
+      "role": "qa",
+      "dtype": "string",
+      "nullable": true,
+      "description": "possible dialectal features",
+      "family": null,
+      "normalisation": null
+    },
+    {
+      "name": "chars",
+      "role": "meta",
+      "dtype": "int64",
+      "nullable": false,
+      "description": "characters",
+      "family": null,
+      "normalisation": null
+    },
+    {
+      "name": "words",
+      "role": "meta",
+      "dtype": "int64",
+      "nullable": false,
+      "description": "words",
+      "family": null,
+      "normalisation": null
+    }
+  ],
+  "feature_families": [
+    {
+      "name": "length",
+      "dims": 4,
+      "description": "lengths",
+      "normalisation": "log1p"
+    },
+    {
+      "name": "script",
+      "dims": 4,
+      "description": "script shares",
+      "normalisation": "0-1"
+    },
+    {
+      "name": "ngram",
+      "dims": 16,
+      "description": "hashed n-grams",
+      "normalisation": "L2-normalised"
+    }
+  ],
+  "settings": {
+    "features": [
+      "length",
+      "script",
+      "ngram"
+    ],
+    "ngram_dims": 16
+  },
+  "excluded": {},
+  "index_truncated": false,
+  "qa_truncated": false,
+  "guidance": {
+    "summary": "Synthetic fixture; no real samples.",
+    "caveats": [],
+    "next_steps": []
+  },
+  "caveats": [],
+  "next_steps": []
+}

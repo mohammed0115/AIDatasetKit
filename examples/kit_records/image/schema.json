@@ -1,0 +1,504 @@
+{
+  "schema": "aiimagekit.records",
+  "schema_version": "1.1.0",
+  "producer": {
+    "name": "aiimagekit",
+    "version": "0.0.0+fixture"
+  },
+  "index_fingerprint": "a9364ef32b54ea10a465d8ff86f90927e8f8a921350e4ecec8f4e8b219f9cc37",
+  "rows": 60,
+  "files": {
+    "csv": {
+      "name": "records.csv",
+      "sha256": "2ba2a427baa910e4f90638776274333cc4a2a6fc19ead85ef8aa069611fc8459",
+      "bytes": 28238
+    },
+    "parquet": null
+  },
+  "csv": {
+    "encoding": "utf-8",
+    "delimiter": ",",
+    "quotechar": "\"",
+    "line_terminator": "\n",
+    "header": true,
+    "null": "",
+    "true": "true",
+    "false": "false",
+    "text_escape": {
+      "applies_to": "string columns",
+      "prefixes": [
+        "=",
+        "+",
+        "-",
+        "@",
+        "\t",
+        "\r"
+      ],
+      "mark": "'",
+      "rule": "a string cell starting with one of prefixes or with mark is written with mark in front; readers remove one leading mark"
+    }
+  },
+  "columns": [
+    {
+      "name": "image_id",
+      "role": "id",
+      "dtype": "string",
+      "nullable": false,
+      "description": "SHA-256 of the file bytes",
+      "family": null,
+      "normalisation": null
+    },
+    {
+      "name": "relpath",
+      "role": "path",
+      "dtype": "string",
+      "nullable": false,
+      "description": "file relative to the dataset root",
+      "family": null,
+      "normalisation": null
+    },
+    {
+      "name": "label",
+      "role": "target",
+      "dtype": "string",
+      "nullable": true,
+      "description": "label of the file",
+      "family": null,
+      "normalisation": null
+    },
+    {
+      "name": "split",
+      "role": "split",
+      "dtype": "string",
+      "nullable": true,
+      "description": "split of the file",
+      "family": null,
+      "normalisation": null
+    },
+    {
+      "name": "group_id",
+      "role": "group",
+      "dtype": "string",
+      "nullable": false,
+      "description": "near-duplicate and declared group",
+      "family": null,
+      "normalisation": null
+    },
+    {
+      "name": "feat.color.h00",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "hue histogram share",
+      "family": "color",
+      "normalisation": "share of pixels, 0-1"
+    },
+    {
+      "name": "feat.color.h01",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "hue histogram share",
+      "family": "color",
+      "normalisation": "share of pixels, 0-1"
+    },
+    {
+      "name": "feat.color.h02",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "hue histogram share",
+      "family": "color",
+      "normalisation": "share of pixels, 0-1"
+    },
+    {
+      "name": "feat.color.h03",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "hue histogram share",
+      "family": "color",
+      "normalisation": "share of pixels, 0-1"
+    },
+    {
+      "name": "feat.color.h04",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "hue histogram share",
+      "family": "color",
+      "normalisation": "share of pixels, 0-1"
+    },
+    {
+      "name": "feat.color.h05",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "hue histogram share",
+      "family": "color",
+      "normalisation": "share of pixels, 0-1"
+    },
+    {
+      "name": "feat.color.h06",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "hue histogram share",
+      "family": "color",
+      "normalisation": "share of pixels, 0-1"
+    },
+    {
+      "name": "feat.color.h07",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "hue histogram share",
+      "family": "color",
+      "normalisation": "share of pixels, 0-1"
+    },
+    {
+      "name": "feat.color.h08",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "hue histogram share",
+      "family": "color",
+      "normalisation": "share of pixels, 0-1"
+    },
+    {
+      "name": "feat.color.h09",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "hue histogram share",
+      "family": "color",
+      "normalisation": "share of pixels, 0-1"
+    },
+    {
+      "name": "feat.color.h10",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "hue histogram share",
+      "family": "color",
+      "normalisation": "share of pixels, 0-1"
+    },
+    {
+      "name": "feat.color.h11",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "hue histogram share",
+      "family": "color",
+      "normalisation": "share of pixels, 0-1"
+    },
+    {
+      "name": "feat.color.h12",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "hue histogram share",
+      "family": "color",
+      "normalisation": "share of pixels, 0-1"
+    },
+    {
+      "name": "feat.color.h13",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "hue histogram share",
+      "family": "color",
+      "normalisation": "share of pixels, 0-1"
+    },
+    {
+      "name": "feat.color.h14",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "hue histogram share",
+      "family": "color",
+      "normalisation": "share of pixels, 0-1"
+    },
+    {
+      "name": "feat.color.h15",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "hue histogram share",
+      "family": "color",
+      "normalisation": "share of pixels, 0-1"
+    },
+    {
+      "name": "feat.texture.t0",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "texture statistic",
+      "family": "texture",
+      "normalisation": "0-1"
+    },
+    {
+      "name": "feat.texture.t1",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "texture statistic",
+      "family": "texture",
+      "normalisation": "0-1"
+    },
+    {
+      "name": "feat.texture.t2",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "texture statistic",
+      "family": "texture",
+      "normalisation": "0-1"
+    },
+    {
+      "name": "feat.texture.t3",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "texture statistic",
+      "family": "texture",
+      "normalisation": "0-1"
+    },
+    {
+      "name": "feat.hog.c00",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "HOG cell",
+      "family": "hog",
+      "normalisation": "standardised"
+    },
+    {
+      "name": "feat.hog.c01",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "HOG cell",
+      "family": "hog",
+      "normalisation": "standardised"
+    },
+    {
+      "name": "feat.hog.c02",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "HOG cell",
+      "family": "hog",
+      "normalisation": "standardised"
+    },
+    {
+      "name": "feat.hog.c03",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "HOG cell",
+      "family": "hog",
+      "normalisation": "standardised"
+    },
+    {
+      "name": "feat.hog.c04",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "HOG cell",
+      "family": "hog",
+      "normalisation": "standardised"
+    },
+    {
+      "name": "feat.hog.c05",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "HOG cell",
+      "family": "hog",
+      "normalisation": "standardised"
+    },
+    {
+      "name": "feat.hog.c06",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "HOG cell",
+      "family": "hog",
+      "normalisation": "standardised"
+    },
+    {
+      "name": "feat.hog.c07",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "HOG cell",
+      "family": "hog",
+      "normalisation": "standardised"
+    },
+    {
+      "name": "feat.hog.c08",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "HOG cell",
+      "family": "hog",
+      "normalisation": "standardised"
+    },
+    {
+      "name": "feat.hog.c09",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "HOG cell",
+      "family": "hog",
+      "normalisation": "standardised"
+    },
+    {
+      "name": "feat.hog.c10",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "HOG cell",
+      "family": "hog",
+      "normalisation": "standardised"
+    },
+    {
+      "name": "feat.hog.c11",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "HOG cell",
+      "family": "hog",
+      "normalisation": "standardised"
+    },
+    {
+      "name": "feat.hog.c12",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "HOG cell",
+      "family": "hog",
+      "normalisation": "standardised"
+    },
+    {
+      "name": "feat.hog.c13",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "HOG cell",
+      "family": "hog",
+      "normalisation": "standardised"
+    },
+    {
+      "name": "feat.hog.c14",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "HOG cell",
+      "family": "hog",
+      "normalisation": "standardised"
+    },
+    {
+      "name": "feat.hog.c15",
+      "role": "feature",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "HOG cell",
+      "family": "hog",
+      "normalisation": "standardised"
+    },
+    {
+      "name": "status",
+      "role": "qa",
+      "dtype": "string",
+      "nullable": false,
+      "description": "QA status",
+      "family": null,
+      "normalisation": null
+    },
+    {
+      "name": "blur_score",
+      "role": "qa",
+      "dtype": "float64",
+      "nullable": true,
+      "description": "blur check number",
+      "family": null,
+      "normalisation": null
+    },
+    {
+      "name": "leak",
+      "role": "qa",
+      "dtype": "bool",
+      "nullable": false,
+      "description": "the group has files in more than one split",
+      "family": null,
+      "normalisation": null
+    },
+    {
+      "name": "width",
+      "role": "meta",
+      "dtype": "int64",
+      "nullable": false,
+      "description": "width in pixels",
+      "family": null,
+      "normalisation": null
+    },
+    {
+      "name": "height",
+      "role": "meta",
+      "dtype": "int64",
+      "nullable": false,
+      "description": "height in pixels",
+      "family": null,
+      "normalisation": null
+    },
+    {
+      "name": "phash",
+      "role": "meta",
+      "dtype": "string",
+      "nullable": false,
+      "description": "perceptual hash (hex)",
+      "family": null,
+      "normalisation": null
+    }
+  ],
+  "feature_families": [
+    {
+      "name": "color",
+      "dims": 16,
+      "description": "hue histogram",
+      "normalisation": "share of pixels, 0-1"
+    },
+    {
+      "name": "texture",
+      "dims": 4,
+      "description": "texture statistics",
+      "normalisation": "0-1"
+    },
+    {
+      "name": "hog",
+      "dims": 16,
+      "description": "HOG cells",
+      "normalisation": "standardised"
+    }
+  ],
+  "settings": {
+    "features": [
+      "color",
+      "texture",
+      "hog"
+    ],
+    "include_quality_as_features": false
+  },
+  "excluded": {},
+  "index_truncated": false,
+  "qa_truncated": false,
+  "guidance": {
+    "summary": "Synthetic fixture; no real samples.",
+    "caveats": [],
+    "next_steps": []
+  },
+  "caveats": [],
+  "next_steps": []
+}
