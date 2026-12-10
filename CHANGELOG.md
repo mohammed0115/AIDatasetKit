@@ -45,7 +45,9 @@ Versions before `1.0` may change public interfaces and the artifact schema; see
   signals (exact copy, correlation at the threshold, post-outcome names, a
   relabelling of the target, repeated values pinning every class, numeric
   targets) stay per column. Grouped columns are no longer held back from
-  training for review. **Migration:** pass
+  training for review. The two settings are recorded in `KitConfig.to_dict()`
+  (and the config fingerprint) only when changed, so default audits keep their
+  fingerprint. **Migration:** pass
   `KitConfig(leakage_group_min_features=10**6)` to keep one warning per column.
 
 ### Second downstream consumer assessment (ADK-1..16, D-074..D-089)
