@@ -35,7 +35,7 @@ from aidatasetkit.preprocessing.config import (
     NumericTextPolicy,
     PreprocessingConfig,
 )
-from aidatasetkit.preprocessing.feature_detector import FeatureDetector
+from aidatasetkit.preprocessing.feature_detector import AUTO_NUMERIC_TEXT, FeatureDetector
 from aidatasetkit.preprocessing.types import (
     FeatureAction,
     FrozenMapping,
@@ -57,6 +57,7 @@ STEP_CONSTANT_IMPUTE = "constant_imputation"
 STEP_MOST_FREQUENT_IMPUTE = "most_frequent_imputation"
 STEP_SENTINEL_IMPUTE = "sentinel_imputation"
 STEP_ONEHOT = "onehot_encoding"
+STEP_ONEHOT_TOP = "onehot_top_levels_encoding"
 STEP_ORDINAL = "ordinal_encoding"
 STEP_EXPLICIT_MAPPING = "explicit_mapping"
 STEP_NUMERIC_TEXT = "numeric_text_conversion"
@@ -275,6 +276,7 @@ class PreprocessingPlanner:
         if (
             "possible_numeric_stored_as_text" in spec.review_codes
             and config.numeric_text_policy is NumericTextPolicy.REVIEW
+            and spec.role_source != AUTO_NUMERIC_TEXT
         ):
             return self._review(
                 spec,
@@ -316,6 +318,13 @@ class PreprocessingPlanner:
                 "you set numeric_text_policy=convert, so the text is parsed into "
                 "numbers first"
             )
+        elif spec.role_source == AUTO_NUMERIC_TEXT:
+            steps.append(STEP_NUMERIC_TEXT)
+            reasons.append(
+                "it is text, but nearly every value parses as a number "
+                "(KitConfig.numeric_text_coerce_ratio), so it is parsed into numbers "
+                "first and the values that do not parse become missing"
+            )
 
         if profile.handles_missing_values:
             reasons.append(
@@ -342,7 +351,10 @@ class PreprocessingPlanner:
             feature=spec.name,
             role=FeatureRole.NUMERIC,
             action=FeatureAction.INCLUDE,
-            reason_code="numeric_feature",
+            reason_code=(
+                "numeric_text_converted" if spec.role_source == AUTO_NUMERIC_TEXT
+                else "numeric_feature"
+            ),
             reason="Included because " + "; ".join(reasons) + ".",
             steps=tuple(steps),
             requires_review=self._flagged(spec, forced),
@@ -385,6 +397,33 @@ class PreprocessingPlanner:
 
         impute_step, impute_reason = self._categorical_imputation(spec, sentinel)
         binary = spec.role is FeatureRole.BINARY_CATEGORICAL
+        config = self._config
+        if (
+            spec.is_high_cardinality
+            and not binary
+            and config.high_cardinality_policy is HighCardinalityPolicy.TOP_LEVELS
+        ):
+            return FeatureDecision(
+                feature=spec.name,
+                role=spec.role,
+                action=FeatureAction.INCLUDE,
+                reason_code="high_cardinality_top_levels",
+                reason=(
+                    f"Included because {spec.name!r} has {spec.cardinality} distinct "
+                    f"values and high_cardinality_policy='top_levels': {impute_reason}, "
+                    f"then one-hot encoding of the {config.top_levels} most frequent "
+                    "levels in the training rows, with every other level (and any "
+                    "level unseen in training) pooled into one infrequent column."
+                ),
+                steps=(impute_step, STEP_ONEHOT_TOP),
+                requires_review=self._flagged(spec, forced),
+                details={
+                    "cardinality": spec.cardinality,
+                    "top_levels": config.top_levels,
+                    "sparse_output": profile.supports_sparse_input,
+                    "missing_count": spec.missing_count,
+                },
+            )
         return FeatureDecision(
             feature=spec.name,
             role=spec.role,

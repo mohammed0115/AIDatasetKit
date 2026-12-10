@@ -84,6 +84,13 @@ class TrainingResult:
             would let a column vanish between the audit and the fit.
         excluded_features: Columns the plan dropped outright, with the same
             reasoning.
+        held_back_reasons: For every column in ``review_features`` and
+            ``excluded_features``, the plan's reason code (``high_cardinality``,
+            ``possible_numeric_stored_as_text``, ``id_like``...), so a result can
+            say which inputs the model never saw and why (D-112).
+        converted_features: Text columns the plan converted to numbers on its
+            own because nearly every value parses (D-112); the values that did
+            not parse became missing.
         fit_seconds: Observational. Never part of a ranking or a fingerprint.
         class_weighting: How the classes were weighted (G2-IMB-01), or ``None``
             when the fit was unweighted.
@@ -116,6 +123,8 @@ class TrainingResult:
     supports_predict_proba: bool = False
     review_features: tuple[str, ...] = ()
     excluded_features: tuple[str, ...] = ()
+    held_back_reasons: dict[str, str] = field(default_factory=dict)
+    converted_features: tuple[str, ...] = ()
     fit_seconds: float | None = None
     class_weighting: ClassWeighting | None = None
     input_columns: tuple[Any, ...] = field(default=(), repr=False, compare=False)
@@ -171,6 +180,8 @@ class TrainingResult:
             "supports_predict_proba": self.supports_predict_proba,
             "review_features": list(self.review_features),
             "excluded_features": list(self.excluded_features),
+            "held_back_reasons": dict(self.held_back_reasons),
+            "converted_features": list(self.converted_features),
             "target_encoding": (
                 None
                 if self.target_encoding is None
@@ -335,6 +346,7 @@ class ModelTrainer:
             supports_predict_proba=bool(capabilities.supports_predict_proba),
             review_features=tuple(str(c) for c in plan.review_features),
             excluded_features=tuple(str(c) for c in plan.excluded_features),
+            **plan_fate(plan),
             fit_seconds=float(elapsed),
             class_weighting=weighting,
             input_columns=tuple(features.columns),
@@ -548,3 +560,29 @@ class ModelTrainer:
         """
         seed = estimator.get_params().get("random_state")
         return None if seed is None else int(seed)
+
+
+def plan_fate(plan: Any) -> dict[str, Any]:
+    """``held_back_reasons`` and ``converted_features`` of a plan, as keyword arguments."""
+    return {
+        "held_back_reasons": held_back_reasons(plan),
+        "converted_features": converted_features(plan),
+    }
+
+
+def held_back_reasons(plan: Any) -> dict[str, str]:
+    """Column -> reason code for every column the plan held back or excluded (D-112)."""
+    return {
+        str(decision.feature): str(decision.reason_code)
+        for decision in plan.decisions
+        if decision.action.value in ("review", "exclude")
+    }
+
+
+def converted_features(plan: Any) -> tuple[str, ...]:
+    """Text columns the plan converted to numbers without being asked (D-112)."""
+    return tuple(
+        str(decision.feature)
+        for decision in plan.decisions
+        if decision.reason_code == "numeric_text_converted"
+    )

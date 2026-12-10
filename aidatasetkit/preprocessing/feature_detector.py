@@ -39,7 +39,10 @@ from aidatasetkit.core.types import ColumnKind, ColumnProfile, DatasetProfile, Q
 from aidatasetkit.preprocessing.config import NumericTextPolicy, PreprocessingConfig
 from aidatasetkit.preprocessing.types import FeatureRole, FeatureSpec
 
-__all__ = ["FeatureDetector"]
+__all__ = ["AUTO_NUMERIC_TEXT", "FeatureDetector"]
+
+#: Role source of a text column converted to numbers without being asked (D-112).
+AUTO_NUMERIC_TEXT = "auto:numeric_text_coerce"
 
 #: Quality findings that hold a column back for a human decision.
 _REVIEW_CODES = (
@@ -187,7 +190,12 @@ class FeatureDetector:
         review_codes = self._review_codes(column, quality)
         if profile.detected_kind is ColumnKind.CATEGORICAL and _has_text_collision(values):
             review_codes = tuple(sorted(review_codes + ("categorical_type_collision",)))
-        role, source = self._resolve_role(column, profile, review_codes)
+        coercible = any(
+            issue.code == "possible_numeric_stored_as_text"
+            and bool((issue.details or {}).get("coercible"))
+            for issue in quality.by_column(column)
+        )
+        role, source = self._resolve_role(column, profile, review_codes, coercible)
         order = self._config.ordinal_orders.get(column)
         mapping = self._config.explicit_mappings.get(column)
 
@@ -210,7 +218,11 @@ class FeatureDetector:
         )
 
     def _resolve_role(
-        self, column: Hashable, profile: ColumnProfile, review_codes: tuple[str, ...]
+        self,
+        column: Hashable,
+        profile: ColumnProfile,
+        review_codes: tuple[str, ...],
+        coercible: bool = False,
     ) -> tuple[FeatureRole, str]:
         """Return the role and the precedence rule that decided it."""
         config = self._config
@@ -237,6 +249,15 @@ class FeatureDetector:
             # The analyst accepted the consequences of parsing this column, so it
             # becomes numeric here rather than being one-hot encoded as text.
             return FeatureRole.NUMERIC, "config:numeric_text_policy"
+        if (
+            "possible_numeric_stored_as_text" in review_codes
+            and config.numeric_text_policy is NumericTextPolicy.REVIEW
+            and coercible
+        ):
+            # D-112: nearly every value parses (KitConfig.numeric_text_coerce_ratio),
+            # so holding the column back loses far more than the few values that
+            # become missing. The plan and every result say it was converted.
+            return FeatureRole.NUMERIC, AUTO_NUMERIC_TEXT
 
         # 3. Profiling and quality evidence. force_include is an explicit override
         #    of this heuristic, so the column falls through to schema detection and

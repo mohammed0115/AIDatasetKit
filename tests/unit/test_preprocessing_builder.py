@@ -496,7 +496,7 @@ class TestNumericTextConversion:
     @pytest.fixture
     def texty(self) -> pd.DataFrame:
         return pd.DataFrame(
-            {"amount": [str(v % 37) if v % 20 else "unknown" for v in range(200)]}
+            {"amount": [str(v % 37) if v % 5 else "unknown" for v in range(200)]}
         )
 
     def test_the_default_holds_the_column_back(self, texty):

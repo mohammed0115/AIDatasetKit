@@ -471,9 +471,21 @@ class PreprocessorBuilder:
             (FeatureRole.NOMINAL, "nominal"),
         ):
             mapped, encoded = self._split_mapped(plan, role)
+            top = [name for name in encoded if name in self._top_level_names(plan)]
+            encoded = [name for name in encoded if name not in top]
             if encoded:
                 groups.append(
                     (label, self._categorical_pipeline(profile, sentinel), encoded)
+                )
+            if top:
+                groups.append(
+                    (
+                        f"{label}_top_levels",
+                        self._categorical_pipeline(
+                            profile, sentinel, top_levels=self._config.top_levels
+                        ),
+                        top,
+                    )
                 )
             if mapped:
                 groups.append(
@@ -516,6 +528,7 @@ class PreprocessorBuilder:
         "unknown_ordinal_policy",
         "unknown_ordinal_value",
         "explicit_mapping_unknown_value",
+        "top_levels",
     )
 
     def _require_matching_config(self, plan: PreprocessingPlan) -> None:
@@ -578,25 +591,43 @@ class PreprocessorBuilder:
             return SimpleImputer(strategy="constant", fill_value=self._config.numeric_fill_value)
         return SimpleImputer(strategy=strategy.value)
 
-    def _categorical_pipeline(self, profile, sentinel: str) -> Pipeline:
+    def _categorical_pipeline(
+        self, profile, sentinel: str, top_levels: int | None = None
+    ) -> Pipeline:
         """Impute, then one-hot with unknown categories tolerated.
 
         ``handle_unknown="ignore"`` is what keeps inference alive: a city nobody
-        saw during training becomes all zeros instead of an exception.
+        saw during training becomes all zeros instead of an exception. With
+        ``top_levels`` (D-112), only the most frequent levels get a column and
+        the rest -- including unseen ones -- share one infrequent column.
         """
+        encoder = (
+            OneHotEncoder(
+                handle_unknown="ignore",
+                sparse_output=bool(profile.supports_sparse_input),
+            )
+            if top_levels is None else
+            OneHotEncoder(
+                handle_unknown="infrequent_if_exist",
+                max_categories=top_levels + 1,
+                sparse_output=bool(profile.supports_sparse_input),
+            )
+        )
         return Pipeline(
             [
                 ("cast", CategoricalCaster()),
                 ("imputer", self._categorical_imputer(sentinel)),
-                (
-                    "encoder",
-                    OneHotEncoder(
-                        handle_unknown="ignore",
-                        sparse_output=bool(profile.supports_sparse_input),
-                    ),
-                ),
+                ("encoder", encoder),
             ]
         )
+
+    @staticmethod
+    def _top_level_names(plan: PreprocessingPlan) -> set[str]:
+        return {
+            _name(decision.feature, plan)
+            for decision in plan.decisions
+            if "onehot_top_levels_encoding" in decision.steps
+        }
 
     def _categorical_imputer(self, sentinel: str) -> SimpleImputer:
         if self._config.categorical_imputation is CategoricalImputation.CONSTANT:

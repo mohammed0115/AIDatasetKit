@@ -67,6 +67,12 @@ class HighCardinalityPolicy(StrEnum):
 
     REVIEW = "review"
     ONEHOT = "onehot"
+    #: One-hot of the ``top_levels`` most frequent levels in the training rows;
+    #: every other level -- and a level never seen in training -- is pooled into
+    #: one "infrequent" column (scikit-learn ``OneHotEncoder(max_categories=...,
+    #: handle_unknown="infrequent_if_exist")``). Fitted on training rows only, so
+    #: fold-safe; no target statistic is used (D-112).
+    TOP_LEVELS = "top_levels"
 
 
 class UnknownOrdinalPolicy(StrEnum):
@@ -126,6 +132,9 @@ class PreprocessingConfig:
         drop_exact_target_duplicates: Whether a feature the quality inspector
             proved equal to the target is excluded. True by default -- that
             finding is certain, not heuristic.
+        top_levels: Levels kept as their own column under
+            ``high_cardinality_policy="top_levels"`` (the rest are pooled).
+            Recorded in :meth:`to_dict` only when changed.
     """
 
     numeric_imputation: NumericImputation = NumericImputation.MEDIAN
@@ -150,6 +159,7 @@ class PreprocessingConfig:
     numeric_text_policy: NumericTextPolicy = NumericTextPolicy.REVIEW
     explicit_mapping_unknown_value: float | None = None
     drop_exact_target_duplicates: bool = True
+    top_levels: int = 50
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "numeric_imputation", NumericImputation(self.numeric_imputation))
@@ -164,6 +174,11 @@ class PreprocessingConfig:
             self, "unknown_ordinal_policy", UnknownOrdinalPolicy(self.unknown_ordinal_policy)
         )
         object.__setattr__(self, "numeric_text_policy", NumericTextPolicy(self.numeric_text_policy))
+        if (isinstance(self.top_levels, bool) or not isinstance(self.top_levels, int)
+                or self.top_levels < 1):
+            raise ConfigurationError(
+                f"top_levels must be a whole number of at least 1, got {self.top_levels!r}."
+            )
 
         for name in (
             "numeric_features",
@@ -243,7 +258,12 @@ class PreprocessingConfig:
 
     def to_dict(self) -> dict[str, Any]:
         """Return a JSON-serialisable mapping of every configured value."""
-        return {
+        values = {
             field_.name: jsonable(getattr(self, field_.name))
             for field_ in dataclasses.fields(self)
         }
+        # Added in W10: recorded only when changed, so a default configuration
+        # keeps the mapping (and every plan identity built from it) it had.
+        if self.top_levels == 50:
+            del values["top_levels"]
+        return values

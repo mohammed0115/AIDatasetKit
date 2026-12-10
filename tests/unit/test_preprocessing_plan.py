@@ -237,10 +237,24 @@ class TestExclusionAndReview:
         assert decision.reason_code == "categorical_type_collision"
 
     def test_numeric_text_is_held_for_review_not_converted(self):
-        frame = pd.DataFrame({"amount": [str(v % 37) for v in range(200)]})
+        # 90% parse: below KitConfig.numeric_text_coerce_ratio (0.95), held back.
+        frame = pd.DataFrame(
+            {"amount": [str(v % 37) if v % 10 else "about 5" for v in range(200)]}
+        )
         decision = plan_for(frame).decision_for("amount")
         assert decision.action is FeatureAction.REVIEW
         assert decision.reason_code == "possible_numeric_stored_as_text"
+
+    def test_numeric_text_that_nearly_all_parses_is_converted_and_says_so(self):
+        """13-D1 / 08-B5 (D-112): 97.5% parse, so it is converted, not held back."""
+        frame = pd.DataFrame(
+            {"amount": [str(v % 37) if v % 40 else "about 5" for v in range(200)]}
+        )
+        decision = plan_for(frame).decision_for("amount")
+        assert decision.action is FeatureAction.INCLUDE
+        assert decision.reason_code == "numeric_text_converted"
+        assert "numeric_text_conversion" in decision.steps
+        assert "values that do not parse become missing" in decision.reason
 
     def test_nothing_is_ever_dropped_without_a_recorded_decision(self, simple_frame):
         plan = plan_for(simple_frame, target="churn")
