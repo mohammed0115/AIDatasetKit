@@ -162,6 +162,11 @@ _SAFE_TEXT_DETAIL_KEYS: frozenset[str] = frozenset(
         "grouped_columns",
         "feature_groups",
         "grouping_reason",
+        # W10 (D-114, D-117): signal names, a formula over column names, and
+        # the identifier columns a duplicate check set aside.
+        "certain_signals",
+        "derived_form",
+        "identifier_columns",
     }
 )
 
@@ -184,6 +189,7 @@ _LEARNED_STEPS: frozenset[str] = frozenset(
         "minmax_scaling",
         "robust_scaling",
         "onehot_encoding",
+        "onehot_top_levels_encoding",
     }
 )
 

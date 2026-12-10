@@ -67,6 +67,28 @@ class KitConfig:
         numeric_text_ratio_threshold: Fraction of a text column's values that must
             parse as numbers before the column is reported as numeric data stored
             as text.
+        numeric_text_coerce_ratio: Fraction of a text column's inspected values
+            (missing-value markers aside) that must parse as numbers before
+            training converts the column to numbers on its own, with a caveat,
+            instead of holding it back (D-112). The values that fail to parse
+            become missing. ``1.0`` converts only columns that parse entirely.
+        missing_value_markers: Cell texts that usually mean "missing" (compared
+            after trimming spaces, ignoring case). They are *reported*, never
+            rewritten: the quality report counts them per column and the
+            numbers-stored-as-text test ignores them (D-113).
+        sentinel_codes: Numeric codes that often stand for "unknown" or "not
+            applicable" (97/98/99, 999, 9999, -1). A column where one of them
+            sits far outside the column's ordinary range is reported as a
+            possible sentinel code; nothing is rewritten (D-113).
+        leakage_association_warning_threshold: Absolute rank or linear
+            correlation of one numeric feature with a numeric target at or
+            above which the feature is reported as a possible derived leak
+            (warning), below the ``leakage_correlation_threshold`` reading of
+            an extreme association (D-114).
+        leakage_derived_r2_threshold: Share of the variance of the log target
+            explained by a product or ratio of two positive features (a
+            log-linear fit on a bounded sample) at or above which the pair is
+            reported as a possible derived leak (D-114).
         task_detection_max_classes: Upper bound on distinct target values for an
             integer target to be read as classification.
         task_detection_unique_ratio: Upper bound on the distinct-to-row ratio for
@@ -97,6 +119,14 @@ class KitConfig:
     imbalance_threshold: float = 0.2
     dense_encoding_warning_categories: int = 1000
     numeric_text_ratio_threshold: float = 0.75
+    numeric_text_coerce_ratio: float = 0.95
+    missing_value_markers: tuple[str, ...] = (
+        "", "?", "-", "--", "null", "na", "n/a", "none", "nan", "#n/a",
+        "غير معروف", "لا يوجد",
+    )
+    sentinel_codes: tuple[float, ...] = (-1.0, 97.0, 98.0, 99.0, 999.0, 9999.0, 99999.0)
+    leakage_association_warning_threshold: float = 0.95
+    leakage_derived_r2_threshold: float = 0.999
 
     task_detection_max_classes: int = 20
     task_detection_unique_ratio: float = 0.05
@@ -126,6 +156,17 @@ class KitConfig:
         self._require_closed_unit_interval(
             "numeric_text_ratio_threshold", self.numeric_text_ratio_threshold
         )
+        self._require_closed_unit_interval(
+            "numeric_text_coerce_ratio", self.numeric_text_coerce_ratio
+        )
+        self._require_closed_unit_interval(
+            "leakage_association_warning_threshold",
+            self.leakage_association_warning_threshold,
+        )
+        self._require_closed_unit_interval(
+            "leakage_derived_r2_threshold", self.leakage_derived_r2_threshold
+        )
+        self._normalise_markers_and_codes()
 
         if self.high_cardinality_threshold < 1:
             raise ConfigurationError(
@@ -179,6 +220,33 @@ class KitConfig:
             if not isinstance(value, str) or not value.strip():
                 raise ConfigurationError(f"{name} must be a non-empty string, got {value!r}.")
         self._validate_datetime_cadence()
+
+    def _normalise_markers_and_codes(self) -> None:
+        """Store the markers trimmed and case-folded, the codes as floats (D-113)."""
+        markers = self.missing_value_markers
+        if isinstance(markers, (str, bytes)) or not all(isinstance(m, str) for m in markers):
+            raise ConfigurationError(
+                "missing_value_markers must be a sequence of strings, got "
+                f"{markers!r}. Pass ('?',) to name one marker."
+            )
+        object.__setattr__(
+            self, "missing_value_markers",
+            tuple(dict.fromkeys(m.strip().casefold() for m in markers)),
+        )
+        codes = self.sentinel_codes
+        try:
+            floats = tuple(float(c) for c in codes)
+        except (TypeError, ValueError) as error:
+            raise ConfigurationError(
+                f"sentinel_codes must be a sequence of numbers, got {codes!r}."
+            ) from error
+        if isinstance(codes, (str, bytes)) or any(
+            isinstance(c, bool) or f != f for c, f in zip(codes, floats)
+        ):
+            raise ConfigurationError(
+                f"sentinel_codes must be a sequence of finite numbers, got {codes!r}."
+            )
+        object.__setattr__(self, "sentinel_codes", tuple(dict.fromkeys(floats)))
 
     def _validate_datetime_cadence(self) -> None:
         value = self.expected_datetime_cadence
@@ -278,14 +346,21 @@ class KitConfig:
         for name in _RECORDED_WHEN_CHANGED:
             if values[name] == _DEFAULTS[name]:
                 del values[name]
+            elif isinstance(values[name], tuple):
+                values[name] = list(values[name])
         return values
 
 
-#: Settings recorded only when changed (D-111, W9): the leakage grouping thresholds.
+#: Settings recorded only when changed: the leakage grouping thresholds (D-111,
+#: W9) and the W10 settings for numbers stored as text, missing-value markers,
+#: sentinel codes and derived leaks (D-112..D-114).
 _RECORDED_WHEN_CHANGED: tuple[str, ...] = (
     "leakage_group_min_features",
     "leakage_group_min_share",
+    "numeric_text_coerce_ratio",
+    "missing_value_markers",
+    "sentinel_codes",
+    "leakage_association_warning_threshold",
+    "leakage_derived_r2_threshold",
 )
-_DEFAULTS: dict[str, Any] = {
-    field.name: field.default for field in dataclasses.fields(KitConfig)
-}
+_DEFAULTS: dict[str, Any] = dataclasses.asdict(KitConfig())

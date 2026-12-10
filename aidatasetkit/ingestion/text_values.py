@@ -37,6 +37,7 @@ from aidatasetkit.ingestion.types import LoadOptions
 
 __all__ = [
     "COMMON_MISSING_MARKERS",
+    "EXTRA_MISSING_MARKERS",
     "blank_header_note",
     "check_blank_collisions",
     "check_text_columns",
@@ -438,9 +439,15 @@ def protect_codes(
     return result, tuple(notes)
 
 
+#: Markers found on real exports that pandas does not read as missing either
+#: (W10, D-113): ``?`` (UCI Adult), ``-`` (price lists), ``none`` and Arabic
+#: "unknown" / "none". Named in the load warning exactly like the pandas ones.
+EXTRA_MISSING_MARKERS = frozenset({"?", "-", "--", "none", "NONE", "غير معروف", "لا يوجد"})
+
+
 def missing_marker_notes(frame: pd.DataFrame, options: LoadOptions) -> tuple[str, ...]:
     """Name text columns holding common missing-value markers kept as text (NEW-R6-001)."""
-    markers = COMMON_MISSING_MARKERS.difference(options.na_values)
+    markers = (COMMON_MISSING_MARKERS | EXTRA_MISSING_MARKERS).difference(options.na_values)
     notes: list[str] = []
     for label in frame.columns:
         series = frame[label]

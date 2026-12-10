@@ -138,10 +138,16 @@ class TestCheckDetails:
 
 class TestSeverityDiscipline:
     def test_only_certain_findings_are_errors(self, planted):
+        # D-114: a leak that makes the target a function of one column (the
+        # planted churn_reason mapping, risk_score's perfect split) is certain
+        # on these rows, so it is an error too; heuristics stay warnings.
         assert {issue.code for issue in planted.errors} == {
             "infinite_values",
             "target_leakage_exact_duplicate",
+            "possible_target_leakage",
         }
+        certain = {i.column for i in planted.errors if i.code == "possible_target_leakage"}
+        assert certain == {"churn_reason", "risk_score"}
 
     def test_every_heuristic_finding_asks_for_review(self, planted):
         heuristic = {
@@ -609,7 +615,8 @@ class TestInspector:
 
     def test_the_default_check_set_is_exposed(self, inspector):
         assert inspector.checks == DEFAULT_CHECKS
-        assert len(DEFAULT_CHECKS) == 17  # ADK-8 id uniqueness, ADK-6 decimal precision
+        # ADK-8 id uniqueness, ADK-6 decimal precision, W10 markers and codes (D-113)
+        assert len(DEFAULT_CHECKS) == 19
 
     def test_a_supplied_profile_is_reused(self, inspector, clean_frame):
         profile = DataProfiler().profile(clean_frame)

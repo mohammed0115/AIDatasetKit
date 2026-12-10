@@ -337,24 +337,7 @@ def build_parser() -> argparse.ArgumentParser:
             "needs this flag."
         ),
     )
-    audit.add_argument(
-        "--sheet",
-        default=None,
-        help=(
-            "Worksheet to read from an .xlsx or .xls workbook. Required when the "
-            "workbook has more than one sheet; refused for every other format."
-        ),
-    )
-    audit.add_argument(
-        "--table",
-        default=None,
-        help=(
-            "Ordinary table to read from a .sqlite or .sqlite3 database. "
-            "Required when the database has more than one; refused for every "
-            "other format. Views, virtual tables and sqlite_* tables are not "
-            "accepted."
-        ),
-    )
+    _add_source_options(audit)
     audit.add_argument(
         "--chunked-profile",
         action="store_true",
@@ -381,6 +364,40 @@ def build_parser() -> argparse.ArgumentParser:
         "--debug", action="store_true", help="Show the full traceback on failure."
     )
     return parser
+
+
+def _add_source_options(audit: Any) -> None:
+    """``--na-values``, ``--sheet`` and ``--table`` of the ``audit`` subcommand."""
+    audit.add_argument(
+        "--na-values",
+        action="append",
+        default=None,
+        metavar="TEXT[,TEXT...]",
+        help=(
+            "Cell texts to read as missing values in a CSV or TSV file, for "
+            "example --na-values 'null,?,-' (repeatable). Only empty cells are "
+            "missing otherwise; markers kept as text are named in the load "
+            "warnings and the possible_missing_value_markers finding."
+        ),
+    )
+    audit.add_argument(
+        "--sheet",
+        default=None,
+        help=(
+            "Worksheet to read from an .xlsx or .xls workbook. Required when the "
+            "workbook has more than one sheet; refused for every other format."
+        ),
+    )
+    audit.add_argument(
+        "--table",
+        default=None,
+        help=(
+            "Ordinary table to read from a .sqlite or .sqlite3 database. "
+            "Required when the database has more than one; refused for every "
+            "other format. Views, virtual tables and sqlite_* tables are not "
+            "accepted."
+        ),
+    )
 
 
 def _add_transform_command(subparsers: Any) -> None:
@@ -534,6 +551,16 @@ def _fail(message: str, args: argparse.Namespace) -> int:
     return EXIT_CODES["usage"]
 
 
+def _na_values(raw: list[str] | None) -> tuple[str, ...]:
+    """``--na-values`` occurrences, each comma-separated, as one tuple (order kept)."""
+    if not raw:
+        return ()
+    values: list[str] = []
+    for item in raw:
+        values.extend(part.strip() for part in item.split(","))
+    return tuple(dict.fromkeys(v for v in values if v))
+
+
 def _audit(args: argparse.Namespace) -> int:
     """Run one audit. Every analytical step here belongs to a public component.
 
@@ -568,6 +595,7 @@ def _audit(args: argparse.Namespace) -> int:
     options = LoadOptions(
         encoding=args.encoding,
         delimiter=None if args.delimiter is None else _DELIMITER_CHOICES[args.delimiter],
+        na_values=_na_values(getattr(args, "na_values", None)),
     )
     limits = _limits_from(args)
     if args.chunked_profile:

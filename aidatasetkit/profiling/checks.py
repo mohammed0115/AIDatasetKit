@@ -20,6 +20,7 @@ numeric column, and a feature that is exactly equal to the target.
 from __future__ import annotations
 
 import re
+from dataclasses import dataclass
 from collections.abc import Callable, Hashable
 
 import numpy as np
@@ -28,13 +29,28 @@ import pandas as pd
 from aidatasetkit.core.decimals import inexact_decimal_count, is_decimal_column
 from aidatasetkit.core.digits import PHONE_LIKE, has_non_ascii_digits, normalize_digits
 from aidatasetkit.core.types import ColumnKind, QualityIssue, Severity, TaskType
+from aidatasetkit.core.config import KitConfig
 from aidatasetkit.profiling.context import QualityContext
+from aidatasetkit.profiling.derived_leakage import (
+    DerivedPair,
+    evenly_spaced,
+    product_ratio_pairs,
+    rank_association,
+    separation_auc,
+)
+from aidatasetkit.profiling.sentinels import (
+    check_missing_value_markers,
+    check_sentinel_codes,
+    marker_mask,
+)
 from aidatasetkit.statistics.bivariate import correlation
 
 __all__ = [
     "Check",
     "DEFAULT_CHECKS",
     "check_missing_values",
+    "check_missing_value_markers",
+    "check_sentinel_codes",
     "check_duplicate_rows",
     "check_constant_columns",
     "check_near_constant_columns",
@@ -160,10 +176,16 @@ def check_missing_values(frame: pd.DataFrame, context: QualityContext) -> list[Q
 
 
 def check_duplicate_rows(frame: pd.DataFrame, context: QualityContext) -> list[QualityIssue]:
-    """Report repeated rows. Nothing is dropped."""
+    """Report repeated rows. Nothing is dropped.
+
+    When no full row repeats but the table has an identifier (declared, or a
+    column profiled as id-like), the rows are compared again *without* it: a
+    copy given a fresh id is still a copy (10-K1, D-117). That finding is
+    ``possible_duplicates_behind_identifier``.
+    """
     count = context.profile.duplicate_row_count
     if not count:
-        return []
+        return _duplicates_behind_identifier(frame, context)
 
     return [
         QualityIssue(
@@ -182,6 +204,52 @@ def check_duplicate_rows(frame: pd.DataFrame, context: QualityContext) -> list[Q
                 "Confirm whether the repetition is genuine or an artefact of a "
                 "join before deciding to keep or remove the rows."
             ),
+        )
+    ]
+
+
+def _duplicates_behind_identifier(
+    frame: pd.DataFrame, context: QualityContext
+) -> list[QualityIssue]:
+    ids = [
+        p.name for p in context.profile.column_profiles
+        if p.name in frame.columns and (
+            p.name == context.id_column
+            or (p.is_id_like and not pd.api.types.is_float_dtype(frame[p.name].dtype))
+        )
+    ]
+    rest = [c for c in frame.columns if c not in ids]
+    if not ids or not rest:
+        return []
+    repeats = int(frame[rest].duplicated().sum())
+    if not repeats:
+        return []
+    involved = int(frame[rest].duplicated(keep=False).sum())
+    rows = max(len(frame), 1)
+    return [
+        QualityIssue(
+            code="possible_duplicates_behind_identifier",
+            severity=Severity.WARNING,
+            column=None,
+            requires_review=True,
+            message=(
+                f"{repeats} row(s) ({repeats / rows:.1%}) repeat an earlier row in every "
+                f"column except the identifier(s) {[str(c) for c in ids]} ({involved} "
+                "rows involved). The identifier makes them look unique; they may be the "
+                "same record entered twice."
+            ),
+            details={
+                "duplicate_row_count": repeats,
+                "rows_involved": involved,
+                "identifier_columns": [str(c) for c in ids],
+            },
+            recommendation=(
+                "Check a few of these pairs. If they are the same record, keep one; if "
+                "they are different records with equal values, keep both. Nothing has "
+                "been removed."
+            ),
+            affected_row_count=involved,
+            affected_row_ratio=involved / rows,
         )
     ]
 
@@ -213,8 +281,17 @@ def check_constant_columns(frame: pd.DataFrame, context: QualityContext) -> list
             ),
         )
         for profile in context.profile.column_profiles
-        if profile.is_constant
+        if profile.is_constant and not _only_markers(frame, profile.name, context)
     ]
+
+
+def _only_markers(frame: pd.DataFrame, column: Hashable, context: QualityContext) -> bool:
+    """Whether every non-missing cell is a missing-value marker (reported as missing)."""
+    if column not in frame.columns:
+        return False
+    present = frame[column].dropna()
+    markers = tuple(m for m in context.config.missing_value_markers if m)
+    return bool(len(present)) and bool(marker_mask(present, markers).all())
 
 
 def check_near_constant_columns(
@@ -442,7 +519,12 @@ def check_numeric_stored_as_text(
         if profile.detected_kind is not ColumnKind.CATEGORICAL or not profile.count:
             continue
 
-        values = frame[profile.name].dropna().head(_TEXT_SAMPLE_SIZE)
+        present = frame[profile.name].dropna()
+        # Missing-value markers ('?', '-', 'null', ...) are missing, not text that
+        # failed to parse: they do not count against the numeric share (D-113).
+        markers = marker_mask(present, context.config.missing_value_markers)
+        marker_count = int(markers.sum())
+        values = present[~markers].head(_TEXT_SAMPLE_SIZE)
         if values.empty:
             continue
         stored = _storage_phrase(values)
@@ -465,6 +547,7 @@ def check_numeric_stored_as_text(
         arabic_parsed = int((arabic & parsed.notna()).sum())
 
         non_numeric = sorted({str(value) for value in sample[parsed.isna()]})[:5]
+        coercible = numeric_ratio >= context.config.numeric_text_coerce_ratio
         issues.append(
             QualityIssue(
                 code="possible_numeric_stored_as_text",
@@ -489,8 +572,18 @@ def check_numeric_stored_as_text(
                     "inspected_values": int(len(sample)),
                     "non_numeric_examples": non_numeric,
                     "pandas_dtype": profile.pandas_dtype,
+                    "missing_marker_count": marker_count,
+                    "coercible": coercible,
+                    "coerce_ratio": context.config.numeric_text_coerce_ratio,
                 },
                 recommendation=(
+                    (
+                        "Training converts this column to numbers on its own, because "
+                        f"at least {context.config.numeric_text_coerce_ratio:.0%} of the "
+                        "values parse; the rest become missing and the run says so. "
+                        "Convert it yourself to decide what those values mean."
+                    )
+                    if coercible else
                     "If these are measurements, convert the column to a numeric "
                     "dtype yourself. The library does not convert it for you, "
                     "because the non-numeric values would silently become missing."
@@ -1027,6 +1120,11 @@ def check_class_imbalance(
     if not target.class_ratios or not target.class_counts:
         return []
 
+    if context.target in frame.columns and _numbers_as_text(frame[context.target], context):
+        # A price column read as text (a 'null' cell kept it from parsing) is not
+        # a class label; its "rarest class" is one price (11-A2, D-113).
+        return []
+
     counts = target.class_counts
     minority_label = min(counts, key=counts.__getitem__)
     majority_label = max(counts, key=counts.__getitem__)
@@ -1071,6 +1169,19 @@ def check_class_imbalance(
     ]
 
 
+def _numbers_as_text(series: pd.Series, context: QualityContext) -> bool:
+    """Whether a text column with many values mostly parses as numbers."""
+    if pd.api.types.is_numeric_dtype(series.dtype) or pd.api.types.is_bool_dtype(series.dtype):
+        return False
+    present = series.dropna()
+    present = present[~marker_mask(present, context.config.missing_value_markers)]
+    if int(present.nunique()) <= context.config.task_detection_max_classes:
+        return False
+    sample = present.head(_TEXT_SAMPLE_SIZE).astype(str)
+    parsed = pd.to_numeric(sample, errors="coerce")
+    return bool(len(sample)) and float(parsed.notna().mean()) >= context.config.numeric_text_coerce_ratio
+
+
 # --------------------------------------------------------------------------- #
 # L. Possible target leakage
 # --------------------------------------------------------------------------- #
@@ -1112,7 +1223,23 @@ def check_target_leakage(
     class (near-perfect separation), any determinism of a numeric target --
     always stays a per-column finding.
 
-    Cost is linear in cells: one pass per feature, no pairwise row comparison.
+    **Severity (D-114).** A finding is an *error* when the evidence makes the
+    target a function of the inputs, not just associated with them: a
+    deterministic mapping supported by at least 50 rows and 5 rows per value
+    (not a weak descriptor signal), a rank correlation of 0.9999 with a numeric
+    target, a folded ROC-AUC of 0.9999 for a two-class target, or a product or
+    ratio of two inputs reproducing ``log|y|`` (R^2 0.9999, exponents +-1). A
+    finding resting only on the column's *name* is *info* unless a statistic
+    agrees (|r| >= 0.5, or a level of 30+ rows that is entirely a minority
+    class). New statistic signals (D-114): ``strong_association`` (|Pearson| or
+    |Spearman| >= ``leakage_association_warning_threshold``),
+    ``near_perfect_separation`` (folded ROC-AUC >= 0.998) and
+    ``product_or_ratio_of_inputs`` (pairwise log-linear fit >=
+    ``leakage_derived_r2_threshold``), all on an evenly spaced sample of at most
+    20,000 rows.
+
+    Cost is linear in cells per feature, plus one Gram matrix of at most 60
+    positive features for the pairwise test.
     """
     if context.target is None or context.target not in frame.columns:
         return []
@@ -1121,48 +1248,236 @@ def check_target_leakage(
     weak: list[tuple[Hashable, QualityIssue]] = []
     target_series = frame[context.target]
     class_target = _is_class_target(target_series, context)
+    positions = evenly_spaced(len(frame))
+    sampled = frame.iloc[positions] if len(positions) < len(frame) else frame
+    sampled_target = sampled[context.target]
+    numeric_target = not class_target and pd.api.types.is_numeric_dtype(target_series.dtype) \
+        and not pd.api.types.is_bool_dtype(target_series.dtype)
+    binary_target = class_target and int(target_series.nunique(dropna=True)) == 2
+    derived = _derived_pairs(sampled, context, numeric_target)
 
+    scope = _LeakScope(
+        frame, sampled, target_series, sampled_target, class_target,
+        numeric_target, binary_target, derived, context,
+    )
     for profile in context.feature_profiles:
-        column = profile.name
-        if column not in frame.columns:
+        if profile.name not in frame.columns:
             continue
-        series = frame[column]
-
-        if _is_exact_duplicate(series, target_series):
-            issues.append(_exact_duplicate_issue(column, context.target))
+        found = _feature_leakage(profile, scope)
+        if found is None:
             continue
-
-        signals: list[str] = []
-        details: dict[str, object] = {}
-
-        determinism = _deterministic_mapping(series, target_series, profile.unique_count)
-        if determinism is not None:
-            signals.append("deterministic_mapping")
-            details["distinct_feature_values"] = determinism
-
-        association = _association_with_target(series, target_series, profile)
-        if association is not None and abs(association) >= context.config.leakage_correlation_threshold:
-            signals.append("extreme_association")
-            details["correlation"] = association
-            details["correlation_threshold"] = context.config.leakage_correlation_threshold
-
-        name_signal = _suspicious_name(column, context.target)
-        if name_signal:
-            signals.append(name_signal)
-
-        if signals:
-            issue = _possible_leakage_issue(column, context.target, signals, details)
-            if (
-                class_target
-                and signals == ["deterministic_mapping"]
-                and _is_weak_determinism(series, target_series, determinism)
-            ):
-                weak.append((column, issue))
-            issues.append(issue)
+        issue, is_weak = found
+        if is_weak:
+            weak.append((profile.name, issue))
+        issues.append(issue)
 
     if not weak:
         return issues
     return _group_weak_signals(issues, weak, context)
+
+
+@dataclass(frozen=True)
+class _LeakScope:
+    """What every per-feature leakage test reads (computed once per check)."""
+
+    frame: pd.DataFrame
+    sampled: pd.DataFrame
+    target: pd.Series
+    sampled_target: pd.Series
+    class_target: bool
+    numeric_target: bool
+    binary_target: bool
+    derived: dict[Hashable, DerivedPair]
+    context: QualityContext
+
+
+def _feature_leakage(profile, scope: _LeakScope) -> tuple[QualityIssue, bool] | None:
+    """The leakage finding for one feature and whether it is weak (D-111, D-114)."""
+    column = profile.name
+    series = scope.frame[column]
+    target_series = scope.target
+    context = scope.context
+    config = context.config
+    if _is_exact_duplicate(series, target_series):
+        return _exact_duplicate_issue(column, context.target), False
+
+    signals: list[str] = []
+    details: dict[str, object] = {}
+    certain: list[str] = []
+
+    determinism = _deterministic_mapping(series, target_series, profile.unique_count)
+    weak_determinism = False
+    if determinism is not None:
+        signals.append("deterministic_mapping")
+        details["distinct_feature_values"] = determinism
+        weak_determinism = scope.class_target and _is_weak_determinism(
+            series, target_series, determinism
+        )
+        if not weak_determinism and _well_supported(series, determinism):
+            certain.append("deterministic_mapping")
+
+    association = _association_with_target(series, target_series, profile)
+    if association is not None and abs(association) >= config.leakage_correlation_threshold:
+        signals.append("extreme_association")
+        details["correlation"] = association
+        details["correlation_threshold"] = config.leakage_correlation_threshold
+
+    if profile.detected_kind is ColumnKind.NUMERIC and not profile.is_constant:
+        _numeric_leak_signals(
+            scope.sampled[column], scope.sampled_target, scope.numeric_target,
+            scope.binary_target, config, signals, details, certain,
+        )
+    pair = scope.derived.get(column)
+    if pair is not None:
+        signals.append("product_or_ratio_of_inputs")
+        details["derived_form"] = pair.form
+        details["derived_r_squared"] = pair.r_squared
+        details["derived_exponents"] = [pair.first_exponent, pair.second_exponent]
+        if pair.exact_form and pair.r_squared >= _EXACT_R2:
+            certain.append("product_or_ratio_of_inputs")
+
+    name_signal = _suspicious_name(column, context.target)
+    if name_signal:
+        signals.append(name_signal)
+        if len(signals) == 1:
+            _name_support(series, target_series, scope.class_target, association,
+                          signals, details)
+
+    if not signals:
+        return None
+    issue = _possible_leakage_issue(
+        column, context.target, signals, details, certain=tuple(certain),
+    )
+    return issue, (scope.class_target and signals == ["deterministic_mapping"]
+                   and weak_determinism)
+
+
+def _name_support(
+    series: pd.Series,
+    target: pd.Series,
+    class_target: bool,
+    association: float | None,
+    signals: list[str],
+    details: dict[str, object],
+) -> None:
+    """Add the statistic that agrees with a name-only signal, if any (D-114)."""
+    level = _pure_minority_level(series, target) if class_target else None
+    if level is not None:
+        details["pure_level_rows"] = level
+        signals.append("pure_minority_level")
+    elif association is not None and abs(association) >= _NAME_SUPPORT_CORRELATION:
+        details["correlation"] = association
+        signals.append("supported_by_correlation")
+
+
+#: A product/ratio fit this close to 1 with exponents near +-1 is a derivation.
+_EXACT_R2 = 0.9999
+
+#: A rank correlation this close to 1 makes the target a monotone function.
+_MONOTONE_RHO = 0.9999
+
+#: A folded ROC-AUC at or above this is a near-perfect split of a binary target
+#: (an ordinary strong predictor, two classes three standard deviations apart,
+#: scores about 0.99).
+_SEPARATION_AUC = 0.998
+
+#: ... and at or above this a single threshold reproduces the target.
+_DETERMINISTIC_AUC = 0.9999
+
+#: A name-only signal stays a warning when |r| with the target reaches this.
+_NAME_SUPPORT_CORRELATION = 0.5
+
+#: A deterministic mapping is certain (error) only with this many rows ...
+_DETERMINISM_MIN_ROWS = 50
+
+#: ... and this many rows per distinct feature value on average.
+_DETERMINISM_ROWS_PER_VALUE = 5.0
+
+#: A level is "pure" evidence only with at least this many rows.
+_PURE_LEVEL_ROWS = 30
+
+
+def _well_supported(series: pd.Series, distinct: int) -> bool:
+    """Whether a deterministic mapping rests on enough rows to be a fact (D-114)."""
+    rows = int(series.notna().sum())
+    return rows >= _DETERMINISM_MIN_ROWS and rows / max(distinct, 1) >= _DETERMINISM_ROWS_PER_VALUE
+
+
+def _numeric_leak_signals(
+    feature: pd.Series,
+    target: pd.Series,
+    numeric_target: bool,
+    binary_target: bool,
+    config: KitConfig,
+    signals: list[str],
+    details: dict[str, object],
+    certain: list[str],
+) -> None:
+    """Rank association (numeric target) or separation (binary target), D-114."""
+    if numeric_target:
+        measured = rank_association(feature, target)
+        if measured is None:
+            return
+        pearson, spearman = measured
+        strongest = max(abs(pearson), abs(spearman))
+        if strongest >= config.leakage_association_warning_threshold:
+            signals.append("strong_association")
+            details["pearson"] = pearson
+            details["spearman"] = spearman
+            details["association_threshold"] = config.leakage_association_warning_threshold
+            if abs(spearman) >= _MONOTONE_RHO and int(feature.notna().sum()) >= _DETERMINISM_MIN_ROWS:
+                certain.append("monotone_function")
+                signals.append("monotone_function")
+    elif binary_target:
+        auc = separation_auc(feature, target)
+        if auc is not None and auc >= _SEPARATION_AUC:
+            signals.append("near_perfect_separation")
+            details["separation_auc"] = auc
+            if auc >= _DETERMINISTIC_AUC and int(feature.notna().sum()) >= _DETERMINISM_MIN_ROWS:
+                certain.append("near_perfect_separation")
+
+
+def _derived_pairs(
+    sampled: pd.DataFrame, context: QualityContext, numeric_target: bool
+) -> dict[Hashable, DerivedPair]:
+    """Feature -> the strongest product/ratio pair it belongs to (numeric targets)."""
+    if not numeric_target:
+        return {}
+    columns = [
+        p.name for p in context.feature_profiles
+        if p.detected_kind is ColumnKind.NUMERIC and not p.is_constant and p.name in sampled
+    ]
+    pairs = product_ratio_pairs(
+        sampled, columns, sampled[context.target],
+        r2_threshold=context.config.leakage_derived_r2_threshold,
+    )
+    found: dict[Hashable, DerivedPair] = {}
+    by_name = {str(c): c for c in columns}
+    for pair in pairs:
+        for name in (pair.first, pair.second):
+            found.setdefault(by_name[name], pair)
+    return found
+
+
+def _pure_minority_level(series: pd.Series, target: pd.Series) -> int | None:
+    """Rows of the largest feature level that is entirely one non-majority class."""
+    pairs = pd.DataFrame({"feature": series, "target": target}).dropna()
+    if pairs.empty:
+        return None
+    majority = pairs["target"].value_counts().idxmax()
+    try:
+        grouped = pairs.groupby("feature", observed=True, dropna=True)["target"].agg(
+            ["size", "nunique", "first"]
+        )
+    except TypeError:
+        return None
+    pure = grouped[
+        (grouped["size"] >= _PURE_LEVEL_ROWS) & (grouped["nunique"] == 1)
+        & (grouped["first"] != majority)
+    ]
+    if pure.empty:
+        return None
+    return int(pure["size"].max())
 
 
 def _is_class_target(target: pd.Series, context: QualityContext) -> bool:
@@ -1378,24 +1693,54 @@ def _exact_duplicate_issue(column: Hashable, target: Hashable) -> QualityIssue:
     )
 
 
+_NAME_SIGNALS = frozenset({
+    "name_contains_target", "post_outcome_timestamp_name", "post_outcome_name",
+})
+
+
 def _possible_leakage_issue(
     column: Hashable,
     target: Hashable,
     signals: list[str],
     details: dict[str, object],
+    *,
+    certain: tuple[str, ...] = (),
 ) -> QualityIssue:
-    """Build a heuristic leakage finding that states its evidence and asks for review."""
-    return QualityIssue(
-        code="possible_target_leakage",
-        severity=Severity.WARNING,
-        column=column,
-        requires_review=True,
-        message=(
+    """Build a leakage finding that states its evidence; error when it is a derivation."""
+    name_only = bool(signals) and set(signals) <= _NAME_SIGNALS
+    if certain:
+        severity = Severity.ERROR
+        message = (
+            f"Column {column!r} determines the target {target!r} on these rows "
+            f"({', '.join(certain)}; signals: {', '.join(signals)}). A model given it "
+            "reproduces the target instead of predicting it, and every score with it "
+            "measures the leak."
+        )
+    elif name_only:
+        severity = Severity.INFO
+        message = (
+            f"Column {column!r} is named like the target or like something recorded "
+            f"after the outcome (signals: {', '.join(signals)}), but no statistic on "
+            "these rows supports leakage. Check its meaning; this is a note, not a "
+            "finding about the values."
+        )
+    else:
+        severity = Severity.WARNING
+        message = (
             f"Column {column!r} may contain information about the target "
             f"{target!r} that would not be available at prediction time "
             f"(signals: {', '.join(signals)}). This is a heuristic and needs review."
-        ),
-        details={"signals": signals, "target": str(target), **details},
+        )
+    return QualityIssue(
+        code="possible_target_leakage",
+        severity=severity,
+        column=column,
+        requires_review=True,
+        message=message,
+        details={
+            "signals": signals, "target": str(target), "certain_signals": list(certain),
+            "name_only": name_only, **details,
+        },
         recommendation=(
             "Ask whether this value is known before the outcome occurs. If it is "
             "recorded afterwards, it inflates validation scores and the model will "
@@ -1579,6 +1924,8 @@ def check_domain_rules(
 #: The checks the inspector runs by default, in reporting order.
 DEFAULT_CHECKS: tuple[Check, ...] = (
     check_missing_values,
+    check_missing_value_markers,
+    check_sentinel_codes,
     check_duplicate_rows,
     check_constant_columns,
     check_near_constant_columns,
