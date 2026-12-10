@@ -22,8 +22,8 @@ from dataclasses import dataclass, field
 from functools import lru_cache
 from typing import Any
 
-from aidatasetkit import deep, diagnostics, explain, forecasting, governance, lifecycle
-from aidatasetkit import monitoring, optimization, validation
+from aidatasetkit import deep, diagnostics, explain, forecasting, governance, interop
+from aidatasetkit import lifecycle, monitoring, optimization, validation
 import aidatasetkit.capabilities.steps as steps
 from aidatasetkit.capabilities.introspect import param_specs, summary_line
 from aidatasetkit.capabilities.types import Capability, DataUsage, ParamKind
@@ -44,6 +44,7 @@ ENGINE_MODULES: dict[str, Any] = {
     "governance": governance,
     "forecasting": forecasting,
     "deep": deep,
+    "interop": interop,
     "steps": steps,
 }
 
@@ -55,6 +56,9 @@ _WEIGHTS = "class weights keyed by original labels; set them through the Python 
 _TRUSTED = ("widening the skops trust list is a security decision for a person; plans "
             "load with the default list only")
 _INGEST = "ingestion options for file inputs; plans pass tables, not paths"
+_LIMITS = "a resource budget object (KitLimits); plans read with the default budgets"
+_IN_MEMORY = ("takes Python objects handed over in memory (a TensorBatch, a "
+              "DatasetReference); use the Python API")
 
 _LONG_SEARCH = "long, expensive work: one full cross-validation per trial"
 _HOLDOUT = "reads the final holdout"
@@ -525,6 +529,14 @@ def _deep_and_step_decls() -> list[_Decl]:
             matrix=("G2-DL-02",),
         ),
         _Decl(
+            "deep.flatten_batch", deep.flatten_batch, "value:ndarray",
+            not_plannable=_IN_MEMORY, matrix=("G2-INT-01",),
+        ),
+        _Decl(
+            "deep.batch_targets", deep.batch_targets, "value:ndarray",
+            not_plannable=_IN_MEMORY, matrix=("G2-INT-01",),
+        ),
+        _Decl(
             "deep.require_torch", deep.require_torch, "value:module",
             not_plannable=("returns the PyTorch module itself; ask the registry whether "
                            "the 'deep' extra is available instead"),
@@ -549,11 +561,66 @@ def _deep_and_step_decls() -> list[_Decl]:
     ]
 
 
+def _interop_decls() -> list[_Decl]:
+    records = ("a records CSV and its schema.json written by a producer library (image, "
+               "text or audio kit), inside the workspace",)
+    return [
+        _Decl(
+            "interop.load_records", interop.load_records, interop.RECORDS_FRAME_SCHEMA,
+            kinds={"csv_path": (K.PATH, None), "schema_path": (K.PATH, None)},
+            hidden={"limits": _LIMITS}, preconditions=records,
+            example={"csv_path": "records/records.csv"}, matrix=("G2-INT-01",),
+        ),
+        _Decl(
+            "interop.read_records_schema", interop.read_records_schema,
+            interop.RECORDS_SCHEMA_SCHEMA, kinds={"path": (K.PATH, None)},
+            preconditions=records, example={"path": "records/schema.json"},
+            matrix=("G2-INT-01",),
+        ),
+        _Decl(
+            "interop.align_samples", interop.align_samples,
+            interop.SAMPLE_ALIGNMENT_SCHEMA,
+            preconditions=("every modality uses the same sample id for one sample",),
+            example={"sources": {"image": ["s1", "s2", "s3"], "text": ["s3", "s1"]}},
+            matrix=("G2-INT-01",),
+        ),
+        _Decl(
+            "interop.split_by_sample", interop.split_by_sample,
+            interop.ALIGNED_FOLDS_SCHEMA, kinds={"alignment": (K.STEP, None)},
+            preconditions=("groups for near-duplicate samples, when they exist",),
+            example={"alignment": _step("align"), "groups": {"s1": "g1", "s3": "g2"},
+                     "n_splits": 2},
+            matrix=("G2-INT-01",),
+        ),
+        _Decl(
+            "interop.check_split_consistency", interop.check_split_consistency,
+            interop.SPLIT_CONSISTENCY_SCHEMA,
+            example={"assignments": {"image": {"s1": "train", "s2": "test"},
+                                     "text": {"s1": "train", "s2": "train"}},
+                     "groups": {"s1": "g1", "s2": "g2"}},
+            matrix=("G2-INT-01",),
+        ),
+        _Decl(
+            "interop.check_sample_ids", interop.check_sample_ids, "value:[sample_id, ...]",
+            example={"ids": ["s1", "s2"]}, matrix=("G2-INT-01",),
+        ),
+        _Decl(
+            "interop.check_dataset_reference", interop.check_dataset_reference,
+            "value:null", not_plannable=_IN_MEMORY, matrix=("G2-INT-01",),
+        ),
+        _Decl(
+            "interop.check_tensor_batch", interop.check_tensor_batch, "value:ndarray",
+            not_plannable=_IN_MEMORY, matrix=("G2-INT-01",),
+        ),
+    ]
+
+
 def _declarations() -> list[_Decl]:
     return [
         *_validation_decls(), *_optimization_decls(), *_explain_decls(),
         *_diagnostics_decls(), *_lifecycle_decls(), *_monitoring_decls(),
         *_governance_decls(), *_forecasting_decls(), *_deep_and_step_decls(),
+        *_interop_decls(),
     ]
 
 
