@@ -1276,6 +1276,64 @@ Status: implemented, **not certified** (independent review pending).
   Python API, the CLI and the exported JSON tool definitions are the
   integration surface.
 
+## Interop: records and protocols (Gen II, W9)
+
+- **One records format.** `load_records` reads the sidecar the image, text and
+  audio kits share: `schema` `<producer>.records`, `schema_version` major `1`,
+  UTF-8 CSV with `,` and `"`, empty cell = missing, `true`/`false`, and the
+  optional one-character text-escape mark. Another dialect, another major
+  version, a role outside `id/path/target/group/split/feature/qa/meta` or a
+  dtype outside `string/float64/int64/bool` is refused, never guessed. Parquet
+  records are not read (use the CSV the kits always write). Fields of the
+  sidecar this reader does not use (`settings`, `excluded`, the producer's own
+  guidance and caveats, `index_fingerprint`) are ignored.
+- **The fingerprint proves the pair, not the content.** A matching SHA-256
+  means the CSV is the one the sidecar was written with. It does not prove the
+  producer computed the features correctly, and anyone can rewrite both files.
+- **Files are read whole.** The CSV is read into memory once (default budget
+  64 MiB, 1,000,000 rows, 1,000 columns from `KitLimits`); a wide or long export
+  needs `limits=KitLimits.for_shape(rows, columns)`. Values are typed by the
+  schema, not inferred.
+- **Unlabelled and unsplit rows.** `model_frame()` leaves out rows with an
+  empty target and `split_frames()` rows with an empty split; both are counted
+  in the guidance, never silently. `development_and_holdout()` puts every
+  non-holdout split (train, val, ...) in the development rows.
+- **A group across two splits refuses the predefined split.** The kits mark
+  such groups (`leak`); `split_frames()` raises `AlignmentError` rather than
+  score near-identical samples. Cross-validation with the group column still
+  works.
+- **The leakage pre-check sees the group column as a feature** if it is in the
+  frame; use `model_frame(include_group=False)` for it (a group of
+  near-duplicates always shares its label). `cross_validate` never uses the
+  group column as a feature.
+- **Weak descriptor signals are grouped, not removed (D-111).** The grouping
+  changes how deterministic-mapping findings on a class target are *reported*;
+  it does not test them. "Weak" is defined on the sample at hand (more distinct
+  values than classes, repeated values pinning only some classes); on a larger
+  sample the same column may become strong or show nothing. A strong
+  single-feature signal is always reported per column, but a leak spread thinly
+  over many descriptors would be grouped: judge the block with group-aware
+  cross-validation and a baseline. Declared blocks are passed explicitly
+  (`feature_groups`); `cross_validate` and the trainer do not receive them, so
+  inside folds only the many-weak-signals trigger applies. The automatic trigger
+  also applies to Gen I tables with at least `leakage_group_min_features` (10)
+  such columns that are at least 20% of the features (a behaviour change; set
+  `leakage_group_min_features` high to keep one warning per column).
+- **Protocols check values, not meaning.** `check_tensor_batch` verifies the
+  shape, dtype and one id per sample; it cannot know whether the pixels belong
+  to those ids. `flatten_batch` keeps every value and loses the spatial layout
+  (an MLP, not a convolutional model; CNNs are out of scope, D-094).
+- **Alignment is by exact id.** Ids that differ in case or spacing are
+  different samples; samples missing from any modality are left out (counted),
+  or refused with `require_complete=True`. Folds over sample ids use
+  scikit-learn's `GroupKFold` (balanced by group size, not by class) or a
+  seeded `KFold`; a modality that disagrees about a split is reported by
+  `check_split_consistency`, never re-split automatically.
+- **No adapter for a specific library.** Nothing imports or calls a kit; the
+  file and the protocols are the whole contract (GEN2_ARCHITECTURE §8). The
+  fixtures in `examples/kit_records/` are synthetic and only mimic the kits'
+  output format.
+
 ## Not implemented
 
 **Text dataset checks (requested, not built).** A downstream consumer asked for

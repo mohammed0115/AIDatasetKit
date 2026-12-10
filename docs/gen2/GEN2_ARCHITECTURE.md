@@ -84,6 +84,8 @@ Rules (checked by an architecture test, extending the existing import-boundary t
 
 **As built in W7 (D-105):** deep learning (E08) is the package `deep` at layer 3 of the architecture test, beside `models` (the L04 learning group above): `models` registers the two MLP strategies and may not import upwards, so the estimators live where it can reach them. `deep` imports `core` only; only `models` imports it, and every Gen II engine uses the MLP through the scikit-learn estimator contract, never through an import of `deep`. To give its `TrainingHistory` a guidance block without importing `evidence` (layer 4), `Guidance` and `build_guidance` moved to `core.guidance`; `evidence.guidance` re-exports the same objects. The registry gained `opt_in` registrations (resolved by name, left out of default listings and "every model" comparisons). PyTorch is imported only inside `fit`/prediction.
 
+**As built in W9 (D-110):** interop (E16) is the package `interop` at layer 1 of the architecture test (the L02 data layer), importing `core` only. `deep` imports it to consume a `TensorBatch` (so `deep` now imports `core` and `interop`, amending D-105), and the capability registry imports it; no other package does. The records loader reads the CSV with the standard `csv` module and the schema's dtypes rather than through `ingestion`.
+
 **As built in W5 (D-102):** `monitoring` and `governance` sit at the Gen II engine layer of the architecture test (layer 5, below the facade), not at L09: governance reads fitted models and the held-out guard from `training`, and both read `lifecycle` (loaded models, signatures, the card field type). Nothing below the facade imports either, and they do not import each other. `DriftReport` carries, per column, the test, statistic, raw and adjusted p-value, PSI and level, plus every threshold with its kind (statistical, rule of thumb, guard) and source.
 
 ## 4. Shared contracts
@@ -170,6 +172,7 @@ Versions get floors only after a security-advisory check, which is the same rule
 - `interop` defines protocols only: `DatasetReference` (id, version, fingerprint, modality, sample-id column), `SampleAlignment`, and `TensorBatch` (shape, dtype, `__array__`). A library that satisfies them can be consumed without import-time coupling.
 - **Blocker, recorded:** the final boundaries need the real AIImageKit repository reviewed. Until then only the protocols are built; there are no adapters.
 - AITextKit does not exist and is not created in Generation II.
+- **As built in W9 (D-110, D-111):** the image, text and audio kits were reviewed read-only. They share one file contract: `records.csv` plus a `schema.json` sidecar giving each column a role (`id`, `path`, `target`, `group`, `split`, `feature`, `qa`, `meta`). `interop.load_records` reads it (typed refusals, fingerprint check) and maps the roles to X, y, groups and the predefined split; no kit is imported and there is still no adapter. Feature families in the sidecar are passed to the leakage pre-check as descriptor blocks, whose weak per-feature signals are reported as one grouped advisory. The text kit now exists outside this library; text-specific checks stay out of scope (Scenario E).
 
 ## 9. Scope boundaries for Generation II
 

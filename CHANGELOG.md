@@ -6,6 +6,48 @@ Versions before `1.0` may change public interfaces and the artifact schema; see
 
 ## Unreleased (changes since 0.1.0a1)
 
+### Generation II W9: interop protocols and kit records (G2-INT-01, D-110, D-111)
+
+**Added**
+
+- `aidatasetkit.interop`: the `DatasetReference` and `TensorBatch` protocols
+  (`typing.Protocol`), checked in value by `check_dataset_reference` /
+  `check_tensor_batch`, with ready-made `DatasetRef` and `ArrayBatch`.
+- `interop.load_records(csv_path, schema_path=None)`: records CSV + `schema.json`
+  role sidecar as the image, text and audio kits write them, validated (schema
+  version major 1, closed role set, dtypes, header, cells, SHA-256 and row
+  count) and returned as a `RecordsFrame`: `feature_frame()` (X),
+  `target_series()` (y), `model_frame()` + `cross_validate_arguments()`
+  (group-aware folds through the group column), `split_frames()` /
+  `development_and_holdout()` (the predefined split), `feature_groups`
+  (descriptor blocks), `reference()`. New errors: `InteropError`,
+  `RecordsSchemaError`, `UnknownRoleError`, `RecordsIntegrityError`,
+  `AlignmentError`.
+- `interop.align_samples`, `split_by_sample` and `check_split_consistency`:
+  several modalities aligned by sample id, folds drawn once over sample ids
+  (group-aware), conflicting split assignments reported (Scenario F).
+- `deep.flatten_batch` and `deep.batch_targets`: a `TensorBatch` as MLP rows,
+  without any image library (Scenario D).
+- Capabilities `interop.*` (ungated; file paths inside the run's workspace) and
+  `feature_groups` on `profiling.check_leakage`; synthetic fixtures and their
+  generator in `examples/kit_records/`; user guide §4.14.
+
+**Changed (behaviour)**
+
+- **D-111.** Weak `possible_target_leakage` findings -- a many-valued feature
+  that determines a class target only through some classes, the typical
+  pattern of sparse colour, texture or HOG descriptors on small data -- are
+  reported as **one** `descriptor_block_association` advisory (info, with counts
+  per group) when the columns are a declared descriptor block
+  (`DataQualityInspector.inspect(feature_groups=...)`) or when at least
+  `KitConfig.leakage_group_min_features` (new, 10) such findings make up at
+  least `KitConfig.leakage_group_min_share` (new, 0.2) of the features. Strong
+  signals (exact copy, correlation at the threshold, post-outcome names, a
+  relabelling of the target, repeated values pinning every class, numeric
+  targets) stay per column. Grouped columns are no longer held back from
+  training for review. **Migration:** pass
+  `KitConfig(leakage_group_min_features=10**6)` to keep one warning per column.
+
 ### Second downstream consumer assessment (ADK-1..16, D-074..D-089)
 
 The "transform recipe KeyError" it reported is NEW-DOC-001, already fixed

@@ -24,6 +24,7 @@ Contents
    - [4.11 An AI-safe analytical context for an LLM](#411-an-ai-safe-analytical-context-for-an-llm)
    - [4.12 Command line](#412-command-line)
    - [4.13 Agents and orchestration](#413-agents-and-orchestration-generation-ii)
+   - [4.14 Records from other libraries: images, texts and audio](#414-records-from-other-libraries-images-texts-and-audio-generation-ii)
 5. [Errors, resource limits and timeouts](#5-errors-resource-limits-and-timeouts)
 6. [Important defaults and gotchas](#6-important-defaults-and-gotchas)
 7. [FAQ and where to find more](#7-faq-and-where-to-find-more)
@@ -1909,6 +1910,160 @@ from an engine), it does not authenticate approvers (the approval's
 `record_hash` detects edits, it is not a signature), and it does not choose a
 model for you -- an agent's plan is still checked by the same rules a person's
 would be. See `docs/limitations.md` (Agents and orchestration).
+
+### 4.14 Records from other libraries: images, texts and audio (Generation II)
+
+AIDatasetKit reads no image, sound or text. Libraries that do -- an image kit,
+a text kit, an audio kit -- hand their work over in one of two forms, and
+neither side imports the other:
+
+1. **Records** (`aidatasetkit.interop.load_records`): a `records.csv` with one
+   row per sample and a sidecar `schema.json` that gives every column a **role**
+   from a closed set: `id` (exactly one), `path`, `target`, `group`, `split`
+   (at most one each), `feature`, `qa`, `meta`. The loader checks the schema
+   (`<producer>.records`, `schema_version` major `1`, known dtypes, one id,
+   the CSV header, every cell against its dtype, the SHA-256 and row count the
+   producer recorded) and refuses anything else with a typed error:
+   `UnknownRoleError` for a role outside the set (never guessed: a guess could
+   put a label or a QA verdict among the inputs), `RecordsSchemaError` for the
+   rest, `RecordsIntegrityError` for a CSV changed after its schema was written.
+   The `RecordsFrame` it returns maps the roles onto what the engines take:
+   `feature_frame()` is `X` (feature columns only), `target_series()` is `y`,
+   `model_frame()` + `cross_validate_arguments()` feed `cross_validate`, `tune`
+   and the others, with the **group column used automatically** for group-aware
+   folds (near-duplicates never on both sides), and `split_frames()` /
+   `development_and_holdout("test")` give the producer's own split -- refused
+   when a group spans two splits. `qa`, `meta`, `id`, `path` and `split`
+   columns never reach the model inputs.
+2. **Protocols** (`aidatasetkit.interop`): `DatasetReference` (id, version,
+   fingerprint, modality, sample-id column) and `TensorBatch` (`shape`,
+   `dtype`, `sample_ids`, `__array__`) are `typing.Protocol` classes; any object
+   with those attributes is accepted, and `ArrayBatch` / `DatasetRef` are
+   ready-made ones. `deep.flatten_batch` turns a batch into MLP rows and
+   `deep.batch_targets` puts labels in the batch's order (Scenario D: no image
+   library is imported on this path). For several modalities of the same
+   samples, `align_samples` aligns them by sample id, `split_by_sample` draws
+   the folds **once over sample ids** (group-aware, scikit-learn `GroupKFold`)
+   so every modality evaluates the same samples, and `check_split_consistency`
+   finds a sample or a group that two modalities put in different splits
+   (Scenario F).
+
+**Dense descriptors and the leakage warning.** A feature's `family` in the
+schema (or the `<family>` of a `feat.<family>.<name>` column) marks a
+*descriptor block*: a colour histogram, texture or HOG cells, hashed n-grams,
+spectral bands. On a small sample many such features each "determine" the
+target -- a histogram bin that is zero for every image of one class and takes
+one-off values elsewhere maps each of its values to one class. That is weak
+evidence (the repeated values pin only some of the classes; the one-off values
+pin nothing) and, across dozens of correlated descriptors, expected by chance:
+a real image-records run flagged 91 of 188 descriptors this way. Pass
+`feature_groups=records.feature_groups` to the leakage pre-check
+(`capabilities.check_leakage`, or `DataQualityInspector.inspect`) and these
+weak signals become **one** `descriptor_block_association` advisory (info, with
+counts per group). Without a declaration the same grouping happens when at
+least `KitConfig.leakage_group_min_features` (10) features and
+`leakage_group_min_share` (20%) of the features show one. A **strong** signal
+always stays a per-column finding: an exact copy of the target (error), a
+correlation at `leakage_correlation_threshold`, a post-outcome name, a feature
+that is a relabelling of the target (no more values than classes), one whose
+repeated values pin every class (a lookup on it separates the classes), and any
+determinism of a numeric target. Grouped columns are no longer held back from
+training as "needs review"; strong ones still are. The rationale and its
+references are in D-111 and in `docs/gen2/SCIENTIFIC_REFERENCES_REGISTER.md`
+(REF-33..REF-35).
+
+The example uses the synthetic fixtures in `examples/kit_records/` (run it from
+the repository root; `make_fixtures.py` there rewrites them byte for byte).
+
+```python
+from pathlib import Path
+
+import numpy as np
+
+from aidatasetkit.capabilities import check_leakage
+from aidatasetkit.core.exceptions import UnknownRoleError
+from aidatasetkit.deep import batch_targets, flatten_batch
+from aidatasetkit.interop import (
+    ArrayBatch, DatasetRef, align_samples, check_split_consistency, load_records,
+    split_by_sample,
+)
+from aidatasetkit.validation import cross_validate
+
+FIXTURES = Path("examples/kit_records")   # synthetic files in the kits' format
+
+# 1. An image kit's records: schema.json beside the CSV is found automatically.
+records = load_records(FIXTURES / "image" / "records.csv")
+print(records.guidance.summary)
+print(records.cross_validate_arguments())
+
+# 2. Leakage pre-check with the feature families declared as descriptor blocks.
+check = check_leakage(records.model_frame(include_group=False), target=records.target,
+                      feature_groups=records.feature_groups)
+print(check.guidance.summary)
+
+# 3. Group-aware cross-validation: the group column decides the folds.
+result = cross_validate(records.model_frame(), model="logistic_regression", n_splits=3,
+                        **records.cross_validate_arguments())
+print(result.guidance.summary)
+
+# 4. The producer's own split: score the test rows once, at the end.
+development, holdout = records.development_and_holdout("test")
+print(len(development), "development rows,", len(holdout), "holdout rows")
+
+# 5. A role outside the closed set is refused, never guessed.
+text = (FIXTURES / "text" / "schema.json").read_text(encoding="utf-8")
+broken = Path("broken-schema.json")
+broken.write_text(text.replace('"role": "meta"', '"role": "weight"', 1), encoding="utf-8")
+try:
+    load_records(FIXTURES / "text" / "records.csv", broken)
+except UnknownRoleError as error:
+    print(type(error).__name__, error.column, error.role)
+finally:
+    broken.unlink()
+
+# 6. Scenario D: a fake image batch (NumPy only) consumed by deep.
+rng = np.random.default_rng(0)
+ids = tuple(f"img{i:03d}" for i in range(160))
+pixels = rng.integers(0, 255, size=(160, 8, 8, 3)).astype(np.uint8)
+batch = ArrayBatch(pixels, ids)
+reference = DatasetRef(id="fake.shapes", version="1.0.0", fingerprint="0" * 64,
+                       modality="image", sample_id_column="image_id")
+rows = flatten_batch(batch, reference=reference)   # then TorchMLPClassifier().fit(rows, y)
+y = batch_targets(batch, {i: ("even" if k % 2 == 0 else "odd") for k, i in enumerate(ids)})
+print(rows.shape, rows.dtype, y[:2])
+
+# 7. Scenario F: images and captions of the same samples, split once by sample id.
+captions = [f"img{i:03d}" for i in reversed(range(5, 160))]
+alignment = align_samples({"image": batch, "text": captions})
+groups = {s: f"scene{int(s[3:]) // 4}" for s in alignment.sample_ids}
+folds = split_by_sample(alignment, groups=groups, n_splits=3)
+print(folds.guidance.summary)
+image_train, image_eval = folds.positions("image", 0)   # rows of each modality
+text_train, text_eval = folds.positions("text", 0)       # for the same samples
+report = check_split_consistency(
+    {"image": {"img010": "train"}, "text": {"img010": "test"}})
+print(report.consistent, report.conflicting_samples)
+```
+
+Output (abridged):
+
+```text
+Loaded 60 rows of aiimagekit.records 1.1.0: 36 feature column(s) in families color 16, texture 4, hog 16, target 'label' (3 distinct values, 60 labelled rows), 30 groups, split train 36 / val 12 / test 12.
+{'target': 'label', 'group_column': 'group_id'}
+No column shows a strong leakage signal; 4 descriptor feature(s) with weak signals are reported as one grouped advisory.
+logistic_regression scored a mean f1 of 0.899 over 3 group folds ...
+48 development rows, 12 holdout rows
+UnknownRoleError chars weight
+(160, 192) float32 ['even' 'odd']
+3 folds over 155 aligned sample(s) of 2 modalities (group_kfold, 39 groups): every modality evaluates the same samples in each fold.
+False 1
+```
+
+What this layer does not do: decode the files a `path` column points to,
+import or call any kit, repair a cell or drop a row silently, re-split data
+that disagrees across modalities, or write anything. Adapters for one specific
+library are out of scope (GEN2_ARCHITECTURE §8). See `docs/limitations.md`
+(Interop: records and protocols).
 
 ---
 
