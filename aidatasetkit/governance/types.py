@@ -90,6 +90,11 @@ class FairnessReport:
             (``None`` for arrays).
         rows_also_in_training: Rows that are copies of training rows, or ``None``.
         guidance: What it means and what to do.
+        proxy_columns: When the model does *not* read the attribute, its inputs
+            strongly associated with it, as ``(column, Cramer's V)`` (V >= 0.5,
+            on these rows; numbers binned into deciles). The model can carry the
+            attribute through them (12-R1, D-118). Nothing is inferred about any
+            other attribute.
     """
 
     sensitive: str
@@ -106,6 +111,7 @@ class FairnessReport:
     sensitive_is_model_input: bool | None
     rows_also_in_training: int | None
     guidance: Guidance
+    proxy_columns: tuple[tuple[str, float], ...] = ()
 
     def group(self, value: Any) -> FairnessGroup:
         """The entry for one value of the attribute."""
@@ -131,6 +137,9 @@ class FairnessReport:
             "min_group_rows": self.min_group_rows,
             "sensitive_is_model_input": self.sensitive_is_model_input,
             "rows_also_in_training": self.rows_also_in_training,
+            "proxy_columns": [
+                {"column": column, "cramers_v": value} for column, value in self.proxy_columns
+            ],
             "guidance": self.guidance.to_dict(),
         })
 

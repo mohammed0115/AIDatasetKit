@@ -35,7 +35,14 @@ from aidatasetkit.evidence.guidance import build_guidance
 from aidatasetkit.governance.types import FairnessGroup, FairnessReport
 from aidatasetkit.training import TrainingResult, overlap_caveat, require_held_out
 
-__all__ = ["FOUR_FIFTHS", "MISSING_GROUP", "fairness_from_predictions", "fairness_report"]
+__all__ = [
+    "FOUR_FIFTHS",
+    "MISSING_GROUP",
+    "PROXY_CRAMERS_V",
+    "fairness_from_predictions",
+    "fairness_report",
+    "proxy_columns",
+]
 
 #: The group of rows whose sensitive value is missing.
 MISSING_GROUP = "(missing)"
@@ -80,12 +87,79 @@ def fairness_report(
     features = frame.drop(columns=[target] if model_input else [target, sensitive])
     predicted = np.asarray(training.predict(features))
     truth = np.asarray(training.target_encoding.transform(frame[target]))
-    return _report(
+    report = _report(
         truth == positive_code, predicted == positive_code, frame[sensitive],
         sensitive=sensitive, positive_label=encoding.inverse[positive_code], model_name=training.model_name,
         min_group_rows=min_group_rows, max_groups=max_groups,
         model_input=model_input, seen=seen,
     )
+    if model_input:
+        return report
+    inputs = [c for c in training.input_columns if c in frame.columns and c != sensitive]
+    return _with_proxies(report, proxy_columns(frame, sensitive, inputs))
+
+
+#: Cramer's V at or above which an input is named as a proxy (a strong
+#: association by the usual reading of V; 12-R1, D-118).
+PROXY_CRAMERS_V = 0.5
+
+#: Rows the proxy measure reads; above it an evenly spaced sample.
+_PROXY_ROWS = 20_000
+
+
+def proxy_columns(
+    frame: pd.DataFrame, sensitive: str, inputs: list[Any]
+) -> tuple[tuple[str, float], ...]:
+    """Inputs whose association with ``sensitive`` reaches :data:`PROXY_CRAMERS_V`.
+
+    Cramer's V from the contingency table (``scipy.stats.contingency.association``,
+    no continuity correction). A numeric input with more than 20 values is cut
+    into deciles first; missing values are a level of their own. Strongest first.
+    """
+    from scipy.stats.contingency import association
+
+    rows = len(frame)
+    sample = frame
+    if rows > _PROXY_ROWS:
+        sample = frame.iloc[np.linspace(0, rows - 1, _PROXY_ROWS).astype("int64")]
+    groups = sample[sensitive].astype(object).where(sample[sensitive].notna(), MISSING_GROUP)
+    found: list[tuple[str, float]] = []
+    for column in inputs:
+        values = sample[column]
+        if pd.api.types.is_numeric_dtype(values.dtype) and values.nunique() > 20:
+            values = pd.qcut(values, 10, duplicates="drop")
+        levels = values.astype(object).where(values.notna(), MISSING_GROUP).astype(str)
+        table = pd.crosstab(levels, groups.astype(str))
+        if table.shape[0] < 2 or table.shape[1] < 2:
+            continue
+        v = float(association(table.to_numpy(), method="cramer"))
+        if v >= PROXY_CRAMERS_V:
+            found.append((str(column), v))
+    return tuple(sorted(found, key=lambda item: -item[1]))
+
+
+def _with_proxies(
+    report: FairnessReport, proxies: tuple[tuple[str, float], ...]
+) -> FairnessReport:
+    if not proxies:
+        return report
+    import dataclasses
+
+    named = ", ".join(f"{column!r} (V {value:.2f})" for column, value in proxies[:5])
+    caveat = (
+        f"The model does not read {report.sensitive!r}, but its input(s) {named} are "
+        f"strongly associated with it (Cramer's V >= {PROXY_CRAMERS_V}): the model can "
+        "carry the attribute through them, so leaving the attribute out does not by "
+        "itself remove the gaps."
+    )
+    guidance = report.guidance
+    rebuilt = build_guidance(
+        guidance.summary, [caveat, *guidance.caveats],
+        [f"Compare the gaps with and without {[c for c, _ in proxies[:5]]}; dropping a "
+         "proxy can cost accuracy, and that trade-off is a decision for the people "
+         "accountable for the model.", *guidance.next_steps],
+    )
+    return dataclasses.replace(report, proxy_columns=proxies, guidance=rebuilt)
 
 
 def fairness_from_predictions(

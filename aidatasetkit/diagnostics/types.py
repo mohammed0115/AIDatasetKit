@@ -80,6 +80,12 @@ class CalibrationReport:
         max_calibration_error: The largest bin gap.
         rows_also_in_training: Rows equal to a training row (``None`` if unknown).
         guidance: Summary, caveats, next steps.
+        brier_skill_score: ``1 - brier_score / brier_reference``: above 0 the
+            probabilities beat always predicting the base rate, at or below 0
+            they do not (D-116). ``None`` when the reference is 0 (one class).
+        well_calibrated_ece: The ECE reading threshold used for these rows:
+            ``WELL_CALIBRATED_ECE`` capped at a quarter of the rarer class's
+            share, so a 0.1% prevalence is not judged on a two-point rule.
     """
 
     model_name: str
@@ -95,10 +101,14 @@ class CalibrationReport:
     max_calibration_error: float
     rows_also_in_training: int | None
     guidance: Guidance
+    brier_skill_score: float | None = None
+    well_calibrated_ece: float | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """JSON-safe mapping with a ``schema`` key."""
         return {
+            "brier_skill_score": self.brier_skill_score,
+            "well_calibrated_ece": self.well_calibrated_ece,
             "schema": CALIBRATION_SCHEMA,
             "model_name": self.model_name,
             "positive_label": jsonable(self.positive_label),

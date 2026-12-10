@@ -127,6 +127,9 @@ def aggregate_by_period(
     ``as_of`` (default: max observed timestamp) so incomplete periods are not
     treated as complete.
 
+    Without it, an incomplete first or last period is warned about, never kept
+    in silence (``partial_last_period:...``; see :func:`_partial_edge_periods`).
+
     ``timezone`` (``"Asia/Riyadh"``) buckets by that zone's wall clock (and reads
     ``as_of`` in it); naive values need ``naive_timezone``, never guessed (ADK-5;
     :func:`~aidatasetkit.trends.periods.validate_time_column`).
@@ -192,24 +195,10 @@ def aggregate_by_period(
     working[time_column] = normalized
     working[period_column] = assign_period_labels(normalized, spec)
 
-    if closed_periods_only:
-        reference = as_of
-        if reference is None:
-            reference = pd.Timestamp(normalized.max())
-        else:
-            reference = pd.Timestamp(reference)
-        if reference.tzinfo is not None:
-            reference = reference.tz_convert(timezone or "UTC").tz_localize(None)
-        open_period = str(pd.Timestamp(reference).to_period(spec.pandas_freq()))
-        before = int(len(working))
-        working = working.loc[working[period_column] != open_period].copy()
-        removed = before - int(len(working))
-        if removed:
-            warnings.append(f"closed_periods_only_dropped_open_period:{open_period}")
-        if working.empty:
-            raise ValidationError(
-                "No rows remain after closed_periods_only filtering."
-            )
+    working, edge_warnings, partial = _period_edges(
+        working, time_column, period_column, spec, timezone, closed_periods_only, as_of
+    )
+    warnings.extend(edge_warnings)
 
     missing_key_rows = (
         int(working[list(extra_groups)].isna().any(axis=1).sum()) if extra_groups else 0
@@ -333,6 +322,7 @@ def aggregate_by_period(
         "observed_period_count": observed_period_count,
         "missing_period_count": missing_period_count,
         "output_rows": int(len(out)),
+        "partial_edge_periods": len(partial),
     }
 
     return TemporalResult(
@@ -354,6 +344,101 @@ def aggregate_by_period(
         metrics=MappingProxyType(metrics),
         assumptions=assumptions,
     )
+
+
+def _period_edges(
+    working: pd.DataFrame,
+    time_column: str,
+    period_column: str,
+    spec: PeriodSpec,
+    timezone: str | None,
+    closed_periods_only: bool,
+    as_of: pd.Timestamp | None,
+) -> tuple[pd.DataFrame, list[str], tuple[tuple[str, str, float], ...]]:
+    """Drop the open period (``closed_periods_only``) or warn about partial edges.
+
+    Returns the rows to aggregate, the warnings, and the partial edge periods
+    (D-117): ``(edge, label, coverage)`` for each first/last period the
+    observations do not cover.
+    """
+    warnings: list[str] = []
+    if not closed_periods_only:
+        partial = _partial_edge_periods(
+            working[time_column], working[period_column], spec, timezone
+        )
+        warnings.extend(
+            f"partial_{edge}_period:{label}:coverage={coverage:.3f}"
+            for edge, label, coverage in partial
+        )
+        return working, warnings, partial
+    normalized = working[time_column]
+    reference = as_of
+    if reference is None:
+        reference = pd.Timestamp(normalized.max())
+    else:
+        reference = pd.Timestamp(reference)
+    if reference.tzinfo is not None:
+        reference = reference.tz_convert(timezone or "UTC").tz_localize(None)
+    open_period = str(pd.Timestamp(reference).to_period(spec.pandas_freq()))
+    before = int(len(working))
+    working = working.loc[working[period_column] != open_period].copy()
+    removed = before - int(len(working))
+    if removed:
+        warnings.append(f"closed_periods_only_dropped_open_period:{open_period}")
+    if working.empty:
+        raise ValidationError(
+            "No rows remain after closed_periods_only filtering."
+        )
+    return working, warnings, ()
+
+
+def _partial_edge_periods(
+    times: pd.Series, labels: pd.Series, spec: PeriodSpec, timezone: str | None
+) -> tuple[tuple[str, str, float], ...]:
+    """First/last periods the observations do not cover (05-T1, D-117).
+
+    The data's own step is the median gap between distinct timestamps. The
+    last period is partial when one more step after the last timestamp still
+    falls inside it (hourly data ending on 3 August leaves August open); the
+    first, when one step before the first timestamp is still inside it.
+    Coverage is the share of the period between its start (or the first
+    timestamp) and one step past the last timestamp. Returns
+    ``(edge, label, coverage)`` per partial edge period.
+    """
+    stamps = pd.Series(pd.to_datetime(times)).dropna()
+    if stamps.empty:
+        return ()
+    if getattr(stamps.dt, "tz", None) is not None:
+        stamps = stamps.dt.tz_convert(timezone or "UTC").dt.tz_localize(None)
+    distinct = stamps.drop_duplicates().sort_values()
+    if len(distinct) < 3:
+        return ()
+    step = distinct.diff().dropna().median()
+    if pd.isna(step) or step <= pd.Timedelta(0):
+        return ()
+    freq = spec.pandas_freq()
+    ordered = sorted(labels.astype(str).unique())
+    found: list[tuple[str, str, float]] = []
+    edges = [("last", ordered[-1])] + ([("first", ordered[0])] if len(ordered) > 1 else [])
+    for edge, label in edges:
+        try:
+            period = pd.Period(label, freq=freq)
+        except (TypeError, ValueError):
+            continue
+        start, end = period.start_time, period.end_time + pd.Timedelta(1, "ns")
+        length = (end - start) / pd.Timedelta(1, "ns")
+        if edge == "last":
+            last = distinct.iloc[-1]
+            if last + step >= end:
+                continue
+            covered = (last + step - start) / pd.Timedelta(1, "ns")
+        else:
+            first = distinct.iloc[0]
+            if first - step < start:
+                continue
+            covered = (end - first) / pd.Timedelta(1, "ns")
+        found.append((edge, label, float(max(0.0, min(1.0, covered / length)))))
+    return tuple(found)
 
 
 def _complete_periods(

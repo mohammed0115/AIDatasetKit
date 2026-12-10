@@ -42,6 +42,7 @@ from aidatasetkit.validation.runner import resolve_target_profile
 
 __all__ = [
     "WELL_CALIBRATED_ECE",
+    "ece_reading_threshold",
     "calibrate_probabilities",
     "calibration_from_scores",
     "calibration_report",
@@ -113,6 +114,8 @@ def calibration_from_scores(
     )
     brier = float(brier_score_loss(truth, prob))
     reference = prevalence * (1.0 - prevalence)
+    skill = None if reference <= 0.0 else 1.0 - brier / reference
+    well = ece_reading_threshold(prevalence)
     return CalibrationReport(
         model_name=model_name,
         positive_label=positive_label,
@@ -127,8 +130,21 @@ def calibration_from_scores(
         max_calibration_error=float(np.max(gaps)) if len(gaps) else 0.0,
         rows_also_in_training=rows_also_in_training,
         guidance=_report_guidance(model_name, positive_label, bins, brier, reference, ece,
-                                  len(prob), rows_also_in_training),
+                                  len(prob), rows_also_in_training, prevalence),
+        brier_skill_score=skill,
+        well_calibrated_ece=well,
     )
+
+
+def ece_reading_threshold(prevalence: float) -> float:
+    """ECE called "well calibrated" for this prevalence (D-116).
+
+    The fixed two-point rule (:data:`WELL_CALIBRATED_ECE`) is capped at a
+    quarter of the rarer class's share: with 0.1% positives an average error of
+    0.2 percentage points is larger than the whole positive rate.
+    """
+    rarer = min(prevalence, 1.0 - prevalence)
+    return float(min(WELL_CALIBRATED_ECE, 0.25 * rarer)) if rarer > 0 else WELL_CALIBRATED_ECE
 
 
 def _arrays(y_true: Any, y_prob: Any) -> tuple[np.ndarray, np.ndarray]:
@@ -163,18 +179,29 @@ def _report_guidance(
     ece: float,
     n_rows: int,
     seen: int | None,
+    prevalence: float = 0.5,
 ) -> Any:
-    if ece <= WELL_CALIBRATED_ECE:
-        reading = "well calibrated"
-    elif ece <= 5 * WELL_CALIBRATED_ECE:
-        reading = "somewhat miscalibrated"
+    well = ece_reading_threshold(prevalence)
+    skill = None if reference <= 0.0 else 1.0 - brier / reference
+    no_skill = skill is not None and skill <= 0.0
+    if ece <= well:
+        reading = "no better than the base rate" if no_skill else "well calibrated"
     else:
-        reading = "poorly calibrated"
+        reading = "somewhat miscalibrated" if ece <= 5 * well else "poorly calibrated"
+        if no_skill:
+            reading += ", and no better than the base rate"
     summary = (
-        f"On {n_rows} held-out rows, {model}'s probabilities of {positive!r} are off by "
-        f"{ece:.3f} on average (ECE; {reading}). Brier score {brier:.3f} against "
-        f"{reference:.3f} for always predicting the base rate (lower is better)."
+        f"On {n_rows} held-out rows ({prevalence:.3g} positive), {model}'s probabilities "
+        f"of {positive!r} are off by {ece:.3g} on average (ECE; {reading}; the reading "
+        f"threshold here is {well:.3g}). Brier score {brier:.4g} against {reference:.4g} "
+        "for always predicting the base rate (lower is better)"
+        + (f": Brier skill score {skill:+.3g}." if skill is not None else ".")
     )
+    if no_skill:
+        summary += (
+            " The probabilities are worse than (or equal to) always predicting the "
+            "base rate, so they should not be read as rates."
+        )
     sparse = [b for b in bins if b.count < 10]
     caveats = (
         (
@@ -191,7 +218,7 @@ def _report_guidance(
         (
             "Calibrate with calibrate_probabilities(train_frame, ...) -- fitted on "
             "training rows only -- and check the report again on these rows."
-            if ece > WELL_CALIBRATED_ECE else
+            if ece > well or no_skill else
             "Probabilities can be read as rates; choose a decision threshold with "
             "select_threshold on validation rows."
         ),
