@@ -25,6 +25,7 @@ Contents
    - [4.12 Command line](#412-command-line)
    - [4.13 Agents and orchestration](#413-agents-and-orchestration-generation-ii)
    - [4.14 Records from other libraries: images, texts and audio](#414-records-from-other-libraries-images-texts-and-audio-generation-ii)
+   - [4.15 What real data taught the library](#415-what-real-data-taught-the-library-generation-ii-w10)
 5. [Errors, resource limits and timeouts](#5-errors-resource-limits-and-timeouts)
 6. [Important defaults and gotchas](#6-important-defaults-and-gotchas)
 7. [FAQ and where to find more](#7-faq-and-where-to-find-more)
@@ -2064,6 +2065,64 @@ import or call any kit, repair a cell or drop a row silently, re-split data
 that disagrees across modalities, or write anything. Adapters for one specific
 library are out of scope (GEN2_ARCHITECTURE §8). See `docs/limitations.md`
 (Interop: records and protocols).
+
+### 4.15 What real data taught the library (Generation II W10)
+
+Thirteen public datasets were run end to end (the examples repository). Six
+kinds of silent result came out of them; each is now said out loud.
+
+```python
+import aidatasetkit as aidk
+from aidatasetkit.preprocessing import PreprocessingConfig
+from aidatasetkit.validation import cross_validate
+
+result = cross_validate(frame, target="price", model="ridge")
+
+result.held_back_features     # {'model': 'high_cardinality'}: never silent (D-112)
+result.converted_features     # ('km',): text that parsed at 95%+ was converted
+result.guidance.summary       # "... Only 1 of 2 input columns were used ..."
+result.leakage.deterministic_columns   # columns that determine the target (errors)
+result.validation_notes       # a detected group key, or date columns not used
+
+# Use a many-levelled category: the 50 most frequent training levels, the rest pooled.
+cross_validate(frame, target="price", model="ridge",
+               preprocessing_config=PreprocessingConfig(high_cardinality_policy="top_levels"))
+```
+
+- **Held-back columns (D-112).** Every column the model did not see is in
+  `held_back_features` with its reason, in the caveats and in the warnings;
+  the summary says so when half or more of the inputs were held back. Numbers
+  stored as text are converted when 95% of the values parse
+  (`KitConfig(numeric_text_coerce_ratio=...)`), with a caveat.
+- **Missing markers and codes (D-113).** `?`, `-`, `null`, `NA`, `none`,
+  `غير معروف`, `لا يوجد` in a text column are reported as
+  `possible_missing_value_markers`; 97/98/99, 999, -1 far outside an integer
+  column's range as `possible_sentinel_codes`. Nothing is rewritten: read them
+  as missing with `LoadOptions(na_values=(...))` or
+  `aidatasetkit audit data.csv --na-values "null,?,-"`.
+- **Leakage (D-114).** A column that determines the target (a deterministic
+  mapping, a monotone copy, a perfect split of a binary target, or a
+  product/ratio of two inputs such as price per m² x area) is an **error**:
+  the audit is BLOCKED and lists it first, and `cross_validate` says the score
+  measures the leak. A strong association (|r| >= 0.95) is a warning; a column
+  flagged only for its name is an info note.
+- **Validation (D-115).** `strategy="auto"` groups the folds by a column named
+  like an entity whose values repeat (`subject`, `patient_id`), and names date
+  columns (`Date`, ISO text, `*_year`/`*_month`) when it shuffles; pass
+  `time_column="Date"` (ISO text is accepted) to validate forward in time.
+- **Calibration and imbalance (D-116).** `calibration_report(...).brier_skill_score`
+  compares with always predicting the base rate; a model that does not beat it
+  is never called well calibrated. Imbalance is judged rarest/largest class, so
+  balanced multiclass targets get no class-weight advice; below 1% the advice
+  is to tune the threshold (`select_threshold`) first.
+- **Periods and duplicates (D-117).** `aggregate_by_period` warns
+  `partial_last_period:2018-08:coverage=0.066` for an open last period (use
+  `closed_periods_only=True` to drop it). Duplicate rows are compared with the
+  number expected by chance for the columns: equal answers of different
+  patients are not called copies, and real copies get the advice to compare
+  with `drop_duplicates()`.
+
+See `docs/limitations.md` (Gaps found on real data).
 
 ---
 

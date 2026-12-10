@@ -6,6 +6,55 @@ Versions before `1.0` may change public interfaces and the artifact schema; see
 
 ## Unreleased (changes since 0.1.0a1)
 
+### Generation II W10: gaps found on real data (D-112..D-117)
+
+Fixes for the findings of 13 public-data experiments (examples repository,
+`FINDINGS_INDEX.md`); each finding's mechanism has a synthetic test in
+`tests/unit/test_g2_w10_gaps.py`.
+
+**Added**
+
+- `CrossValidationResult.held_back_features`, `converted_features`,
+  `validation_notes`; `TrainingResult.held_back_reasons`, `converted_features`
+  (D-112). Caveats, warnings and (when half the inputs are held back) the
+  summary name every column the model did not see.
+- `HighCardinalityPolicy.TOP_LEVELS` (`"top_levels"`) and
+  `PreprocessingConfig.top_levels` (50): one-hot of the most frequent training
+  levels, the rest pooled into one infrequent column.
+- Quality findings `possible_missing_value_markers`, `possible_sentinel_codes`
+  and `possible_duplicates_behind_identifier`; `KitConfig.missing_value_markers`,
+  `sentinel_codes`, `numeric_text_coerce_ratio`,
+  `leakage_association_warning_threshold`, `leakage_derived_r2_threshold`
+  (recorded in the config only when changed).
+- Leakage signals `strong_association`, `near_perfect_separation`,
+  `product_or_ratio_of_inputs`, `monotone_function`, `pure_minority_level`;
+  `LeakageReport.deterministic_columns` and the duplicate-by-chance counts.
+- `aidatasetkit audit --na-values TEXT[,TEXT...]`.
+- `CalibrationReport.brier_skill_score` and `well_calibrated_ece`.
+- `aggregate_by_period` warnings `partial_last_period:` / `partial_first_period:`
+  and `metrics['partial_edge_periods']`.
+- `validation.structure` (group candidates, date-like columns); `time_column`
+  accepts ISO 8601 text.
+
+**Changed (behaviour)**
+
+- Text columns where 95% of the values parse as numbers are converted during
+  training instead of held back (reason code `numeric_text_converted`).
+- A leak that makes the target a function of the inputs is an **error**
+  (`possible_target_leakage` with `certain_signals`): audits that carry one are
+  now BLOCKED. A leakage finding resting on a column name only is **info**.
+- `strategy="auto"` chooses group folds on a detected entity column (and does
+  not use it as a feature); date columns are named when folds are shuffled.
+- Imbalance in the validation advisor and `cross_validate` is judged by the
+  rarest/largest class ratio (`KitConfig.imbalance_threshold`); below a 1%
+  share the advice is threshold tuning before `class_weight="balanced"`.
+- Calibration summaries print significant digits and the Brier skill score and
+  never call a model worse than the base rate "well calibrated".
+- Duplicate caveats tell probable copies from equal values expected by chance.
+- The loader's missing-marker warning also names `?`, `-`, `--`, `none` and
+  `غير معروف` / `لا يوجد`.
+- Unavailable metrics that were not requested are no longer warned about.
+
 ### Generation II W9: interop protocols and kit records (G2-INT-01, D-110, D-111)
 
 **Added**

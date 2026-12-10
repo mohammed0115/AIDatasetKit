@@ -1334,6 +1334,59 @@ Status: implemented, **not certified** (independent review pending).
   fixtures in `examples/kit_records/` are synthetic and only mimic the kits'
   output format.
 
+## Gaps found on real data (Gen II, W10)
+
+- **Held-back columns are reported, not encoded for you (D-112).** A
+  many-levelled category is still held back by default; the summary, the
+  caveats, the warnings and `held_back_features` say which and why.
+  `high_cardinality_policy="top_levels"` keeps the 50 most frequent training
+  levels and pools the rest: it uses no target statistic, so it cannot learn
+  that two rare levels behave alike; target, frequency and hashing encodings
+  are not offered.
+- **Text that nearly always parses is converted (D-112).** At 95% (missing
+  markers aside) the column is parsed and the rest becomes missing. The share
+  is measured on the first 1,000 non-missing values of each training fold, so a
+  column near 95% may be converted in some folds and held back in others (the
+  result names it either way). Ranges (`1915 - 2055`), units and footnote marks
+  are not parsed (13-D2 stays open).
+- **Markers and codes are reported, not replaced (D-113).** `?`, `-`, `null`,
+  `غير معروف`... stay text until the caller passes `na_values` / `--na-values`.
+  The sentinel-code test needs an integer column, a code on at least 5 rows and
+  0.5% of the values, and a code at least twice the largest ordinary value (or
+  -1 with no other negative): a code inside the ordinary range (99 among ages up
+  to 110) or a float column is not reported. `--na-values` applies to CSV and
+  TSV only.
+- **Derived-leak statistics are sampled and limited (D-114).** They run on an
+  evenly spaced sample of at most 20,000 rows. The product/ratio test covers
+  pairs of strictly positive numeric features (at most 60) against a numeric
+  target, in log space: sums, differences of dates stored as text, three-way
+  formulas and leaks through a categorical column are not searched.
+  `near_perfect_separation` covers two-class targets only. A strong but
+  legitimate predictor (|r| >= 0.95) is reported as a warning: the statistic
+  cannot tell "known before the outcome" from "recorded after it". Error
+  severity rests on the rows at hand; a mapping that holds on a sample may not
+  hold on new data, which is exactly why it is reported.
+- **Name-only leakage findings are info (D-114).** A column named like a
+  post-outcome field with no supporting statistic no longer raises the verdict;
+  read the info findings when column names carry meaning.
+- **Group detection reads names (D-115).** `auto` groups by a column only when
+  its name identifies an entity (`subject`, `patient_id`, any `*_id`...) and its
+  values repeat; an unnamed group key (`col_7`) is not found, and a column that
+  matches but is not a unit of independence (a `device` shared by everyone) is
+  grouped anyway -- pass `strategy=` to override. Dates are named but never
+  switch the strategy; day-first text dates (`04-09-2012`) are not recognised
+  (10-K2, 11-A4 stay open).
+- **The chance-duplicate estimate is a floor (D-117).** Shuffling columns
+  independently ignores correlation between them, so equal rows of correlated
+  answers are more common than estimated; the rule calls duplicates "expected"
+  only when the floor reaches half the observed count. It does not compute the
+  deduplicated score; the next step says how.
+- **Partial periods are warned about, not dropped (D-117).** The cadence is
+  the median gap between distinct timestamps; irregular data (gaps inside the
+  edge period, a single observation) can be misread. `closed_periods_only=True`
+  is still the way to drop the open period. Completeness *inside* a period
+  (05-T3) is not checked.
+
 ## Not implemented
 
 **Text dataset checks (requested, not built).** A downstream consumer asked for
