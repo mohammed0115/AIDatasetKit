@@ -398,9 +398,10 @@ def _partial_edge_periods(
     """First/last periods the observations do not cover (05-T1, D-117).
 
     The data's own step is the median gap between distinct timestamps. The
-    last period is partial when one more step after the last timestamp still
-    falls inside it (hourly data ending on 3 August leaves August open); the
-    first, when one step before the first timestamp is still inside it.
+    last period is partial when more than one step of it lies after the last
+    timestamp (hourly data ending on 3 August leaves August open); the first,
+    when more than one step of it lies before the first timestamp. One step is
+    tolerated, so hour-ending stamps (01:00 for the first hour) are not partial.
     Coverage is the share of the period between its start (or the first
     timestamp) and one step past the last timestamp. Returns
     ``(edge, label, coverage)`` per partial edge period.
@@ -429,12 +430,12 @@ def _partial_edge_periods(
         length = (end - start) / pd.Timedelta(1, "ns")
         if edge == "last":
             last = distinct.iloc[-1]
-            if last + step >= end:
+            if last + 2 * step >= end:
                 continue
             covered = (last + step - start) / pd.Timedelta(1, "ns")
         else:
             first = distinct.iloc[0]
-            if first - step < start:
+            if first - step <= start:
                 continue
             covered = (end - first) / pd.Timedelta(1, "ns")
         found.append((edge, label, float(max(0.0, min(1.0, covered / length)))))

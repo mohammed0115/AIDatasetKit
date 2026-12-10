@@ -531,6 +531,18 @@ def test_complete_periods_are_not_warned_about() -> None:
     assert result.warnings == ()
 
 
+def test_hour_ending_stamps_are_not_a_partial_first_month() -> None:
+    hours = pd.date_range("2002-01-01 01:00", "2002-12-31 23:00", freq="h")
+    frame = pd.DataFrame({"t": hours, "load": 1.0})
+    result = aggregate_by_period(
+        frame,
+        time_column="t",
+        frequency="month",
+        aggregations=[{"column": "load", "fn": "sum", "name": "load"}],
+    )
+    assert result.warnings == ()
+
+
 def test_equal_rows_of_few_yes_no_columns_are_expected_by_chance() -> None:
     rng = np.random.default_rng(SEED)
     n = 5000

@@ -246,7 +246,13 @@ def _report(
     gaps = _gaps(entries)
     return FairnessReport(
         sensitive=str(sensitive), positive_label=positive_label, model_name=model_name,
-        n_rows=int(len(keys)), groups=entries, **gaps, min_group_rows=min_group_rows,
+        n_rows=int(len(keys)), groups=entries,
+        demographic_parity_difference=gaps["demographic_parity_difference"],
+        demographic_parity_ratio=gaps["demographic_parity_ratio"],
+        equal_opportunity_difference=gaps["equal_opportunity_difference"],
+        false_positive_rate_difference=gaps["false_positive_rate_difference"],
+        equalized_odds_difference=gaps["equalized_odds_difference"],
+        min_group_rows=min_group_rows,
         sensitive_is_model_input=model_input, rows_also_in_training=seen,
         guidance=_guidance(sensitive, positive_label, entries, gaps, min_group_rows,
                            model_input, seen, int(len(keys))),
