@@ -1,0 +1,4 @@
+# Kit records fixtures are fingerprinted (sha256 in schema.json): keep their
+# bytes exact on every platform, so no line-ending conversion on checkout.
+examples/kit_records/**/records.csv -text
+examples/kit_records/**/schema.json -text
