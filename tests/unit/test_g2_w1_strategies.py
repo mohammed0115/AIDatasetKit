@@ -238,9 +238,21 @@ def test_missing_group_and_time_values_are_refused() -> None:
 
 def test_a_text_time_column_is_refused() -> None:
     frame = _frame()
-    frame["when"] = frame["when"].astype(str)
+    frame["when"] = frame["when"].dt.strftime("%d/%m/%Y")
     with pytest.raises(CrossValidationError, match="to_datetime"):
         _plan(frame, "time_series", time_column="when")
+
+
+def test_an_iso_text_time_column_orders_the_folds() -> None:
+    """09-Q2 (D-115): ISO 8601 text has one reading, so it orders the folds."""
+    frame = _frame()
+    as_text = frame.copy()
+    as_text["when"] = as_text["when"].dt.strftime("%Y-%m-%d %H:%M:%S")
+    native = _plan(frame, "time_series", time_column="when")
+    parsed = _plan(as_text, "time_series", time_column="when")
+    assert [f.evaluation_positions.tolist() for f in parsed.folds] == [
+        f.evaluation_positions.tolist() for f in native.folds
+    ]
 
 
 def test_unknown_strategy_names_are_refused() -> None:

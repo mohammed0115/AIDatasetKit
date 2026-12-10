@@ -42,10 +42,13 @@ from aidatasetkit.training import ClassWeightSpec, ModelTrainer
 from aidatasetkit.validation.advisor import recommend_validation, require_columns
 from aidatasetkit.validation.external import ResolvedModel, resolve_model
 from aidatasetkit.validation.leakage import (
+    deterministic_leakage_columns,
     duplicate_rows_across_boundary,
+    duplicates_expected_by_chance,
     row_hashes,
     target_leakage_signals,
 )
+from aidatasetkit.validation.structure import date_like_columns
 from aidatasetkit.validation.strategies import FoldRequest, coerce_strategy, plan_folds
 from aidatasetkit.validation.summary import (
     GuidanceFacts,
@@ -129,12 +132,16 @@ def cross_validate(
         task, positive_label, settings,
     )
     chosen, primary = _resolve_metrics(metrics, profile.task_type)
-    model_frame = frame.drop(columns=[c for c in (group_column, time_column) if c is not None])
+    # A group key the advisor detected (D-115) identifies rows; like a declared
+    # group_column it decides the folds and is not a feature.
+    roles = {group_column, time_column, plan.group_column, plan.time_column}
+    model_frame = frame.drop(columns=[c for c in frame.columns if c in roles])
     resolved = resolve_model(model, profile)
     run = _FoldRunner(
         model_frame, target, profile, resolved, model_params, settings,
         preprocessing_config if preprocessing_config is not None else PreprocessingConfig(),
         class_weight,
+        detected_group=group_column is None and plan.group_column is not None,
     )
     folds = [run.fold(assignment) for assignment in plan.folds]
     return _assemble(frame, target, profile, plan, folds, run, chosen, primary, settings)
@@ -251,13 +258,14 @@ def _fold_request(
             frame, target, time_column=time_column, group_column=group_column,
             task=task, positive_label=positive_label, config=config,
         )
+        detected = advice.facts.get("group_column") if advice.strategy is Strategy.GROUP else None
         return FoldRequest(
             strategy=advice.strategy,
             n_splits=n_splits if n_splits is not None else advice.n_splits,
             n_repeats=n_repeats if n_repeats is not None else (
                 advice.n_repeats if advice.strategy is Strategy.REPEATED else None
             ),
-            group_column=group_column,
+            group_column=group_column if group_column is not None else detected,
             time_column=time_column,
         )
     return FoldRequest(
@@ -296,6 +304,7 @@ class _FoldRunner:
     config: KitConfig
     preprocessing: PreprocessingConfig
     class_weight: ClassWeightSpec | None = None
+    detected_group: bool = False
 
     def __post_init__(self) -> None:
         cache = BlueprintCache()
@@ -357,13 +366,25 @@ def _assemble(
 ) -> CrossValidationResult:
     seed = int(config.random_state)
     summaries = tuple(summarise_metric(name, folds, seed) for name in chosen)
+    boundary = tuple(f.duplicate_rows_across_boundary for f in folds)
+    sampled, observed, expected = (
+        duplicates_expected_by_chance(run.frame, seed) if sum(boundary) else (0, 0, None)
+    )
     leakage = LeakageReport(
-        duplicate_rows_per_fold=tuple(f.duplicate_rows_across_boundary for f in folds),
+        duplicate_rows_per_fold=boundary,
         target_leakage_signals=target_leakage_signals(run.quality_reports),
+        deterministic_columns=deterministic_leakage_columns(run.quality_reports),
+        duplicate_rows_sampled=sampled,
+        duplicate_rows_observed=observed,
+        duplicate_rows_expected_by_chance=expected,
     )
     classification = profile.task_type is TaskType.CLASSIFICATION
     minority = _minority(profile) if classification else (None, None)
     primary_summary = next(s for s in summaries if s.name == primary)
+    held_back, converted = _feature_fate(folds)
+    roles = {target, plan.group_column, plan.time_column}
+    dates = () if plan.time_column is not None else date_like_columns(frame, roles)
+    notes = _validation_notes(plan, dates, detected_group=run.detected_group)
     guidance = cross_validation_guidance(GuidanceFacts(
         model=run.model_name,
         baseline=run.baseline,
@@ -373,6 +394,12 @@ def _assemble(
         leakage=leakage,
         minority_ratio=minority[0],
         minority_count=minority[1],
+        minority_to_majority=_minority_to_majority(profile) if classification else None,
+        imbalance_threshold=float(config.imbalance_threshold),
+        held_back=held_back,
+        converted=converted,
+        input_count=int(run.frame.shape[1] - 1),
+        validation_notes=notes,
         unused_datetime=_unused_datetime(frame, target, plan),
         class_weighted=run.class_weight is not None,
         neural_network=any(
@@ -390,8 +417,12 @@ def _assemble(
         summaries=summaries,
         primary_metric=primary,
         leakage=leakage,
-        warnings=fold_warnings(folds, leakage, plan, classification),
+        warnings=fold_warnings(folds, leakage, plan, classification, chosen)
+        + _held_back_warnings(held_back, converted) + notes,
         guidance=guidance,
+        held_back_features=held_back,
+        converted_features=converted,
+        validation_notes=notes,
         config_summary={
             "random_state": seed,
             "shuffle": bool(config.shuffle),
@@ -399,6 +430,69 @@ def _assemble(
             "class_weight": _requested_weights(run.class_weight),
         },
     )
+
+
+def _feature_fate(folds: list[FoldOutcome]) -> tuple[dict[str, str], tuple[str, ...]]:
+    """Columns held back or excluded in any fold, with the reason; columns converted.
+
+    The reason is the one recorded in the most folds (ties: the first seen), so
+    a column held back in some folds only is still named (D-112).
+    """
+    reasons: dict[str, dict[str, int]] = {}
+    converted: dict[str, None] = {}
+    for fold in folds:
+        training = fold.training
+        if training is None:
+            continue
+        for column, reason in training.held_back_reasons.items():
+            counts = reasons.setdefault(column, {})
+            counts[reason] = counts.get(reason, 0) + 1
+        for column in training.converted_features:
+            converted[column] = None
+    held = {
+        column: max(counts, key=lambda r: counts[r]) for column, counts in reasons.items()
+    }
+    return held, tuple(c for c in converted if c not in held)
+
+
+def _held_back_warnings(held: dict[str, str], converted: tuple[str, ...]) -> tuple[str, ...]:
+    warnings = tuple(
+        f"Column {column!r} was not used by the model ({reason})."
+        for column, reason in held.items()
+    )
+    if converted:
+        warnings += (
+            f"Text column(s) {list(converted)} were converted to numbers; the values "
+            "that do not parse became missing.",
+        )
+    return warnings
+
+
+def _validation_notes(
+    plan: SplitPlan, dates: tuple[str, ...], *, detected_group: bool
+) -> tuple[str, ...]:
+    """Loud notes about the structure the folds did or did not follow (D-115)."""
+    notes: list[str] = []
+    if plan.strategy is Strategy.GROUP and plan.group_column and detected_group:
+        notes.append(
+            f"Folds were grouped by {plan.group_column!r}, detected as a group key "
+            "(its name identifies an entity and its values repeat); it is not used "
+            "as a feature. Pass strategy= explicitly to choose otherwise."
+        )
+    if dates and plan.strategy is not Strategy.TIME_SERIES:
+        notes.append(
+            f"Date-like column(s) {list(dates)} were not used to order the folds; if "
+            "the rows are a sequence in time, these shuffled scores are optimistic. "
+            "Pass time_column= to validate forward in time."
+        )
+    return tuple(notes)
+
+
+def _minority_to_majority(profile: TargetProfile) -> float | None:
+    counts = profile.class_counts
+    if not counts or max(counts.values()) <= 0:
+        return None
+    return float(min(counts.values())) / float(max(counts.values()))
 
 
 def _is_neural_network(estimator: Any) -> bool:

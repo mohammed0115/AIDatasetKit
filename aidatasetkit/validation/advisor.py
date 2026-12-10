@@ -12,12 +12,25 @@ Rules, in order:
 
 1. ``time_column`` given -> ``time_series`` (forward-chaining).
 2. ``group_column`` given -> ``group``.
+2b. Neither given, and a column looks like a group key (its name identifies
+   an entity -- ``subject``, ``patient_id``, any ``*_id`` -- and its values
+   repeat; :func:`~aidatasetkit.validation.structure.group_candidates`) ->
+   ``group`` on that column, named in the reasons (D-115). Pass
+   ``strategy=`` explicitly to override.
 3. Fewer than :data:`SMALL_DATA_ROWS` rows -> ``repeated`` (stratified for
    classification), because one way of cutting few rows moves the estimate.
 4. Classification -> ``stratified``; regression -> ``kfold``.
 
 ``n_splits`` is 5, lowered when the data cannot fill 5 folds (smallest class,
 distinct groups, distinct time points).
+
+A date-like column (datetime dtype, ISO text, a ``*_year``/``*_month`` split)
+never switches the strategy on its own -- a date does not say the rows are a
+sequence -- but it is named in the reasons and the caveats with the fix
+(``time_column=``), so shuffled folds over dated rows are never chosen in
+silence (D-115). Imbalance is read as the rarest class's rows over the
+largest class's (``KitConfig.imbalance_threshold``, D-069 / D-116), so a target
+with many balanced classes is not called imbalanced.
 """
 
 from __future__ import annotations
@@ -31,7 +44,6 @@ from aidatasetkit.core.counting import value_counts
 from aidatasetkit.core.exceptions import CrossValidationError
 from aidatasetkit.core.types import TargetProfile, TaskType
 from aidatasetkit.evidence.guidance import (
-    MINORITY_CLASS_RATIO,
     build_guidance,
     imbalance_caveat,
     small_fold_caveat,
@@ -40,9 +52,10 @@ from aidatasetkit.evidence.guidance import (
 from aidatasetkit.profiling import TaskDetector
 from aidatasetkit.profiling.task_detector import UNRESOLVED
 from aidatasetkit.validation.strategies import DEFAULT_REPEATS
+from aidatasetkit.validation.structure import date_like_columns, group_candidates
 from aidatasetkit.validation.types import Strategy, ValidationRecommendation
 
-__all__ = ["DEFAULT_SPLITS", "SMALL_DATA_ROWS", "recommend_validation"]
+__all__ = ["DEFAULT_SPLITS", "SMALL_DATA_ROWS", "recommend_validation", "structure_caveat"]
 
 #: Folds recommended when the data can fill them.
 DEFAULT_SPLITS = 5
@@ -81,7 +94,7 @@ def recommend_validation(
     profile = TaskDetector(settings).detect(
         frame[target], hint=task, target_name=target, positive_label=positive_label
     )
-    facts = _facts(frame, target, profile, time_column, group_column)
+    facts = _facts(frame, target, profile, time_column, group_column, settings)
     strategy, n_splits, reasons = _decide(facts)
     n_repeats = DEFAULT_REPEATS if strategy is Strategy.REPEATED else 1
     guidance = build_guidance(
@@ -92,8 +105,13 @@ def recommend_validation(
         ),
         caveats=(
             small_fold_caveat(facts["rows"] // n_splits),
-            imbalance_caveat(facts.get("minority_ratio"), facts.get("smallest_class_count")),
+            imbalance_caveat(
+                facts.get("minority_ratio"), facts.get("smallest_class_count"),
+                minority_to_majority=facts.get("minority_to_majority"),
+                ratio_threshold=settings.imbalance_threshold,
+            ),
             temporal_caveat(time_column, facts["datetime_columns"]),
+            structure_caveat(facts),
         ),
         next_steps=(
             "Run cross_validate with this strategy, then compare models with the "
@@ -141,12 +159,36 @@ def require_columns(
         )
 
 
+def structure_caveat(facts: dict[str, Any]) -> str | None:
+    """The sentence naming a detected group key or date column (D-115), or ``None``."""
+    if facts.get("group_column_detected"):
+        return (
+            f"{facts['group_column']!r} looks like the identity of a group of rows "
+            f"({facts['distinct_groups']} values, each on many rows), so folds keep "
+            "each group on one side: the score is for unseen groups. Shuffled folds "
+            "would score new rows of groups the model has already seen, which is "
+            "usually optimistic. Pass strategy= explicitly to choose otherwise."
+        )
+    dates = facts.get("date_like_columns") or []
+    if facts.get("time_column") is None and dates:
+        return (
+            f"{dates} look like dates, and the folds were not ordered in time. If the "
+            "rows are a sequence and the model will predict later periods, shuffled "
+            "folds let it learn from the future and the score is optimistic: pass "
+            "time_column= (one datetime or ISO date column; build one from a year/month "
+            "split first). 'auto' does not choose this itself, because a date alone "
+            "does not say the rows are a sequence."
+        )
+    return None
+
+
 def _facts(
     frame: pd.DataFrame,
     target: str,
     profile: TargetProfile,
     time_column: str | None,
     group_column: str | None,
+    config: KitConfig | None = None,
 ) -> dict[str, Any]:
     roles = {target, time_column, group_column}
     facts: dict[str, Any] = {
@@ -164,6 +206,19 @@ def _facts(
         facts["n_classes"] = int(len(counts))
         facts["smallest_class_count"] = int(counts.min())
         facts["minority_ratio"] = float(counts.min() / counts.sum())
+        facts["minority_to_majority"] = float(counts.min() / counts.max())
+        facts["imbalance_threshold"] = float(
+            (config if config is not None else KitConfig()).imbalance_threshold
+        )
+    facts["date_like_columns"] = list(date_like_columns(frame, roles))
+    facts["group_column_detected"] = False
+    if time_column is None and group_column is None:
+        candidates = group_candidates(frame, roles)
+        facts["group_candidates"] = [c.column for c in candidates]
+        if candidates:
+            group_column = candidates[0].column
+            facts["group_column"] = group_column
+            facts["group_column_detected"] = True
     if time_column is not None:
         facts["distinct_time_points"] = int(frame[time_column].nunique())
     if group_column is not None:
@@ -185,11 +240,18 @@ def _decide(facts: dict[str, Any]) -> tuple[Strategy, int, list[str]]:
         ]
     if facts["group_column"] is not None:
         groups = facts["distinct_groups"]
+        detected = (
+            " It was not passed as group_column; it was chosen because its name "
+            "identifies an entity and its values repeat (pass strategy= explicitly "
+            "to override)."
+            if facts.get("group_column_detected") else ""
+        )
         return Strategy.GROUP, _at_least_two(min(DEFAULT_SPLITS, groups), (
             f"{groups} distinct group(s) in {facts['group_column']!r} cannot fill two folds"
         )), [
             f"Rows belong to {groups} groups in {facts['group_column']!r}: keep each "
             "group on one side of every fold, so the score reflects unseen groups."
+            + detected
         ]
     return _decide_iid(facts, rows)
 
@@ -207,8 +269,11 @@ def _decide_iid(facts: dict[str, Any], rows: int) -> tuple[Strategy, int, list[s
             f"Classification with {facts['n_classes']} classes; the smallest has "
             f"{smallest} rows ({facts['minority_ratio']:.1%}): stratify so every fold "
             "keeps the class proportions."
-            + (" Minority class below 10%: accuracy will mislead."
-               if facts["minority_ratio"] < MINORITY_CLASS_RATIO else "")
+            + (
+                f" The rarest class has {facts['minority_to_majority']:.3g} times the "
+                "rows of the largest: accuracy will mislead."
+                if facts["minority_to_majority"] < facts["imbalance_threshold"] else ""
+            )
         )
         if smallest < DEFAULT_SPLITS:
             reasons.append(f"n_splits lowered to {n_splits} to match the smallest class.")
@@ -226,10 +291,12 @@ def _decide_iid(facts: dict[str, Any], rows: int) -> tuple[Strategy, int, list[s
             f"the estimate, so repeat {base.value} folds {DEFAULT_REPEATS} times with "
             "different seeds."
         )
-    if facts["datetime_columns"]:
+    if facts["date_like_columns"]:
         reasons.append(
-            f"Datetime column(s) {facts['datetime_columns']} present but no "
-            "time_column given; if rows are a sequence in time, pass time_column=."
+            f"Date-like column(s) {facts['date_like_columns']} present but no "
+            "time_column given; shuffled folds were chosen. If rows are a sequence "
+            "in time, pass time_column= (validated forward in time): shuffled folds "
+            "over dated rows are usually optimistic."
         )
     return strategy, n_splits, reasons
 

@@ -199,11 +199,30 @@ class LeakageReport:
 
     duplicate_rows_per_fold: tuple[int, ...]
     target_leakage_signals: tuple[tuple[str, str], ...] = ()
+    deterministic_columns: tuple[str, ...] = ()
+    duplicate_rows_sampled: int = 0
+    duplicate_rows_observed: int = 0
+    duplicate_rows_expected_by_chance: int | None = None
 
     @property
     def duplicate_rows_total(self) -> int:
         """Evaluation rows, summed over folds, with an exact copy in training."""
         return int(sum(self.duplicate_rows_per_fold))
+
+    @property
+    def duplicates_expected(self) -> bool:
+        """Whether equal rows are about as common as chance alone predicts (D-117).
+
+        True when shuffling every column independently still produces at least
+        half the observed duplicate rows: the rows are probably distinct records
+        with equal values (few, low-cardinality columns), not copies.
+        """
+        expected = self.duplicate_rows_expected_by_chance
+        return bool(
+            self.duplicate_rows_observed
+            and expected is not None
+            and expected >= 0.5 * self.duplicate_rows_observed
+        )
 
     def to_dict(self) -> dict[str, Any]:
         """JSON-safe mapping."""
@@ -214,6 +233,11 @@ class LeakageReport:
                 {"code": code, "column": column}
                 for code, column in self.target_leakage_signals
             ],
+            "deterministic_columns": list(self.deterministic_columns),
+            "duplicate_rows_sampled": self.duplicate_rows_sampled,
+            "duplicate_rows_observed": self.duplicate_rows_observed,
+            "duplicate_rows_expected_by_chance": self.duplicate_rows_expected_by_chance,
+            "duplicates_expected_by_chance": self.duplicates_expected,
         }
 
 
@@ -234,6 +258,9 @@ class CrossValidationResult:
     warnings: tuple[str, ...]
     guidance: Guidance
     config_summary: dict[str, Any] = field(default_factory=dict)
+    held_back_features: dict[str, str] = field(default_factory=dict)
+    converted_features: tuple[str, ...] = ()
+    validation_notes: tuple[str, ...] = ()
 
     def summary_for(self, metric: str) -> MetricSummary:
         """The summary of one metric by name."""
@@ -267,6 +294,9 @@ class CrossValidationResult:
             "warnings": list(self.warnings),
             "guidance": self.guidance.to_dict(),
             "config": dict(self.config_summary),
+            "held_back_features": dict(self.held_back_features),
+            "converted_features": list(self.converted_features),
+            "validation_notes": list(self.validation_notes),
         }
 
 

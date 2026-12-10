@@ -33,6 +33,7 @@ from aidatasetkit.core.config import KitConfig
 from aidatasetkit.core.counting import value_counts
 from aidatasetkit.core.exceptions import CrossValidationError
 from aidatasetkit.core.types import TaskType
+from aidatasetkit.validation.structure import is_iso_text, parse_iso_text
 from aidatasetkit.validation.types import FoldAssignment, SplitPlan, Strategy
 
 __all__ = ["DEFAULT_REPEATS", "FoldRequest", "coerce_strategy", "plan_folds"]
@@ -312,6 +313,17 @@ def _time_series_plan(
 def _time_order(frame: pd.DataFrame, column: str) -> np.ndarray:
     """Dense rank of each row's time point, 0 for the earliest."""
     values = frame[column]
+    if is_iso_text(values):
+        # ISO 8601 text ("2019-03-01", "2002-12-31 01:00:00") has one reading;
+        # the audit already recognises it, so it orders the folds (09-Q2).
+        parsed = parse_iso_text(values)
+        unparsed = int((parsed.isna() & values.notna()).sum())
+        if unparsed:
+            raise CrossValidationError(
+                f"time_column={column!r} is ISO date text, but {unparsed} value(s) "
+                "are not ISO dates. Convert it first (pandas.to_datetime)."
+            )
+        values = parsed
     if not (
         pd.api.types.is_datetime64_any_dtype(values)
         or (pd.api.types.is_numeric_dtype(values) and not pd.api.types.is_bool_dtype(values))

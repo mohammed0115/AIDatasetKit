@@ -119,9 +119,29 @@ def imbalance_caveat(
     minority_count: int | None = None,
     *,
     threshold: float = MINORITY_CLASS_RATIO,
+    minority_to_majority: float | None = None,
+    ratio_threshold: float | None = None,
 ) -> str | None:
-    """Fires when the rarest class is below ``threshold`` of the rows."""
-    if minority_ratio is None or minority_ratio >= threshold:
+    """Fires when the rarest class is rare.
+
+    With ``minority_to_majority`` and ``ratio_threshold`` (the rarest class's
+    rows over the largest class's, D-069 / D-116) the test is relative to
+    balance, so 22 equal classes are never called imbalanced; otherwise the
+    rarest class's share of the rows is compared with ``threshold``.
+    """
+    if minority_ratio is None:
+        return None
+    if minority_to_majority is not None and ratio_threshold is not None:
+        if minority_to_majority >= ratio_threshold:
+            return None
+        count = "" if minority_count is None else f" ({minority_count} rows)"
+        return (
+            f"The rarest class is {minority_ratio:.2%} of the rows{count}, "
+            f"{minority_to_majority:.3g} times the largest class (below "
+            f"{ratio_threshold:.3g}). Accuracy rewards ignoring it; read f1, "
+            "precision and recall."
+        )
+    if minority_ratio >= threshold:
         return None
     count = "" if minority_count is None else f" ({minority_count} rows)"
     return (
