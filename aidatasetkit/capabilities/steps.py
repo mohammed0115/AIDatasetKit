@@ -18,6 +18,7 @@ leakage finding is reported; deciding what to do with it stays with a person.
 
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -145,12 +146,19 @@ class LeakageFinding:
 
 @dataclass(frozen=True, slots=True)
 class LeakageCheck:
-    """Target-leakage findings for one table, before any model is trained on it."""
+    """Target-leakage findings for one table, before any model is trained on it.
+
+    ``grouped_advisory`` is the ``descriptor_block_association`` finding, when
+    weak signals of many descriptors (or of declared descriptor blocks) were
+    reported together instead of one finding per column (D-111): its counts,
+    groups and columns. It never blocks training.
+    """
 
     target: str
     rows: int
     findings: tuple[LeakageFinding, ...]
     guidance: Guidance
+    grouped_advisory: Mapping[str, Any] | None = None
 
     @property
     def blocking(self) -> bool:
@@ -165,19 +173,30 @@ class LeakageCheck:
             "rows": self.rows,
             "blocking": self.blocking,
             "findings": [finding.to_dict() for finding in self.findings],
+            "grouped_advisory": (None if self.grouped_advisory is None
+                                 else dict(self.grouped_advisory)),
             "guidance": self.guidance.to_dict(),
         }
 
 
-def check_leakage(frame: pd.DataFrame, *, target: str) -> LeakageCheck:
+def check_leakage(
+    frame: pd.DataFrame,
+    *,
+    target: str,
+    feature_groups: Mapping[str, Sequence[str]] | None = None,
+) -> LeakageCheck:
     """Target-leakage pre-check of a table before a model is trained on it.
 
     Args:
         frame: The rows a model will be trained on. Read, never modified.
         target: The label column.
+        feature_groups: Descriptor blocks, ``{name: [columns]}`` (for example
+            the feature families of a kit's records); their weak signals are
+            reported as one grouped advisory, strong ones per column.
     """
     profile = DataProfiler().profile(frame)
-    report = DataQualityInspector().inspect(frame, target=target, profile=profile)
+    report = DataQualityInspector().inspect(frame, target=target, profile=profile,
+                                            feature_groups=feature_groups)
     findings = tuple(
         LeakageFinding(
             code=str(issue.code),
@@ -189,11 +208,20 @@ def check_leakage(frame: pd.DataFrame, *, target: str) -> LeakageCheck:
         for issue in report.issues
         if str(issue.code) in _LEAKAGE_CODES
     )
+    advisory = next((issue for issue in report.issues
+                     if str(issue.code) == "descriptor_block_association"), None)
+    grouped = None if advisory is None else {
+        key: advisory.details[key]
+        for key in ("grouping_reason", "flagged_count", "feature_count", "feature_groups",
+                    "group_flagged_counts", "group_feature_counts", "grouped_columns")
+    }
     return LeakageCheck(target=target, rows=len(frame), findings=findings,
-                        guidance=_leakage_guidance(findings))
+                        guidance=_leakage_guidance(findings, grouped),
+                        grouped_advisory=grouped)
 
 
-def _leakage_guidance(findings: tuple[LeakageFinding, ...]) -> Guidance:
+def _leakage_guidance(findings: tuple[LeakageFinding, ...],
+                      grouped: Mapping[str, Any] | None = None) -> Guidance:
     certain = [f.column for f in findings if f.certain]
     possible = [f.column for f in findings if not f.certain]
     if certain:
@@ -202,6 +230,10 @@ def _leakage_guidance(findings: tuple[LeakageFinding, ...]) -> Guidance:
     elif possible:
         summary = (f"No column copies the target, but {len(possible)} column(s) show "
                    f"leakage signals that need review: {possible}.")
+    elif grouped:
+        summary = (f"No column shows a strong leakage signal; {grouped['flagged_count']} "
+                   "descriptor feature(s) with weak signals are reported as one grouped "
+                   "advisory.")
     else:
         summary = "No target-leakage signal was found by the profiling checks."
     return build_guidance(
@@ -215,6 +247,9 @@ def _leakage_guidance(findings: tuple[LeakageFinding, ...]) -> Guidance:
         ),
         next_steps=(
             "Remove the copied column(s) yourself before training." if certain else None,
+            f"{grouped['flagged_count']} of {grouped['feature_count']} descriptor feature(s) "
+            "show only weak determinism and are reported as one grouped advisory; judge "
+            "them together with group-aware cross-validation." if grouped else None,
             "Ask whether each flagged value is known before the outcome occurs." if possible
             else None,
             "Then estimate performance with validation.cross_validate." if not certain

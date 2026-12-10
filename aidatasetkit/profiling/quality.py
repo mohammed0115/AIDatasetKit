@@ -12,12 +12,12 @@ from __future__ import annotations
 
 import dataclasses
 import logging
-from collections.abc import Hashable, Sequence
+from collections.abc import Hashable, Mapping, Sequence
 
 import pandas as pd
 
 from aidatasetkit.core.config import KitConfig
-from aidatasetkit.core.exceptions import SchemaError, ValidationError
+from aidatasetkit.core.exceptions import ConfigurationError, SchemaError, ValidationError
 from aidatasetkit.core.timeout import deadline_steps
 from aidatasetkit.core.types import DatasetProfile, QualityIssue, QualityReport, TargetProfile
 from aidatasetkit.profiling.checks import DEFAULT_CHECKS, Check
@@ -85,6 +85,7 @@ class DataQualityInspector:
         profile: DatasetProfile | None = None,
         target_profile: TargetProfile | None = None,
         domain_rules: Sequence[DomainRule] | None = None,
+        feature_groups: Mapping[str, Sequence[Hashable]] | None = None,
     ) -> QualityReport:
         """Run every check and collect the findings.
 
@@ -100,6 +101,11 @@ class DataQualityInspector:
                 the frame when a target is named and this is omitted.
             domain_rules: Optional explicit domain constraints (G2-10). Source
                 data is never repaired.
+            feature_groups: Optional descriptor blocks, ``{name: columns}`` (for
+                example ``RecordsFrame.feature_groups`` of a kit's records).
+                Weak leakage signals of their columns are reported as one
+                grouped advisory, ``descriptor_block_association``; strong
+                signals stay per column (D-111).
 
         Returns:
             A :class:`~aidatasetkit.core.types.QualityReport`.
@@ -107,6 +113,8 @@ class DataQualityInspector:
         Raises:
             ValidationError: If ``frame`` is not a :class:`pandas.DataFrame`.
             SchemaError: If a named column is not present in the frame.
+            ConfigurationError: If ``feature_groups`` puts a column in two
+                groups or names the target.
         """
         if not isinstance(frame, pd.DataFrame):
             raise ValidationError(
@@ -124,6 +132,7 @@ class DataQualityInspector:
                     f"Domain rule column {rule.column!r} is not a column of this frame."
                 )
 
+        groups = _resolve_feature_groups(frame, feature_groups, target)
         resolved_profile = (
             profile if profile is not None else self._profiler.profile(frame)
         )
@@ -134,6 +143,7 @@ class DataQualityInspector:
             target_profile=self._resolve_target_profile(frame, target, target_profile),
             id_column=id_column,
             domain_rules=rules,
+            feature_groups=groups,
         )
 
         issues = []
@@ -168,6 +178,42 @@ class DataQualityInspector:
                 error,
             )
             return None
+
+
+def _resolve_feature_groups(
+    frame: pd.DataFrame,
+    feature_groups: Mapping[str, Sequence[Hashable]] | None,
+    target: Hashable | None,
+) -> tuple[tuple[str, tuple[Hashable, ...]], ...]:
+    """Validate declared descriptor blocks against the frame (D-111)."""
+    if feature_groups is None:
+        return ()
+    if not isinstance(feature_groups, Mapping):
+        raise ConfigurationError("feature_groups must map a group name to its columns.")
+    seen: dict[Hashable, str] = {}
+    resolved: list[tuple[str, tuple[Hashable, ...]]] = []
+    for name, columns in feature_groups.items():
+        if isinstance(columns, (str, bytes)) or not isinstance(columns, Sequence):
+            raise ConfigurationError(
+                f"feature_groups[{name!r}] must be a sequence of column names."
+            )
+        for column in columns:
+            if column not in frame.columns:
+                raise SchemaError(
+                    f"feature_groups[{name!r}] names {column!r}, which is not a column "
+                    "of this frame."
+                )
+            if target is not None and column == target:
+                raise ConfigurationError(
+                    f"feature_groups[{name!r}] names the target {column!r}."
+                )
+            if column in seen:
+                raise ConfigurationError(
+                    f"Column {column!r} is in feature groups {seen[column]!r} and {name!r}."
+                )
+            seen[column] = str(name)
+        resolved.append((str(name), tuple(columns)))
+    return tuple(resolved)
 
 
 def _ensure_affected_rows(issue: QualityIssue, row_count: int) -> QualityIssue:

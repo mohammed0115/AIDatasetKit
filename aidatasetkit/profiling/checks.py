@@ -1096,13 +1096,31 @@ def check_target_leakage(
     ``requires_review=True``. A strong-but-ordinary association is not leakage,
     and this check is deliberately reluctant to say otherwise.
 
+    **Weak signals of dense descriptors are grouped (D-111).** Signal 2 alone,
+    on a class target, is *weak* when the feature has more distinct values than
+    the target has classes and its repeated values pin only some of the classes
+    (for example a histogram bin that is zero for every image of one class and
+    takes one-off values elsewhere): many weak, correlated descriptors produce
+    it by chance on small samples. Weak signals are reported together as one
+    ``descriptor_block_association`` advisory (info, with counts per group)
+    instead of one warning per column when the column belongs to a declared
+    descriptor block (``context.feature_groups``), or when at least
+    ``leakage_group_min_features`` features and ``leakage_group_min_share`` of
+    the features show one. A strong signal -- an exact copy, a correlation at
+    the threshold, a post-outcome name, a feature that is a relabelling of the
+    target (no more values than classes) or whose repeated values pin every
+    class (near-perfect separation), any determinism of a numeric target --
+    always stays a per-column finding.
+
     Cost is linear in cells: one pass per feature, no pairwise row comparison.
     """
     if context.target is None or context.target not in frame.columns:
         return []
 
     issues: list[QualityIssue] = []
+    weak: list[tuple[Hashable, QualityIssue]] = []
     target_series = frame[context.target]
+    class_target = _is_class_target(target_series, context)
 
     for profile in context.feature_profiles:
         column = profile.name
@@ -1133,9 +1151,133 @@ def check_target_leakage(
             signals.append(name_signal)
 
         if signals:
-            issues.append(_possible_leakage_issue(column, context.target, signals, details))
+            issue = _possible_leakage_issue(column, context.target, signals, details)
+            if (
+                class_target
+                and signals == ["deterministic_mapping"]
+                and _is_weak_determinism(series, target_series, determinism)
+            ):
+                weak.append((column, issue))
+            issues.append(issue)
 
-    return issues
+    if not weak:
+        return issues
+    return _group_weak_signals(issues, weak, context)
+
+
+def _is_class_target(target: pd.Series, context: QualityContext) -> bool:
+    """Whether the target is a class label (the grouping applies to classes only)."""
+    profile = context.target_profile
+    if profile is not None:
+        task = getattr(profile, "task_type", None)
+        return str(getattr(task, "value", task)) == "classification"
+    distinct = int(target.nunique(dropna=True))
+    return 2 <= distinct <= context.config.task_detection_max_classes
+
+
+def _is_weak_determinism(
+    series: pd.Series, target: pd.Series, distinct_values: int | None
+) -> bool:
+    """Whether a deterministic mapping is weak evidence (D-111).
+
+    Strong: the feature has no more distinct values than the target has
+    classes (it relabels the target), or its *repeated* values -- the only
+    values whose class is evidence rather than inevitability -- between them
+    pin every class (a lookup on the feature separates the classes). Weak:
+    otherwise, for example zeros for one class and one-off values elsewhere.
+    """
+    pairs = pd.DataFrame({"feature": series, "target": target}).dropna()
+    classes = int(pairs["target"].nunique())
+    if distinct_values is None or classes < 2 or distinct_values <= classes:
+        return False
+    counts = pairs.groupby("feature", observed=True, dropna=True)["target"].agg(
+        ["size", "first"]
+    )
+    pinned = int(counts.loc[counts["size"] >= 2, "first"].nunique())
+    return pinned < classes
+
+
+def _prefix_family(column: Hashable) -> str:
+    """The prefix family of an undeclared column name: ``feat.color.h03`` -> ``feat.color``."""
+    name = str(column)
+    for separator in (".", "_"):
+        if separator in name:
+            return name.rsplit(separator, 1)[0]
+    return name
+
+
+def _group_weak_signals(
+    issues: list[QualityIssue],
+    weak: list[tuple[Hashable, QualityIssue]],
+    context: QualityContext,
+) -> list[QualityIssue]:
+    """Replace grouped weak findings with one ``descriptor_block_association``."""
+    config = context.config
+    features = len(context.feature_profiles)
+    declared = context.feature_group_of()
+    many = (
+        len(weak) >= config.leakage_group_min_features
+        and len(weak) >= config.leakage_group_min_share * max(features, 1)
+    )
+    grouped = [(column, issue) for column, issue in weak if many or column in declared]
+    if not grouped:
+        return issues
+    group_of = {
+        column: declared.get(column, _prefix_family(column)) for column, _ in grouped
+    }
+    names = list(dict.fromkeys(group_of.values()))
+    sizes: dict[str, int] = {}
+    for profile in context.feature_profiles:
+        name = declared.get(profile.name)
+        if name is None and many:
+            name = _prefix_family(profile.name)
+        if name in names:
+            sizes[name] = sizes.get(name, 0) + 1
+    flagged = [sum(1 for g in group_of.values() if g == name) for name in names]
+    in_declared = any(column in declared for column, _ in grouped)
+    reason = (
+        "declared_blocks_and_many_weak_signals" if in_declared and many
+        else "declared_blocks" if in_declared else "many_weak_signals"
+    )
+    removed = {id(issue) for _, issue in grouped}
+    kept = [issue for issue in issues if id(issue) not in removed]
+    breakdown = ", ".join(
+        f"{name} {count}/{sizes.get(name, count)}" for name, count in zip(names, flagged)
+    )
+    kept.append(
+        QualityIssue(
+            code="descriptor_block_association",
+            severity=Severity.INFO,
+            column=None,
+            requires_review=True,
+            message=(
+                f"{len(grouped)} of {features} feature(s) each determine the target "
+                f"{context.target!r} on these rows only through some of its classes "
+                f"(groups: {breakdown}). Many weak, correlated descriptors do this by "
+                "chance on a small sample; it is not evidence of leakage, so they are "
+                "reported together instead of one warning each. Strong single-feature "
+                "signals are still reported per column."
+            ),
+            details={
+                "target": str(context.target),
+                "signals": ["deterministic_mapping"],
+                "grouping_reason": reason,
+                "flagged_count": len(grouped),
+                "feature_count": features,
+                "feature_groups": names,
+                "group_flagged_counts": flagged,
+                "group_feature_counts": [sizes.get(name, 0) for name in names],
+                "grouped_columns": [str(column) for column, _ in grouped],
+            },
+            recommendation=(
+                "Judge the descriptors together: validate with group-aware folds and "
+                "compare with a baseline. A score far above what the inputs can support "
+                "is the leakage signal to chase, not any single descriptor. Nothing has "
+                "been removed."
+            ),
+        )
+    )
+    return kept
 
 
 def _is_exact_duplicate(series: pd.Series, target: pd.Series) -> bool:

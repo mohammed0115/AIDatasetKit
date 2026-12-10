@@ -62,6 +62,10 @@ class QualityContext:
             so that checks do not report it as a surprise.
         domain_rules: Optional explicit domain constraints evaluated by
             :func:`~aidatasetkit.profiling.checks.check_domain_rules`.
+        feature_groups: Declared descriptor blocks as ``(name, columns)``
+            pairs (for example the feature families of an image kit's records).
+            The leakage check reports the weak signals of their columns as one
+            grouped advisory (D-111); strong signals stay per column.
     """
 
     profile: DatasetProfile
@@ -70,6 +74,7 @@ class QualityContext:
     target_profile: TargetProfile | None = None
     id_column: Hashable | None = None
     domain_rules: tuple[DomainRule, ...] = ()
+    feature_groups: tuple[tuple[str, tuple[Hashable, ...]], ...] = ()
 
     @property
     def feature_profiles(self) -> tuple[ColumnProfile, ...]:
@@ -80,6 +85,10 @@ class QualityContext:
             for profile in self.profile.column_profiles
             if profile.name not in excluded
         )
+
+    def feature_group_of(self) -> dict[Hashable, str]:
+        """Declared descriptor block of each grouped column."""
+        return {column: name for name, columns in self.feature_groups for column in columns}
 
     def is_reserved(self, column: Hashable) -> bool:
         """Whether ``column`` is the target or the declared identifier."""

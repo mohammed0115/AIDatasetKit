@@ -157,6 +157,11 @@ _SAFE_TEXT_DETAIL_KEYS: frozenset[str] = frozenset(
         "dtype",
         "code",
         "signals",
+        # descriptor_block_association (D-111): column and group names, and
+        # why the weak leakage signals were grouped.
+        "grouped_columns",
+        "feature_groups",
+        "grouping_reason",
     }
 )
 

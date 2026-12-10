@@ -40,6 +40,15 @@ class KitConfig:
             when the z-score method is selected.
         leakage_correlation_threshold: Absolute correlation with the target above
             which a feature is flagged for leakage review. Heuristic only.
+        leakage_group_min_features: Weak per-feature leakage signals (a
+            many-valued feature that determines a class target only through
+            some of its classes) are collapsed into one grouped advisory when at
+            least this many features show one *and* they are at least
+            ``leakage_group_min_share`` of the features. Signals inside a
+            declared descriptor block are grouped at any count (D-111).
+        leakage_group_min_share: Share of the features (0-1) that must show a
+            weak signal before undeclared features are grouped; see
+            ``leakage_group_min_features``.
         multicollinearity_vif_threshold: Variance inflation factor above which a
             numeric feature is flagged as largely redundant with the other
             numeric features. 10 is the conventional cutoff in regression
@@ -82,6 +91,8 @@ class KitConfig:
     outlier_iqr_multiplier: float = 1.5
     outlier_zscore_threshold: float = 3.0
     leakage_correlation_threshold: float = 0.98
+    leakage_group_min_features: int = 10
+    leakage_group_min_share: float = 0.2
     multicollinearity_vif_threshold: float = 10.0
     imbalance_threshold: float = 0.2
     dense_encoding_warning_categories: int = 1000
@@ -102,6 +113,14 @@ class KitConfig:
         self._require_closed_unit_interval("near_constant_threshold", self.near_constant_threshold)
         self._require_closed_unit_interval("id_uniqueness_threshold", self.id_uniqueness_threshold)
         self._require_closed_unit_interval("leakage_correlation_threshold", self.leakage_correlation_threshold)
+        self._require_closed_unit_interval("leakage_group_min_share", self.leakage_group_min_share)
+        if (isinstance(self.leakage_group_min_features, bool)
+                or not isinstance(self.leakage_group_min_features, int)
+                or self.leakage_group_min_features < 2):
+            raise ConfigurationError(
+                "leakage_group_min_features must be an integer of at least 2, got "
+                f"{self.leakage_group_min_features!r}."
+            )
         self._require_open_unit_interval("imbalance_threshold", self.imbalance_threshold)
         self._require_closed_unit_interval("task_detection_unique_ratio", self.task_detection_unique_ratio)
         self._require_closed_unit_interval(
