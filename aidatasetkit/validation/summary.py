@@ -352,9 +352,11 @@ def _imbalance_step(facts: GuidanceFacts) -> str:
             "probabilities. If you try it, compare precision as well as recall."
         )
     return (
-        "The rarest class is rare: compare this run with class_weight='balanced' (or a "
-        "cost per class) on the same folds, reading precision, recall and f1, or tune "
-        "the decision threshold with select_threshold."
+        "The rarest class is rare: tune the decision threshold first "
+        "(select_threshold on validation rows, with your costs). "
+        "class_weight='balanced' (or a cost per class) trades precision for recall "
+        "at the default threshold and shifts the probabilities; if you compare it on "
+        "the same folds, read precision as well as recall and f1."
     )
 
 

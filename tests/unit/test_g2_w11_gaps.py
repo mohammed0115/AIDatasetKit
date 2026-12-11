@@ -134,3 +134,21 @@ def test_unrequested_metrics_and_stratified_caveat_under_time_folds() -> None:
                             metrics=["f1", "accuracy"])
     assert not [w for w in result.warnings if "roc_auc" in w]
     assert not [c for c in result.guidance.caveats if "stratified" in c]
+
+
+# --------------------------------------------------------------------------- #
+# 3. Advice that can be wrong (D-124): 02-F3 for every imbalance, not only < 1%
+# --------------------------------------------------------------------------- #
+
+
+def test_class_weight_advice_names_the_trade_and_thresholds_first() -> None:
+    from aidatasetkit.validation import cross_validate
+
+    rng = np.random.default_rng(SEED)
+    n = 1200
+    y = (rng.random(n) < 0.08).astype(int)
+    frame = pd.DataFrame({"x": rng.normal(0, 1, n) + y, "y": y})
+    result = cross_validate(frame, target="y", model="logistic_regression", positive_label=1)
+    step = next(s for s in result.guidance.next_steps if "class_weight" in s)
+    assert step.index("select_threshold") < step.index("class_weight")
+    assert "trades precision for recall" in step
