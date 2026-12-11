@@ -1759,7 +1759,11 @@ def _corroborated(
             pd.api.types.is_bool_dtype(series.dtype)
         )
         classes = int(target.nunique(dropna=True)) if scope.class_target else 0
-        if not numeric or classes >= 3:
+        levels = int(series.nunique(dropna=True))
+        # A level-for-level relabelling (is_retained = 1 - churned) is certain
+        # whatever its dtype; so are exact bins of a 3+ class target.
+        relabel = scope.class_target and 0 < levels <= classes
+        if not numeric or classes >= 3 or relabel:
             kept.append("deterministic_mapping")
     return kept
 

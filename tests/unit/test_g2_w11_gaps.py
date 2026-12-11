@@ -460,3 +460,17 @@ def test_one_shared_row_is_not_a_relabelling() -> None:
     b = [None] * 99 + ["v"] + ["v", "w", "x", "y", "z"] * 20
     frame = pd.DataFrame({"first": a, "second": b, "y": 0})
     assert not [i for i in _inspect(frame, "y").issues if i.code == "one_to_one_columns"]
+
+
+def test_a_numeric_relabelling_of_a_binary_target_stays_certain() -> None:
+    rng = np.random.default_rng(4)
+    churned = rng.integers(0, 2, 500)
+    frame = pd.DataFrame(
+        {"is_retained": 1 - churned, "x": rng.normal(size=500), "churned": churned}
+    )
+    leak = [
+        i
+        for i in _inspect(frame, "churned").issues
+        if i.code == "possible_target_leakage" and i.column == "is_retained"
+    ]
+    assert leak and leak[0].severity.value == "error"
