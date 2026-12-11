@@ -37,6 +37,7 @@ length. Its absence from that mapping is a decision, not an omission.
 from __future__ import annotations
 
 import math
+from collections.abc import Sequence
 from typing import Any
 
 import numpy as np
@@ -52,6 +53,7 @@ from aidatasetkit.evaluation.types import (
 
 __all__ = [
     "CLASSIFICATION_METRICS",
+    "OPTIONAL_CLASSIFICATION_METRICS",
     "CLUSTERING_METRICS",
     "NOISE_LABEL",
     "REGRESSION_METRICS",
@@ -71,6 +73,19 @@ CLASSIFICATION_METRICS: tuple[str, ...] = (
     "f1",
     "roc_auc",
 )
+
+#: Classification metrics computed only when a caller names them (D-120).
+#:
+#: ``average_precision`` (the area under the precision-recall curve, scikit-learn
+#: ``average_precision_score``) is the threshold-free summary for a rare
+#: positive class, where ROC-AUC looks excellent while precision is poor. For
+#: more than two classes it is the macro mean of one-vs-rest scores.
+#: ``roc_auc_ovr`` is the macro one-vs-rest ROC-AUC (``roc_auc_score(...,
+#: multi_class="ovr", average="macro")``); on two classes it equals the
+#: ordinary ROC-AUC, which needs no positive label because it is symmetric.
+#: Both are opt-in by name, so a report that does not ask for them keeps its
+#: shape (and its artifact identity).
+OPTIONAL_CLASSIFICATION_METRICS: tuple[str, ...] = ("average_precision", "roc_auc_ovr")
 
 #: Every metric a regression evaluation attempts, in report order.
 REGRESSION_METRICS: tuple[str, ...] = ("mae", "mse", "rmse", "r2")
@@ -116,6 +131,8 @@ _DIRECTIONS: dict[str, MetricDirection] = {
     "recall": MetricDirection.HIGHER_IS_BETTER,
     "f1": MetricDirection.HIGHER_IS_BETTER,
     "roc_auc": MetricDirection.HIGHER_IS_BETTER,
+    "average_precision": MetricDirection.HIGHER_IS_BETTER,
+    "roc_auc_ovr": MetricDirection.HIGHER_IS_BETTER,
     "mae": MetricDirection.LOWER_IS_BETTER,
     "mse": MetricDirection.LOWER_IS_BETTER,
     "rmse": MetricDirection.LOWER_IS_BETTER,
@@ -223,6 +240,7 @@ def evaluate_classification(
     probabilities: np.ndarray | None = None,
     encoding: Any = None,
     class_count: int | None = None,
+    extra_metrics: Sequence[str] = (),
 ) -> EvaluationReport:
     """Measure a fitted classifier against held-out rows.
 
@@ -239,10 +257,13 @@ def evaluate_classification(
             training rather than from the evaluation rows, because an evaluation
             split that happens to miss a rare class has not turned a three-class
             problem into a two-class one.
+        extra_metrics: Names from :data:`OPTIONAL_CLASSIFICATION_METRICS` to
+            compute as well, after the default ones (D-120).
 
     Returns:
         An :class:`EvaluationReport` holding every metric in
-        :data:`CLASSIFICATION_METRICS`, available or not.
+        :data:`CLASSIFICATION_METRICS` and the requested extras, available or
+        not.
     """
     from sklearn import metrics as skmetrics
 
@@ -278,6 +299,15 @@ def evaluate_classification(
     results.append(
         _roc_auc(y_true, probabilities, is_binary, positive, encoding, total_classes)
     )
+    for name in extra_metrics:
+        if name not in OPTIONAL_CLASSIFICATION_METRICS:
+            raise ValidationError(
+                f"{name!r} is not an optional classification metric; choose from "
+                f"{list(OPTIONAL_CLASSIFICATION_METRICS)}."
+            )
+        results.append(_optional_metric(
+            name, y_true, probabilities, is_binary, positive, total_classes
+        ))
 
     return EvaluationReport(
         task_type=TaskType.CLASSIFICATION,
@@ -478,6 +508,77 @@ def _roc_auc(
     return _available(
         "roc_auc", value, positive_label=label, positive_column=int(positive)
     )
+
+
+def _optional_metric(
+    name: str,
+    y_true: np.ndarray,
+    probabilities: np.ndarray | None,
+    is_binary: bool,
+    positive: int | None,
+    total_classes: int,
+) -> MetricValue:
+    """``average_precision`` or ``roc_auc_ovr``, or the reason there is none (D-120)."""
+    from sklearn import metrics as skmetrics
+    from sklearn.preprocessing import label_binarize
+
+    if probabilities is None:
+        return _unavailable(
+            name, MetricStatus.UNSUPPORTED_BY_MODEL,
+            f"This model does not advertise probability estimates, and {name} "
+            "needs scores, not hard predictions.",
+        )
+    scores = np.asarray(probabilities)
+    if scores.ndim != 2 or scores.shape[1] != total_classes:
+        return _unavailable(
+            name, MetricStatus.FAILED,
+            f"The probability matrix has shape {scores.shape}, not one column per "
+            f"class ({total_classes}).",
+        )
+    present = set(np.unique(y_true).tolist())
+    if is_binary and name == "average_precision":
+        if positive is None:
+            return _unavailable(
+                name, MetricStatus.UNDEFINED,
+                "No positive label was resolved for this target, and average "
+                "precision is about one class. Construct the target encoder with "
+                "positive_label=... to say which class is the event of interest.",
+            )
+        if positive not in present:
+            return _unavailable(
+                name, MetricStatus.UNDEFINED,
+                "The evaluation rows hold no positive row, so precision at any "
+                "recall is undefined. This is a fact about the split.",
+            )
+        try:
+            value = skmetrics.average_precision_score(
+                (y_true == positive).astype(int), scores[:, positive]
+            )
+        except ValueError as error:
+            return _unavailable(name, MetricStatus.FAILED, str(error))
+        return _available(name, value, positive_column=int(positive))
+    if len(present) < total_classes:
+        return _unavailable(
+            name, MetricStatus.UNDEFINED,
+            f"The evaluation rows hold {len(present)} of the {total_classes} classes; "
+            f"a one-vs-rest {name} needs every class present. This is a fact about "
+            "the split.",
+        )
+    try:
+        if name == "roc_auc_ovr":
+            if is_binary:
+                value = skmetrics.roc_auc_score(y_true, scores[:, 1])
+            else:
+                value = skmetrics.roc_auc_score(
+                    y_true, scores, multi_class="ovr", average="macro",
+                    labels=list(range(total_classes)),
+                )
+        else:
+            truth = label_binarize(y_true, classes=list(range(total_classes)))
+            value = skmetrics.average_precision_score(truth, scores, average="macro")
+    except ValueError as error:
+        return _unavailable(name, MetricStatus.FAILED, str(error))
+    return _available(name, value, averaging="macro", averaged_over=total_classes)
 
 
 # --------------------------------------------------------------------------- #

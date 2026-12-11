@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import time
 from dataclasses import dataclass, field
+from collections.abc import Sequence
 from typing import Any
 
 import numpy as np
@@ -355,7 +356,12 @@ class ModelTrainer:
         )
 
     def evaluate(
-        self, result: TrainingResult, evaluation_frame: pd.DataFrame, *, target: str
+        self,
+        result: TrainingResult,
+        evaluation_frame: pd.DataFrame,
+        *,
+        target: str,
+        extra_metrics: Sequence[str] = (),
     ) -> Any:
         """Measure a fitted model against held-out rows.
 
@@ -364,6 +370,9 @@ class ModelTrainer:
             evaluation_frame: Rows the model has not seen. Read, never modified,
                 and never fitted on.
             target: The label column, which must be present here too.
+            extra_metrics: Opt-in classification metrics to add
+                (``"average_precision"``, ``"roc_auc_ovr"``; D-120). Ignored for
+                regression.
 
         Returns:
             An :class:`~aidatasetkit.evaluation.types.EvaluationReport`.
@@ -410,6 +419,7 @@ class ModelTrainer:
             probabilities=probabilities,
             encoding=encoder,
             class_count=len(encoder.encoding.classes),
+            extra_metrics=tuple(extra_metrics),
         )
 
     # ------------------------------------------------------------------ #

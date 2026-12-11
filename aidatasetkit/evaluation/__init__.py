@@ -15,6 +15,7 @@ positive label was resolved is a fact about the target contract. A single
 from aidatasetkit.evaluation.metrics import (
     CLASSIFICATION_METRICS,
     CLUSTERING_METRICS,
+    OPTIONAL_CLASSIFICATION_METRICS,
     DEFAULT_RANKING_METRIC,
     MULTICLASS_AVERAGING,
     NOISE_LABEL,
@@ -35,6 +36,7 @@ from aidatasetkit.evaluation.types import (
 __all__ = [
     "CLASSIFICATION_METRICS",
     "CLUSTERING_METRICS",
+    "OPTIONAL_CLASSIFICATION_METRICS",
     "DEFAULT_RANKING_METRIC",
     "EvaluationReport",
     "MULTICLASS_AVERAGING",

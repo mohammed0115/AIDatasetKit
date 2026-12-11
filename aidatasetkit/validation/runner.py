@@ -30,6 +30,7 @@ from aidatasetkit.core.exceptions import CrossValidationError
 from aidatasetkit.core.types import TargetProfile, TaskType
 from aidatasetkit.evaluation import (
     CLASSIFICATION_METRICS,
+    OPTIONAL_CLASSIFICATION_METRICS,
     DEFAULT_RANKING_METRIC,
     REGRESSION_METRICS,
     EvaluationReport,
@@ -110,7 +111,9 @@ def cross_validate(
         model_params: Estimator parameters, passed unchanged.
         metrics: Metrics to summarise, from the task's policy. The first is the
             primary metric; by default the whole policy, primary ``f1`` or
-            ``rmse``.
+            ``rmse``. A classification run may also name the opt-in metrics
+            ``"average_precision"`` and ``"roc_auc_ovr"`` (D-120); they are
+            computed only when named.
         config: Seed, shuffle and thresholds.
         preprocessing_config: Preparation strategies, as for training.
         class_weight: ``None`` (unweighted), ``"balanced"`` or a mapping from
@@ -142,6 +145,7 @@ def cross_validate(
         preprocessing_config if preprocessing_config is not None else PreprocessingConfig(),
         class_weight,
         detected_group=group_column is None and plan.group_column is not None,
+        extra_metrics=tuple(m for m in chosen if m in OPTIONAL_CLASSIFICATION_METRICS),
     )
     folds = [run.fold(assignment) for assignment in plan.folds]
     return _assemble(frame, target, profile, plan, folds, run, chosen, primary, settings)
@@ -228,6 +232,8 @@ def _resolve_metrics(
     policy = CLASSIFICATION_METRICS if task_type is TaskType.CLASSIFICATION else REGRESSION_METRICS
     if metrics is None:
         return tuple(policy), DEFAULT_RANKING_METRIC[task_type]
+    if task_type is TaskType.CLASSIFICATION:
+        policy = policy + OPTIONAL_CLASSIFICATION_METRICS
     if isinstance(metrics, str):
         metrics = (metrics,)
     chosen = tuple(dict.fromkeys(str(name) for name in metrics))
@@ -305,6 +311,7 @@ class _FoldRunner:
     preprocessing: PreprocessingConfig
     class_weight: ClassWeightSpec | None = None
     detected_group: bool = False
+    extra_metrics: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         cache = BlueprintCache()
@@ -331,12 +338,16 @@ class _FoldRunner:
             established=established, class_weight=self.class_weight,
         )
         self.model_name = fitted.model_name
-        report = self.trainer.evaluate(fitted, evaluation, target=self.target)
+        report = self.trainer.evaluate(
+            fitted, evaluation, target=self.target, extra_metrics=self.extra_metrics
+        )
         baseline = self.baseline_trainer.train(
             train, target=self.target, model=self.baseline,
             target_profile=self.profile, established=established,
         )
-        baseline_report = self.baseline_trainer.evaluate(baseline, evaluation, target=self.target)
+        baseline_report = self.baseline_trainer.evaluate(
+            baseline, evaluation, target=self.target, extra_metrics=self.extra_metrics
+        )
         return FoldOutcome(
             assignment=assignment,
             metrics=_values(report),
