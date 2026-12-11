@@ -301,7 +301,9 @@ def test_a_column_that_separates_a_binary_target_is_flagged_whatever_its_name() 
         {"gap_days": days, "lead": rng.integers(0, 300, n), "is_canceled": (days < 0).astype(int)}
     )
     issue = _leak(_issues(frame, target="is_canceled"), "gap_days")
-    assert issue is not None and issue.severity.value == "error"
+    # Flagged whatever its name; a perfect split alone is a warning, not a
+    # certainty (D-126: petal width separates setosa just as perfectly).
+    assert issue is not None and issue.severity.value == "warning"
     assert issue.details["separation_auc"] == pytest.approx(1.0)
 
 

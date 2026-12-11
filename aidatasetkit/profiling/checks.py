@@ -578,6 +578,16 @@ def check_numeric_stored_as_text(
 
         non_numeric = sorted({str(value) for value in sample[parsed.isna()]})[:5]
         coercible = numeric_ratio >= context.config.numeric_text_coerce_ratio
+        if coercible and len(present) - marker_count > len(sample):
+            # Auto-conversion (D-112) discards every value that fails to parse,
+            # so it is decided on the whole column, never on its first rows:
+            # numbers first and text after would otherwise pass (Gate 8, W11).
+            whole = present[~markers].astype(str)
+            whole_parsed = pd.to_numeric(
+                whole.map(normalize_digits) if arabic_count else whole, errors="coerce"
+            )
+            whole_ratio = float(whole_parsed.notna().sum()) / float(len(whole))
+            coercible = whole_ratio >= context.config.numeric_text_coerce_ratio
         issues.append(
             QualityIssue(
                 code="possible_numeric_stored_as_text",
@@ -1398,6 +1408,7 @@ def _feature_leakage(profile, scope: _LeakScope) -> tuple[QualityIssue, bool] | 
 
     if not signals:
         return None
+    certain = _corroborated(certain, series, target_series, scope, name_signal)
     if column == context.id_column:
         # The declared identifier is never a feature, so it cannot carry the
         # target into a model: the finding stays, but it does not block.
@@ -1714,6 +1725,43 @@ def _association_with_target(
         # A degenerate pair carries no association to report; the dedicated
         # constant-column and missing-value checks cover those cases.
         return None
+
+
+#: Statistical signals that show a column *predicts* the target perfectly. On
+#: their own they cannot tell a leak from a clean, strong feature (petal width
+#: separates setosa perfectly), so they make a finding certain only with
+#: corroboration (Gate 8, W11).
+_STATISTICAL_CERTAIN = frozenset(
+    {"deterministic_mapping", "monotone_function", "near_perfect_separation"}
+)
+
+
+def _corroborated(
+    certain: list[str],
+    series: pd.Series,
+    target: pd.Series,
+    scope: _LeakScope,
+    name_signal: str | None,
+) -> list[str]:
+    """Keep a certainty only when more than a statistic supports it.
+
+    Structural evidence (an exact product or ratio form, a date difference)
+    always stands. A statistical one stands when the name also points at the
+    target or the outcome, when a text column relabels the target level for
+    level, or when a numeric column cuts a target of three or more classes
+    into exact bins (``AQI`` → ``AQI_Bucket``). Otherwise it stays a warning.
+    """
+    if name_signal is not None:
+        return certain
+    kept = [c for c in certain if c not in _STATISTICAL_CERTAIN]
+    if "deterministic_mapping" in certain:
+        numeric = pd.api.types.is_numeric_dtype(series.dtype) and not (
+            pd.api.types.is_bool_dtype(series.dtype)
+        )
+        classes = int(target.nunique(dropna=True)) if scope.class_target else 0
+        if not numeric or classes >= 3:
+            kept.append("deterministic_mapping")
+    return kept
 
 
 def _suspicious_name(column: Hashable, target: Hashable) -> str | None:

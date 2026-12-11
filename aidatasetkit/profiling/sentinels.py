@@ -43,6 +43,13 @@ _MIN_CODE_SHARE = 0.005
 #: A positive code must be at least this many times the largest ordinary value.
 _CODE_GAP_FACTOR = 2.0
 
+#: Fewest distinct ordinary values a column needs before one value can stand
+#: apart as a code; fewer, and every value is a level.
+_MIN_ORDINARY_LEVELS = 4
+
+#: A negative "code" on most rows is the column's ordinary value.
+_MAX_CODE_SHARE = 0.5
+
 #: Most markers listed by name in one message.
 _LISTED = 5
 
@@ -176,6 +183,9 @@ def check_sentinel_codes(frame: pd.DataFrame, context: QualityContext) -> list[Q
         if not bool(is_code.any()) or bool(is_code.all()):
             continue
         ordinary = values[~is_code]
+        # {-1, 1} labels and {-1, 0, 1} scores: below zero, the "code" is one of
+        # a few real levels unless the column has a real range (Gate 8, W11).
+        few_levels = np.unique(ordinary).size < _MIN_ORDINARY_LEVELS
         found: dict[str, int] = {}
         for code in codes:
             count = int(np.sum(values == code))
@@ -184,7 +194,13 @@ def check_sentinel_codes(frame: pd.DataFrame, context: QualityContext) -> list[Q
             if code >= 0:
                 apart = code >= _CODE_GAP_FACTOR * max(float(ordinary.max()), 1.0)
             else:
-                apart = float(ordinary.min()) >= 0.0
+                # Below zero the column needs a real range of ordinary values
+                # (so -1 in {-1, 0, 1} is a level), and the code cannot be most rows.
+                apart = (
+                    float(ordinary.min()) >= 0.0
+                    and not few_levels
+                    and count <= _MAX_CODE_SHARE * values.size
+                )
             if apart:
                 found[f"{code:g}"] = count
         if not found:

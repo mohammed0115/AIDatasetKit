@@ -138,16 +138,16 @@ class TestCheckDetails:
 
 class TestSeverityDiscipline:
     def test_only_certain_findings_are_errors(self, planted):
-        # D-114: a leak that makes the target a function of one column (the
-        # planted churn_reason mapping, risk_score's perfect split) is certain
-        # on these rows, so it is an error too; heuristics stay warnings.
+        # D-114: a text column that relabels the target (churn_reason) is
+        # certain on these rows, so it is an error. D-126: risk_score's perfect
+        # split is statistics alone, so it stays a warning.
         assert {issue.code for issue in planted.errors} == {
             "infinite_values",
             "target_leakage_exact_duplicate",
             "possible_target_leakage",
         }
         certain = {i.column for i in planted.errors if i.code == "possible_target_leakage"}
-        assert certain == {"churn_reason", "risk_score"}
+        assert certain == {"churn_reason"}
 
     def test_every_heuristic_finding_asks_for_review(self, planted):
         heuristic = {

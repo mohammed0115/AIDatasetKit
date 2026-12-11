@@ -303,7 +303,11 @@ def check_one_to_one_columns(frame: pd.DataFrame, context: QualityContext) -> li
             if frozenset((str(a), str(b))) in copies:
                 continue
             keep = (codes_a >= 0) & (codes_b >= 0)
-            if not keep.any():
+            # A relabelling needs evidence: every level seen on complete rows,
+            # and at least two complete rows per level (Gate 8, W11).
+            if int(keep.sum()) < 2 * distinct:
+                continue
+            if len(np.unique(codes_a[keep])) < distinct:
                 continue
             combined = codes_a[keep].astype("int64") * distinct + codes_b[keep]
             if len(np.unique(combined)) == len(np.unique(codes_a[keep])) == len(

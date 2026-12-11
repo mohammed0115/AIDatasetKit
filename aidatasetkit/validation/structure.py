@@ -128,6 +128,10 @@ def group_candidates(
         if column in skip or not _names_entity(column):
             continue
         series = frame[column]
+        if bool(series.isna().any()):
+            # Group folds refuse a key with gaps, so auto must not choose one
+            # (Gate 8, W11); a user can still pass group_column= after filling.
+            continue
         dtype = series.dtype
         if pd.api.types.is_bool_dtype(dtype) or pd.api.types.is_datetime64_any_dtype(dtype):
             continue
