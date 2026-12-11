@@ -4,7 +4,37 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versions before `1.0` may change public interfaces and the artifact schema; see
 [API stability](#api-stability).
 
-## Unreleased (changes since 0.1.0a1)
+## Unreleased
+
+## 0.2.0a1 — 2026-12-11 (Generation II)
+
+Generation II waves W1–W11 (decisions D-095..D-126). Each wave is listed below;
+W1–W8 are described in the user guide sections and decision log entries named
+in their commits. `RELEASE_NOTES_0.2.0a1.md` summarises the release.
+
+### Generation II W11 Gate 8 corrections (D-126)
+
+**Changed**
+
+- A statistical leakage signal (`deterministic_mapping`, `monotone_function`,
+  `near_perfect_separation`) makes `possible_target_leakage` an *error* only
+  with corroboration: a column name pointing at the target or an outcome, a
+  level-for-level relabelling of a class target (any dtype), or exact bins of
+  a target with three or more classes. Otherwise it is a warning. Structural
+  evidence (product/ratio, date difference) and exact copies stay errors.
+  This corrects D-114, under which the iris petal measurements were blocked.
+- Automatic numeric-text conversion (D-112) is decided on the whole column,
+  not on its first 1000 values.
+- A negative sentinel code needs at least four ordinary levels and at most
+  half the rows, so `-1` in `{-1, 0, 1}` or `{-1, 1}` is a level.
+- `group_candidates` skips keys with missing values; `one_to_one_columns`
+  needs every level seen on complete rows and two complete rows per level.
+
+**Fixed**
+
+- Duplicate-column digests and the one-to-one check no longer fail on
+  integers beyond the float range (pandas 2.1).
+
 
 ### Generation II W11: findings still open after the W10 re-run (D-119..D-125)
 

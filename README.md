@@ -5,7 +5,7 @@
 [![CI](https://github.com/mohammed0115/AIDatasetKit/actions/workflows/ci.yml/badge.svg)](https://github.com/mohammed0115/AIDatasetKit/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](https://github.com/mohammed0115/AIDatasetKit/blob/main/LICENSE)
 [![Python 3.11 | 3.12 | 3.13 | 3.14](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13%20%7C%203.14-blue.svg)](https://github.com/mohammed0115/AIDatasetKit/blob/main/docs/supported-environments.md)
-[![Status: alpha](https://img.shields.io/badge/status-alpha%200.1.0a1-orange.svg)](https://github.com/mohammed0115/AIDatasetKit/blob/main/CHANGELOG.md)
+[![Status: alpha](https://img.shields.io/badge/status-alpha%200.2.0a1-orange.svg)](https://github.com/mohammed0115/AIDatasetKit/blob/main/CHANGELOG.md)
 
 New here? Start with the **[User Guide](https://github.com/mohammed0115/AIDatasetKit/blob/main/docs/USER_GUIDE.md)**: install, a
 five-minute quick start, and a runnable recipe for every task.
@@ -44,10 +44,10 @@ It is **not** a chatbot, AutoML, an automatic cleaner, or a compliance product.
 Python 3.11 or newer, on Linux, Windows or macOS.
 
 ```bash
-pip install "aidatasetkit @ git+https://github.com/mohammed0115/AIDatasetKit.git@v0.1.0a1"
+pip install "aidatasetkit @ git+https://github.com/mohammed0115/AIDatasetKit.git@v0.2.0a1"
 
 # with optional extras
-pip install "aidatasetkit[excel,parquet,viz] @ git+https://github.com/mohammed0115/AIDatasetKit.git@v0.1.0a1"
+pip install "aidatasetkit[excel,parquet,viz] @ git+https://github.com/mohammed0115/AIDatasetKit.git@v0.2.0a1"
 ```
 
 | Extra | Adds |
@@ -122,9 +122,12 @@ More: [getting started with the CLI](https://github.com/mohammed0115/AIDatasetKi
 
 ## Project status
 
-Alpha, version `0.1.0a1`, tagged `v0.1.0a1`. The library has been independently
-reviewed, and each of its 232 listed capabilities is verified by executable
-tests. Public interfaces may still change before `1.0`; stored artifacts carry
+Alpha, version `0.2.0a1` (Generation II). The first alpha, `v0.1.0a1`, covered
+the audit and safety layer; Generation II adds validation, optimisation,
+explanation, lifecycle, monitoring and governance, forecasting, CPU deep
+learning, orchestration and interoperability, and data hygiene checks. Each
+wave passed the full CI matrix and an independent review before reaching
+`main`. Public interfaces may still change before `1.0`; stored artifacts carry
 their own schema version (the audit artifact is currently `1.6`, the analytical
 context `1.0`) so they stay readable. Feedback on what is missing or unclear is
 welcome through GitHub issues.

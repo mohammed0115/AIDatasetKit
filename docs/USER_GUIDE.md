@@ -75,11 +75,11 @@ Every result records what was done and why.
 
 ## 2. Install
 
-The package is an alpha (`0.1.0a1`) and is not on PyPI. Install it from the
+The package is an alpha (`0.2.0a1`) and is not on PyPI. Install it from the
 tagged source:
 
 ```bash
-pip install "aidatasetkit @ git+https://github.com/mohammed0115/AIDatasetKit.git@v0.1.0a1"
+pip install "aidatasetkit @ git+https://github.com/mohammed0115/AIDatasetKit.git@v0.2.0a1"
 ```
 
 Optional extras add readers and renderers. Nothing optional is imported until
@@ -100,7 +100,7 @@ the extra to install:
 | `dev` | pytest, build, twine, xlwt | running the test suite |
 
 ```bash
-pip install "aidatasetkit[excel,parquet,viz] @ git+https://github.com/mohammed0115/AIDatasetKit.git@v0.1.0a1"
+pip install "aidatasetkit[excel,parquet,viz] @ git+https://github.com/mohammed0115/AIDatasetKit.git@v0.2.0a1"
 ```
 
 **Requirements.** Python 3.11 or newer (3.11 is the tested minimum, 3.12 the
@@ -2385,7 +2385,7 @@ files and is slower.
 **Does it pick the best model?** No. `compare_models()` ranks under one split
 and one metric; `select_model()` is your decision.
 
-**Is it stable?** It is an alpha (`0.1.0a1`); interfaces may still move. Stored
+**Is it stable?** It is an alpha (`0.2.0a1`); interfaces may still move. Stored
 artifacts carry their own schema version (audit artifact `1.6`, analytical
 context `1.0`, run record `1.0`, dashboard JSON `1.0`).
 
