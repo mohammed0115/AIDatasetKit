@@ -610,3 +610,23 @@ def test_fairness_names_a_proxy_for_a_dropped_attribute() -> None:
                                           model="logistic_regression", target_profile=profile)
     assert fairness_report(with_attribute, test, target="income",
                            sensitive="sex").proxy_columns == ()
+
+
+def test_an_attribute_of_an_entity_is_not_a_group_key() -> None:
+    """Real-data finding (hotel bookings, Mexico COVID): ``customer_type`` and
+    ``PATIENT_TYPE`` were taken for identities, so group folds held out whole
+    classes of rows. A typed attribute, or a column with a handful of values,
+    is a category."""
+    from aidatasetkit.validation.structure import group_candidates
+
+    rows = 400
+    frame = pd.DataFrame(
+        {
+            "customer_type": [f"t{i % 4}" for i in range(rows)],
+            "PATIENT_TYPE": [1 + i % 2 for i in range(rows)],
+            "patient": [i % 3 for i in range(rows)],
+            "subject": [i % 40 for i in range(rows)],
+        }
+    )
+    found = {c.column for c in group_candidates(frame, exclude=())}
+    assert found == {"subject"}

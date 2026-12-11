@@ -8,8 +8,9 @@ break that assumption, and neither is visible in the target:
   "new rows of known people", not "new people". A column is a *group
   candidate* when its name says it identifies an entity (``subject``,
   ``patient_id``, ``user``, any ``*_id``), it holds whole numbers or text, and
-  its values repeat (between 2 and half the row count distinct values, at least
-  two rows each on the median).
+  its values repeat (between 10 and half the row count distinct values, at
+  least two rows each on the median). A name that describes an attribute of
+  the entity (``customer_type``, ``patient_status``) is not its identity.
 * **Time.** A date column (a datetime dtype, ISO text such as ``2019-03-01`` or
   ``2002-12-31 01:00:00``, or a date split over ``*_year`` / ``*_month``
   columns). If the rows are a sequence, shuffled folds let the model learn from
@@ -63,6 +64,21 @@ _ENTITY_TOKENS = frozenset(
     }
 )
 
+#: Name tokens that make the column an attribute *of* an entity, not its
+#: identity: ``customer_type``, ``patient_status``, ``user_count``.
+_ATTRIBUTE_TOKENS = frozenset(
+    {
+        "type", "kind", "class", "category", "categories", "status", "state",
+        "group", "segment", "level", "tier", "gender", "sex", "age", "count",
+        "num", "number", "flag", "is", "has", "score", "rating", "name",
+    }
+)
+
+#: Fewest distinct values a group key needs. A column with a handful of values
+#: is a category, and grouping by it leaves folds that each hold out a whole
+#: class of rows, not new entities.
+_MIN_GROUPS = 10
+
 #: ISO 8601 date or date-time, ``T`` or space separator, optional zone.
 _ISO = re.compile(
     r"^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)?(?:Z|[+-]\d{2}:?\d{2})?$"
@@ -90,7 +106,10 @@ def _tokens(name: Hashable) -> list[str]:
 
 
 def _names_entity(name: Hashable) -> bool:
-    for token in _tokens(name):
+    tokens = _tokens(name)
+    if any(token in _ATTRIBUTE_TOKENS for token in tokens):
+        return False
+    for token in tokens:
         if token in _ENTITY_TOKENS or token == "id":
             return True
         if token.endswith("id") and token[:-2] in _ENTITY_TOKENS:
@@ -118,7 +137,7 @@ def group_candidates(
                 continue
         counts = series.value_counts(dropna=True)
         distinct = int(len(counts))
-        if distinct < 2 or distinct > rows // 2:
+        if distinct < _MIN_GROUPS or distinct > rows // 2:
             continue
         median = float(counts.median())
         if median < 2:
