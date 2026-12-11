@@ -31,6 +31,7 @@ from aidatasetkit.core.digits import PHONE_LIKE, has_non_ascii_digits, normalize
 from aidatasetkit.core.types import ColumnKind, QualityIssue, Severity, TaskType
 from aidatasetkit.core.config import KitConfig
 from aidatasetkit.profiling.context import QualityContext
+from aidatasetkit.profiling.date_leakage import DateDifference, date_difference_leaks
 from aidatasetkit.profiling.derived_leakage import (
     DerivedPair,
     evenly_spaced,
@@ -1238,6 +1239,15 @@ def check_target_leakage(
     ``leakage_derived_r2_threshold``), all on an evenly spaced sample of at most
     20,000 rows.
 
+    **Date pairs (D-119).** The day difference between every pair of dates
+    (datetime or ISO-text columns, and dates split over ``*_year`` /
+    ``*_month`` / ``*_day_of_month`` columns; at most 12 sources) is tested like
+    a numeric feature. When it separates a two-class target (folded ROC-AUC >=
+    0.998) or tracks a numeric one (|Spearman| >= the association threshold)
+    and neither date does alone, the real column of the pair that says more on
+    its own gets the signal ``date_difference`` (details
+    ``date_difference_with`` and the statistic); at 0.9999 it is an error.
+
     Cost is linear in cells per feature, plus one Gram matrix of at most 60
     positive features for the pairwise test.
     """
@@ -1255,10 +1265,15 @@ def check_target_leakage(
         and not pd.api.types.is_bool_dtype(target_series.dtype)
     binary_target = class_target and int(target_series.nunique(dropna=True)) == 2
     derived = _derived_pairs(sampled, context, numeric_target)
+    dates = date_difference_leaks(
+        sampled, context.target, binary=binary_target, numeric=numeric_target,
+        auc_threshold=_SEPARATION_AUC,
+        association_threshold=context.config.leakage_association_warning_threshold,
+    )
 
     scope = _LeakScope(
         frame, sampled, target_series, sampled_target, class_target,
-        numeric_target, binary_target, derived, context,
+        numeric_target, binary_target, derived, context, dates,
     )
     for profile in context.feature_profiles:
         if profile.name not in frame.columns:
@@ -1289,6 +1304,7 @@ class _LeakScope:
     binary_target: bool
     derived: dict[Hashable, DerivedPair]
     context: QualityContext
+    dates: dict[Hashable, DateDifference]
 
 
 def _feature_leakage(profile, scope: _LeakScope) -> tuple[QualityIssue, bool] | None:
@@ -1335,6 +1351,14 @@ def _feature_leakage(profile, scope: _LeakScope) -> tuple[QualityIssue, bool] | 
         details["derived_exponents"] = [pair.first_exponent, pair.second_exponent]
         if pair.exact_form and pair.r_squared >= _EXACT_R2:
             certain.append("product_or_ratio_of_inputs")
+    dated = scope.dates.get(column)
+    if dated is not None:
+        signals.append("date_difference")
+        details["date_difference_with"] = dated.other
+        details[f"date_difference_{dated.statistic}"] = dated.value
+        exact = _DETERMINISTIC_AUC if dated.statistic == "separation_auc" else _MONOTONE_RHO
+        if dated.value >= exact and len(scope.sampled) >= _DETERMINISM_MIN_ROWS:
+            certain.append("date_difference")
 
     name_signal = _suspicious_name(column, context.target)
     if name_signal:
