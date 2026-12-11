@@ -291,7 +291,7 @@ def check_one_to_one_columns(frame: pd.DataFrame, context: QualityContext) -> li
             continue
         try:
             codes, levels = pd.factorize(series, use_na_sentinel=True)
-        except TypeError:
+        except (TypeError, OverflowError, ValueError):
             continue
         distinct = len(levels)
         if distinct < 2 or distinct > min(_MAX_LEVELS, rows // 2):
