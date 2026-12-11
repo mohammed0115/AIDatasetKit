@@ -6,6 +6,36 @@ Versions before `1.0` may change public interfaces and the artifact schema; see
 
 ## Unreleased (changes since 0.1.0a1)
 
+### Generation II W11: findings still open after the W10 re-run (D-119..D-125)
+
+Synthetic reproductions in `tests/unit/test_g2_w11_gaps.py`.
+
+**Added**
+
+- Leakage signal `date_difference`: the day difference between two dates
+  (ISO text, datetime, or split over `*_year`/`*_month`/`*_day_of_month`)
+  that separates the target (D-119).
+- Opt-in classification metrics `average_precision` and `roc_auc_ovr`
+  (`OPTIONAL_CLASSIFICATION_METRICS`, `cross_validate(metrics=...)`,
+  `ModelTrainer.evaluate(extra_metrics=...)`) (D-120).
+- Quality findings `possible_date_text` (D-121), `implausible_future_year`
+  (D-122), `duplicate_columns`, `one_to_one_columns`, `complementary_columns`
+  (D-123), `rare_category_levels`, `url_column`, `free_text_column`,
+  `possible_mojibake` (D-125).
+
+**Changed**
+
+- `zero_values` is not reported on the declared id or on columns whose most
+  common value is zero; the target is not `near_constant_column` when
+  `class_imbalance` reports it; URL and free-text columns are not
+  `high_cardinality` (D-124, D-125).
+- Every class-weight next step recommends `select_threshold` first (D-124).
+- Simulated ETS intervals are seeded with `RandomState(seed)`: no statsmodels
+  FutureWarning, identical intervals (D-124).
+- **Fixture change:** `examples/audit_churn` semantic fixtures (pandas 3 and
+  pandas 2) gain `one_to_one_columns` and lose `zero_values` on `Churn` and
+  `Churn_Copy`.
+
 ### Generation II W10: gaps found on real data (D-112..D-117)
 
 Fixes for the findings of 13 public-data experiments (examples repository,

@@ -1374,8 +1374,8 @@ Status: implemented, **not certified** (independent review pending).
   values repeat; an unnamed group key (`col_7`) is not found, and a column that
   matches but is not a unit of independence (a `device` shared by everyone) is
   grouped anyway -- pass `strategy=` to override. Dates are named but never
-  switch the strategy; day-first text dates (`04-09-2012`) are not recognised
-  (10-K2, 11-A4 stay open).
+  switch the strategy; day-first text dates (`04-09-2012`) are reported as
+  `possible_date_text` (D-121) but never parsed or used as a time column.
 - **The chance-duplicate estimate is a floor (D-117).** Shuffling columns
   independently ignores correlation between them, so equal rows of correlated
   answers are more common than estimated; the rule calls duplicates "expected"
@@ -1386,6 +1386,39 @@ Status: implemented, **not certified** (independent review pending).
   edge period, a single observation) can be misread. `closed_periods_only=True`
   is still the way to drop the open period. Completeness *inside* a period
   (05-T3) is not checked.
+
+## Gaps closed in Gen II W11
+
+- **Date-pair leaks (D-119).** At most 12 date sources; ISO text, datetime
+  columns and `*_year`/`*_month`(/`*_day_of_month`) splits only (a
+  day-month-year text date is not a source). Two-class and numeric targets
+  only. A pair is reported only when neither date separates the target alone,
+  and the finding goes on one real column of the pair: the other is named in
+  `date_difference_with`, not flagged.
+- **Opt-in metrics (D-120).** `average_precision` and `roc_auc_ovr` are
+  computed only when named in `cross_validate(metrics=...)` or
+  `evaluate_classification(extra_metrics=...)`; `tune` and `compare_models`
+  cannot rank on them yet. Both are undefined when a class is missing from the
+  evaluation rows (small folds of a many-class target).
+- **Possible dates (D-121).** Only `dd-mm-yyyy` / `mm-dd-yyyy` with `-`, `/` or
+  `.` and a four-digit year; two-digit years, month names in text and
+  year-first slashes are not recognised. Nothing is parsed.
+- **Future years (D-122).** Read against the date the audit runs (next year
+  allowed), so the same file can gain the finding later; only columns named
+  with `year`.
+- **Redundant columns (D-123).** One-to-one pairs must have the same number of
+  levels on the whole column (a relabelling with an extra level only where the
+  other is missing is missed) and at most 1,000 levels; float columns are not
+  tested. Complementary columns need every row to hold exactly one of the two.
+- **Noise rules (D-124, D-125).** `zero_values` is silent for a column whose
+  most common value is zero; rare levels, URLs, free text and mojibake are
+  detected from the first 1,000 values and shapes, with counts and never the
+  values. Mojibake detection covers the common Latin-1 sequences only (not
+  cp1256 read as UTF-8, which the loader refuses).
+- **Still open:** 04-C2 (target encoding), 05-T2 (sub-daily forecasting),
+  05-T3 (completeness inside a period), 09-Q5 (drift calibration), 12-R2
+  (positives-based gap reliability), 13-D2 (range strings), 09-Q6 / 10-K6
+  (redacted labels in key issues), input limits and performance.
 
 ## Not implemented
 

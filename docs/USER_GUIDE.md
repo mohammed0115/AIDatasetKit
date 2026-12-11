@@ -26,6 +26,7 @@ Contents
    - [4.13 Agents and orchestration](#413-agents-and-orchestration-generation-ii)
    - [4.14 Records from other libraries: images, texts and audio](#414-records-from-other-libraries-images-texts-and-audio-generation-ii)
    - [4.15 What real data taught the library](#415-what-real-data-taught-the-library-generation-ii-w10)
+   - [4.16 More real-data findings, closed in W11](#416-more-real-data-findings-closed-in-w11-generation-ii)
 5. [Errors, resource limits and timeouts](#5-errors-resource-limits-and-timeouts)
 6. [Important defaults and gotchas](#6-important-defaults-and-gotchas)
 7. [FAQ and where to find more](#7-faq-and-where-to-find-more)
@@ -2125,6 +2126,42 @@ cross_validate(frame, target="price", model="ridge",
 See `docs/limitations.md` (Gaps found on real data).
 
 ---
+
+### 4.16 More real-data findings, closed in W11 (Generation II)
+
+The W10 re-run left a second list; W11 closes the part that changes results.
+
+```python
+from aidatasetkit.profiling import DataQualityInspector
+from aidatasetkit.validation import cross_validate
+
+report = DataQualityInspector().inspect(frame, target="is_canceled")
+report.by_code("possible_target_leakage")   # incl. signal 'date_difference' (D-119)
+
+# Threshold-free metrics, computed only when named (D-120).
+cross_validate(frame, target="fraud", model="logistic_regression", positive_label=1,
+               metrics=["average_precision", "roc_auc", "f1"])
+cross_validate(crops, target="label", model="random_forest", metrics=["f1", "roc_auc_ovr"])
+```
+
+- **Date pairs (D-119).** The number of days between two dates (for example a
+  status date and an arrival date split over year/month/day columns) is tested
+  against the target; the date column that carries it is flagged with
+  `date_difference` and names the other date.
+- **Opt-in metrics (D-120).** `average_precision` (area under the
+  precision-recall curve; the baseline scores the base rate) and `roc_auc_ovr`
+  (macro one-vs-rest ROC-AUC for many classes). Default runs are unchanged.
+- **New findings.** `possible_date_text` (`04-09-2012`: the order(s) and parse
+  rate, never parsed; pass the format yourself), `implausible_future_year`
+  (`year = 2060`), `duplicate_columns`, `one_to_one_columns` (Arabic/English
+  label pairs, `education`/`education.num`), `complementary_columns`
+  (`tax`/`tax(£)`), `rare_category_levels`, `url_column`, `free_text_column`,
+  `possible_mojibake` (`coupÃ©`). Redundancy findings have no column and list
+  the pairs in `details["pairs"]`.
+- **Less noise (D-124).** No `zero_values` on the id or on count-like columns,
+  no `near_constant_column` on an imbalanced target, no statsmodels seed
+  warning in forecast caveats; the class-weight next step says to tune the
+  threshold first.
 
 ## 5. Errors, resource limits and timeouts
 
