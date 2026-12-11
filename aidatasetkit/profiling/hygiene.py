@@ -218,7 +218,13 @@ def check_implausible_years(frame: pd.DataFrame, context: QualityContext) -> lis
 
 
 def _digest(series: pd.Series) -> str:
-    hashed = pd.util.hash_pandas_object(series, index=False).to_numpy()
+    try:
+        hashed = pd.util.hash_pandas_object(series, index=False).to_numpy()
+    except (OverflowError, TypeError, ValueError):
+        # Python ints beyond float range (and other values pandas cannot hash)
+        # fall back to their repr; slower, but only for such columns.
+        text = "\x1f".join(repr(v) for v in series.tolist())
+        return hashlib.sha256(text.encode("utf-8")).hexdigest()
     return hashlib.sha256(hashed.tobytes()).hexdigest()
 
 
