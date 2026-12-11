@@ -80,7 +80,7 @@ class TestCommittedCurrentExamples:
         assert audit["schema_version"] == ARTIFACT_SCHEMA_VERSION
         assert lineage["schema_version"] == ARTIFACT_SCHEMA_VERSION
         assert PUBLICATION_SCHEMA_VERSION == "1.0"
-        assert __version__ == "0.1.0a1"
+        assert __version__ == "0.2.0a1"
 
     def test_the_audit_matches_the_model_the_code_builds(self):
         root = str(EXAMPLE.parents[1])

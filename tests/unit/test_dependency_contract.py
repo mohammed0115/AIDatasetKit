@@ -92,7 +92,7 @@ class TestTheReferenceSet:
 
     @pytest.mark.parametrize("package", ["numpy", "pandas", "scipy", "scikit-learn"])
     def test_the_release_notes_name_both_sets(self, package):
-        notes = (ROOT / "RELEASE_NOTES_0.1.0a1.md").read_text(encoding="utf-8")
+        notes = (ROOT / "RELEASE_NOTES_0.2.0a1.md").read_text(encoding="utf-8")
         assert _pins("minimum.txt")[package] in notes
         assert _pins("reference.txt")[package] in notes
 

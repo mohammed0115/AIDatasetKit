@@ -32,7 +32,7 @@ class TestVersionHasOneSource:
     def test_it_is_the_alpha_we_are_releasing(self, pyproject):
         import aidatasetkit
 
-        assert aidatasetkit.__version__ == pyproject["project"]["version"] == "0.1.0a1"
+        assert aidatasetkit.__version__ == pyproject["project"]["version"] == "0.2.0a1"
 
     def test_it_is_read_from_installed_metadata_not_hardcoded(self):
         """One authoritative source: change pyproject and the package follows."""
@@ -186,7 +186,7 @@ class TestReleaseDocumentsExist:
             "CHANGELOG.md",
             "CONTRIBUTING.md",
             "SECURITY.md",
-            "RELEASE_NOTES_0.1.0a1.md",
+            "RELEASE_NOTES_0.2.0a1.md",
             "docs/getting-started.md",
             "docs/audit-artifact.md",
             "docs/lineage.md",
@@ -202,12 +202,12 @@ class TestReleaseDocumentsExist:
         assert (ROOT / path).exists(), path
 
     def test_the_release_notes_name_this_version(self):
-        notes = (ROOT / "RELEASE_NOTES_0.1.0a1.md").read_text(encoding="utf-8")
-        assert "0.1.0a1" in notes
+        notes = (ROOT / "RELEASE_NOTES_0.2.0a1.md").read_text(encoding="utf-8")
+        assert "0.2.0a1" in notes
 
     def test_the_changelog_opens_with_this_version(self):
         changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
-        assert changelog.index("0.1.0a1") < 400
+        assert changelog.index("0.2.0a1") < 400
 
     #: Words a release document may only use while denying them. Naming the word
     #: is not the problem -- "this is not certified" is exactly the sentence a
@@ -219,7 +219,7 @@ class TestReleaseDocumentsExist:
         [
             "README.md",
             "CHANGELOG.md",
-            "RELEASE_NOTES_0.1.0a1.md",
+            "RELEASE_NOTES_0.2.0a1.md",
             "docs/limitations.md",
             "docs/safety-model.md",
         ],
@@ -309,7 +309,7 @@ class TestOneCanonicalListOfLimitations:
 
     def test_no_document_promises_more_than_the_canonical_list(self):
         """A release document may summarise the list; it may not contradict it."""
-        for name in ("README.md", "RELEASE_NOTES_0.1.0a1.md"):
+        for name in ("README.md", "RELEASE_NOTES_0.2.0a1.md"):
             text = (ROOT / name).read_text(encoding="utf-8").lower()
             assert "limitations.md" in text or "known limitations" in text, name
 
@@ -391,7 +391,7 @@ class TestReleaseClaimsMatchTheEvidence:
     DOCUMENTS = (
         "README.md",
         "CHANGELOG.md",
-        "RELEASE_NOTES_0.1.0a1.md",
+        "RELEASE_NOTES_0.2.0a1.md",
         "CONTRIBUTING.md",
         "SECURITY.md",
         "AIDatasetKit_ARCHITECTURE_OVERVIEW.md",
@@ -420,6 +420,6 @@ class TestReleaseClaimsMatchTheEvidence:
         assert "public alpha" not in text, name
 
     def test_the_release_notes_state_the_publication_status(self):
-        notes = (ROOT / "RELEASE_NOTES_0.1.0a1.md").read_text(encoding="utf-8")
+        notes = (ROOT / "RELEASE_NOTES_0.2.0a1.md").read_text(encoding="utf-8")
         assert "Nothing has been published." in notes
         assert "not claimed either way" in notes

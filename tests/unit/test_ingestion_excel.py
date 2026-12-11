@@ -689,7 +689,7 @@ class TestSheetSchema:
 
         assert ARTIFACT_SCHEMA_VERSION == "1.6"
         assert PUBLICATION_SCHEMA_VERSION == "1.0"
-        assert __version__ == "0.1.0a1"
+        assert __version__ == "0.2.0a1"
         sheet = _artifact(_book(tmp_path / "one.xlsx", [("Data", [["a"], [1]], "visible")]))
         assert sheet.schema_version == "1.6"
         assert sheet.source_selector.to_dict() == {"kind": "sheet", "name": "Data"}

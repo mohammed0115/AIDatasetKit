@@ -285,7 +285,7 @@ class TestEvidenceAndSchema:
     def test_the_artifact_schema_is_1_4(self):
         assert ARTIFACT_SCHEMA_VERSION == "1.6", "G2-W1 schema migration is omitted"
         assert PUBLICATION_SCHEMA_VERSION == "1.0"
-        assert __version__ == "0.1.0a1"
+        assert __version__ == "0.2.0a1"
         artifact = _audit(_frame("created_at", _repeat("2024-01-31")))
         assert artifact.schema_version == "1.6"
         payload = artifact.to_dict()

@@ -5,7 +5,7 @@
 #
 # The golden fixture examples/audit_churn/expected_audit_semantic.json is
 # generated here (pandas 3); the pandas-2 fixture beside it on the minimum set.
-# RELEASE_NOTES_0.1.0a1.md's verified-environment table names these versions,
+# RELEASE_NOTES_0.2.0a1.md's verified-environment table names these versions,
 # and tests/unit/test_dependency_contract.py keeps them in step.
 numpy==2.5.2
 pandas==3.0.5

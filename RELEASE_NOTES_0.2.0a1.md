@@ -7,7 +7,13 @@ the modelling workflow around it.**
 pip install "aidatasetkit @ git+https://github.com/mohammed0115/AIDatasetKit.git@v0.2.0a1"
 ```
 
-Not published to PyPI or TestPyPI. Install from the git tag.
+## Release status
+
+**Nothing has been published.** Checked on 2026-12-11: PyPI and TestPyPI answer
+404 for `aidatasetkit`, and the GitHub repository has no releases. The git tag
+`v0.2.0a1` is created by the project owner once these notes are approved.
+Other channels, such as a private index or a wheel shared directly, were not
+checked and are not claimed either way.
 
 ## What is new since 0.1.0a1
 
@@ -47,8 +53,22 @@ Not published to PyPI or TestPyPI. Install from the git tag.
   still errors: a death date, a booking status, an AQI bucket and a price per
   metre. Clean measurements are no longer blocked.
 
+## Verified environments
+
+These are the two sets the full suite runs on, pinned in `constraints/`:
+
+| Component | Minimum (`constraints/minimum.txt`) | Reference (`constraints/reference.txt`) |
+|---|---|---|
+| Python | 3.11 | 3.12 |
+| NumPy | 1.26.4 | 2.5.2 |
+| pandas | 2.1.4 | 3.0.5 |
+| SciPy | 1.11.4 | 1.18.0 |
+| scikit-learn | 1.6.1 | 1.9.0 |
+
+The compatibility cells also run Python 3.13 and 3.14.
+
 ## Known limitations
 
-See `docs/USER_GUIDE.md` (limitations sections per area) and
+See `docs/limitations.md`, the limitations sections per area in `docs/USER_GUIDE.md`, and
 `docs/cto/DECISION_LOG.md` (D-095..D-126). Interfaces may still change before
 `1.0`.
