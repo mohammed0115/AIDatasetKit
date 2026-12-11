@@ -110,7 +110,11 @@ def _ets(
             seasonal_periods=seasonal_period if spec.is_seasonal else None,
         )
         results = model.fit(disp=False)
-        seed = {seed_keyword(results.simulate): random_state}
+        # A seeded RandomState, not the int: statsmodels 0.15 warns
+        # (FutureWarning) that an int will later mean default_rng(int), and the
+        # warning read like a fit problem (05-T4, D-124). RandomState(seed) is
+        # what the int means today, so the simulated intervals are unchanged.
+        seed = {seed_keyword(results.simulate): np.random.RandomState(random_state)}
         prediction = results.get_prediction(
             start=n, end=n + horizon - 1,
             simulate_repetitions=SIMULATION_REPETITIONS, **seed,
