@@ -890,7 +890,7 @@ def _scan(
             quartiles = StatisticsEngine(
                 np.asarray(reservoirs[label].values, dtype=np.float64)
             ).quartiles()
-            for field, value in (
+            for stat_name, value in (
                 ("q25", quartiles.q1),
                 ("median", quartiles.q2),
                 ("q75", quartiles.q3),
@@ -898,7 +898,7 @@ def _scan(
                 approximations.append(
                     ChunkedApproximation(
                         column=str(label),
-                        field=field,
+                        field=stat_name,
                         method=_QUANTILE_METHOD,
                         label=_APPROXIMATION_LABEL,
                         value=float(value),

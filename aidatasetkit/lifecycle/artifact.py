@@ -425,6 +425,7 @@ def _check_versions(manifest: ModelManifest, allow: bool) -> tuple[str, ...]:
 def _rebuild(payload: Any, manifest: ModelManifest) -> Any:
     from aidatasetkit.preprocessing import FittedPreprocessor, TargetLabelEncoder
     from aidatasetkit.training import TrainingResult
+    from aidatasetkit.training.trainer import plan_fate
 
     if not isinstance(payload, dict) or set(payload) != {"estimator", "preprocessor", "target_encoder"}:
         raise ModelArtifactError("model.skops does not hold the objects save_model writes.")
@@ -470,6 +471,7 @@ def _rebuild(payload: Any, manifest: ModelManifest) -> Any:
         review_features=tuple(str(c) for c in plan.review_features),
         excluded_features=tuple(str(c) for c in plan.excluded_features),
         input_columns=tuple(c.name for c in manifest.signature.columns),
+        **plan_fate(plan),
     )
 
 

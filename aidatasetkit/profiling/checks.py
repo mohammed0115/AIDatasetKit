@@ -1737,9 +1737,13 @@ def _possible_leakage_issue(
         column=column,
         requires_review=True,
         message=message,
+        # The new keys appear only when they say something, so a finding with
+        # neither keeps the shape (and the artifact identity) it had before W10.
         details={
-            "signals": signals, "target": str(target), "certain_signals": list(certain),
-            "name_only": name_only, **details,
+            "signals": signals, "target": str(target),
+            **({"certain_signals": list(certain)} if certain else {}),
+            **({"name_only": True} if name_only else {}),
+            **details,
         },
         recommendation=(
             "Ask whether this value is known before the outcome occurs. If it is "
