@@ -59,7 +59,7 @@ Dates are targets, not promises. If a wave slips, later waves move; no gate is s
 | 5 Scientific evaluation | scenario passes on representative data; leakage prevention shown | scenario scripts |
 | 6 Engineering quality | resource budgets, no input mutation, typed errors, floor stack | tests + CI |
 | 7 Integration | facade/CLI/orchestration paths, optional extra missing → clear error | integration tests |
-| 8 Independent review | a reviewer from a different model family re-runs tests and reads code and evidence | Cursor (GPT/Gemini/Grok) via `~/ai-review-bus` |
+| 8 Independent review | a reviewer from a different model family re-runs tests and reads code and evidence | an external reviewer from another model family |
 | 9 Certification | Gates 1–8 closed, CTO decision recorded | acting CTO, with owner informed |
 
 States used in the matrix: `MISSING → IMPLEMENTED_NOT_CERTIFIED → CERTIFIED | CERTIFIED_WITH_LIMITATIONS`, plus `PARTIAL`, `OUT_OF_SCOPE`, `EXTERNAL_INTEGRATION_ONLY`.
