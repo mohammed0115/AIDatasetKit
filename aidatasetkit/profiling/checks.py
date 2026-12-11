@@ -1345,6 +1345,10 @@ def _feature_leakage(profile, scope: _LeakScope) -> tuple[QualityIssue, bool] | 
 
     if not signals:
         return None
+    if column == context.id_column:
+        # The declared identifier is never a feature, so it cannot carry the
+        # target into a model: the finding stays, but it does not block.
+        certain = []
     issue = _possible_leakage_issue(
         column, context.target, signals, details, certain=tuple(certain),
     )

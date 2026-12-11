@@ -48,6 +48,11 @@ _MAX_PAIR_FEATURES = 60
 _EXPONENT_TOLERANCE = 0.05
 
 
+
+def _constant(values: np.ndarray) -> bool:
+    """True when every value is equal; never subtracts (max - min overflows)."""
+    return values.size == 0 or bool(values.min() == values.max())
+
 def evenly_spaced(rows: int, limit: int = SAMPLE_ROWS) -> np.ndarray:
     """Positions of an evenly spaced deterministic sample of ``rows`` rows."""
     if rows <= limit:
@@ -70,7 +75,7 @@ def rank_association(feature: pd.Series, target: pd.Series) -> tuple[float, floa
     if int(keep.sum()) < 10:
         return None
     x, y = x[keep], y[keep]
-    if np.ptp(x) == 0 or np.ptp(y) == 0:
+    if _constant(x) or _constant(y):
         return None
     pearson = float(np.corrcoef(x, y)[0, 1])
     rx = pd.Series(x).rank().to_numpy()
@@ -93,7 +98,7 @@ def separation_auc(feature: pd.Series, target: pd.Series) -> float | None:
     keep = np.isfinite(x) & pd.notna(labels)
     x, labels = x[keep], labels[keep]
     classes = pd.unique(labels)
-    if len(classes) != 2 or np.ptp(x) == 0:
+    if len(classes) != 2 or _constant(x):
         return None
     positive = labels == classes[0]
     n_pos, n_neg = int(positive.sum()), int((~positive).sum())
@@ -151,7 +156,7 @@ def product_ratio_pairs(
         x = _numeric(frame[column])
         if x is None:
             continue
-        if not (np.all(np.isfinite(x)) and np.all(x > 0)) or np.ptp(x) == 0:
+        if not (np.all(np.isfinite(x)) and np.all(x > 0)) or _constant(x):
             continue
         usable.append((str(column), np.log(x)))
         if len(usable) >= _MAX_PAIR_FEATURES:
@@ -160,7 +165,7 @@ def product_ratio_pairs(
     if len(usable) < 2 or int(keep.sum()) < 30:
         return ()
     logy = np.log(np.abs(y[keep]))
-    if np.ptp(logy) == 0:
+    if _constant(logy):
         return ()
     matrix = np.column_stack([values[keep] for _, values in usable])
     matrix = matrix - matrix.mean(axis=0)

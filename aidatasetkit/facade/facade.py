@@ -2624,7 +2624,8 @@ class AIDataFacade:
         if self._quality is None:
             try:
                 report = DataQualityInspector(self._config).inspect(
-                    train, profile=self.profile(), target=self._target
+                    train, profile=self.profile(), target=self._target,
+                    id_column=self._id_column,
                 )
             except Exception as error:
                 self._record_failure("check_quality", error, parameters={})
@@ -2766,7 +2767,7 @@ class AIDataFacade:
         planner = PreprocessingPlanner(self._preprocessing)
         profile = DataProfiler(self._config).profile(rows)
         quality = DataQualityInspector(self._config).inspect(
-            rows, profile=profile, target=self._target
+            rows, profile=profile, target=self._target, id_column=self._id_column
         )
 
         plans: dict[str, Any] = {}
@@ -3281,7 +3282,8 @@ class AIDataFacade:
         train = self._require(self._train, operation, "no data is loaded")
         self._profile = DataProfiler(self._config).profile(train)
         self._quality = DataQualityInspector(self._config).inspect(
-            train, profile=self._profile, target=self._target
+            train, profile=self._profile, target=self._target,
+            id_column=self._id_column,
         )
         self._verdict, self._verdict_reasons = self._decide(train, self._quality)
         if self._verdict is not Verdict.BLOCKED:

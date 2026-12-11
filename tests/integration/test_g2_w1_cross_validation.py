@@ -203,7 +203,8 @@ def test_exact_duplicates_across_a_fold_boundary_are_counted() -> None:
         expected = sum(tuple(row) in keys for row in held.to_numpy().tolist())
         assert fold.duplicate_rows_across_boundary == expected
     assert any("exact copy" in warning for warning in result.warnings)
-    assert any("Leakage signals" in caveat for caveat in result.guidance.caveats)
+    # D-117: the caveat weighs the copies against what chance would give.
+    assert any("look like real copies" in caveat for caveat in result.guidance.caveats)
     clean = cross_validate(frame, target="churn", model="logistic_regression",
                            strategy="kfold")
     assert clean.leakage.duplicate_rows_total == 0
@@ -231,7 +232,9 @@ def test_small_imbalanced_noise_fires_its_caveats() -> None:
                             strategy="stratified", positive_label="rare")
     caveats = " ".join(result.guidance.caveats)
     assert "fewer than 30" in caveats
-    assert "rarest class is 8.9%" in caveats
+    # D-116: imbalance is stated as a share and as a ratio to the largest class.
+    assert "rarest class is 8.89%" in caveats
+    assert "below 0.2" in caveats
     assert "may be noise" in caveats
     assert any("Do not choose this model" in step for step in result.guidance.next_steps)
 

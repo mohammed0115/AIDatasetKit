@@ -247,7 +247,11 @@ class TestFingerprintTracksExecutionSemantics:
         ).fingerprint
 
     def test_a_numeric_text_conversion_changes_it(self):
-        frame = pd.DataFrame({"a": [str(v % 37) for v in range(200)]})
+        # 90% parse: under KitConfig.numeric_text_coerce_ratio (D-112), so the
+        # default holds the column back and only the explicit policy converts it.
+        frame = pd.DataFrame(
+            {"a": [f"x{v}" if v % 10 == 0 else str(v % 37) for v in range(200)]}
+        )
         review = plan_for(frame, PreprocessingConfig())
         convert = plan_for(
             frame, PreprocessingConfig(numeric_text_policy=NumericTextPolicy.CONVERT)

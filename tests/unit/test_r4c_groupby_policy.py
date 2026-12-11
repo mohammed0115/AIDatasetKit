@@ -51,6 +51,7 @@ POLICY: dict[tuple[str, str], list[tuple[str, str]]] = {
     # Deterministic-mapping (leakage) check and the grouped bar: complete
     # (feature, target) pairs only.
     ("profiling/checks.py", "_deterministic_mapping"): [("True", "default")],
+    ("profiling/checks.py", "_pure_minority_level"): [("True", "default")],
     ("visualization/preparation.py", "_prepare_grouped_bar"): [("True", "default")],
     # Segment profiles are reported in key order, null segment included.
     ("segmentation/api.py", "profile_segments"): [("False", "True")],

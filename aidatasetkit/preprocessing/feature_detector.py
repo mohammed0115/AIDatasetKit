@@ -253,7 +253,11 @@ class FeatureDetector:
             "possible_numeric_stored_as_text" in review_codes
             and config.numeric_text_policy is NumericTextPolicy.REVIEW
             and coercible
+            and "categorical_type_collision" not in review_codes
         ):
+            # A column that mixes real numbers with their text form (1 and '1')
+            # is a type collision, not numbers stored as text: parsing it would
+            # merge two categories silently, so it stays held back.
             # D-112: nearly every value parses (KitConfig.numeric_text_coerce_ratio),
             # so holding the column back loses far more than the few values that
             # become missing. The plan and every result say it was converted.

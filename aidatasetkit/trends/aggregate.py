@@ -404,8 +404,12 @@ def _partial_edge_periods(
     tolerated, so hour-ending stamps (01:00 for the first hour) are not partial.
     Coverage is the share of the period between its start (or the first
     timestamp) and one step past the last timestamp. Returns
-    ``(edge, label, coverage)`` per partial edge period.
+    ``(edge, label, coverage)`` per partial edge period. A series that fits in
+    one period has no other period for a short one to be compared with, so it is
+    never reported partial.
     """
+    if labels.astype(str).nunique() < 2:
+        return ()
     stamps = pd.Series(pd.to_datetime(times)).dropna()
     if stamps.empty:
         return ()
@@ -420,7 +424,7 @@ def _partial_edge_periods(
     freq = spec.pandas_freq()
     ordered = sorted(labels.astype(str).unique())
     found: list[tuple[str, str, float]] = []
-    edges = [("last", ordered[-1])] + ([("first", ordered[0])] if len(ordered) > 1 else [])
+    edges = [("last", ordered[-1]), ("first", ordered[0])]
     for edge, label in edges:
         try:
             period = pd.Period(label, freq=freq)

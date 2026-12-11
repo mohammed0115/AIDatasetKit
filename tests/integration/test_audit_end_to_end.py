@@ -564,8 +564,11 @@ class TestTheSummaryNeverUnderstatesTheArtifact:
         assert len(serious) > 5
 
     def test_the_summary_says_how_many_it_left_out(self, crowded):
-        result, _ = crowded
-        assert "and 15 more" in result.stdout
+        # Derived from the artifact rather than pinned, so a new true finding
+        # (W10 added possible_duplicates_behind_identifier here) keeps it honest.
+        result, artifact = crowded
+        serious = [f for f in artifact["findings"] if f["severity"] in {"error", "warning"}]
+        assert f"and {len(serious) - 5} more" in result.stdout
 
     def test_the_review_list_says_so_too(self, crowded):
         result, _ = crowded
