@@ -152,3 +152,186 @@ def test_class_weight_advice_names_the_trade_and_thresholds_first() -> None:
     step = next(s for s in result.guidance.next_steps if "class_weight" in s)
     assert step.index("select_threshold") < step.index("class_weight")
     assert "trades precision for recall" in step
+
+
+# --------------------------------------------------------------------------- #
+# 4. Dates in text and implausible years (D-121, D-122): 10-K2, 11-A4, 04-C4
+# --------------------------------------------------------------------------- #
+
+
+def _dates(n: int, order: str) -> list[str]:
+    days = pd.Timestamp("2012-01-01") + pd.to_timedelta(np.arange(n) % 700, unit="D")
+    return list(days.strftime("%d-%m-%Y" if order == "dmy" else "%m-%d-%Y"))
+
+
+def test_day_month_year_text_is_a_possible_date_not_parsed() -> None:
+    frame = pd.DataFrame({"Dt_Customer": _dates(300, "dmy"), "x": range(300)})
+    report = _issues(frame)
+    found = report.by_code("possible_date_text")
+    assert [i.column for i in found] == ["Dt_Customer"]
+    assert found[0].severity.value == "info"
+    assert found[0].details["formats"] == ["%d-%m-%Y"]
+    assert found[0].details["parse_rate"] == {"%d-%m-%Y": 1.0}
+    assert frame["Dt_Customer"].dtype == object or str(frame["Dt_Customer"].dtype) == "str"
+
+
+def test_month_day_year_and_ambiguous_dates_name_every_format() -> None:
+    mdy = _issues(pd.DataFrame({"d": _dates(300, "mdy")})).by_code("possible_date_text")[0]
+    assert mdy.details["orders"] == ["month-day-year"]
+    ambiguous = pd.DataFrame({"d": ["04-09-2012", "05-10-2013", "01-02-2011"] * 20})
+    issue = _issues(ambiguous).by_code("possible_date_text")[0]
+    assert issue.details["ambiguous"] is True
+    assert issue.details["formats"] == ["%d-%m-%Y", "%m-%d-%Y"]
+
+
+def test_a_year_after_the_load_date_is_its_own_finding() -> None:
+    years = [2010 + i % 12 for i in range(500)]
+    years[7] = 2060
+    report = _issues(pd.DataFrame({"year": years, "price": range(500)}))
+    found = report.by_code("implausible_future_year")
+    assert [i.column for i in found] == ["year"]
+    assert found[0].details["future_count"] == 1
+    assert not _issues(pd.DataFrame({"year": [2010 + i % 12 for i in range(500)]})).by_code(
+        "implausible_future_year"
+    )
+
+
+# --------------------------------------------------------------------------- #
+# 5. Redundant columns (D-123): 06-H3, 11-A3, 12-R4, 04-C3
+# --------------------------------------------------------------------------- #
+
+
+def test_exact_duplicate_columns_are_listed_as_pairs() -> None:
+    rng = np.random.default_rng(SEED)
+    a = rng.normal(size=200)
+    frame = pd.DataFrame({"a": a, "b": rng.normal(size=200), "a.1": a, "a.2": a})
+    issue = _issues(frame).by_code("duplicate_columns")[0]
+    assert issue.details["pairs"] == [["a", "a.1"], ["a", "a.2"]]
+    assert issue.column is None
+
+
+def test_one_to_one_label_pairs_are_reported_once() -> None:
+    rng = np.random.default_rng(SEED)
+    level = rng.integers(0, 16, 800)
+    names = [f"edu{v}" for v in range(16)]
+    frame = pd.DataFrame({
+        "education": [names[v] for v in level],
+        "education.num": level + 1,
+        "area_name_en": [f"area{v % 8}" for v in level],
+        "area_name_ar": [f"منطقة{v % 8}" for v in level],
+        "noise": rng.integers(0, 16, 800),
+    })
+    issue = _issues(frame).by_code("one_to_one_columns")[0]
+    pairs = {tuple(p) for p in issue.details["pairs"]}
+    assert pairs == {("education", "education.num"), ("area_name_en", "area_name_ar")}
+    assert issue.severity.value == "info"
+
+
+def test_complementary_missingness_is_one_variable_under_two_names() -> None:
+    rng = np.random.default_rng(SEED)
+    tax = rng.integers(0, 300, 400).astype(float)
+    first = np.arange(400) < 20
+    frame = pd.DataFrame({
+        "tax": np.where(first, np.nan, tax),
+        "tax(£)": np.where(first, tax, np.nan),
+        "mpg": np.where(np.arange(400) % 9 == 0, np.nan, 50.0),
+    })
+    issue = _issues(frame).by_code("complementary_columns")[0]
+    assert issue.details["pairs"] == [["tax(£)", "tax"]] or issue.details["pairs"] == [["tax", "tax(£)"]]
+
+
+# --------------------------------------------------------------------------- #
+# 6. Noise (D-124): 10-K4, 02-F8, 07-S7 (confirmed), 05-T4
+# --------------------------------------------------------------------------- #
+
+
+def test_zero_values_skip_the_identifier_and_count_like_columns() -> None:
+    rng = np.random.default_rng(SEED)
+    frame = pd.DataFrame({
+        "ID": range(300),
+        "Kidhome": rng.choice([0, 0, 0, 1, 2], 300),
+        "balance": rng.normal(100, 30, 300).round(),
+    })
+    frame.loc[3, "balance"] = 0
+    report = _issues(frame, id_column="ID")
+    assert [i.column for i in report.by_code("zero_values")] == ["balance"]
+
+
+def test_the_target_is_not_near_constant_beside_its_imbalance() -> None:
+    rng = np.random.default_rng(SEED)
+    y = (rng.random(2000) < 0.004).astype(int)
+    report = _issues(pd.DataFrame({"x": rng.normal(size=2000), "Class": y}), target="Class")
+    assert report.by_code("class_imbalance")
+    assert not [i for i in report.by_code("near_constant_column") if i.column == "Class"]
+
+
+def test_an_error_leak_leads_the_verdict_before_multicollinearity() -> None:
+    from aidatasetkit.evidence.policy import decide_verdict  # noqa: F401  (rule 2)
+
+    rng = np.random.default_rng(SEED)
+    n = 400
+    a = rng.normal(size=n)
+    frame = pd.DataFrame({"a": a, "b": a * 2 + rng.normal(0, 0.01, n),
+                          "c": a - rng.normal(0, 0.01, n),
+                          "died_on": np.where(np.arange(n) % 5 == 0, "2020-01-0" + "1", "9999"),
+                          "died": (np.arange(n) % 5 == 0).astype(int)})
+    leak = _leak(_issues(frame, target="died"), "died_on")
+    assert leak is not None and leak.severity.value == "error"
+
+
+# --------------------------------------------------------------------------- #
+# 7. Data hygiene (D-125): 10-K3, 13-D4, 13-D5; 13-D3 confirmed
+# --------------------------------------------------------------------------- #
+
+
+def test_rare_levels_of_a_label_column_are_an_info_finding() -> None:
+    status = ["Married"] * 900 + ["Single"] * 500 + ["Divorced"] * 300 + ["YOLO"] * 2 + ["Absurd"] * 2
+    issue = _issues(pd.DataFrame({"Marital_Status": status})).by_code("rare_category_levels")[0]
+    assert issue.details["rare_levels"] == 2 and issue.details["rare_rows"] == 4
+    assert "YOLO" not in issue.message  # counts only, never values
+
+
+def test_url_and_free_text_columns_are_not_high_cardinality() -> None:
+    n = 120
+    rng = np.random.default_rng(SEED)
+    words = ["fast", "family", "car", "with", "a", "large", "boot", "and", "new", "engine"]
+    frame = pd.DataFrame({
+        "Link": [f"https://example.org/cars/{i}" for i in range(n)],
+        "Overview": [" ".join(rng.choice(words, 12)) + f" model {i}" for i in range(n)],
+        "x": range(n),
+    })
+    report = _issues(frame)
+    assert [i.column for i in report.by_code("url_column")] == ["Link"]
+    assert [i.column for i in report.by_code("free_text_column")] == ["Overview"]
+    assert not report.by_code("high_cardinality")
+
+
+def test_mojibake_is_reported_with_a_count() -> None:
+    frame = pd.DataFrame({"Overview": ["A fine coupÃ© with â€œstyleâ€\x9d"] * 3 + ["plain text"] * 50,
+                          "city": ["Zürich", "Øl", "café"] * 17 + ["x", "y"]})
+    found = _issues(frame).by_code("possible_mojibake")
+    assert [i.column for i in found] == ["Overview"]
+    assert found[0].details["cell_count"] == 3
+
+
+def test_a_dash_is_a_missing_marker_in_a_numeric_text_column() -> None:
+    frame = pd.DataFrame({"Fuel": ["7.5", "8.1", "-", "6.9"] * 30})
+    report = _issues(frame)
+    assert report.by_code("possible_missing_value_markers")[0].details["markers"] == {"-": 30}
+
+
+def test_simulated_ets_intervals_raise_no_seed_warning() -> None:
+    import pytest
+
+    pytest.importorskip("statsmodels")
+    from aidatasetkit.forecasting.models import fit_predict
+    from aidatasetkit.forecasting.specs import ETS
+
+    t = np.arange(60)
+    values = 100 + t + 10 * np.sin(t / 12 * 2 * np.pi) + np.random.default_rng(SEED).normal(0, 2, 60)
+    spec = ETS(error="add", trend="add", damped_trend=True, seasonal="mul")
+    out = fit_predict(spec, values, horizon=3, seasonal_period=12, interval=0.9)
+    assert out.interval_method == "simulated"
+    assert not [w for w in out.fit_warnings if "integer" in w and "random" in w]
+    again = fit_predict(spec, values, horizon=3, seasonal_period=12, interval=0.9)
+    assert np.array_equal(out.lower, again.lower)

@@ -167,6 +167,14 @@ _SAFE_TEXT_DETAIL_KEYS: frozenset[str] = frozenset(
         "certain_signals",
         "derived_form",
         "identifier_columns",
+        # W11 (D-119, D-121, D-123, D-125): the other date of a pair, the
+        # column-name pairs of a redundancy finding, date formats and orders,
+        # and a column's role -- names and formats, never cell values.
+        "date_difference_with",
+        "pairs",
+        "formats",
+        "orders",
+        "role",
     }
 )
 

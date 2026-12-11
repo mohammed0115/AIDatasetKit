@@ -39,6 +39,17 @@ from aidatasetkit.profiling.derived_leakage import (
     rank_association,
     separation_auc,
 )
+from aidatasetkit.profiling.hygiene import (
+    check_complementary_columns,
+    check_duplicate_columns,
+    check_implausible_years,
+    check_mojibake,
+    check_one_to_one_columns,
+    check_possible_date_text,
+    check_rare_levels,
+    check_url_and_free_text,
+    is_url_or_free_text,
+)
 from aidatasetkit.profiling.sentinels import (
     check_missing_value_markers,
     check_sentinel_codes,
@@ -68,6 +79,14 @@ __all__ = [
     "check_zero_negative_values",
     "check_empty_strings",
     "check_domain_rules",
+    "check_possible_date_text",
+    "check_implausible_years",
+    "check_duplicate_columns",
+    "check_one_to_one_columns",
+    "check_complementary_columns",
+    "check_rare_levels",
+    "check_url_and_free_text",
+    "check_mojibake",
 ]
 
 #: The contract every quality check follows.
@@ -298,8 +317,15 @@ def _only_markers(frame: pd.DataFrame, column: Hashable, context: QualityContext
 def check_near_constant_columns(
     frame: pd.DataFrame, context: QualityContext
 ) -> list[QualityIssue]:
-    """Report columns dominated by one value, using the configured threshold."""
+    """Report columns dominated by one value, using the configured threshold.
+
+    The target is skipped when :func:`check_class_imbalance` reports it: the
+    imbalance finding says the same in plain words (02-F8, D-124).
+    """
     threshold = context.config.near_constant_threshold
+    imbalance_reported = context.target is not None and bool(
+        check_class_imbalance(frame, context)
+    )
     return [
         QualityIssue(
             code="near_constant_column",
@@ -323,6 +349,7 @@ def check_near_constant_columns(
         )
         for profile in context.profile.column_profiles
         if profile.is_near_constant
+        and not (profile.name == context.target and imbalance_reported)
     ]
 
 
@@ -363,6 +390,8 @@ def check_high_cardinality(
         )
         for profile in context.profile.column_profiles
         if profile.is_high_cardinality and not context.is_reserved(profile.name)
+        and not (profile.name in frame.columns and frame.columns.is_unique
+                 and is_url_or_free_text(frame[profile.name]))
     ]
 
 
@@ -1781,6 +1810,20 @@ def _possible_leakage_issue(
     )
 
 
+def _zero_is_ordinary(profile, context: QualityContext) -> bool:
+    """Zeros are not worth a note on the declared identifier, or in a count-like
+    column (no negatives, zero its most common value) (10-K4, D-124)."""
+    if context.id_column is not None and profile.name == context.id_column:
+        return True
+    numeric = profile.numeric
+    dominant = profile.dominant_value
+    return (
+        numeric is not None and numeric.negative_count == 0
+        and isinstance(dominant, (int, float, np.integer, np.floating))
+        and not isinstance(dominant, bool) and float(dominant) == 0.0
+    )
+
+
 def check_zero_negative_values(
     frame: pd.DataFrame, context: QualityContext
 ) -> list[QualityIssue]:
@@ -1791,7 +1834,7 @@ def check_zero_negative_values(
         numeric = profile.numeric
         if numeric is None:
             continue
-        if numeric.zero_count:
+        if numeric.zero_count and not _zero_is_ordinary(profile, context):
             issues.append(
                 QualityIssue(
                     code="zero_values",
@@ -1974,4 +2017,12 @@ DEFAULT_CHECKS: tuple[Check, ...] = (
     check_multicollinearity,
     check_class_imbalance,
     check_target_leakage,
+    check_possible_date_text,
+    check_implausible_years,
+    check_duplicate_columns,
+    check_one_to_one_columns,
+    check_complementary_columns,
+    check_rare_levels,
+    check_url_and_free_text,
+    check_mojibake,
 )

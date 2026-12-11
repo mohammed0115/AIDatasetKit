@@ -182,6 +182,11 @@ _NEW_FINDING_CODES = frozenset(
 
 def _rollback_d028_residuals(semantic: dict) -> None:
     """Undo D-028 profile/quality residual fields without changing schema 1.6."""
+    # The older steps' tests roll back from the committed fixture without the
+    # W11 step; W11's finding changes are undone first (a no-op after it ran).
+    semantic["findings"] = [
+        f for f in semantic["findings"] if f["code"] != "one_to_one_columns"
+    ]
     for column in semantic["columns"]:
         numeric = column.get("numeric")
         if isinstance(numeric, dict):
@@ -214,6 +219,41 @@ def _rollback_threshold(name: str) -> Callable[[dict], None]:
         semantic["config"]["fingerprint"] = config_fingerprint(settings)
 
     return rollback
+
+
+#: The two ``zero_values`` findings W11 stopped reporting on the 0/1 target
+#: and its copy (D-124: zero is the most common value of a count-like column).
+_W11_ZERO_FINDINGS = tuple(
+    {
+        "code": "zero_values",
+        "column": {"label_type": "str", "name": name},
+        "details": {
+            "affected_row_count": 480,
+            "affected_row_ratio": 0.8,
+            "zero_count": 480,
+        },
+        "message": f"Column {name!r} contains 480 zero value(s).",
+        "recommendation": (
+            "Confirm whether zeros are meaningful measurements or placeholders "
+            "before modelling."
+        ),
+        "requires_review": False,
+        "severity": "info",
+        "source": "quality",
+    }
+    for name in ("Churn", "Churn_Copy")
+)
+
+
+def _rollback_w11_findings(semantic: dict) -> None:
+    """Undo W11's finding changes: drop ``one_to_one_columns`` (D-123), put back
+    the two ``zero_values`` findings (D-124) where the old check order had them."""
+    findings = [f for f in semantic["findings"] if f["code"] != "one_to_one_columns"]
+    at = next(
+        i for i, f in enumerate(findings)
+        if f["code"] in {"possible_target_leakage", "target_leakage_exact_duplicate"}
+    )
+    semantic["findings"] = findings[:at] + [dict(f) for f in _W11_ZERO_FINDINGS] + findings[at:]
 
 
 @dataclass(frozen=True)
@@ -296,6 +336,12 @@ CHAIN: tuple[Step, ...] = (
         before="d0a34f2fb6e743d72309ec71ffae9fbdec25542903d34ea9d056b1bea4f30ba3",
         after="1106373f250a6b2f8452d67dec70aac211e00057dd999408ec0247847a3656b3",
         rollback=_rollback_d028_residuals,
+    ),
+    Step(
+        "W11 one_to_one_columns added, zero_values on count-like columns dropped (D-123, D-124)",
+        before="1106373f250a6b2f8452d67dec70aac211e00057dd999408ec0247847a3656b3",
+        after="65174e1e6a1b4ec54fae332d77f8c4e5494ad87c46289053dca8acf0cc6dafe3",
+        rollback=_rollback_w11_findings,
     ),
 )
 

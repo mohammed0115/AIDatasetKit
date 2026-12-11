@@ -615,8 +615,10 @@ class TestInspector:
 
     def test_the_default_check_set_is_exposed(self, inspector):
         assert inspector.checks == DEFAULT_CHECKS
-        # ADK-8 id uniqueness, ADK-6 decimal precision, W10 markers and codes (D-113)
-        assert len(DEFAULT_CHECKS) == 19
+        # ADK-8 id uniqueness, ADK-6 decimal precision, W10 markers and codes (D-113),
+        # W11 hygiene: dates, years, duplicate, one-to-one and complementary columns,
+        # rare levels, URL and free text, mojibake (D-121..D-125)
+        assert len(DEFAULT_CHECKS) == 27
 
     def test_a_supplied_profile_is_reused(self, inspector, clean_frame):
         profile = DataProfiler().profile(clean_frame)

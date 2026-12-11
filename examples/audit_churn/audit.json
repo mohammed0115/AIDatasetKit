@@ -687,40 +687,6 @@
       "source": "quality"
     },
     {
-      "code": "zero_values",
-      "column": {
-        "label_type": "str",
-        "name": "Churn"
-      },
-      "details": {
-        "affected_row_count": 480,
-        "affected_row_ratio": 0.8,
-        "zero_count": 480
-      },
-      "message": "Column 'Churn' contains 480 zero value(s).",
-      "recommendation": "Confirm whether zeros are meaningful measurements or placeholders before modelling.",
-      "requires_review": false,
-      "severity": "info",
-      "source": "quality"
-    },
-    {
-      "code": "zero_values",
-      "column": {
-        "label_type": "str",
-        "name": "Churn_Copy"
-      },
-      "details": {
-        "affected_row_count": 480,
-        "affected_row_ratio": 0.8,
-        "zero_count": 480
-      },
-      "message": "Column 'Churn_Copy' contains 480 zero value(s).",
-      "recommendation": "Confirm whether zeros are meaningful measurements or placeholders before modelling.",
-      "requires_review": false,
-      "severity": "info",
-      "source": "quality"
-    },
-    {
       "code": "possible_target_leakage",
       "column": {
         "label_type": "str",
@@ -756,6 +722,34 @@
       "recommendation": "Remove this column from the feature set yourself, or confirm it is a duplicate export of the label.",
       "requires_review": false,
       "severity": "error",
+      "source": "quality"
+    },
+    {
+      "code": "one_to_one_columns",
+      "column": null,
+      "details": {
+        "affected_row_count": 0,
+        "affected_row_ratio": 0.0,
+        "pair_count": 3,
+        "pairs": [
+          [
+            "City",
+            "ContractType"
+          ],
+          [
+            "City",
+            "Education"
+          ],
+          [
+            "ContractType",
+            "Education"
+          ]
+        ]
+      },
+      "message": "3 pair(s) of columns are one-to-one relabellings of each other (first: 'City' and 'ContractType'): each level of one has exactly one level in the other.",
+      "recommendation": "A model given both encodes the same variable twice. Keep one of each pair (for example the language you report in); nothing was removed.",
+      "requires_review": false,
+      "severity": "info",
       "source": "quality"
     }
   ],
@@ -960,11 +954,11 @@
       "aidatasetkit": "0.1.0a1",
       "numpy": "2.5.2",
       "pandas": "3.0.5",
-      "python": "3.12.16",
+      "python": "3.12.14",
       "scikit_learn": "1.9.0",
       "scipy": "1.18.0"
     },
-    "semantic_fingerprint": "1106373f250a6b2f8452d67dec70aac211e00057dd999408ec0247847a3656b3"
+    "semantic_fingerprint": "65174e1e6a1b4ec54fae332d77f8c4e5494ad87c46289053dca8acf0cc6dafe3"
   },
   "schema_contract": null,
   "schema_version": "1.6",
