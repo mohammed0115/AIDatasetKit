@@ -904,17 +904,27 @@ def _print_summary(artifact: Any, written: dict[str, Path], output: Path) -> Non
         (f for f in artifact.findings if f.severity.value in {"error", "warning"}),
         key=lambda f: (rank.get(f.severity.value, 9), f.code),
     )
-    if highlights:
+    flooded = _flooded_codes(artifact.findings)
+    lines = _key_issue_lines(highlights, flooded)
+    if lines:
         _say()
         _say("Key issues:")
-        for finding in highlights[:_SHOWN]:
-            where = f"{finding.column.name}: " if finding.column else ""
-            _say(f"  - {where}{finding.message}")
-        _print_remainder(len(highlights), _SHOWN, indent="  ")
-    if artifact.review_items:
+        for line in lines[:_SHOWN]:
+            _say(f"  - {line}")
+        _print_remainder(len(lines), _SHOWN, indent="  ")
+    floods = [
+        f"{code} on {count:,} columns"
+        for code, (severity, count) in flooded.items()
+        if severity == "info"
+    ]
+    if floods:
         _say()
-        shown = ", ".join(artifact.review_items[:_SHOWN])
-        remaining = len(artifact.review_items) - _SHOWN
+        _say(f"Info:     {', '.join(floods)} (each column listed in audit.json)")
+    review = _review_lines(artifact, flooded)
+    if review:
+        _say()
+        shown = ", ".join(review[:_SHOWN])
+        remaining = len(review) - _SHOWN
         more = f", and {remaining} more" if remaining > 0 else ""
         _say(f"Needs review: {shown}{more}")
     _say()
@@ -930,6 +940,62 @@ def _print_summary(artifact: Any, written: dict[str, Path], output: Path) -> Non
             "names."
         )
     _say()
+
+
+#: A finding code that fires on more columns than this is summarised as one
+#: line ("negative_values on 561 columns") instead of one line per column, so a
+#: flood of notes cannot push the finding that matters off the screen (06-H4,
+#: D-130). The artifact keeps every finding.
+_FLOOD_COLUMNS = 20
+
+
+def _flooded_codes(findings: Any) -> dict[str, tuple[str, int]]:
+    """Codes reported on more than :data:`_FLOOD_COLUMNS` columns, with the
+    most serious severity among them and the column count, in first-seen order."""
+    rank = {"error": 0, "warning": 1, "info": 2}
+    columns: dict[str, set[str]] = {}
+    severity: dict[str, str] = {}
+    for finding in findings:
+        if finding.column is None:
+            continue
+        columns.setdefault(finding.code, set()).add(str(finding.column.name))
+        value = finding.severity.value
+        if rank.get(value, 9) < rank.get(severity.get(finding.code, "info"), 9):
+            severity[finding.code] = value
+        else:
+            severity.setdefault(finding.code, value)
+    return {
+        code: (severity[code], len(names))
+        for code, names in columns.items()
+        if len(names) > _FLOOD_COLUMNS
+    }
+
+
+def _key_issue_lines(highlights: list[Any], flooded: dict[str, tuple[str, int]]) -> list[str]:
+    """One line per finding, except one grouped line per flooded code."""
+    lines: list[str] = []
+    grouped: set[str] = set()
+    for finding in highlights:
+        if finding.code in flooded and finding.column is not None:
+            if finding.code not in grouped:
+                grouped.add(finding.code)
+                lines.append(f"{finding.code} on {flooded[finding.code][1]:,} columns")
+            continue
+        where = f"{finding.column.name}: " if finding.column else ""
+        lines.append(f"{where}{finding.message}")
+    return lines
+
+
+def _review_lines(artifact: Any, flooded: dict[str, tuple[str, int]]) -> list[str]:
+    """The review items, with a flooded code collapsed to one item."""
+    lines: list[str] = []
+    for item in artifact.review_items:
+        code = item.split(" (", 1)[0]
+        if code in flooded:
+            item = f"{code} on {flooded[code][1]:,} columns"
+        if item not in lines:
+            lines.append(item)
+    return lines
 
 
 def _print_remainder(total: int, shown: int, indent: str = "          ") -> None:

@@ -115,3 +115,49 @@ def test_one_bad_value_late_in_the_column_keeps_high_cardinality() -> None:
     frame = pd.DataFrame({"Date": dates, "y": [0, 1] * 600})
     flagged = {i.column for i in _issues(frame, target="y").by_code("high_cardinality")}
     assert "Date" in flagged
+
+
+# --------------------------------------------------------------------------- #
+# 4. An info flood is one summary line, the artifact keeps every finding
+#    (D-130): 06-H4
+# --------------------------------------------------------------------------- #
+
+
+def test_a_code_on_many_columns_is_one_summary_line(tmp_path, capsys) -> None:
+    import json
+
+    from aidatasetkit.cli.main import main
+    from aidatasetkit.evidence import read_current
+
+    rng = np.random.default_rng(SEED)
+    n = 300
+    columns = {f"f{i:02d}": rng.uniform(-1, 1, n) for i in range(25)}
+    columns["label"] = rng.integers(0, 2, n)
+    path = tmp_path / "wide.csv"
+    pd.DataFrame(columns).to_csv(path, index=False)
+    out = tmp_path / "out"
+    main(["audit", str(path), "--target", "label", "--output", str(out), "--fail-on", "never"])
+    stdout = capsys.readouterr().out
+    assert "negative_values on 25 columns" in stdout
+    assert "f03" not in stdout.split("Info:", 1)[1].split("\n", 1)[0]
+    artifact = json.loads(read_current(out).text("audit.json"))
+    negatives = [f for f in artifact["findings"] if f["code"] == "negative_values"]
+    assert len(negatives) == 25
+
+
+def test_twenty_columns_are_still_listed_one_by_one() -> None:
+    from types import SimpleNamespace
+
+    from aidatasetkit.cli.main import _flooded_codes
+
+    def finding(column: str):
+        return SimpleNamespace(
+            code="negative_values",
+            column=SimpleNamespace(name=column),
+            severity=SimpleNamespace(value="info"),
+        )
+
+    assert _flooded_codes([finding(f"c{i}") for i in range(20)]) == {}
+    assert _flooded_codes([finding(f"c{i}") for i in range(21)]) == {
+        "negative_values": ("info", 21)
+    }
