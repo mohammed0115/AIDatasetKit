@@ -50,9 +50,11 @@ class FairnessGroup:
     selection_rate: float
     true_positive_rate: float | None
     false_positive_rate: float | None
+    few_positives: bool = False
+    few_negatives: bool = False
 
     def to_dict(self) -> dict[str, Any]:
-        """JSON-safe mapping."""
+        """JSON-safe mapping; the few_* flags appear only when set (D-132)."""
         return jsonable({
             "value": self.value,
             "n_rows": self.n_rows,
@@ -64,6 +66,10 @@ class FairnessGroup:
             "selection_rate": self.selection_rate,
             "true_positive_rate": self.true_positive_rate,
             "false_positive_rate": self.false_positive_rate,
+            **({"few_positives": True, "positives": self.true_positives + self.false_negatives}
+               if self.few_positives else {}),
+            **({"few_negatives": True, "negatives": self.false_positives + self.true_negatives}
+               if self.few_negatives else {}),
         })
 
 
@@ -86,6 +92,9 @@ class FairnessReport:
         false_positive_rate_difference: Gap in false positive rates.
         equalized_odds_difference: The larger of the two previous gaps.
         min_group_rows: Groups below this are ``small`` and left out of the gaps.
+        min_group_positives: A group with fewer actual positives (negatives) is
+            left out of the true- (false-) positive-rate gap and flagged
+            ``few_positives`` (``few_negatives``) with its count (12-R2, D-132).
         sensitive_is_model_input: Whether the model reads the column itself
             (``None`` for arrays).
         rows_also_in_training: Rows that are copies of training rows, or ``None``.
@@ -112,6 +121,7 @@ class FairnessReport:
     rows_also_in_training: int | None
     guidance: Guidance
     proxy_columns: tuple[tuple[str, float], ...] = ()
+    min_group_positives: int = 30
 
     def group(self, value: Any) -> FairnessGroup:
         """The entry for one value of the attribute."""
@@ -135,6 +145,8 @@ class FairnessReport:
             "false_positive_rate_difference": self.false_positive_rate_difference,
             "equalized_odds_difference": self.equalized_odds_difference,
             "min_group_rows": self.min_group_rows,
+            **({"min_group_positives": self.min_group_positives}
+               if self.min_group_positives != 30 else {}),
             "sensitive_is_model_input": self.sensitive_is_model_input,
             "rows_also_in_training": self.rows_also_in_training,
             "proxy_columns": [

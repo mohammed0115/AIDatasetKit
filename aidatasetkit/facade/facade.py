@@ -1822,6 +1822,7 @@ class AIDataFacade:
         sensitive: str,
         min_group_rows: int = 30,
         max_groups: int = 20,
+        min_group_positives: int = 30,
     ) -> FairnessReport:
         """Delegate to :func:`~aidatasetkit.governance.fairness_report` (G2-GOV-01)."""
         from aidatasetkit.governance import fairness_report
@@ -1833,6 +1834,7 @@ class AIDataFacade:
             sensitive=sensitive,
             min_group_rows=min_group_rows,
             max_groups=max_groups,
+            min_group_positives=min_group_positives,
         )
 
     def data_card(

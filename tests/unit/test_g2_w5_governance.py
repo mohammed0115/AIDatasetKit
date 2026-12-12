@@ -38,8 +38,11 @@ _GROUP = ["a"] * 4 + ["b"] * 5 + ["c"] * 2
 
 
 def test_fairness_metrics_equal_the_hand_computation() -> None:
+    # min_group_positives=1: the hand table has one to three positives per group
+    # (D-132 leaves groups with fewer than 30 out of the rate gaps by default).
     report = fairness_from_predictions(_TRUTH, _PRED, _GROUP, positive_label="y",
-                                       sensitive="group", min_group_rows=3)
+                                       sensitive="group", min_group_rows=3,
+                                       min_group_positives=1)
     a, b, c = report.group("a"), report.group("b"), report.group("c")
     assert (a.true_positives, a.false_negatives, a.false_positives, a.true_negatives) == (1, 1, 1, 1)
     assert (a.selection_rate, a.true_positive_rate, a.false_positive_rate) == (0.5, 0.5, 0.5)

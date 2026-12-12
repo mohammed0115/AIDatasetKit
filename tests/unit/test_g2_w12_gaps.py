@@ -205,3 +205,54 @@ def test_without_a_class_target_nothing_changes() -> None:
     frame = _crops().drop(columns="label")
     [rain] = [i for i in _issues(frame).by_code("possible_outliers") if i.column == "rainfall"]
     assert "explained_by_target" not in rain.details
+
+
+# --------------------------------------------------------------------------- #
+# 6. A rate over a dozen positives is unreliable (D-132): 12-R2
+# --------------------------------------------------------------------------- #
+
+
+def _census_predictions():
+    """Two big groups and one with 90 rows but only 10 positives."""
+    rng = np.random.default_rng(SEED)
+    sizes = {"White": (2000, 0.25), "Black": (300, 0.12), "Other": (90, 10 / 90)}
+    truth, groups = [], []
+    for name, (n, rate) in sizes.items():
+        positives = round(n * rate)
+        truth += [1] * positives + [0] * (n - positives)
+        groups += [name] * n
+    truth = np.array(truth)
+    predicted = np.where(rng.random(len(truth)) < 0.8, truth, 1 - truth)
+    # "Other": half its few positives are missed, a TPR of 0.5 that is noise.
+    other = np.flatnonzero((np.array(groups) == "Other") & (truth == 1))
+    predicted[other[:5]] = 0
+    predicted[other[5:]] = 1
+    return truth, predicted, groups
+
+
+def test_a_group_with_few_positives_is_left_out_of_the_tpr_gap() -> None:
+    from aidatasetkit.governance import fairness_from_predictions
+
+    truth, predicted, groups = _census_predictions()
+    report = fairness_from_predictions(truth, predicted, groups, positive_label=1)
+    other = report.group("Other")
+    assert not other.small and other.few_positives and not other.few_negatives
+    assert other.to_dict()["positives"] == 10
+    usable = [report.group(g).true_positive_rate for g in ("White", "Black")]
+    assert report.equal_opportunity_difference == max(usable) - min(usable)
+    caveats = " ".join(report.guidance.caveats)
+    assert "fewer than 30 actual positives ('Other' (10))" in caveats
+
+
+def test_the_positive_floor_is_a_parameter_and_defaults_stay_out_of_the_dict() -> None:
+    from aidatasetkit.governance import fairness_from_predictions
+
+    truth, predicted, groups = _census_predictions()
+    loose = fairness_from_predictions(
+        truth, predicted, groups, positive_label=1, min_group_positives=5
+    )
+    assert not loose.group("Other").few_positives
+    assert "few_positives" not in loose.group("White").to_dict()
+    assert loose.to_dict()["min_group_positives"] == 5
+    strict = fairness_from_predictions(truth, predicted, groups, positive_label=1)
+    assert "min_group_positives" not in strict.to_dict()

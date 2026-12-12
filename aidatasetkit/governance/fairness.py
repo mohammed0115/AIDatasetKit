@@ -59,6 +59,7 @@ def fairness_report(
     sensitive: str,
     min_group_rows: int = 30,
     max_groups: int = 20,
+    min_group_positives: int = 30,
 ) -> FairnessReport:
     """Fairness metrics of a fitted binary classifier on held-out rows.
 
@@ -72,6 +73,10 @@ def fairness_report(
             It may or may not be a model input; nothing is inferred.
         min_group_rows: Smaller groups are flagged and left out of the gaps.
         max_groups: More distinct values than this is refused.
+        min_group_positives: A group with fewer actual positives is left out of
+            the true-positive-rate gap, and one with fewer actual negatives out
+            of the false-positive-rate gap (12-R2, D-132): a rate over a dozen
+            rows is too noisy to compare, however many rows the group has.
 
     Raises:
         GovernanceError: Not a binary classifier, missing columns, too many groups.
@@ -91,7 +96,7 @@ def fairness_report(
         truth == positive_code, predicted == positive_code, frame[sensitive],
         sensitive=sensitive, positive_label=encoding.inverse[positive_code], model_name=training.model_name,
         min_group_rows=min_group_rows, max_groups=max_groups,
-        model_input=model_input, seen=seen,
+        model_input=model_input, seen=seen, min_group_positives=min_group_positives,
     )
     if model_input:
         return report
@@ -171,6 +176,7 @@ def fairness_from_predictions(
     sensitive: str = "sensitive",
     min_group_rows: int = 30,
     max_groups: int = 20,
+    min_group_positives: int = 30,
 ) -> FairnessReport:
     """The same metrics from arrays: true labels, predicted labels and group values.
 
@@ -189,6 +195,7 @@ def fairness_from_predictions(
         truth == positive_label, predicted == positive_label, groups,
         sensitive=sensitive, positive_label=positive_label, model_name="predictions",
         min_group_rows=min_group_rows, max_groups=max_groups, model_input=None, seen=None,
+        min_group_positives=min_group_positives,
     )
 
 
@@ -226,9 +233,12 @@ def _check_frame(frame: pd.DataFrame, target: str, sensitive: str) -> None:
 def _report(
     actual: np.ndarray, decided: np.ndarray, groups: pd.Series, *, sensitive: str,
     positive_label: Any, model_name: str, min_group_rows: int, max_groups: int,
-    model_input: bool | None, seen: int | None,
+    model_input: bool | None, seen: int | None, min_group_positives: int = 30,
 ) -> FairnessReport:
-    for name, value in (("min_group_rows", min_group_rows), ("max_groups", max_groups)):
+    for name, value in (
+        ("min_group_rows", min_group_rows), ("max_groups", max_groups),
+        ("min_group_positives", min_group_positives),
+    ):
         if isinstance(value, bool) or not isinstance(value, int) or value < 1:
             raise GovernanceError(f"{name}={value!r}: need a whole number >= 1.")
     keys = groups.astype(object).where(groups.notna(), MISSING_GROUP).reset_index(drop=True)
@@ -239,7 +249,7 @@ def _report(
             f"{max_groups}. Group it into a few bands first."
         )
     entries = tuple(
-        _group(value, actual[mask], decided[mask], min_group_rows)
+        _group(value, actual[mask], decided[mask], min_group_rows, min_group_positives)
         for value in counts.index
         for mask in [(keys == value).to_numpy()]
     )
@@ -255,11 +265,14 @@ def _report(
         min_group_rows=min_group_rows,
         sensitive_is_model_input=model_input, rows_also_in_training=seen,
         guidance=_guidance(sensitive, positive_label, entries, gaps, min_group_rows,
-                           model_input, seen, int(len(keys))),
+                           model_input, seen, int(len(keys)), min_group_positives),
+        min_group_positives=min_group_positives,
     )
 
 
-def _group(value: Any, actual: np.ndarray, decided: np.ndarray, min_rows: int) -> FairnessGroup:
+def _group(
+    value: Any, actual: np.ndarray, decided: np.ndarray, min_rows: int, min_positives: int = 30
+) -> FairnessGroup:
     from sklearn.metrics import confusion_matrix
 
     matrix = confusion_matrix(actual.astype(bool), decided.astype(bool), labels=[False, True])
@@ -267,6 +280,7 @@ def _group(value: Any, actual: np.ndarray, decided: np.ndarray, min_rows: int) -
     rows = int(actual.size)
     return FairnessGroup(
         value=value, n_rows=rows, small=rows < min_rows,
+        few_positives=tp + fn < min_positives, few_negatives=fp + tn < min_positives,
         true_positives=tp, false_positives=fp, true_negatives=tn, false_negatives=fn,
         selection_rate=(tp + fp) / rows,
         true_positive_rate=tp / (tp + fn) if tp + fn else None,
@@ -282,8 +296,8 @@ def _spread(values: list[float | None]) -> float | None:
 def _gaps(groups: tuple[FairnessGroup, ...]) -> dict[str, float | None]:
     usable = [g for g in groups if not g.small]
     selection = [g.selection_rate for g in usable]
-    tpr = _spread([g.true_positive_rate for g in usable])
-    fpr = _spread([g.false_positive_rate for g in usable])
+    tpr = _spread([g.true_positive_rate for g in usable if not g.few_positives])
+    fpr = _spread([g.false_positive_rate for g in usable if not g.few_negatives])
     ratio = None
     if len(selection) >= 2 and max(selection) > 0:
         ratio = float(min(selection) / max(selection))
@@ -300,13 +314,17 @@ def _gaps(groups: tuple[FairnessGroup, ...]) -> dict[str, float | None]:
 def _guidance(
     sensitive: str, positive: Any, groups: tuple[FairnessGroup, ...],
     gaps: dict[str, float | None], min_rows: int, model_input: bool | None,
-    seen: int | None, rows: int,
+    seen: int | None, rows: int, min_positives: int = 30,
 ) -> Any:
     def show(value: float | None) -> str:
         return "undefined" if value is None else f"{value:.3f}"
 
     ratio = gaps["demographic_parity_ratio"]
     small = [g.value for g in groups if g.small]
+    few_pos = [f"{g.value!r} ({g.true_positives + g.false_negatives})"
+               for g in groups if not g.small and g.few_positives]
+    few_neg = [f"{g.value!r} ({g.false_positives + g.true_negatives})"
+               for g in groups if not g.small and g.few_negatives]
     summary = (
         f"Across {len(groups)} value(s) of {sensitive!r} ({rows} rows, positive = "
         f"{positive!r}): selection-rate gap {show(gaps['demographic_parity_difference'])} "
@@ -317,6 +335,12 @@ def _guidance(
     return build_guidance(summary, [
         (f"{len(small)} group(s) have fewer than {min_rows} rows ({small[:5]}); their rates "
          "are too noisy to compare and are left out of the gaps." if small else None),
+        (f"{len(few_pos)} group(s) have fewer than {min_positives} actual positives "
+         f"({', '.join(few_pos[:5])}); their true-positive rates are too noisy to compare "
+         "and are left out of the true-positive-rate gap." if few_pos else None),
+        (f"{len(few_neg)} group(s) have fewer than {min_positives} actual negatives "
+         f"({', '.join(few_neg[:5])}); their false-positive rates are too noisy to compare "
+         "and are left out of the false-positive-rate gap." if few_neg else None),
         (f"The selection-rate ratio {ratio:.2f} is under {FOUR_FIFTHS} (the 'four-fifths "
          "rule', a rule of thumb from US employment guidance, not a statistical test)."
          if ratio is not None and ratio < FOUR_FIFTHS else None),
