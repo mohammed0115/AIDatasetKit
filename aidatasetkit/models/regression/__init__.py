@@ -53,6 +53,11 @@ from aidatasetkit.models.regression.boosting import (
     HistGradientBoostingRegressorStrategy,
 )
 from aidatasetkit.models.regression.dummy import DummyRegressorStrategy
+from aidatasetkit.models.regression.external_boosting import (
+    CatBoostRegressorStrategy,
+    LightGBMRegressorStrategy,
+    XGBoostRegressorStrategy,
+)
 from aidatasetkit.models.regression.forest import (
     ExtraTreesRegressorStrategy,
     RandomForestRegressorStrategy,
@@ -63,17 +68,25 @@ from aidatasetkit.models.regression.linear import (
 )
 from aidatasetkit.models.regression.mlp_torch import TorchMLPRegressorStrategy
 from aidatasetkit.models.regression.neighbors import KNeighborsRegressorStrategy
+from aidatasetkit.models.regression.sparse_linear import ElasticNetStrategy, LassoStrategy
+from aidatasetkit.models.regression.svm import SVRStrategy
 from aidatasetkit.models.regression.tree import DecisionTreeRegressorStrategy
 
 __all__ = [
+    "CatBoostRegressorStrategy",
     "DecisionTreeRegressorStrategy",
+    "ElasticNetStrategy",
     "DummyRegressorStrategy",
     "ExtraTreesRegressorStrategy",
     "GradientBoostingRegressorStrategy",
     "HistGradientBoostingRegressorStrategy",
     "KNeighborsRegressorStrategy",
+    "LassoStrategy",
+    "LightGBMRegressorStrategy",
     "LinearRegressionStrategy",
     "RandomForestRegressorStrategy",
     "RidgeRegressionStrategy",
+    "SVRStrategy",
     "TorchMLPRegressorStrategy",
+    "XGBoostRegressorStrategy",
 ]

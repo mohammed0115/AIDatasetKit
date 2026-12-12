@@ -77,6 +77,15 @@ no table to select.
 deletes the key and sets the version back to 1.3, and that alone reproduces
 the previous identity. Dataset values, detected kinds, the verdict and the
 dataset fingerprint are not part of the move.
+
+**W13 -- native_categorical.** :class:`ModelCapabilities` gained
+``native_categorical`` (D-146): CatBoost takes its categorical columns as
+integer codes and is told which they are, which changes how the pipeline is
+built. It is emitted for every model, as ``supports_out_of_sample_assignment``
+was in S9, so the logistic-regression record carries ``false``. Undoing the
+step deletes that key, and that alone reproduces the previous identity. The
+preprocessing-profile key does not move: the new field is written into it only
+when true.
 """
 
 from __future__ import annotations
@@ -105,6 +114,15 @@ SCOPE_BEFORE = (
 )
 
 
+def _rollback_w13_native_categorical(semantic: dict) -> None:
+    del semantic["model"]["capabilities"]["native_categorical"]
+
+
+def _undo_w13(semantic: dict) -> None:
+    """The older steps' tests roll back from the committed fixture directly."""
+    semantic["model"]["capabilities"].pop("native_categorical", None)
+
+
 def _rollback_s9(semantic: dict) -> None:
     del semantic["model"]["capabilities"]["supports_out_of_sample_assignment"]
     semantic["known_limitations"] = [
@@ -129,20 +147,24 @@ def _rollback_ingestion(semantic: dict) -> None:
 
 
 def _rollback_schema_1_1(semantic: dict) -> None:
+    _undo_w13(semantic)  # a no-op once the W13 step has run
     semantic["schema_version"] = "1.0"
 
 
 def _rollback_schema_1_2(semantic: dict) -> None:
+    _undo_w13(semantic)  # a no-op once the W13 step has run
     semantic["schema_version"] = "1.1"
     del semantic["chunked_profiling"]
 
 
 def _rollback_schema_1_3(semantic: dict) -> None:
+    _undo_w13(semantic)  # a no-op once the W13 step has run
     semantic["schema_version"] = "1.2"
     del semantic["source_selector"]
 
 
 def _rollback_schema_1_4(semantic: dict) -> None:
+    _undo_w13(semantic)  # a no-op once the W13 step has run
     if semantic["schema_version"] in {"1.5", "1.6"}:
         _rollback_schema_1_5(semantic)
     semantic["schema_version"] = "1.3"
@@ -150,6 +172,7 @@ def _rollback_schema_1_4(semantic: dict) -> None:
 
 
 def _rollback_schema_1_5(semantic: dict) -> None:
+    _undo_w13(semantic)  # a no-op once the W13 step has run
     if semantic["schema_version"] == "1.6":
         _rollback_schema_1_6(semantic)
     semantic["schema_version"] = "1.4"
@@ -164,6 +187,7 @@ def _rollback_schema_1_5(semantic: dict) -> None:
 
 
 def _rollback_schema_1_6(semantic: dict) -> None:
+    _undo_w13(semantic)  # a no-op once the W13 step has run
     # D-028 residual fields sit on schema 1.6; strip them before walking older
     # schema rollbacks so each historical identity remains exact.
     _rollback_d028_residuals(semantic)
@@ -182,6 +206,7 @@ _NEW_FINDING_CODES = frozenset(
 
 def _rollback_d028_residuals(semantic: dict) -> None:
     """Undo D-028 profile/quality residual fields without changing schema 1.6."""
+    _undo_w13(semantic)  # a no-op once the W13 step has run
     # The older steps' tests roll back from the committed fixture without the
     # W11 step; W11's finding changes are undone first (a no-op after it ran).
     semantic["findings"] = [
@@ -248,6 +273,7 @@ _W11_ZERO_FINDINGS = tuple(
 def _rollback_w11_findings(semantic: dict) -> None:
     """Undo W11's finding changes: drop ``one_to_one_columns`` (D-123), put back
     the two ``zero_values`` findings (D-124) where the old check order had them."""
+    _undo_w13(semantic)  # a no-op once the W13 step has run
     findings = [f for f in semantic["findings"] if f["code"] != "one_to_one_columns"]
     at = next(
         i for i, f in enumerate(findings)
@@ -342,6 +368,12 @@ CHAIN: tuple[Step, ...] = (
         before="1106373f250a6b2f8452d67dec70aac211e00057dd999408ec0247847a3656b3",
         after="65174e1e6a1b4ec54fae332d77f8c4e5494ad87c46289053dca8acf0cc6dafe3",
         rollback=_rollback_w11_findings,
+    ),
+    Step(
+        "W13 native_categorical joins the model capabilities (D-146)",
+        before="65174e1e6a1b4ec54fae332d77f8c4e5494ad87c46289053dca8acf0cc6dafe3",
+        after="aaf242e60b28e674336910539b7ea142ff93571b5a61a53766c3efc0b5d0ea3e",
+        rollback=_rollback_w13_native_categorical,
     ),
 )
 

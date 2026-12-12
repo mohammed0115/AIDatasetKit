@@ -38,25 +38,38 @@ from aidatasetkit.models.classification.boosting import (
     HistGradientBoostingClassifierStrategy,
 )
 from aidatasetkit.models.classification.dummy import DummyClassifierStrategy
+from aidatasetkit.models.classification.external_boosting import (
+    CatBoostClassifierStrategy,
+    LightGBMClassifierStrategy,
+    XGBoostClassifierStrategy,
+)
 from aidatasetkit.models.classification.forest import (
     ExtraTreesClassifierStrategy,
     RandomForestClassifierStrategy,
 )
 from aidatasetkit.models.classification.logistic import LogisticRegressionStrategy
+from aidatasetkit.models.classification.logistic_elastic import ElasticNetLogisticStrategy
 from aidatasetkit.models.classification.mlp_torch import TorchMLPClassifierStrategy
 from aidatasetkit.models.classification.naive_bayes import GaussianNBStrategy
 from aidatasetkit.models.classification.neighbors import KNeighborsClassifierStrategy
+from aidatasetkit.models.classification.svm import LinearSVCStrategy, SVCStrategy
 from aidatasetkit.models.classification.tree import DecisionTreeClassifierStrategy
 
 __all__ = [
+    "CatBoostClassifierStrategy",
     "DecisionTreeClassifierStrategy",
+    "ElasticNetLogisticStrategy",
     "DummyClassifierStrategy",
     "ExtraTreesClassifierStrategy",
     "GaussianNBStrategy",
     "GradientBoostingClassifierStrategy",
     "HistGradientBoostingClassifierStrategy",
     "KNeighborsClassifierStrategy",
+    "LightGBMClassifierStrategy",
+    "LinearSVCStrategy",
     "LogisticRegressionStrategy",
     "RandomForestClassifierStrategy",
+    "SVCStrategy",
     "TorchMLPClassifierStrategy",
+    "XGBoostClassifierStrategy",
 ]

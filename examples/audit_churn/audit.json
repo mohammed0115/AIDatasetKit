@@ -931,6 +931,7 @@
       "handles_missing_values": false,
       "interpretability_level": "high",
       "is_baseline": false,
+      "native_categorical": false,
       "preprocessing_profile": "scaling=1,sparse=1,native_nan=0",
       "requires_scaling": true,
       "supports_multiclass": true,
@@ -958,7 +959,7 @@
       "scikit_learn": "1.9.0",
       "scipy": "1.18.0"
     },
-    "semantic_fingerprint": "65174e1e6a1b4ec54fae332d77f8c4e5494ad87c46289053dca8acf0cc6dafe3"
+    "semantic_fingerprint": "aaf242e60b28e674336910539b7ea142ff93571b5a61a53766c3efc0b5d0ea3e"
   },
   "schema_contract": null,
   "schema_version": "1.6",

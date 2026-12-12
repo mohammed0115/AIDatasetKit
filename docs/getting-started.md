@@ -51,13 +51,17 @@ step names the capability that asked for it.
 
 ### Aliases name a family, not a model
 
-Nine short aliases each answer for both a classifier and a regressor:
+Sixteen short aliases each answer for both a classifier and a regressor:
 
 `random_forest` · `extra_trees` · `decision_tree` · `gradient_boosting` ·
-`hist_gradient_boosting` · `knn` · `dummy` · `baseline` · `mlp_torch`
+`hist_gradient_boosting` · `knn` · `dummy` · `baseline` · `mlp_torch` ·
+`svm` · `elastic_net` · `xgboost` · `xgb` · `lightgbm` · `lgbm` · `catboost`
 
 (`mlp_torch`, the PyTorch MLP of Gen II W7, needs the `deep` extra and is used
-only when named; it is never part of an "all models" comparison.)
+only when named; it is never part of an "all models" comparison. The W13 models
+behind the last seven -- SVM, elastic net, XGBoost, LightGBM, CatBoost -- are
+opt-in in the same way, and the three boosting libraries need the `boosting`
+extra.)
 
 Pass `--task` to say which, or use the canonical name:
 

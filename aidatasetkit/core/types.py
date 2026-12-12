@@ -314,24 +314,33 @@ class PreprocessingProfile:
     requires_scaling: bool
     supports_sparse_input: bool
     handles_missing_values: bool
+    #: Categories reach the model as integer codes, one column per feature, and
+    #: the model is told which columns they are (Gen II W13, D-146: CatBoost).
+    #: Recorded in ``key`` and ``to_dict`` only when true, so every profile that
+    #: existed before keeps its identity and its cache key.
+    native_categorical: bool = False
 
     @property
     def key(self) -> str:
         """A stable identifier suitable for caching and for provenance records."""
-        return (
+        key = (
             f"scaling={int(self.requires_scaling)}"
             f",sparse={int(self.supports_sparse_input)}"
             f",native_nan={int(self.handles_missing_values)}"
         )
+        return key + ",native_cat=1" if self.native_categorical else key
 
     def to_dict(self) -> dict[str, Any]:
         """Return a JSON-serialisable mapping of the profile."""
-        return {
+        values: dict[str, Any] = {
             "requires_scaling": self.requires_scaling,
             "supports_sparse_input": self.supports_sparse_input,
             "handles_missing_values": self.handles_missing_values,
-            "key": self.key,
         }
+        if self.native_categorical:
+            values["native_categorical"] = True
+        values["key"] = self.key
+        return values
 
 
 @dataclass(frozen=True, slots=True)

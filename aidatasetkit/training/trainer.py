@@ -322,6 +322,12 @@ class ModelTrainer:
                 "cannot serve a supervised target."
             )
         estimator = built
+        if capabilities.native_categorical:
+            # The model takes category codes and must be told where they are
+            # (W13, D-146); the positions come from the fitted preprocessor.
+            estimator.set_params(
+                categorical_feature_indices=preprocessor.categorical_output_positions
+            )
         weighting = self._fit(
             estimator, matrix, y, class_weight,
             name=strategy.name, target_profile=target_profile, encoding=encoding,

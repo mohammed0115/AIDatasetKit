@@ -105,6 +105,10 @@ class ModelCapabilities:
     interpretability_level: Interpretability
     is_baseline: bool = False
     supports_out_of_sample_assignment: bool = False
+    #: Whether the model takes categorical columns as integer codes and is told
+    #: which they are, instead of one-hot columns (Gen II W13, D-146). True only
+    #: for CatBoost; it changes pipeline assembly, so it joins the profile.
+    native_categorical: bool = False
 
     def __post_init__(self) -> None:
         if (
@@ -142,6 +146,7 @@ class ModelCapabilities:
             requires_scaling=self.requires_scaling,
             supports_sparse_input=self.supports_sparse_input,
             handles_missing_values=self.handles_missing_values,
+            native_categorical=self.native_categorical,
         )
 
     def validate_for(self, target: TargetProfile | None) -> None:
@@ -211,5 +216,8 @@ class ModelCapabilities:
             # old fingerprint stable would be arranging the evidence to match a
             # number. The fingerprint moved; CHANGELOG.md records why.
             "supports_out_of_sample_assignment": self.supports_out_of_sample_assignment,
+            # Emitted for every model for the same reason (W13, D-146); the
+            # fingerprint CHAIN records the move.
+            "native_categorical": self.native_categorical,
             "preprocessing_profile": self.preprocessing_profile().key,
         }

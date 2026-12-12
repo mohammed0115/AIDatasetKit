@@ -930,6 +930,7 @@
       "handles_missing_values": false,
       "interpretability_level": "high",
       "is_baseline": false,
+      "native_categorical": false,
       "preprocessing_profile": "scaling=1,sparse=1,native_nan=0",
       "requires_scaling": true,
       "supports_multiclass": true,
