@@ -59,9 +59,18 @@ STEP_SENTINEL_IMPUTE = "sentinel_imputation"
 STEP_ONEHOT = "onehot_encoding"
 STEP_ONEHOT_TOP = "onehot_top_levels_encoding"
 STEP_FREQUENCY = "frequency_encoding"
+#: Integer codes handed to a model that declares native categorical support
+#: (Gen II W13, D-146: CatBoost), instead of one-hot columns.
+STEP_NATIVE_CATEGORICAL = "native_categorical_codes"
 STEP_ORDINAL = "ordinal_encoding"
 STEP_EXPLICIT_MAPPING = "explicit_mapping"
 STEP_NUMERIC_TEXT = "numeric_text_conversion"
+
+#: The most one-hot columns one feature may produce under
+#: ``high_cardinality_policy="onehot"`` (Gen II W13, 13-D6, D-153). Above it the
+#: column is held back with the advice to use frequency encoding. A module
+#: constant rather than a configuration field, so no recorded configuration moves.
+ONEHOT_COLUMN_LIMIT = 500
 
 _SCALER_STEPS = {
     NumericScaler.STANDARD: "standard_scaling",
@@ -84,14 +93,41 @@ def resolve_sentinel(frame: pd.DataFrame, columns: Sequence[Hashable], wanted: s
     and nothing downstream could tell them apart again.
     """
     existing: set[str] = set()
+    numeric_text = _could_be_number_text(wanted)
     for column in columns:
         if column in frame.columns:
-            existing.update(str(value) for value in frame[column].dropna().unique())
+            values = frame[column]
+            # The text of a number, a boolean or a timestamp never begins with an
+            # underscore, so unless the wanted sentinel reads like one, such a
+            # column cannot collide and is not stringified value by value. That
+            # loop was 56% of a 10k x 561 cross-validation (W13, 06-H6, D-152);
+            # the sentinel chosen is the same either way.
+            if not numeric_text and _is_non_text_dtype(values):
+                continue
+            existing.update(str(value) for value in values.dropna().unique())
 
     sentinel = wanted
     while sentinel in existing:
         sentinel = f"{sentinel}_"
     return sentinel
+
+
+def _could_be_number_text(text: str) -> bool:
+    """Whether ``text`` could be how a number, boolean or timestamp prints."""
+    stripped = text.strip()
+    if not stripped or stripped[0] == "_":
+        return False
+    return stripped[0].isdigit() or stripped[0] in "+-.TFNnIi"
+
+
+def _is_non_text_dtype(values: pd.Series) -> bool:
+    dtype = values.dtype
+    return bool(
+        pd.api.types.is_numeric_dtype(dtype)
+        or pd.api.types.is_bool_dtype(dtype)
+        or pd.api.types.is_datetime64_any_dtype(dtype)
+        or pd.api.types.is_timedelta64_dtype(dtype)
+    )
 
 
 class PreprocessingPlanner:
@@ -443,6 +479,42 @@ class PreprocessingPlanner:
                     "statistic is used."
                 ),
                 steps=(impute_step, STEP_FREQUENCY),
+                requires_review=self._flagged(spec, forced),
+                details={
+                    "cardinality": spec.cardinality,
+                    "missing_count": spec.missing_count,
+                },
+            )
+        if (
+            spec.cardinality > ONEHOT_COLUMN_LIMIT
+            and not binary
+            and not forced
+            and not profile.native_categorical
+        ):
+            return self._review(
+                spec,
+                "onehot_explosion",
+                f"Held back because one-hot encoding {spec.name!r} would create "
+                f"{spec.cardinality} columns from one feature, more than the limit of "
+                f"{ONEHOT_COLUMN_LIMIT}. Use high_cardinality_policy=\"frequency\" (one "
+                "numeric column per feature, fitted on the training rows of each fold) "
+                "or \"top_levels\"; force_include the column to one-hot it anyway.",
+                details={"cardinality": spec.cardinality, "limit": ONEHOT_COLUMN_LIMIT},
+            )
+        if profile.native_categorical:
+            return FeatureDecision(
+                feature=spec.name,
+                role=spec.role,
+                action=FeatureAction.INCLUDE,
+                reason_code="native_categorical",
+                reason=(
+                    f"Included because {spec.name!r} is a label column with "
+                    f"{spec.cardinality} distinct values; {impute_reason}, then one "
+                    "integer code per level, handed to the model as a categorical "
+                    "column (it declares native categorical support). A level unseen "
+                    "in training gets the code -1."
+                ),
+                steps=(impute_step, STEP_NATIVE_CATEGORICAL),
                 requires_review=self._flagged(spec, forced),
                 details={
                     "cardinality": spec.cardinality,

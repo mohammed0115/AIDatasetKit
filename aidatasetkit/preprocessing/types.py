@@ -431,6 +431,14 @@ class PreprocessingPlan:
             # and every mapping and still put different numbers in the matrix.
             f"unmapped={self.config.get('explicit_mapping_unknown_value')!r}",
         ]
+        if self.config.get("decomposition") is not None:
+            # W13 (D-149): a reduction after the transformer changes what is
+            # built. Absent otherwise, so earlier plans keep their fingerprint.
+            parts.append(
+                f"decomposition={self.config.get('decomposition')!r}"
+                f":{self.config.get('n_components')!r}"
+                f":{self.config.get('decomposition_seed')!r}"
+            )
         for decision in self.decisions:
             if decision.action is not FeatureAction.INCLUDE:
                 continue

@@ -141,6 +141,16 @@ class PreprocessingConfig:
         top_levels: Levels kept as their own column under
             ``high_cardinality_policy="top_levels"`` (the rest are pooled).
             Recorded in :meth:`to_dict` only when changed.
+        decomposition: ``"pca"``, ``"ica"`` or ``"umap"`` (extra ``embedding``)
+            to reduce the prepared matrix before the model, fitted on the
+            training rows only (inside each fold under ``cross_validate``);
+            ``None`` (default) for none. See
+            :mod:`aidatasetkit.preprocessing.decomposition` (W13, D-149).
+        n_components: Components kept by ``decomposition``: a whole number, or
+            for PCA a variance share in (0, 1); ``None`` means 0.95 for PCA.
+        decomposition_seed: Seed of the decomposition. Default 42.
+            The three are recorded in :meth:`to_dict` only when a decomposition
+            is set, so a configuration without one keeps its identity.
     """
 
     numeric_imputation: NumericImputation = NumericImputation.MEDIAN
@@ -166,6 +176,9 @@ class PreprocessingConfig:
     explicit_mapping_unknown_value: float | None = None
     drop_exact_target_duplicates: bool = True
     top_levels: int = 50
+    decomposition: str | None = None
+    n_components: int | float | None = None
+    decomposition_seed: int = 42
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "numeric_imputation", NumericImputation(self.numeric_imputation))
@@ -180,6 +193,9 @@ class PreprocessingConfig:
             self, "unknown_ordinal_policy", UnknownOrdinalPolicy(self.unknown_ordinal_policy)
         )
         object.__setattr__(self, "numeric_text_policy", NumericTextPolicy(self.numeric_text_policy))
+        from aidatasetkit.preprocessing.decomposition import check_decomposition
+
+        check_decomposition(self.decomposition, self.n_components)
         if (isinstance(self.top_levels, bool) or not isinstance(self.top_levels, int)
                 or self.top_levels < 1):
             raise ConfigurationError(
@@ -272,4 +288,8 @@ class PreprocessingConfig:
         # keeps the mapping (and every plan identity built from it) it had.
         if self.top_levels == 50:
             del values["top_levels"]
+        # Added in W13: recorded only when a decomposition is set (D-149).
+        if self.decomposition is None:
+            for key in ("decomposition", "n_components", "decomposition_seed"):
+                del values[key]
         return values

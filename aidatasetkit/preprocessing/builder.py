@@ -117,11 +117,30 @@ class FittedPreprocessor:
         plan: The plan it executes.
     """
 
-    def __init__(self, transformer: ColumnTransformer, plan: PreprocessingPlan) -> None:
+    def __init__(
+        self, transformer: ColumnTransformer, plan: PreprocessingPlan, reducer: Any = None
+    ) -> None:
         self._transformer = transformer
         self._plan = plan
         self._fitted = False
         self._resolved_cache: tuple[list[tuple[str, Any]], list[str]] | None = None
+        #: The decomposition fitted after the transformer, or ``None`` (W13, D-149).
+        self._reducer = reducer
+
+    @property
+    def reducer(self) -> Any:
+        """The fitted decomposition step (PCA, ICA, UMAP), or ``None``."""
+        return self._reducer
+
+    def _reduce(self, matrix: Any, *, fitting: bool) -> Any:
+        if self._reducer is None:
+            return matrix
+        if hasattr(matrix, "toarray"):
+            matrix = matrix.toarray()
+        dense = np.asarray(matrix, dtype="float64")
+        if fitting:
+            return np.asarray(self._reducer.fit_transform(dense), dtype="float64")
+        return np.asarray(self._reducer.transform(dense), dtype="float64")
 
     @property
     def plan(self) -> PreprocessingPlan:
@@ -140,6 +159,9 @@ class FittedPreprocessor:
 
     def fit(self, X: pd.DataFrame, y: Any = None) -> FittedPreprocessor:
         """Learn every statistic from ``X`` alone."""
+        if self._reducer is not None:
+            self.fit_transform(X, y)
+            return self
         self._transformer.fit(self._prepare(X, fitting=True), y)
         self._fitted = True
         self._resolved_cache = None
@@ -152,11 +174,12 @@ class FittedPreprocessor:
             PreprocessingError: If called before fitting.
         """
         self._require_fitted()
-        return self._transformer.transform(self._prepare(X))
+        return self._reduce(self._transformer.transform(self._prepare(X)), fitting=False)
 
     def fit_transform(self, X: pd.DataFrame, y: Any = None) -> Any:
         """Fit on ``X`` and return it transformed."""
         result = self._transformer.fit_transform(self._prepare(X, fitting=True), y)
+        result = self._reduce(result, fitting=True)
         self._fitted = True
         self._resolved_cache = None
         return result
@@ -187,7 +210,35 @@ class FittedPreprocessor:
                     "input_features does not match the columns this preprocessor was "
                     f"fitted on. Expected {seen}, got {given}."
                 )
+        if self._reducer is not None:
+            return np.asarray(self._component_names(), dtype=object)
         return np.asarray(self._resolved()[1], dtype=object)
+
+    def _component_names(self) -> list[str]:
+        method = str(self._plan.config.get("decomposition"))
+        reducer = self._reducer
+        if getattr(reducer, "n_components_", None) is not None:
+            width = int(reducer.n_components_)
+        elif getattr(reducer, "components_", None) is not None:
+            width = int(reducer.components_.shape[0])
+        else:
+            width = int(reducer.n_components)
+        return [f"{method}_{index}" for index in range(width)]
+
+    @property
+    def categorical_output_positions(self) -> tuple[int, ...]:
+        """Output columns holding integer category codes (W13, D-146).
+
+        Empty unless the plan was made for a model declaring
+        ``native_categorical``; such a model is told these positions.
+        """
+        self._require_fitted()
+        if self._reducer is not None:
+            return ()
+        pairs, _ = self._resolved()
+        return tuple(
+            index for index, (group, _) in enumerate(pairs) if str(group).endswith("_native")
+        )
 
     @property
     def n_features_out(self) -> int:
@@ -205,6 +256,11 @@ class FittedPreprocessor:
         self._require_fitted()
         normalisation = self._plan.label_normalisation
         pairs, names = self._resolved()
+        if self._reducer is not None:
+            # Every component mixes every prepared column (W13, D-149).
+            components = tuple(self._component_names())
+            sources = dict.fromkeys(normalisation.original(str(c)) for _, c in pairs)
+            return {column: components for column in sources}
         result: dict[Hashable, list[str]] = {}
         for (_, column), name in zip(pairs, names):
             result.setdefault(normalisation.original(str(column)), []).append(name)
@@ -476,7 +532,16 @@ class PreprocessorBuilder:
             frequency = [
                 name for name in encoded if name in self._step_names(plan, "frequency_encoding")
             ]
-            encoded = [name for name in encoded if name not in top and name not in frequency]
+            native = [
+                name for name in encoded
+                if name in self._step_names(plan, "native_categorical_codes")
+            ]
+            encoded = [
+                name for name in encoded
+                if name not in top and name not in frequency and name not in native
+            ]
+            if native:
+                groups.append((f"{label}_native", self._native_pipeline(sentinel), native))
             if encoded:
                 groups.append(
                     (label, self._categorical_pipeline(profile, sentinel), encoded)
@@ -519,7 +584,15 @@ class PreprocessorBuilder:
             len(groups),
             profile.key,
         )
-        return FittedPreprocessor(transformer, plan)
+        reducer = None
+        if self._config.decomposition is not None:
+            from aidatasetkit.preprocessing.decomposition import make_reducer
+
+            reducer = make_reducer(
+                self._config.decomposition, self._config.n_components,
+                self._config.decomposition_seed,
+            )
+        return FittedPreprocessor(transformer, plan, reducer)
 
     # ------------------------------------------------------------------ #
     # Pipelines
@@ -537,6 +610,9 @@ class PreprocessorBuilder:
         "unknown_ordinal_value",
         "explicit_mapping_unknown_value",
         "top_levels",
+        "decomposition",
+        "n_components",
+        "decomposition_seed",
     )
 
     def _require_matching_config(self, plan: PreprocessingPlan) -> None:
@@ -626,6 +702,24 @@ class PreprocessorBuilder:
                 ("cast", CategoricalCaster()),
                 ("imputer", self._categorical_imputer(sentinel)),
                 ("encoder", encoder),
+            ]
+        )
+
+    def _native_pipeline(self, sentinel: str) -> Pipeline:
+        """Impute, then one integer code per level (W13, D-146).
+
+        For a model that declares ``native_categorical``: it is told which output
+        columns these are and treats them as categories. A level unseen in
+        training is coded -1, which such a model reads as one more category.
+        """
+        return Pipeline(
+            [
+                ("cast", CategoricalCaster()),
+                ("imputer", self._categorical_imputer(sentinel)),
+                (
+                    "encoder",
+                    OrdinalEncoder(handle_unknown="use_encoded_value", unknown_value=-1),
+                ),
             ]
         )
 
