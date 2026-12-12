@@ -1465,6 +1465,10 @@ class AIDataFacade:
         random_state: int = 42,
         level: Level | str = "original",
         task: TaskType | str | None = None,
+        strategy: Strategy | str = "auto",
+        group_column: str | None = None,
+        time_column: str | None = None,
+        available_after_outcome: Sequence[str] | None = None,
     ) -> Explanation:
         """Delegate to :func:`~aidatasetkit.explain.permutation_importance` (G2-EXP-01).
 
@@ -1483,6 +1487,10 @@ class AIDataFacade:
             random_state=random_state,
             level=level,
             task=task,
+            strategy=strategy,
+            group_column=group_column,
+            time_column=time_column,
+            available_after_outcome=self._declared(available_after_outcome, result),
         )
 
     def partial_dependence(

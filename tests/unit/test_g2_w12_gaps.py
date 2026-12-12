@@ -336,17 +336,15 @@ def test_a_cross_validation_result_prints_a_short_table() -> None:
 
 def test_permutation_importance_takes_a_frame_and_a_model_name() -> None:
     from aidatasetkit.explain import permutation_importance
-    from aidatasetkit.training import split_rows
+    from aidatasetkit.validation import plan_validation
 
     frame = _rare_positive()
     explanation = permutation_importance(frame, "logistic_regression", target="y", n_repeats=3)
     ranked = sorted(explanation.importances, key=lambda f: f.rank)
     assert ranked[0].feature == "x"
-    # Measured on the held-out side of the library's one split, never on training rows.
-    from aidatasetkit.profiling import TaskDetector
-
-    split = split_rows(frame["y"], TaskDetector().detect(frame["y"]).task_type)
-    assert explanation.to_dict()["n_rows"] == split.evaluation_count
+    # Measured on the evaluation side of the last fold cross_validate would plan.
+    plan = plan_validation(frame, target="y")
+    assert explanation.to_dict()["n_rows"] == len(plan.folds[-1].evaluation_positions)
 
 
 def test_the_frame_form_refuses_an_estimator_object_and_task_with_a_result() -> None:
@@ -840,6 +838,7 @@ ENTRY_POINTS = [
     "tune",
     "nested_cross_validate",
     "select_then_evaluate",
+    "permutation_importance",
 ]
 
 
@@ -872,4 +871,48 @@ def test_the_facade_fit_steps_leave_the_session_declaration_out() -> None:
     ai.load(_refunds())
     without = ai._without_declared(ai._train, "y")
     assert "refund_amount" not in without.columns and "refund_amount" in ai._train.columns
+
+
+def _customers(groups: int = 60, per: int = 10) -> pd.DataFrame:
+    rng = np.random.default_rng(SEED)
+    gid = np.repeat(np.arange(groups), per)
+    y = rng.integers(0, 2, groups)
+    fingerprint = rng.normal(size=groups)
+    return pd.DataFrame(
+        {
+            "customer_id": gid,
+            # One value per customer, unrelated to y across customers: only
+            # memorising the customer makes it look useful.
+            "fingerprint": fingerprint[gid] + rng.normal(scale=0.01, size=groups * per),
+            "noise": rng.normal(size=groups * per),
+            "y": y[gid],
+        }
+    )
+
+
+def test_the_frame_form_keeps_a_detected_group_on_one_side() -> None:
+    from aidatasetkit.explain import permutation_importance
+
+    frame = _customers()
+    grouped = permutation_importance(frame, "random_forest", target="y", n_repeats=3)
+    shuffled = permutation_importance(
+        frame, "random_forest", target="y", n_repeats=3, strategy="kfold"
+    )
+    by_name = {i.feature: i.importance for i in grouped.importances}
+    assert "customer_id" not in by_name
+    assert any("detected as a group key" in c for c in grouped.guidance.caveats)
+    assert any("look like a group key" in c for c in shuffled.guidance.caveats)
+    shuffled_fp = next(i.importance for i in shuffled.importances if i.feature == "fingerprint")
+    assert by_name["fingerprint"] < shuffled_fp
+
+
+def test_the_frame_form_evaluates_on_the_latest_rows_with_a_time_column() -> None:
+    from aidatasetkit.explain import permutation_importance
+
+    frame = _rare_positive().assign(when=pd.date_range("2024-01-01", periods=1500, freq="D"))
+    explanation = permutation_importance(
+        frame, "logistic_regression", target="y", n_repeats=1, time_column="when"
+    )
+    assert "when" not in explanation.features
+    assert any("time_series" in c for c in explanation.guidance.caveats)
 

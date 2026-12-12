@@ -15,7 +15,8 @@ What this module adds:
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
@@ -33,6 +34,7 @@ from aidatasetkit.explain.wording import (
     ranked,
 )
 from aidatasetkit.training import TrainingResult, overlap_caveat, require_held_out
+from aidatasetkit.validation.types import Strategy
 
 __all__ = ["DEFAULT_SCORING", "permutation_importance"]
 
@@ -54,6 +56,10 @@ def permutation_importance(
     random_state: int = 42,
     level: Level | str = Level.ORIGINAL,
     task: TaskType | str | None = None,
+    strategy: Strategy | str = "auto",
+    group_column: str | None = None,
+    time_column: str | None = None,
+    available_after_outcome: Sequence[str] | None = None,
 ) -> Explanation:
     """How much the model's score drops when one column is shuffled, on held-out rows.
 
@@ -62,12 +68,14 @@ def permutation_importance(
     * ``permutation_importance(result, holdout, target=...)``: a model you
       already fitted, scored on held-out rows you supply;
     * ``permutation_importance(frame, "random_forest", target=...)``, like
-      ``cross_validate``: the frame is split once with the library's train /
-      evaluation split (``KitConfig.validation_size``, default 20%, seeded,
-      stratified for classes), the named model is fitted on the training part
-      only, and the importance is measured on the held-out part (01-F2, D-135).
-      One split, not folds: for a stable ranking, repeat with other seeds or
-      use the first form on your own split.
+      ``cross_validate``: the folds are planned exactly as ``cross_validate``
+      plans them -- a detected group key keeps a group's rows on one side, a
+      ``time_column`` puts the latest rows on the evaluation side -- and the
+      last fold is used: the named model is fitted on its training rows only
+      and the importance is measured on its evaluation rows (01-F2, D-135;
+      Gate 8, W12). The group and time columns, and any
+      ``available_after_outcome`` column, are not model inputs. One fold, not
+      all of them: for a stable ranking use ``explanation_stability``.
 
     Args:
         result: A fitted model (``ModelTrainer.train``, the facade's
@@ -86,6 +94,10 @@ def permutation_importance(
         level: ``"original"`` (columns of ``frame``) or ``"transformed"``
             (columns the estimator received).
         task: Second form only: an optional task hint for the task detector.
+        strategy, group_column, time_column: Second form only: as for
+            ``cross_validate``; ``"auto"`` detects a group key.
+        available_after_outcome: Second form only: columns recorded after the
+            outcome, left out of the inputs (D-141).
 
     Returns:
         An :class:`~aidatasetkit.explain.types.Explanation`.
@@ -96,12 +108,20 @@ def permutation_importance(
     """
     from sklearn.inspection import permutation_importance as sklearn_permutation_importance
 
+    split_notes: tuple[str, ...] = ()
     if isinstance(result, pd.DataFrame):
-        result, frame = _fit_on_a_split(result, frame, target, task)
-    elif task is not None:
+        result, frame, split_notes = _fit_on_a_split(
+            result, frame, target, task,
+            _SplitRequest(strategy, group_column, time_column, available_after_outcome),
+        )
+    elif task is not None or available_after_outcome is not None or (
+        group_column is not None or time_column is not None
+        or str(strategy).strip().lower() != "auto"
+    ):
         raise ExplanationError(
-            "task= applies only to the (frame, model) form; a fitted model already "
-            "knows its task."
+            "task=, strategy=, group_column=, time_column= and "
+            "available_after_outcome= apply only to the (frame, model) form; a "
+            "fitted model already knows its task and its inputs."
         )
     if not isinstance(frame, pd.DataFrame):
         raise ExplanationError(
@@ -125,16 +145,37 @@ def permutation_importance(
         estimator, data, y, scoring=scorer, n_repeats=n_repeats, random_state=random_state
     )
     return _explanation(
-        result, chosen_level, names, bunch, scorer, n_repeats, random_state, len(X), seen
+        result, chosen_level, names, bunch, scorer, n_repeats, random_state, len(X), seen,
+        split_notes,
     )
 
 
+@dataclass(frozen=True)
+class _SplitRequest:
+    strategy: Strategy | str
+    group_column: str | None
+    time_column: str | None
+    available_after_outcome: Sequence[str] | None
+
+
 def _fit_on_a_split(
-    data: pd.DataFrame, model: Any, target: str, task: TaskType | str | None
-) -> tuple[TrainingResult, pd.DataFrame]:
-    """Fit ``model`` on the training side of one library split; return the held-out side."""
+    data: pd.DataFrame,
+    model: Any,
+    target: str,
+    task: TaskType | str | None,
+    request: _SplitRequest,
+) -> tuple[TrainingResult, pd.DataFrame, tuple[str, ...]]:
+    """Fit ``model`` on the training side of the last planned fold; return its evaluation side.
+
+    The fold comes from the same planner as ``cross_validate``, so groups and
+    time order are respected (Gate 8, W12).
+    """
+    from aidatasetkit.core.exceptions import CrossValidationError
     from aidatasetkit.profiling import TaskDetector
-    from aidatasetkit.training import ModelTrainer, split_rows
+    from aidatasetkit.training import ModelTrainer
+    from aidatasetkit.validation import plan_validation
+    from aidatasetkit.validation.runner import declared_after_outcome
+    from aidatasetkit.validation.structure import group_candidates
 
     if not isinstance(model, str):
         raise ExplanationError(
@@ -144,12 +185,49 @@ def _fit_on_a_split(
         )
     if target not in data.columns:
         raise ExplanationError(f"target={target!r} is not a column of the frame.")
+    try:
+        declared = declared_after_outcome(
+            data, target, request.available_after_outcome,
+            (request.group_column, request.time_column),
+        )
+        plan = plan_validation(
+            data, target=target, strategy=request.strategy,
+            group_column=request.group_column, time_column=request.time_column, task=task,
+        )
+    except CrossValidationError as error:
+        raise ExplanationError(str(error)) from error
+    fold = plan.folds[-1]
+    roles = {plan.group_column, plan.time_column, *declared} - {None}
+    inputs = data.drop(columns=[c for c in data.columns if c in roles])
     profile = TaskDetector().detect(data[target], hint=task, target_name=target)
-    split = split_rows(data[target], profile.task_type)
     training = ModelTrainer().train(
-        split.take(data), target=target, model=model, target_profile=profile
+        inputs.iloc[fold.train_positions], target=target, model=model,
+        target_profile=profile,
     )
-    return training, split.take(data, evaluation=True)
+    notes: list[str] = [
+        f"Measured on one {plan.strategy.value} fold ({len(fold.evaluation_positions)} "
+        "evaluation rows) planned as cross_validate plans it."
+    ]
+    if plan.strategy is Strategy.GROUP and request.group_column is None:
+        notes.append(
+            f"Rows were kept together by {plan.group_column!r}, detected as a group "
+            "key; it is not an input. Pass group_column= or strategy= to choose otherwise."
+        )
+    elif plan.strategy is not Strategy.GROUP:
+        unused = [g.column for g in group_candidates(data, {target, *roles})]
+        if unused:
+            notes.append(
+                f"Column(s) {unused} look like a group key but the rows were not "
+                "grouped by them: a column that identifies the entity can score "
+                "importance by memorising it. Pass group_column= to keep each "
+                "entity on one side."
+            )
+    if declared:
+        notes.append(
+            f"Column(s) {list(declared)} were declared available only after the "
+            "outcome and were not inputs."
+        )
+    return training, data.iloc[fold.evaluation_positions], tuple(notes)
 
 
 def scorer_name(scorer: str | Callable[..., float]) -> str:
@@ -200,6 +278,7 @@ def _explanation(
     random_state: int,
     n_rows: int,
     seen: int | None,
+    split_notes: tuple[str, ...] = (),
 ) -> Explanation:
     name = scorer_name(scorer)
     importances = build_importances(
@@ -217,7 +296,7 @@ def _explanation(
         top=[(i.feature, i.importance) for i in importances if i.importance > 0],
         unit=unit,
         caveats=(*assumptions, overlap_caveat(seen, n_rows, purpose="permutation importance"),
-                 _small_caveat(n_rows)),
+                 _small_caveat(n_rows), *split_notes),
         non_positive=[i.feature for i in importances if i.importance <= 0],
     )
     return Explanation(

@@ -28,6 +28,7 @@ SESSION_DECLARATION = {
     "tune": "frame",
     "nested_cross_validate": "frame",
     "select_then_evaluate": "dev_frame",
+    "permutation_importance": "result",
 }
 
 
