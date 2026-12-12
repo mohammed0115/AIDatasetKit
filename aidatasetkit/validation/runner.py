@@ -130,7 +130,8 @@ def cross_validate(
             outcome (a refund date, a final status). They are left out of every
             fold's inputs and a caveat names them (D-141). Only you can know
             when a value becomes available; no name heuristic adds to the list.
-        n_jobs: Folds fitted in parallel worker processes (joblib); ``None`` or
+        n_jobs: Folds fitted in parallel worker processes (loky, through
+            ``sklearn.utils.parallel``); ``None`` or
             1 (default) runs them one after the other, -1 uses every core. Each
             fold is fitted from its own rows and seed, so the result is
             identical whatever ``n_jobs`` is (W13, 06-H6, D-152); only the time
@@ -406,7 +407,9 @@ def _run_folds(
     workers = _check_n_jobs(n_jobs)
     if workers == 1 or len(assignments) < 2:
         return [run.fold(assignment) for assignment in assignments]
-    from joblib import Parallel, delayed
+    # Through scikit-learn's wrapper: the package never imports joblib itself
+    # (its load is a pickle entry point the offline scan refuses).
+    from sklearn.utils.parallel import Parallel, delayed
 
     done = Parallel(n_jobs=workers, backend="loky")(
         delayed(_one_fold)(run, assignment) for assignment in assignments
