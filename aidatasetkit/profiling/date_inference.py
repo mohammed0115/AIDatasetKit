@@ -190,6 +190,22 @@ def _examine_column(series: pd.Series, name: str) -> StrictIsoColumn | None:
     )
 
 
+def is_strict_iso_column(series: pd.Series) -> bool:
+    """Whether the column meets the strict ISO rule on every value.
+
+    The quality checks use it to keep a recognised date column out of
+    ``high_cardinality`` (09-Q2, D-129): a timestamp has many distinct values by
+    nature, and one part of the audit already knows it is a date. A first,
+    cheap look at 1000 values rules most text columns out before the full scan.
+    """
+    if not _is_textual(series):
+        return False
+    for value in series.iloc[:1000]:
+        if not _is_blank(value) and (not isinstance(value, str) or _classify(value) is None):
+            return False
+    return _examine_column(series, "") is not None
+
+
 def infer_strict_iso(frame: pd.DataFrame) -> StrictIsoInference:
     """Scan every textual column of an accepted full table.
 

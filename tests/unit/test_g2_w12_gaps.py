@@ -84,3 +84,34 @@ def test_two_spaces_or_a_bad_hour_are_still_refused() -> None:
 
     for value in ("2024-01-31  13:45:00", "2024-01-31 25:00:00", "2024-01-31 13:45"):
         assert infer_strict_iso(pd.DataFrame({"t": [value] * 10})).columns == ()
+
+
+# --------------------------------------------------------------------------- #
+# 3. A recognised date column is not high_cardinality (D-129): 09-Q2
+# --------------------------------------------------------------------------- #
+
+
+def test_a_strict_iso_date_column_is_not_high_cardinality() -> None:
+    rng = np.random.default_rng(SEED)
+    n = 1200
+    frame = pd.DataFrame(
+        {
+            "Date": pd.date_range("2015-01-01", periods=n, freq="D").strftime("%Y-%m-%d"),
+            "Stamp": pd.date_range("2015-01-01", periods=n, freq="h").strftime(
+                "%Y-%m-%d %H:%M:%S"
+            ),
+            "code": [f"C{i:05d}" for i in rng.permutation(n)],
+            "y": rng.integers(0, 2, n),
+        }
+    )
+    flagged = {i.column for i in _issues(frame, target="y").by_code("high_cardinality")}
+    assert "Date" not in flagged and "Stamp" not in flagged
+    assert "code" in flagged
+
+
+def test_one_bad_value_late_in_the_column_keeps_high_cardinality() -> None:
+    dates = list(pd.date_range("2015-01-01", periods=1200, freq="D").strftime("%Y-%m-%d"))
+    dates[1100] = "31/12/2017"
+    frame = pd.DataFrame({"Date": dates, "y": [0, 1] * 600})
+    flagged = {i.column for i in _issues(frame, target="y").by_code("high_cardinality")}
+    assert "Date" in flagged

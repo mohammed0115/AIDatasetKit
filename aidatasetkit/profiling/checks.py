@@ -31,6 +31,7 @@ from aidatasetkit.core.digits import PHONE_LIKE, has_non_ascii_digits, normalize
 from aidatasetkit.core.types import ColumnKind, QualityIssue, Severity, TaskType
 from aidatasetkit.core.config import KitConfig
 from aidatasetkit.profiling.context import QualityContext
+from aidatasetkit.profiling.date_inference import is_strict_iso_column
 from aidatasetkit.profiling.date_leakage import DateDifference, date_difference_leaks
 from aidatasetkit.profiling.derived_leakage import (
     DerivedPair,
@@ -396,7 +397,8 @@ def check_high_cardinality(
         for profile in context.profile.column_profiles
         if profile.is_high_cardinality and not context.is_reserved(profile.name)
         and not (profile.name in frame.columns and frame.columns.is_unique
-                 and is_url_or_free_text(frame[profile.name]))
+                 and (is_url_or_free_text(frame[profile.name])
+                      or is_strict_iso_column(frame[profile.name])))
     ]
 
 
