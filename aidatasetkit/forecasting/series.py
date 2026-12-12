@@ -34,10 +34,28 @@ import pandas as pd
 from aidatasetkit.core.exceptions import ForecastingError
 from aidatasetkit.trends.types import PERIOD_FREQUENCIES, PeriodSpec
 
-__all__ = ["MAX_OBSERVATIONS", "PreparedSeries", "prepare_series", "usual_period"]
+__all__ = [
+    "MAX_OBSERVATIONS",
+    "SUB_DAILY_FREQUENCIES",
+    "SUB_DAILY_MAX_OBSERVATIONS",
+    "PreparedSeries",
+    "prepare_series",
+    "usual_period",
+]
 
 #: Guard on the series length: longer series are refused (aggregate first).
 MAX_OBSERVATIONS = 100_000
+
+#: The guard for a sub-daily series -- ``frequency="hour"`` or ``"minute"``, or
+#: datetimes less than a day apart (W13, 05-T2, D-154). A year of minutes is
+#: 525,600 rows, so the limit is a year of minutes plus headroom; above it the
+#: series is refused with chunked-aggregation advice.
+SUB_DAILY_MAX_OBSERVATIONS = 600_000
+
+#: The sub-daily frequencies forecasting accepts beside the Gen I ones (W13).
+#: Their usual seasonal period: 24 hours a day (168, a week of hours, is the
+#: other usual one), 60 minutes an hour.
+SUB_DAILY_FREQUENCIES: dict[str, int] = {"hour": 24, "minute": 60}
 
 #: Usual seasonal period of each Gen I frequency (a suggestion for guidance only).
 _USUAL_PERIOD: dict[str, int | None] = {
@@ -46,7 +64,7 @@ _USUAL_PERIOD: dict[str, int | None] = {
 
 #: Usual period of a pandas offset class, by class-name prefix.
 _OFFSET_PERIOD: tuple[tuple[str, int | None], ...] = (
-    ("Hour", 24), ("Day", 7), ("BusinessDay", 5), ("Week", 52), ("Month", 12),
+    ("Hour", 24), ("Minute", 60), ("Day", 7), ("BusinessDay", 5), ("Week", 52), ("Month", 12),
     ("BusinessMonth", 12), ("SemiMonth", 24), ("Quarter", 4), ("BQuarter", 4),
     ("Year", None), ("BYear", None),
 )
@@ -112,7 +130,17 @@ def prepare_series(
             raise ForecastingError(f"{role}={name!r} is not a column of the frame.")
     if value_column == time_column:
         raise ForecastingError("value_column and time_column must be different columns.")
-    if len(frame) > MAX_OBSERVATIONS:
+    sub_daily = _looks_sub_daily(frame[time_column], frequency)
+    limit = SUB_DAILY_MAX_OBSERVATIONS if sub_daily else MAX_OBSERVATIONS
+    if len(frame) > limit:
+        if sub_daily:
+            raise ForecastingError(
+                f"The sub-daily series has {len(frame)} rows, more than {limit}. Aggregate "
+                "it to a coarser step first, in chunks if it does not fit in memory: "
+                f"frame.resample('1h', on={time_column!r})[{value_column!r}].mean() (or "
+                ".sum() for counts), or read the file in chunks and aggregate each chunk "
+                "before concatenating (aidatasetkit.transform.chunked)."
+            )
         raise ForecastingError(
             f"The series has {len(frame)} rows, more than {MAX_OBSERVATIONS}. Aggregate "
             "it to a coarser period first (aidatasetkit.trends.aggregate_by_period)."
@@ -124,10 +152,13 @@ def prepare_series(
             f"{time_column!r} has {int(stamps.isna().sum())} missing timestamp(s); every "
             "observation needs its time."
         )
-    if frequency is not None:
+    if frequency in SUB_DAILY_FREQUENCIES:
+        kind, label, anchor, step, usual = _as_sub_daily(stamps, frequency, time_column)
+    elif frequency is not None:
         if frequency not in PERIOD_FREQUENCIES:
+            accepted = sorted(PERIOD_FREQUENCIES | set(SUB_DAILY_FREQUENCIES))
             raise ForecastingError(
-                f"frequency must be one of {sorted(PERIOD_FREQUENCIES)} or None, got {frequency!r}."
+                f"frequency must be one of {accepted} or None, got {frequency!r}."
             )
         kind, label, anchor, step, usual = _as_periods(stamps, frequency, week_anchor, time_column)
     elif pd.api.types.is_datetime64_any_dtype(stamps.dtype):
@@ -157,8 +188,44 @@ def prepare_series(
 
 
 def usual_period(frequency: str | None) -> int | None:
-    """The usual seasonal period of a Gen I frequency name, or ``None``."""
-    return _USUAL_PERIOD.get(frequency) if frequency is not None else None
+    """The usual seasonal period of a frequency name (Gen I or sub-daily), or ``None``."""
+    if frequency is None:
+        return None
+    if frequency in SUB_DAILY_FREQUENCIES:
+        return SUB_DAILY_FREQUENCIES[frequency]
+    return _USUAL_PERIOD.get(frequency)
+
+
+def _looks_sub_daily(stamps: pd.Series, frequency: str | None) -> bool:
+    """A declared sub-daily frequency, or datetimes whose first steps are under a day."""
+    if frequency is not None:
+        return frequency in SUB_DAILY_FREQUENCIES
+    if not pd.api.types.is_datetime64_any_dtype(stamps.dtype) or len(stamps) < 2:
+        return False
+    head = pd.DatetimeIndex(stamps.iloc[:1000]).as_unit("ns").asi8
+    steps = np.diff(head)
+    steps = steps[steps > 0]
+    return bool(steps.size) and int(np.median(steps)) < 86_400 * 10**9
+
+
+def _as_sub_daily(
+    stamps: pd.Series, frequency: str, time_column: Hashable
+) -> tuple[str, str, Any, Any, int | None]:
+    """Hourly or minutely datetimes (text is parsed), evenly spaced by one unit."""
+    try:
+        index = pd.DatetimeIndex(pd.to_datetime(stamps)).as_unit("ns")
+    except (TypeError, ValueError) as error:
+        raise ForecastingError(
+            f"{time_column!r} has a value that is not a timestamp: {error}."
+        ) from error
+    diffs = np.diff(index.asi8)
+    _check_steps(diffs, stamps, time_column)
+    unit = pd.Timedelta(hours=1) if frequency == "hour" else pd.Timedelta(minutes=1)
+    if len(diffs) and (diffs != unit.value).any():
+        row = int(np.flatnonzero(diffs != unit.value)[0])
+        raise _irregular(time_column, stamps.iloc[row], f"an {frequency} is missing"
+                         if frequency == "hour" else f"a {frequency} is missing")
+    return "datetime", frequency, index[-1], unit, SUB_DAILY_FREQUENCIES[frequency]
 
 
 def _values(column: pd.Series, name: Hashable) -> np.ndarray:

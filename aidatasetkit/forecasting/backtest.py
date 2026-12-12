@@ -126,7 +126,10 @@ def rolling_backtest(
         seasonal_period: Period of the seasonal model, the seasonal-naive
             baseline and the MASE scale. Never inferred.
         frequency: ``"day"``, ``"week"``, ``"month"``, ``"quarter"`` or
-            ``"year"`` to read the time column as calendar periods.
+            ``"year"`` to read the time column as calendar periods; ``"hour"`` or
+            ``"minute"`` for a sub-daily series of timestamps one hour (one minute)
+            apart, usual seasonal periods 24 and 168 (60), and a length limit of
+            ``SUB_DAILY_MAX_OBSERVATIONS`` instead of ``MAX_OBSERVATIONS`` (W13, D-154).
         week_anchor: Last day of a week when ``frequency="week"``.
         interval: Prediction-interval level, for example ``0.9``.
         max_origins: Guard on the number of fits.
