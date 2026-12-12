@@ -66,6 +66,10 @@ class QualityContext:
             pairs (for example the feature families of an image kit's records).
             The leakage check reports the weak signals of their columns as one
             grouped advisory (D-111); strong signals stay per column.
+        available_after_outcome: Columns the caller declared to be known only
+            after the outcome (D-141). Each present one is an error-level
+            ``declared_post_outcome_column``. Statistics cannot see when a
+            value becomes available; only the caller can say so.
     """
 
     profile: DatasetProfile
@@ -75,6 +79,7 @@ class QualityContext:
     id_column: Hashable | None = None
     domain_rules: tuple[DomainRule, ...] = ()
     feature_groups: tuple[tuple[str, tuple[Hashable, ...]], ...] = ()
+    available_after_outcome: tuple[Hashable, ...] = ()
 
     @property
     def feature_profiles(self) -> tuple[ColumnProfile, ...]:

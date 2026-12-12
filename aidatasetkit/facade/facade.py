@@ -238,6 +238,10 @@ class AIDataFacade:
             -- there is deliberately no ``AIDataFacade(random_state=...)``
             shortcut competing with :class:`~aidatasetkit.core.config.KitConfig`.
         preprocessing_config: Strategies for preparation itself.
+        available_after_outcome: Columns you know are recorded only after the
+            outcome. The quality check reports each one present as an error,
+            ``declared_post_outcome_column``, which blocks training until it is
+            dropped (D-141). Only you can know when a value becomes available.
 
     Example:
         >>> from aidatasetkit import AIDataFacade
@@ -258,6 +262,7 @@ class AIDataFacade:
         positive_label: Any = UNRESOLVED,
         config: KitConfig | None = None,
         preprocessing_config: PreprocessingConfig | None = None,
+        available_after_outcome: Sequence[str] | None = None,
     ) -> None:
         self._is_clustering = self._asks_for_clustering(task)
         if self._is_clustering:
@@ -281,6 +286,9 @@ class AIDataFacade:
                 "AIDataFacade.for_analytics()."
             )
         self._analytics_only = False
+        self._available_after_outcome = (
+            None if available_after_outcome is None else list(available_after_outcome)
+        )
         self._target = target
         self._task_hint = task
         self._id_column = id_column
@@ -316,6 +324,7 @@ class AIDataFacade:
         session._target = None
         session._task_hint = None
         session._id_column = None
+        session._available_after_outcome = None
         session._positive_label = UNRESOLVED
         session._config = config if config is not None else KitConfig()
         session._preprocessing = PreprocessingConfig()
@@ -1220,6 +1229,7 @@ class AIDataFacade:
         config: KitConfig | None = None,
         preprocessing_config: PreprocessingConfig | None = None,
         class_weight: ClassWeightSpec | None = None,
+        available_after_outcome: Sequence[str] | None = None,
     ) -> CrossValidationResult:
         """Delegate to :func:`~aidatasetkit.validation.cross_validate` (G2-VAL-01..09, G2-IMB-01)."""
         from aidatasetkit.validation import cross_validate
@@ -1240,6 +1250,7 @@ class AIDataFacade:
             config=config,
             preprocessing_config=preprocessing_config,
             class_weight=class_weight,
+            available_after_outcome=available_after_outcome,
         )
 
     def recommend_validation(
@@ -2633,6 +2644,7 @@ class AIDataFacade:
                 report = DataQualityInspector(self._config).inspect(
                     train, profile=self.profile(), target=self._target,
                     id_column=self._id_column,
+                    available_after_outcome=self._available_after_outcome,
                 )
             except Exception as error:
                 self._record_failure("check_quality", error, parameters={})
@@ -3291,6 +3303,7 @@ class AIDataFacade:
         self._quality = DataQualityInspector(self._config).inspect(
             train, profile=self._profile, target=self._target,
             id_column=self._id_column,
+            available_after_outcome=self._available_after_outcome,
         )
         self._verdict, self._verdict_reasons = self._decide(train, self._quality)
         if self._verdict is not Verdict.BLOCKED:

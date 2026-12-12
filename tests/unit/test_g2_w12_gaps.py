@@ -591,3 +591,65 @@ def test_a_mean_or_even_periods_carry_no_details() -> None:
         aggregations=[{"column": "v", "fn": "sum", "name": "s"}],
     )
     assert not even.details
+
+
+# --------------------------------------------------------------------------- #
+# 15. Declared post-outcome columns (D-141): 07-S3, 08-B6
+# --------------------------------------------------------------------------- #
+
+
+def _admissions(n: int = 800) -> pd.DataFrame:
+    rng = np.random.default_rng(SEED)
+    died = (rng.random(n) < 0.2).astype(int)
+    return pd.DataFrame(
+        {
+            "age": rng.integers(20, 90, n),
+            # Recorded at discharge: weakly tied to the outcome, not a statistic's leak.
+            "days_in_icu": rng.poisson(2 + died),
+            "noise": rng.normal(size=n),
+            "died": died,
+        }
+    )
+
+
+def test_the_audit_lists_a_declared_post_outcome_column_as_an_error() -> None:
+    frame = _admissions()
+    report = _issues(frame, target="died", available_after_outcome=["days_in_icu", "absent"])
+    [issue] = report.by_code("declared_post_outcome_column")
+    assert issue.column == "days_in_icu" and issue.severity.value == "error"
+    assert issue.requires_review is False
+    assert not _issues(frame, target="died").by_code("declared_post_outcome_column")
+
+
+def test_cross_validate_leaves_declared_columns_out_with_a_caveat() -> None:
+    from aidatasetkit.validation import cross_validate
+
+    result = cross_validate(
+        _admissions(), target="died", model="logistic_regression", positive_label=1,
+        available_after_outcome=["days_in_icu"],
+    )
+    assert "days_in_icu" not in result.folds[0].training.input_columns
+    assert any("available_after_outcome" in n for n in result.validation_notes)
+    assert any("days_in_icu" in w for w in result.warnings)
+
+
+def test_the_target_cannot_be_declared_post_outcome() -> None:
+    import pytest
+    from aidatasetkit.core.exceptions import ConfigurationError, CrossValidationError
+    from aidatasetkit.validation import cross_validate
+
+    with pytest.raises(CrossValidationError):
+        cross_validate(_admissions(), target="died", model="logistic_regression",
+                       available_after_outcome=["died"])
+    with pytest.raises(ConfigurationError):
+        _issues(_admissions(), target="died", available_after_outcome=["died"])
+
+
+def test_the_facade_blocks_on_a_declared_column() -> None:
+    from aidatasetkit import AIDataFacade
+
+    ai = AIDataFacade(target="died", task="classification",
+                      available_after_outcome=["days_in_icu"])
+    ai.load(_admissions())
+    report = ai.check_quality()
+    assert report.by_code("declared_post_outcome_column")

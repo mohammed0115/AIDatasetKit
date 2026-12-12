@@ -88,6 +88,7 @@ def cross_validate(
     config: KitConfig | None = None,
     preprocessing_config: PreprocessingConfig | None = None,
     class_weight: ClassWeightSpec | None = None,
+    available_after_outcome: Sequence[str] | None = None,
 ) -> CrossValidationResult:
     """Estimate how one model performs on unseen rows, fold by fold.
 
@@ -121,6 +122,10 @@ def cross_validate(
             (G2-IMB-01; see ``ModelTrainer.train``). The baseline stays
             unweighted. Refused for regression and for a model that accepts
             neither ``class_weight`` nor ``sample_weight``.
+        available_after_outcome: Columns you know are recorded only after the
+            outcome (a refund date, a final status). They are left out of every
+            fold's inputs and a caveat names them (D-141). Only you can know
+            when a value becomes available; no name heuristic adds to the list.
 
     Returns:
         A :class:`~aidatasetkit.validation.types.CrossValidationResult`.
@@ -130,6 +135,9 @@ def cross_validate(
             message names the fact and the fix.
     """
     settings = config if config is not None else KitConfig()
+    declared = _declared_after_outcome(
+        frame, target, available_after_outcome, (group_column, time_column)
+    )
     profile, plan = _profile_and_plan(
         frame, target, strategy, n_splits, n_repeats, group_column, time_column,
         task, positive_label, settings,
@@ -137,7 +145,7 @@ def cross_validate(
     chosen, primary = _resolve_metrics(metrics, profile.task_type)
     # A group key the advisor detected (D-115) identifies rows; like a declared
     # group_column it decides the folds and is not a feature.
-    roles = {group_column, time_column, plan.group_column, plan.time_column}
+    roles = {group_column, time_column, plan.group_column, plan.time_column, *declared}
     model_frame = frame.drop(columns=[c for c in frame.columns if c in roles])
     resolved = resolve_model(model, profile)
     run = _FoldRunner(
@@ -148,7 +156,8 @@ def cross_validate(
         extra_metrics=tuple(m for m in chosen if m in OPTIONAL_CLASSIFICATION_METRICS),
     )
     folds = [run.fold(assignment) for assignment in plan.folds]
-    return _assemble(frame, target, profile, plan, folds, run, chosen, primary, settings)
+    return _assemble(frame, target, profile, plan, folds, run, chosen, primary, settings,
+                     declared)
 
 
 def plan_validation(
@@ -374,6 +383,7 @@ def _assemble(
     chosen: tuple[str, ...],
     primary: str,
     config: KitConfig,
+    declared: tuple[str, ...] = (),
 ) -> CrossValidationResult:
     seed = int(config.random_state)
     summaries = tuple(summarise_metric(name, folds, seed) for name in chosen)
@@ -396,6 +406,13 @@ def _assemble(
     roles = {target, plan.group_column, plan.time_column}
     dates = () if plan.time_column is not None else date_like_columns(frame, roles)
     notes = _validation_notes(plan, dates, detected_group=run.detected_group)
+    if declared:
+        notes += (
+            f"Column(s) {list(declared)} were declared available only after the "
+            "outcome (available_after_outcome) and were left out of every fold's "
+            "inputs. Only you can know when a value becomes available; the "
+            "library does not guess it from names.",
+        )
     guidance = cross_validation_guidance(GuidanceFacts(
         model=run.model_name,
         baseline=run.baseline,
@@ -477,6 +494,28 @@ def _held_back_warnings(held: dict[str, str], converted: tuple[str, ...]) -> tup
             "that do not parse became missing.",
         )
     return warnings
+
+
+def _declared_after_outcome(
+    frame: pd.DataFrame,
+    target: str,
+    columns: Sequence[str] | None,
+    roles: tuple[str | None, ...],
+) -> tuple[str, ...]:
+    """The declared post-outcome columns present in the frame (D-141)."""
+    if columns is None:
+        return ()
+    if isinstance(columns, (str, bytes)) or not isinstance(columns, Sequence):
+        raise CrossValidationError(
+            "available_after_outcome must be a list of column names, such as "
+            "['refund_date']."
+        )
+    if target in columns or any(r is not None and r in columns for r in roles):
+        raise CrossValidationError(
+            "available_after_outcome names the target, group_column or time_column; "
+            "list only input columns recorded after the outcome."
+        )
+    return tuple(c for c in dict.fromkeys(columns) if c in frame.columns)
 
 
 def _validation_notes(

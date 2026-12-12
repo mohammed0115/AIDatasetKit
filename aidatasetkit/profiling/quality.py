@@ -86,6 +86,7 @@ class DataQualityInspector:
         target_profile: TargetProfile | None = None,
         domain_rules: Sequence[DomainRule] | None = None,
         feature_groups: Mapping[str, Sequence[Hashable]] | None = None,
+        available_after_outcome: Sequence[Hashable] | None = None,
     ) -> QualityReport:
         """Run every check and collect the findings.
 
@@ -106,6 +107,12 @@ class DataQualityInspector:
                 Weak leakage signals of their columns are reported as one
                 grouped advisory, ``descriptor_block_association``; strong
                 signals stay per column (D-111).
+            available_after_outcome: Columns known only after the outcome, as
+                declared by the caller (D-141). Each one present in the frame
+                is reported as an error, ``declared_post_outcome_column``; names
+                not in the frame are ignored. No name heuristic adds to this
+                list: when a value becomes available is something only the
+                caller can know.
 
         Returns:
             A :class:`~aidatasetkit.core.types.QualityReport`.
@@ -144,6 +151,7 @@ class DataQualityInspector:
             id_column=id_column,
             domain_rules=rules,
             feature_groups=groups,
+            available_after_outcome=_declared_post_outcome(available_after_outcome, target),
         )
 
         issues = []
@@ -178,6 +186,25 @@ class DataQualityInspector:
                 error,
             )
             return None
+
+
+def _declared_post_outcome(
+    columns: Sequence[Hashable] | None, target: Hashable | None
+) -> tuple[Hashable, ...]:
+    """Validate the ``available_after_outcome`` declaration (D-141)."""
+    if columns is None:
+        return ()
+    if isinstance(columns, (str, bytes)) or not isinstance(columns, Sequence):
+        raise ConfigurationError(
+            "available_after_outcome must be a sequence of column names, such as "
+            "['refund_date']."
+        )
+    if target is not None and target in columns:
+        raise ConfigurationError(
+            f"available_after_outcome names the target {target!r}; list the columns "
+            "recorded after the outcome, not the outcome itself."
+        )
+    return tuple(dict.fromkeys(columns))
 
 
 def _resolve_feature_groups(

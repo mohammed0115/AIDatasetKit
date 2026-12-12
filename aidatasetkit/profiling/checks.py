@@ -90,6 +90,7 @@ __all__ = [
     "check_url_and_free_text",
     "check_mojibake",
     "check_numeric_with_markup",
+    "check_declared_post_outcome",
 ]
 
 #: The contract every quality check follows.
@@ -1833,6 +1834,38 @@ def _corroborated(
     return kept
 
 
+def check_declared_post_outcome(
+    frame: pd.DataFrame, context: QualityContext
+) -> list[QualityIssue]:
+    """Report every column the caller declared available only after the outcome.
+
+    Error level and not a heuristic (D-141): the caller stated a fact about the
+    data that no statistic can see. Training on such a column measures the
+    leak, so it must be dropped before modelling; ``cross_validate`` drops it
+    itself when given the same declaration.
+    """
+    return [
+        QualityIssue(
+            code="declared_post_outcome_column",
+            severity=Severity.ERROR,
+            column=column,
+            requires_review=False,
+            message=(
+                f"Column {column!r} was declared available only after the outcome "
+                "(available_after_outcome). A model given it uses information it "
+                "will not have at prediction time."
+            ),
+            details={"declared": True},
+            recommendation=(
+                "Drop it from the inputs before training. cross_validate(..., "
+                "available_after_outcome=[...]) leaves it out of every fold."
+            ),
+        )
+        for column in context.available_after_outcome
+        if column in frame.columns
+    ]
+
+
 def _suspicious_name(column: Hashable, target: Hashable) -> str | None:
     """Return the name-based signal a column triggers, if any."""
     name = str(column)
@@ -2143,4 +2176,5 @@ DEFAULT_CHECKS: tuple[Check, ...] = (
     check_url_and_free_text,
     check_mojibake,
     check_numeric_with_markup,
+    check_declared_post_outcome,
 )
