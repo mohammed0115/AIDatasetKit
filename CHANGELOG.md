@@ -6,6 +6,26 @@ Versions before `1.0` may change public interfaces and the artifact schema; see
 
 ## Unreleased
 
+### Generation II W12, batch A: noise and consistency (D-127..D-133)
+
+**Changed**
+
+- `possible_target_leakage`: the word `target` in a column name is a name
+  signal only when the target column itself is named `target` (01-L2, D-127).
+- Strict ISO date inference accepts a space between date and time
+  (`2002-12-31 01:00:00`) (05-T5, D-128).
+- A column the strict ISO inference recognises is not reported as
+  `high_cardinality` (09-Q2, D-129).
+- CLI summary: a finding code on more than 20 columns is one line; the
+  artifact keeps every finding (06-H4, D-130).
+- `possible_outliers` gains `explained_by_target` when the pooled outliers of
+  a class mixture mostly sit inside their own class's fences (03-M3, D-131).
+- Fairness: groups with fewer than `min_group_positives` (default 30) actual
+  positives / negatives are left out of the TPR / FPR gaps (12-R2, D-132).
+- Drift severity reads the median column PSI and the share of columns over
+  0.25; "collect labels" only for high severity or prediction drift (09-Q5,
+  D-133). New report fields `median_psi`, `share_psi_major`.
+
 ## 0.2.0a1 — 2026-12-11 (Generation II)
 
 Generation II waves W1–W11 (decisions D-095..D-126). Each wave is listed below;

@@ -1420,6 +1420,26 @@ Status: implemented, **not certified** (independent review pending).
   (positives-based gap reliability), 13-D2 (range strings), 09-Q6 / 10-K6
   (redacted labels in key issues), input limits and performance.
 
+## Gaps closed in Gen II W12
+
+- **Leakage names (D-127).** Only the target's own name and a fixed list of
+  outcome words count; a domain synonym of the target (`price` for `sale_value`)
+  is not seen.
+- **Dates (D-128, D-129).** One space or `T` between date and time; times need
+  seconds. A date column with one invalid value anywhere is not recognised and
+  keeps `high_cardinality`.
+- **Info floods (D-130).** Grouped in the CLI summary only; the HTML report and
+  the Python `QualityReport` still list every finding.
+- **Class-mixture outliers (D-131).** Categorical targets only; a regression
+  target or an unlabelled mixture is not explained. The finding still asks for
+  review.
+- **Fairness gaps (D-132).** Only the fairness report applies the positives
+  floor; `evaluate_subgroups` still uses rows only.
+- **Drift severity (D-133).** The PSI bands are a convention; applying them to
+  the median is this library's rule. Composition columns (the set of reporting
+  cities) still count as drift, and like-for-like comparisons (same season, per
+  city) are left to the caller.
+
 ## Not implemented
 
 **Text dataset checks (requested, not built).** A downstream consumer asked for
