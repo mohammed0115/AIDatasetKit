@@ -136,6 +136,14 @@ LAYERS: dict[str, int] = {
     "forecasting": 5,
     # Measurement harness may call any analytical layer; nothing imports it.
     "benchmark": 6,
+    # Gen II W13 anomaly detection (D-150, D-151): Isolation Forest and the
+    # deep autoencoder over the shared numeric matrix (core). Beside deep in the
+    # learning layer; it imports core and deep, and only the facade imports it.
+    "anomaly": 3,
+    # Gen II W13 decomposition and embedding (D-149): PCA, ICA, t-SNE, UMAP as
+    # analysis tools; reuses the preprocessing reducers and draws through the
+    # visualization layer. Only the facade imports it.
+    "decomposition": 4,
 }
 
 #: Pairs that the layer numbers alone would permit but the agreed architecture
@@ -143,6 +151,18 @@ LAYERS: dict[str, int] = {
 #: carefully chosen integers.
 FORBIDDEN_PAIRS: frozenset[tuple[str, str]] = frozenset(
     {
+        # --- Gen II W13: the new analysis packages fit nothing through the
+        # training layer and never reach the facade or the engines above. ---
+        ("anomaly", "facade"),
+        ("anomaly", "training"),
+        ("anomaly", "validation"),
+        ("decomposition", "facade"),
+        ("decomposition", "training"),
+        ("decomposition", "models"),
+        ("models", "anomaly"),
+        ("preprocessing", "anomaly"),
+        ("preprocessing", "decomposition"),
+        ("profiling", "anomaly"),
         ("models", "preprocessing"),
         ("preprocessing", "models"),
         # A model describes what it needs; it does not inspect data to find out.
@@ -660,6 +680,7 @@ ALLOWED_DEPENDENCIES: dict[str, frozenset[str]] = {
             "monitoring",
             "governance",
             "forecasting",
+            "anomaly",
         }
     ),
     "optimization": frozenset(
@@ -714,6 +735,8 @@ ALLOWED_DEPENDENCIES: dict[str, frozenset[str]] = {
         {"core", "evidence", "lifecycle", "profiling", "training"}
     ),
     "forecasting": frozenset({"core", "evidence", "statistics", "trends"}),
+    "anomaly": frozenset({"core", "deep"}),
+    "decomposition": frozenset({"core", "preprocessing", "visualization"}),
     "validation": frozenset(
         {
             "core",

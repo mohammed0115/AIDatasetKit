@@ -80,12 +80,15 @@ class _Loop:
 
     def __init__(
         self, torch: ModuleType, settings: MLPSettings, classification: bool,
-        data: PreparedData, n_outputs: int, seed: int,
+        data: PreparedData, n_outputs: int, seed: int, network: Any = None,
     ) -> None:
         self.torch = torch
         self.settings = settings
         self.classification = classification
-        self.network = build_network(torch, settings, data.x_train.shape[1], n_outputs)
+        self.network = (
+            network if network is not None
+            else build_network(torch, settings, data.x_train.shape[1], n_outputs)
+        )
         self.optimizer = torch.optim.AdamW(
             self.network.parameters(), lr=settings.learning_rate,
             weight_decay=settings.weight_decay,
@@ -236,18 +239,24 @@ def train_network(
     n_outputs: int,
     seed: int,
     checkpoint: CheckpointPlan,
+    network: Any = None,
 ) -> RunOutcome:
     """Train one network under the settings' budgets; see the module docstring.
 
     Must run inside :func:`aidatasetkit.deep._backend.torch_session` seeded with
     ``seed``, so initialisation and dropout draw from a seeded generator.
 
+    ``network`` replaces the MLP of :func:`build_network` with a module built by
+    the caller inside the same session (the W13 autoencoder, D-151). A
+    regression target with several columns is trained on the mean squared error
+    over every column.
+
     Raises:
         DeepLearningError: If the very first epoch already has a non-finite loss.
         CheckpointError: If resuming from an unusable checkpoint, or a write fails.
     """
     started = time.perf_counter()
-    loop = _Loop(torch, settings, classification, data, n_outputs, seed)
+    loop = _Loop(torch, settings, classification, data, n_outputs, seed, network)
     state = _LoopState()
     reason: str | None = None
     if checkpoint.resume and checkpoint.path is not None:
