@@ -235,6 +235,30 @@ class ModelTrainer:
         """The blueprint cache, keyed by capability profile and plan shape."""
         return self._cache
 
+    @staticmethod
+    def _build_estimator(
+        strategy: Any, capabilities: Any, model_params: dict[str, Any] | None, preprocessor: Any
+    ) -> Estimator:
+        """Build the estimator and tell a native-categorical model where the codes are."""
+        built = strategy.build(**(model_params or {}))
+        if not isinstance(built, Estimator):
+            # Unreachable for the built-in catalogue: the strategy was resolved
+            # against a supervised target above, and every supervised model
+            # exposes predict. A third-party registration that does not is
+            # refused here instead of failing later at prediction time.
+            raise TrainingError(
+                f"{strategy.name!r} built an estimator without predict, so it "
+                "cannot serve a supervised target."
+            )
+        estimator = built
+        if capabilities.native_categorical:
+            # The model takes category codes and must be told where they are
+            # (W13, D-146); the positions come from the fitted preprocessor.
+            estimator.set_params(
+                categorical_feature_indices=preprocessor.categorical_output_positions
+            )
+        return estimator
+
     def train(
         self,
         train_frame: pd.DataFrame,
@@ -311,23 +335,7 @@ class ModelTrainer:
         matrix = preprocessor.fit_transform(features)
         y, encoding = self._encode(labels, target_profile)
 
-        built = strategy.build(**(model_params or {}))
-        if not isinstance(built, Estimator):
-            # Unreachable for the built-in catalogue: the strategy was resolved
-            # against a supervised target above, and every supervised model
-            # exposes predict. A third-party registration that does not is
-            # refused here instead of failing later at prediction time.
-            raise TrainingError(
-                f"{strategy.name!r} built an estimator without predict, so it "
-                "cannot serve a supervised target."
-            )
-        estimator = built
-        if capabilities.native_categorical:
-            # The model takes category codes and must be told where they are
-            # (W13, D-146); the positions come from the fitted preprocessor.
-            estimator.set_params(
-                categorical_feature_indices=preprocessor.categorical_output_positions
-            )
+        estimator = self._build_estimator(strategy, capabilities, model_params, preprocessor)
         weighting = self._fit(
             estimator, matrix, y, class_weight,
             name=strategy.name, target_profile=target_profile, encoding=encoding,

@@ -485,6 +485,42 @@ class PreprocessingPlanner:
                     "missing_count": spec.missing_count,
                 },
             )
+        special = self._onehot_guard_or_native(spec, profile, impute_step, impute_reason,
+                                               binary=binary, forced=forced)
+        if special is not None:
+            return special
+        return FeatureDecision(
+            feature=spec.name,
+            role=spec.role,
+            action=FeatureAction.INCLUDE,
+            reason_code="binary_categorical" if binary else "nominal_feature",
+            reason=(
+                f"Included because {spec.name!r} is a "
+                + ("two-valued label" if binary else "label with no inherent order")
+                + f" with {spec.cardinality} distinct values; {impute_reason}, then "
+                "one-hot encoding, which leaves an unseen category as all zeros "
+                "rather than failing."
+            ),
+            steps=(impute_step, STEP_ONEHOT),
+            requires_review=self._flagged(spec, forced),
+            details={
+                "cardinality": spec.cardinality,
+                "sparse_output": profile.supports_sparse_input,
+                "missing_count": spec.missing_count,
+            },
+        )
+
+    def _onehot_guard_or_native(
+        self,
+        spec: FeatureSpec,
+        profile: PreprocessingProfile,
+        impute_step: str,
+        impute_reason: str,
+        *,
+        binary: bool,
+        forced: bool,
+    ) -> FeatureDecision | None:
+        """The one-hot explosion guard (D-153) and the native-category codes (D-146)."""
         if (
             spec.cardinality > ONEHOT_COLUMN_LIMIT
             and not binary
@@ -521,26 +557,7 @@ class PreprocessingPlanner:
                     "missing_count": spec.missing_count,
                 },
             )
-        return FeatureDecision(
-            feature=spec.name,
-            role=spec.role,
-            action=FeatureAction.INCLUDE,
-            reason_code="binary_categorical" if binary else "nominal_feature",
-            reason=(
-                f"Included because {spec.name!r} is a "
-                + ("two-valued label" if binary else "label with no inherent order")
-                + f" with {spec.cardinality} distinct values; {impute_reason}, then "
-                "one-hot encoding, which leaves an unseen category as all zeros "
-                "rather than failing."
-            ),
-            steps=(impute_step, STEP_ONEHOT),
-            requires_review=self._flagged(spec, forced),
-            details={
-                "cardinality": spec.cardinality,
-                "sparse_output": profile.supports_sparse_input,
-                "missing_count": spec.missing_count,
-            },
-        )
+        return None
 
     def _ordinal(
         self, spec: FeatureSpec, sentinel: str, forced: bool = False
