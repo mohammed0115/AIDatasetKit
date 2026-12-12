@@ -105,6 +105,9 @@ class _BoostingAdapter(BaseEstimator):
         """The matrix in the form the backend takes (a frame when categories are coded)."""
         return X
 
+    def _learn_categories(self, X: np.ndarray) -> None:
+        """Remember the category codes of the fitted rows (XGBoost only)."""
+
     def _fit_backend(
         self, model: Any, X: Any, y: np.ndarray, weight: Any, X_val: Any, y_val: Any
     ) -> None:  # pragma: no cover - abstract
@@ -113,21 +116,37 @@ class _BoostingAdapter(BaseEstimator):
     # --- shared ------------------------------------------------------- #
 
     def _split(self, y: np.ndarray) -> tuple[np.ndarray, np.ndarray | None]:
+        """Inner train / validation positions for early stopping (training rows only).
+
+        A class with fewer than 2 rows keeps every row in the inner-train part:
+        held out, the backend would never see it, and XGBoost/LightGBM would
+        return fewer probability columns than classes while CatBoost refuses
+        (Gate 8 W13, D1). Stratified on the other classes when each has 2+ rows.
+        """
         positions = np.arange(y.shape[0])
         if not self.early_stopping_rounds:
             return positions, None
         from sklearn.model_selection import train_test_split
 
-        stratify = None
+        pool, kept, stratify = positions, positions[:0], None
         if self._classification:
-            counts = np.unique(y, return_counts=True)[1]
-            if int(np.min(counts)) >= 2:
-                stratify = y
-        train, held = train_test_split(
-            positions, test_size=self.validation_fraction, random_state=self.random_state,
-            shuffle=True, stratify=stratify,
-        )
-        return np.sort(train), np.sort(held)
+            labels, counts = np.unique(y, return_counts=True)
+            rare = np.isin(y, labels[counts < 2])
+            pool, kept = positions[~rare], positions[rare]
+            if pool.size < 2:
+                return positions, None
+            stratify = y[pool]
+        try:
+            train, held = train_test_split(
+                pool, test_size=self.validation_fraction, random_state=self.random_state,
+                shuffle=True, stratify=stratify,
+            )
+        except ValueError:  # too few held-out rows to hold every class: unstratified
+            train, held = train_test_split(
+                pool, test_size=self.validation_fraction, random_state=self.random_state,
+                shuffle=True,
+            )
+        return np.sort(np.concatenate([train, kept])), np.sort(held)
 
     def fit(self, X: Any, y: Any, sample_weight: Any = None) -> Any:
         """Fit on ``X``/``y``; early stopping (if set) on an inner split of these rows."""
@@ -137,6 +156,7 @@ class _BoostingAdapter(BaseEstimator):
             self.classes_, target = np.unique(target, return_inverse=True)
         else:
             target = target.astype("float64")
+        self._learn_categories(matrix)
         train, held = self._split(target)
         weight = None if sample_weight is None else np.asarray(sample_weight)[train]
         model = self._make()
@@ -175,9 +195,19 @@ class _ClassifierAdapter(ClassifierMixin, _BoostingAdapter):
     def predict_proba(self, X: Any) -> np.ndarray:
         """Class probabilities, one column per class in ``classes_``."""
         with _quiet_backend():
-            return np.asarray(
+            raw = np.asarray(
                 self.model_.predict_proba(self._frame(_dense(X))), dtype="float64"
             )
+        # Always one column per class in ``classes_``, in that order, even if
+        # the backend saw fewer classes (a class it never saw gets 0).
+        seen = np.asarray(getattr(self.model_, "classes_", np.arange(raw.shape[1])))
+        if raw.shape[1] == len(self.classes_) and np.array_equal(
+            seen.astype(int), np.arange(len(self.classes_))
+        ):
+            return raw
+        out = np.zeros((raw.shape[0], len(self.classes_)), dtype="float64")
+        out[:, seen.astype(int)] = raw
+        return out
 
 
 class _RegressorAdapter(RegressorMixin, _BoostingAdapter):
@@ -230,8 +260,23 @@ class _XGBoostMixin:
         frame = pd.DataFrame(X, columns=[f"f{i}" for i in range(X.shape[1])])
         for index in self.categorical_feature_indices:
             column = f"f{index}"
-            frame[column] = pd.Categorical(frame[column].astype("int64"))
+            # The categories are the codes of the fitted rows, fixed: a subset
+            # keeps the same coding, and an unseen code or -1 (unknown) is
+            # missing instead of an error (Gate 8 W13, N3b).
+            values = frame[column].to_numpy(dtype="float64")
+            known = np.isin(values, self.category_codes_[index])
+            as_int = pd.array(np.where(known, values, 0).astype("int64"), dtype="Int64")
+            as_int[~known] = pd.NA
+            frame[column] = pd.Categorical(as_int, categories=self.category_codes_[index])
         return frame
+
+    def _learn_categories(self: Any, X: np.ndarray) -> None:
+        codes = {}
+        for index in self.categorical_feature_indices:
+            values = X[:, index]
+            values = values[np.isfinite(values) & (values >= 0)]
+            codes[index] = np.unique(values).astype("int64")
+        self.category_codes_ = codes
 
     def _fit_backend(self: Any, model: Any, X: Any, y: Any, weight: Any, X_val: Any,
                      y_val: Any) -> None:

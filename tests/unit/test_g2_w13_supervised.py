@@ -457,3 +457,63 @@ class TestNativeCategoricalPlan:
 
         assert PreprocessingProfile(True, True, False).key == "scaling=1,sparse=1,native_nan=0"
         assert "native_categorical" not in PreprocessingProfile(True, True, False).to_dict()
+
+
+_ADAPTERS = [
+    ("xgboost", "XGBoostClassifierAdapter"),
+    ("lightgbm", "LightGBMClassifierAdapter"),
+    ("catboost", "CatBoostClassifierAdapter"),
+]
+
+
+@pytest.mark.optional_backend
+@pytest.mark.filterwarnings("ignore:X does not have valid feature names:UserWarning")
+class TestGate8BoostingEdges:
+    """Gate 8 W13: D1 (a singleton class under early stopping) and N3b (XGBoost codes)."""
+
+    @pytest.mark.parametrize("package, adapter", _ADAPTERS)
+    def test_a_singleton_class_stays_in_the_inner_training_part(self, package, adapter):
+        pytest.importorskip(package)
+        from aidatasetkit.models import _boosting
+
+        rng = np.random.RandomState(1)
+        X = rng.normal(size=(60, 3))
+        y = np.array(["a"] * 30 + ["b"] * 29 + ["c"])
+        for seed in range(5):
+            model = getattr(_boosting, adapter)(early_stopping_rounds=5, n_estimators=20,
+                                                random_state=seed).fit(X, y)
+            proba = model.predict_proba(X)
+            assert proba.shape == (60, 3)
+            np.testing.assert_allclose(proba.sum(axis=1), 1.0, rtol=1e-5)
+            assert model.inner_validation_rows_ > 0
+
+    def test_probabilities_are_reindexed_to_every_class(self):
+        from aidatasetkit.models._boosting import XGBoostClassifierAdapter
+
+        class TwoOfThree:
+            classes_ = np.array([0, 2])
+
+            def predict_proba(self, X):
+                return np.tile([0.25, 0.75], (len(X), 1))
+
+        adapter = XGBoostClassifierAdapter()
+        adapter.classes_ = np.array(["a", "b", "c"])
+        adapter.model_ = TwoOfThree()
+        np.testing.assert_allclose(adapter.predict_proba(np.zeros((2, 1))),
+                                   [[0.25, 0.0, 0.75]] * 2)
+
+    def test_xgboost_codes_are_fixed_at_fit_and_unseen_codes_are_missing(self):
+        pytest.importorskip("xgboost")
+        from aidatasetkit.models._boosting import XGBoostClassifierAdapter
+
+        rng = np.random.default_rng(1)
+        code = rng.integers(0, 6, 2000).astype(float)
+        X = np.c_[code, rng.normal(size=2000)]
+        y = np.isin(code, [1, 4]).astype(int)
+        model = XGBoostClassifierAdapter(categorical_feature_indices=(0,),
+                                         n_estimators=30).fit(X, y)
+        subset = np.isin(code, [4, 5])
+        np.testing.assert_allclose(model.predict_proba(X[subset]),
+                                   model.predict_proba(X)[subset])
+        unseen = np.c_[[-1.0, 9.0], [0.0, 0.0]]
+        assert model.predict_proba(unseen).shape == (2, 2)
