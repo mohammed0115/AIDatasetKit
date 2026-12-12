@@ -28,6 +28,7 @@ Contents
    - [4.15 What real data taught the library](#415-what-real-data-taught-the-library-generation-ii-w10)
    - [4.16 More real-data findings, closed in W11](#416-more-real-data-findings-closed-in-w11-generation-ii)
    - [4.17 The last real-data findings, closed in W12](#417-the-last-real-data-findings-closed-in-w12-generation-ii)
+   - [4.18 The full algorithm catalogue](#418-the-full-algorithm-catalogue-generation-ii-w13)
 5. [Errors, resource limits and timeouts](#5-errors-resource-limits-and-timeouts)
 6. [Important defaults and gotchas](#6-important-defaults-and-gotchas)
 7. [FAQ and where to find more](#7-faq-and-where-to-find-more)
@@ -2212,6 +2213,92 @@ the closest column name, never ignored.
 
 What is and is not calibrated for regression is written down in
 `docs/limitations.md` (D-143).
+
+### 4.18 The full algorithm catalogue (Generation II W13)
+
+Every model the registry knows, with what it is for. **Opt-in** models never
+join a default "compare all" run (that keeps earlier results and artifacts
+byte-identical, D-144); name them. Several models share an alias (`svm`, `xgboost`,
+`elastic_net`...): the task picks the canonical one.
+
+| Model (canonical name) | Task | Aliases | Default / opt-in | Extra | Notes |
+|---|---|---|---|---|---|
+| `logistic_regression` | classification | logistic, logreg | default | - | linear baseline |
+| `elastic_net_logistic_classifier` | classification | logistic_elastic_net, elastic_net | opt-in | - | saga, l1_ratio 0.5; `selected_features()` (D-147) |
+| `svc_classifier` | classification | svc, svm | opt-in | - | RBF SVC, probabilities from `CalibratedClassifierCV` (sigmoid, 3 folds), refused above 50,000 rows (D-145) |
+| `linear_svc_classifier` | classification | linear_svc | opt-in | - | calibrated LinearSVC, for large or sparse tables |
+| `gaussian_nb` | classification | gnb | default | - | |
+| `knn_classifier` | classification | knn | default | - | |
+| `decision_tree_classifier` | classification | decision_tree | default | - | |
+| `random_forest_classifier` | classification | random_forest | default | - | |
+| `extra_trees_classifier` | classification | extra_trees | default | - | |
+| `gradient_boosting_classifier` | classification | gradient_boosting | default | - | |
+| `hist_gradient_boosting_classifier` | classification | hist_gradient_boosting | default | - | tuning advice when far below a linear model (D-155) |
+| `xgboost_classifier` | classification | xgboost, xgb | opt-in | boosting | hist trees; native categories only when declared (D-146) |
+| `lightgbm_classifier` | classification | lightgbm, lgbm | opt-in | boosting | deterministic mode |
+| `catboost_classifier` | classification | catboost | opt-in | boosting | categorical columns passed natively; writes no files (D-146) |
+| `mlp_torch_classifier` | classification | mlp_torch | opt-in | deep | W7 runtime |
+| `dummy_classifier` | classification | dummy, baseline | default | - | baseline |
+| `linear_regression` | regression | - | default | - | |
+| `ridge_regression` | regression | ridge | default | - | |
+| `elastic_net_regressor` | regression | elastic_net, elasticnet | opt-in | - | alpha 1, l1_ratio 0.5; `selected_features()` |
+| `lasso_regressor` | regression | lasso | opt-in | - | `selected_features()` |
+| `svr_regressor` | regression | svr, svm | opt-in | - | RBF SVR, 50,000-row limit |
+| `knn_regressor` | regression | knn | default | - | |
+| `decision_tree_regressor` | regression | decision_tree | default | - | |
+| `random_forest_regressor` | regression | random_forest | default | - | |
+| `extra_trees_regressor` | regression | extra_trees | default | - | |
+| `gradient_boosting_regressor` | regression | gradient_boosting | default | - | |
+| `hist_gradient_boosting_regressor` | regression | hist_gradient_boosting | default | - | |
+| `xgboost_regressor` | regression | xgboost, xgb | opt-in | boosting | |
+| `lightgbm_regressor` | regression | lightgbm, lgbm | opt-in | boosting | |
+| `catboost_regressor` | regression | catboost | opt-in | boosting | |
+| `mlp_torch_regressor` | regression | mlp_torch | opt-in | deep | |
+| `dummy_regressor` | regression | dummy, baseline | default | - | |
+| `kmeans_clustering` | clustering | kmeans | default | - | |
+| `minibatch_kmeans_clustering` | clustering | minibatch_kmeans | default | - | |
+| `gaussian_mixture_clustering` | clustering | gaussian_mixture, gmm | opt-in | - | component count by BIC over 2..8, soft assignments (D-148) |
+| `agglomerative_clustering` | clustering | agglomerative, hierarchical | default | - | |
+| `birch_clustering` | clustering | birch | default | - | |
+| `dbscan_clustering` | clustering | dbscan | default | - | |
+| `optics_clustering` | clustering | optics | default | - | |
+
+Outside the registry (W13):
+
+| Tool | Module | Extra | What it gives |
+|---|---|---|---|
+| `pca(frame)` | `aidatasetkit.decomposition` | - | variance curve, components for 90% / 95%, `transform` |
+| `ica(frame, n_components=k)` | `aidatasetkit.decomposition` | - | independent components (FastICA) |
+| `tsne_embedding(frame)` | `aidatasetkit.decomposition` | - | 2-D map for **viewing only**: no `transform`, never a feature, at most 20,000 rows |
+| `umap_embedding(frame)` | `aidatasetkit.decomposition` | embedding | 2-D map with `transform` |
+| `plot_embedding(result, labels=...)` | `aidatasetkit.decomposition` | viz | scatter through the chart layer |
+| `PreprocessingConfig(decomposition="pca"/"ica"/"umap", n_components=...)` | preprocessing | (umap: embedding) | the reduction is fitted on each training fold, after imputation and scaling (D-149) |
+| `detect_anomalies(frame, method="isolation_forest"/"autoencoder")` | `aidatasetkit.anomaly` | (autoencoder: deep) | score per row, flagged rows, the columns that stand out (D-150, D-151) |
+| `AIDataFacade.check_quality(anomaly_scan=True)` | facade | - | adds an info finding `possible_anomalous_rows` asking for review; off by default |
+
+```python
+from aidatasetkit.anomaly import detect_anomalies
+from aidatasetkit.decomposition import pca
+from aidatasetkit.preprocessing import PreprocessingConfig
+from aidatasetkit.validation import cross_validate, tuning_advice
+
+curve = pca(frame.drop(columns=["label"]))
+print(curve.n_components_95)                       # how many components carry 95%
+result = cross_validate(frame, target="label", model="svc",
+                        preprocessing_config=PreprocessingConfig(decomposition="pca",
+                                                                 n_components=0.95),
+                        n_jobs=4)                  # folds in parallel, same numbers (D-152)
+odd = detect_anomalies(frame.drop(columns=["label"]), contamination=0.01)
+odd.flagged_frame(frame).head()                    # score and top columns per row
+```
+
+Also new in W13: `fit_forecast` and `rolling_backtest` accept
+`frequency="hour"` and `"minute"` (usual periods 24 and 60; pass
+`seasonal_period=168` for a weekly cycle in hourly data), with a limit of
+600,000 observations for sub-daily series (D-154); `high_cardinality_policy=
+"onehot"` refuses a column that would add more than 500 columns and suggests
+`"frequency"` (D-153); numbers written with thousands separators (`400,000`)
+are reported by `possible_numeric_with_markup` (D-156).
 
 ## 5. Errors, resource limits and timeouts
 

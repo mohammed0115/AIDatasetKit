@@ -1512,7 +1512,65 @@ property prices and UAE car prices) and what has not.
 - **Frequency encoding (D-142).** Two levels with the same share become the
   same number; no target or hashing encoding exists.
 - **Still open after W12:** 05-T2 (sub-daily forecasting), 02-F4 (a
-  scikit-learn behaviour), 06-H6 and 13-D6 (performance).
+  scikit-learn behaviour), 06-H6 and 13-D6 (performance). All four are
+  addressed in W13 (below); 06-H6 only partly.
+
+## Algorithms added in Gen II W13 (D-144..D-156)
+
+- **Opt-in only (D-144).** The new models are never part of a default
+  comparison; you name them.
+- **SVM (D-145).** Kernel SVC and SVR refuse more than 50,000 training rows
+  (quadratic cost); use `linear_svc` or raise `max_rows` knowingly. The
+  calibrated probabilities come from 3 inner folds, so a class needs at least
+  3 rows in every training fold. No `NaN` support: the planner imputes.
+- **Boosting (D-146).** Defaults (100 trees, learning rate 0.1) are not tuned;
+  early stopping is off unless `early_stopping_rounds` is set, and then it
+  spends `validation_fraction` of the training fold. Only CatBoost declares
+  native categories; XGBoost and LightGBM use one-hot. LightGBM in
+  deterministic mode with `n_jobs=1` is slower than its default. Results match
+  the upstream library at the same seed and version only. A saved boosting
+  model holds the third-party booster, which skops cannot vouch for:
+  `load_model` refuses it until you pass `trusted=` with the listed types.
+- **Sparse linear (D-147).** `selected_features` reads coefficients of the
+  *encoded* features (one-hot levels, scaled columns), not raw columns; with
+  correlated inputs lasso keeps one of a group arbitrarily.
+- **Gaussian mixture (D-148).** BIC is searched over 2..8 components only;
+  a single cluster is never proposed. Full covariances need more rows than
+  features per component; on wide data use `covariance_type="diag"`. A
+  choice on the largest count searched is noted in `selection_note_`
+  (experiment 15: 8 of 2..8 on heavy-tailed sales, where the extra
+  components describe the tail, not customer groups).
+- **Decomposition (D-149).** Numeric columns only (text columns are skipped
+  and listed); missing values are median-filled. ICA needs non-Gaussian
+  sources and may not converge on Gaussian or one-hot data (a warning, then
+  an error under `-W error`). t-SNE is for viewing only (no `transform`, at
+  most 20,000 rows, inter-cluster distances meaningless) and is refused as a
+  preprocessing step. UMAP output depends on the umap-learn and numba
+  versions; it is reproducible only with `n_jobs=1` (the default here).
+- **Anomalies (D-150, D-151).** Numeric columns only; an anomaly score says a
+  row is unusual, not wrong. Numeric codes (postal codes, IDs) are scored
+  like measurements; pass `columns=` (experiment 15). `contamination="auto"` uses scikit-learn's
+  offset for Isolation Forest and median + 3 MAD for the autoencoder; neither
+  is calibrated to a business rate. The contributing columns are a
+  standardised-distance heuristic (Isolation Forest) or per-column
+  reconstruction error (autoencoder), not an attribution method. The
+  autoencoder is trained on all rows, anomalies included.
+- **Cross-validation speed (06-H6, D-152).** Target was 1.3x bare
+  scikit-learn on 10k x 561; measured 9.1x after the fixes (bare 8.6 s, kit
+  78 s). The remaining time is per-fold profiling, quality inspection and the
+  leakage scan on each training fold, which the training-rows-only contract
+  requires; not removed. `n_jobs` helps by the number of cores, with one
+  process (and one copy of the frame) per worker.
+- **One-hot limit (D-153).** 500 levels per column, fixed; the total width
+  over several columns is not limited.
+- **Sub-daily forecasting (D-154).** Hour and minute only (no seconds); a
+  missing slot is refused, not filled; ETS/ARIMA on 600,000 points is slow,
+  so resample first where you can. One seasonal period per model.
+- **Tuning advice (D-155).** Compares ROC-AUC with linear classifiers only;
+  regression gaps get no advice.
+- **Thousands separators (D-156).** Comma grouping only (`1,234`); `1.234`
+  and `1 234` are not recognised; USDA codes such as `(D)` and `(NA)` count as
+  other text, not as missing markers.
 
 ## Not implemented
 
