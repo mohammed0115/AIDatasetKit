@@ -6,6 +6,22 @@ Versions before `1.0` may change public interfaces and the artifact schema; see
 
 ## Unreleased
 
+### Generation II W12, batch B: friction (D-134..D-138)
+
+**Added**
+
+- `print(cross_validate(...))` shows mean +/- std per metric, the baseline,
+  the strategy and the fold count (01-F1, D-134).
+- `permutation_importance(frame, "model", target=...)`: fits on one held-out
+  split, like `cross_validate` takes a frame (01-F2, D-135).
+- `profile_segments(frame, labels)` with an aligned array or Series of
+  cluster labels (10-K5, D-136).
+- Input-limit refusals give the measured size, the CLI option and the
+  `IngestionLimits` parameter to raise the limit (02-F5, 06-H5, 07-S5, D-137).
+- Opt-in `KitConfig(reveal_category_labels=True)` / `--reveal-labels`: short
+  labels of low-cardinality columns in clear text in the findings (09-Q6,
+  10-K6, D-138). Default unchanged.
+
 ### Generation II W12, batch A: noise and consistency (D-127..D-133)
 
 **Changed**

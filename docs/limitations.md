@@ -1440,6 +1440,14 @@ Status: implemented, **not certified** (independent review pending).
   cities) still count as drift, and like-for-like comparisons (same season, per
   city) are left to the caller.
 
+- **Friction fixes (D-134..D-137).** `permutation_importance(frame, model)`
+  uses one split and registered model names only; `profile_segments(frame,
+  labels)` aligns labels by position, not by index. Limit refusals suggest a
+  value only for the file size.
+- **Clear-text labels (D-138).** Opt-in only. The rule (<= 50 levels, <= 40
+  characters, not id-like) cannot tell a public category from a rare, personal
+  one (a small town in a 30-level column); the person who turns it on decides.
+
 ## Not implemented
 
 **Text dataset checks (requested, not built).** A downstream consumer asked for
