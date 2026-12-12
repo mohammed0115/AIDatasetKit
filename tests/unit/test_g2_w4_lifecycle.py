@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import warnings
 from pathlib import Path
 
@@ -163,6 +164,14 @@ def test_the_manifest_records_what_the_model_is_and_never_a_row(
         "sha256": hashlib.sha256(model_bytes).hexdigest(), "bytes": len(model_bytes),
     }
     text = (tmp_path / "m" / MANIFEST_FILE).read_text(encoding="utf-8")
+    # The two hex digests are checked above, so they are removed before the
+    # row scan: the model file's sha256 changes with every save (the skops zip
+    # stores entry times), and a fresh hex digest holds an id such as
+    # "c0123" by chance about 1% of the time (Windows CI, W13). Every other
+    # character of the manifest is still scanned for every training id.
+    for digest in (data["files"][MODEL_FILE]["sha256"], data["preprocessing"]["plan_fingerprint"]):
+        assert re.fullmatch(r"[0-9a-f]{32}|[0-9a-f]{64}", digest)
+        text = text.replace(digest, "")
     assert not any(customer in text for customer in frame["customer"].iloc[:160])
     assert sorted(p.name for p in (tmp_path / "m").iterdir()) == sorted(
         [CARD_FILE, MANIFEST_FILE, MODEL_FILE]
