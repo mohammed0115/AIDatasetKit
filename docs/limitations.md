@@ -1484,10 +1484,13 @@ property prices and UAE car prices) and what has not.
 - **Drift severity (D-133).** The PSI bands are a convention; applying them to
   the median is this library's rule. Composition columns (the set of reporting
   cities) still count as drift, and like-for-like comparisons (same season, per
-  city) are left to the caller.
+  city) are left to the caller. Without `feature_importance`, every column
+  counts equally, so one very important column far out is only `medium`; the
+  `major_share` boundary (0.5) is a stated rule, not a measured one.
 
 - **Friction fixes (D-134..D-137).** `permutation_importance(frame, model)`
-  uses one split and registered model names only; `profile_segments(frame,
+  uses one fold of the `cross_validate` plan (groups and time order kept) and
+  registered model names only; `profile_segments(frame,
   labels)` aligns labels by position, not by index. Limit refusals suggest a
   value only for the file size.
 - **Clear-text labels (D-138).** Opt-in only. The rule (<= 50 levels, <= 40
@@ -1496,11 +1499,16 @@ property prices and UAE car prices) and what has not.
 
 - **Markup in numbers (D-139).** Ranges, footnote/unit suffixes and dash
   placeholders only; prefixes (`$100`), fractions and mixed units in one column
-  are not recognised, and nothing is converted.
-- **Sum coverage (D-140).** Rows are counted per period over all groups; an
-  uneven group inside an even period is not seen.
+  are not recognised, and nothing is converted. A dash range without spaces
+  whose values all have one digit shape (`45-47`) is read as a code, not a
+  range; columns that parse as dates are skipped.
+- **Sum coverage (D-140).** Only for a regular series (cadence detected or
+  declared); an irregular sensor with gaps is treated as event data and gets
+  no warning. A gap that spans two periods is counted in the later one.
 - **Declared availability (D-141).** Only what the user declares; a
   post-outcome column nobody declares is caught only if a statistic sees it.
+  On the facade, a session declaration is applied to another frame only for
+  the columns that frame has.
 - **Frequency encoding (D-142).** Two levels with the same share become the
   same number; no target or hashing encoding exists.
 - **Still open after W12:** 05-T2 (sub-daily forecasting), 02-F4 (a
