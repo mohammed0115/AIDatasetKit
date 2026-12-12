@@ -584,7 +584,8 @@ def check_numeric_with_markup(
 
     On the first 1000 non-missing values: a value is a plain number, a range
     (``1915 - 2055``, ``10 to 12``), a number with a footnote or unit suffix
-    (``250*``, ``120 hp``, ``8.5 L``), a placeholder (``-``, ``?`` or a
+    (``250*``, ``120 hp``, ``8.5 L``), a number with thousands separators
+    (``400,000``; W13), a placeholder (``-``, ``?`` or a
     configured missing-value marker), or other text. The column is reported
     when numbers with or without markup make up at least 90% of the values
     that are not placeholders and ranges or suffixes at least 2%. The finding
@@ -607,7 +608,10 @@ def check_numeric_with_markup(
         plain = values.str.match(_PLAIN)
         ranged = ~plain & _ranges(values, plain)
         suffixed = ~plain & ~ranged & values.str.match(_SUFFIX)
-        marked = int(ranged.sum() + suffixed.sum())
+        # Thousands separators ("400,000") parse as plain numbers here but not
+        # in a numeric cast, so they count as markup too (W13 experiment 14).
+        grouped = plain & values.str.contains(",", regex=False)
+        marked = int(ranged.sum() + suffixed.sum() + grouped.sum())
         numeric = int(plain.sum()) + marked
         if numeric < _MARKUP_NUMERIC_SHARE * len(values) or marked < max(
             1, _MARKUP_MIN_SHARE * len(values)
@@ -615,7 +619,8 @@ def check_numeric_with_markup(
             continue
         total = len(sample)
         shares = {
-            "plain_number": int(plain.sum()) / total,
+            "plain_number": int((plain & ~grouped).sum()) / total,
+            "thousands_separated": int(grouped.sum()) / total,
             "range": int(ranged.sum()) / total,
             "number_with_suffix": int(suffixed.sum()) / total,
             "placeholder": int(placeholder.sum()) / total,
@@ -632,6 +637,12 @@ def check_numeric_with_markup(
                 "suffixes: strip the footnote mark or unit after checking that every "
                 "value uses the same unit"
             )
+        if grouped.any():
+            steps.append(
+                "thousands separators: remove ',' before a numeric cast (for a CSV, "
+                "read it with thousands=','), after checking that ',' is never the "
+                "decimal mark"
+            )
         if placeholder.any():
             steps.append("placeholders: read '-' and '?' as missing")
         issues.append(QualityIssue(
@@ -641,7 +652,8 @@ def check_numeric_with_markup(
             message=(
                 f"Column {column!r} holds numbers written as text with markup: of "
                 f"{total} inspected value(s), {shares['plain_number']:.0%} are plain "
-                f"numbers, {shares['range']:.0%} ranges, "
+                f"numbers, {shares['thousands_separated']:.0%} written with thousands "
+                f"separators, {shares['range']:.0%} ranges, "
                 f"{shares['number_with_suffix']:.0%} numbers with a suffix and "
                 f"{shares['placeholder']:.0%} placeholders. It is read as text "
                 "(a category) until it is cleaned."

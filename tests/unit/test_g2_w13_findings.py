@@ -208,3 +208,20 @@ class TestOneHotExplosionGuard:
         assert "frequency_encoding" in frequency.decision_for("code").steps
         forced = self._plan(frame, high_cardinality_policy="onehot", force_include=("code",))
         assert "onehot_encoding" in forced.decision_for("code").steps
+
+
+class TestThousandsSeparatedNumbers:
+    """Experiment 14 (D-156): "400,000" got no numeric hint at all."""
+
+    def test_reported_with_the_cleaning_step(self):
+        from aidatasetkit.profiling import DataProfiler, DataQualityInspector
+
+        frame = pd.DataFrame({
+            "value": [f"{n:,}" for n in range(1_000, 41_000, 1_000)] + ["(D)"],
+            "year": range(41),
+        })
+        report = DataQualityInspector().inspect(frame, profile=DataProfiler().profile(frame))
+        issue = next(i for i in report.issues if i.code == "possible_numeric_with_markup")
+        assert issue.column == "value"
+        assert issue.details["pattern_shares"]["thousands_separated"] > 0.9
+        assert "thousands=','" in issue.recommendation
