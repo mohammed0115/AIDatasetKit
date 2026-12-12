@@ -29,6 +29,7 @@ is the best model" is a claim about the world, and nothing here measured that.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from collections.abc import Mapping
 from typing import Any
 
 import pandas as pd
@@ -125,6 +126,50 @@ class ModelOutcome:
             "failure_reason": self.failure_reason,
             "failure_type": self.failure_type,
         }
+
+
+#: Gap in ROC-AUC below a linear model above which boosting gets tuning advice
+#: (W13, 02-F4, D-155).
+BOOSTING_GAP = 0.1
+
+_BOOSTERS = ("hist_gradient_boosting_classifier", "gradient_boosting_classifier")
+_LINEAR = (
+    "logistic_regression", "elastic_net_logistic_classifier", "linear_svc_classifier",
+)
+
+
+def boosting_tuning_advice(roc_auc: Mapping[str, float | None]) -> tuple[str, ...]:
+    """Advice when a gradient-boosting model trails a linear one by more than 0.1 AUC.
+
+    Advice only (W13, 02-F4, D-155): nothing is tuned. At their defaults the
+    boosting models can lose badly on extreme class imbalance or tiny positive
+    counts -- experiment 02 measured 0.774 against 0.968 -- and the usual cause
+    is the default learning rate, leaf count and an unweighted loss, not the
+    data. ``optimize()`` searches them inside cross-validation.
+
+    Args:
+        roc_auc: ROC-AUC by canonical model name (``None`` when unavailable).
+
+    Returns:
+        One sentence per boosting model that trails the best linear model.
+    """
+    linear = [(name, v) for name, v in roc_auc.items() if name in _LINEAR and v is not None]
+    if not linear:
+        return ()
+    best_name, best = max(linear, key=lambda item: item[1])
+    advice = []
+    for name in _BOOSTERS:
+        value = roc_auc.get(name)
+        if value is not None and best - value > BOOSTING_GAP:
+            advice.append(
+                f"{name} scored ROC-AUC {value:.3f}, {best - value:.3f} below {best_name} "
+                f"({best:.3f}). Boosting at its defaults often trails on strong class "
+                "imbalance; before dropping it, tune learning_rate, max_leaf_nodes and "
+                "class_weight with optimize() (e.g. learning_rate 0.01-0.3, "
+                "max_leaf_nodes 7-63, class_weight='balanced'). This is advice; nothing "
+                "was changed."
+            )
+    return tuple(advice)
 
 
 @dataclass(frozen=True, slots=True)
@@ -260,12 +305,29 @@ class ComparisonResult:
         rows += [row_for(outcome, None, "failed") for outcome in self.failed]
         return pd.DataFrame(rows)
 
+    @property
+    def next_steps(self) -> tuple[str, ...]:
+        """Advice derived from the scores; today only the boosting-tuning advice (D-155)."""
+        scores = {
+            outcome.model_name: outcome.ranking_value("roc_auc") for outcome in self.outcomes
+        }
+        return boosting_tuning_advice(scores)
+
     def to_dict(self) -> dict[str, Any]:
         """Return a JSON-serialisable mapping of the whole run.
 
         Carries no data rows, no estimator, and no timing -- timing is
         observational and would make two identical runs compare unequal.
+        ``next_steps`` is present only when there is advice (W13), so a record
+        without any is unchanged.
         """
+        record = self._record()
+        steps = self.next_steps
+        if steps:
+            record["next_steps"] = list(steps)
+        return record
+
+    def _record(self) -> dict[str, Any]:
         return {
             "task_type": self.task_type.value,
             "target_name": self.target_name,

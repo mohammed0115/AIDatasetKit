@@ -67,7 +67,9 @@ from aidatasetkit.validation.types import (
     Strategy,
 )
 
-__all__ = ["baseline_for", "cross_validate", "plan_validation", "resolve_target_profile"]
+__all__ = [
+    "baseline_for", "cross_validate", "plan_validation", "resolve_target_profile", "tuning_advice",
+]
 
 _DEFAULT_SPLITS = 5
 
@@ -90,6 +92,7 @@ def cross_validate(
     preprocessing_config: PreprocessingConfig | None = None,
     class_weight: ClassWeightSpec | None = None,
     available_after_outcome: Sequence[str] | None = None,
+    n_jobs: int | None = None,
 ) -> CrossValidationResult:
     """Estimate how one model performs on unseen rows, fold by fold.
 
@@ -127,6 +130,11 @@ def cross_validate(
             outcome (a refund date, a final status). They are left out of every
             fold's inputs and a caveat names them (D-141). Only you can know
             when a value becomes available; no name heuristic adds to the list.
+        n_jobs: Folds fitted in parallel worker processes (joblib); ``None`` or
+            1 (default) runs them one after the other, -1 uses every core. Each
+            fold is fitted from its own rows and seed, so the result is
+            identical whatever ``n_jobs`` is (W13, 06-H6, D-152); only the time
+            and the memory (one copy of the frame per worker) change.
 
     Returns:
         A :class:`~aidatasetkit.validation.types.CrossValidationResult`.
@@ -135,6 +143,7 @@ def cross_validate(
         CrossValidationError: If the strategy is invalid for this data; the
             message names the fact and the fix.
     """
+    _check_n_jobs(n_jobs)
     settings = config if config is not None else KitConfig()
     declared = declared_after_outcome(
         frame, target, available_after_outcome, (group_column, time_column)
@@ -156,7 +165,7 @@ def cross_validate(
         detected_group=group_column is None and plan.group_column is not None,
         extra_metrics=tuple(m for m in chosen if m in OPTIONAL_CLASSIFICATION_METRICS),
     )
-    folds = [run.fold(assignment) for assignment in plan.folds]
+    folds = _run_folds(run, plan.folds, n_jobs)
     return _assemble(frame, target, profile, plan, folds, run, chosen, primary, settings,
                      declared)
 
@@ -368,6 +377,43 @@ class _FoldRunner:
             ),
             training=fitted,
         )
+
+
+def _check_n_jobs(n_jobs: Any) -> int:
+    if n_jobs is None:
+        return 1
+    if isinstance(n_jobs, bool) or not isinstance(n_jobs, int) or n_jobs == 0 or n_jobs < -1:
+        raise CrossValidationError(
+            f"n_jobs must be None, a positive whole number or -1 (every core), got {n_jobs!r}."
+        )
+    return n_jobs
+
+
+def _one_fold(run: _FoldRunner, assignment: FoldAssignment) -> tuple[FoldOutcome, Any, str]:
+    outcome = run.fold(assignment)
+    return outcome, run.quality_reports[-1], run.model_name
+
+
+def _run_folds(
+    run: _FoldRunner, assignments: Sequence[FoldAssignment], n_jobs: int | None
+) -> list[FoldOutcome]:
+    """Fit every fold, in order or in parallel worker processes (W13, D-152).
+
+    In parallel, each worker gets its own copy of the runner, so what a fold
+    records on it (the quality report, the model name) is sent back and set
+    here in fold order: the result is the one a sequential run produces.
+    """
+    workers = _check_n_jobs(n_jobs)
+    if workers == 1 or len(assignments) < 2:
+        return [run.fold(assignment) for assignment in assignments]
+    from joblib import Parallel, delayed
+
+    done = Parallel(n_jobs=workers, backend="loky")(
+        delayed(_one_fold)(run, assignment) for assignment in assignments
+    )
+    run.quality_reports.extend(report for _, report, _ in done)
+    run.model_name = done[-1][2]
+    return [outcome for outcome, _, _ in done]
 
 
 def _values(report: EvaluationReport) -> dict[str, float | None]:
@@ -586,3 +632,24 @@ def _unused_datetime(frame: pd.DataFrame, target: str, plan: SplitPlan) -> tuple
         str(column) for column in frame.columns
         if column not in roles and pd.api.types.is_datetime64_any_dtype(frame[column])
     )
+
+
+def tuning_advice(results: Sequence[CrossValidationResult]) -> tuple[str, ...]:
+    """Boosting-tuning advice across several cross-validations (W13, 02-F4, D-155).
+
+    Reads each result's mean ROC-AUC (available when ``"roc_auc"`` was among
+    its metrics) and returns the advice of
+    :func:`aidatasetkit.training.comparison.boosting_tuning_advice`: a
+    gradient-boosting model more than 0.1 below the best linear model is told
+    to tune ``learning_rate``, ``max_leaf_nodes`` and ``class_weight`` with
+    ``optimize()``. Advice only.
+    """
+    from aidatasetkit.training.comparison import boosting_tuning_advice
+
+    scores: dict[str, float | None] = {}
+    for result in results:
+        try:
+            scores[result.model_name] = result.summary_for("roc_auc").mean
+        except (KeyError, ValueError, CrossValidationError):
+            scores[result.model_name] = None
+    return boosting_tuning_advice(scores)

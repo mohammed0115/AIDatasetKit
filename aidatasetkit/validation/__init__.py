@@ -34,7 +34,7 @@ Nothing below the facade may import this package (architecture test).
 """
 
 from aidatasetkit.validation.advisor import recommend_validation
-from aidatasetkit.validation.runner import cross_validate, plan_validation
+from aidatasetkit.validation.runner import cross_validate, plan_validation, tuning_advice
 from aidatasetkit.validation.types import (
     CROSS_VALIDATION_SCHEMA,
     RECOMMENDATION_SCHEMA,
@@ -62,4 +62,5 @@ __all__ = [
     "cross_validate",
     "plan_validation",
     "recommend_validation",
+    "tuning_advice",
 ]
