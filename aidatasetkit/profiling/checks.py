@@ -45,6 +45,7 @@ from aidatasetkit.profiling.hygiene import (
     check_duplicate_columns,
     check_implausible_years,
     check_mojibake,
+    check_numeric_with_markup,
     check_one_to_one_columns,
     check_possible_date_text,
     check_rare_levels,
@@ -88,6 +89,7 @@ __all__ = [
     "check_rare_levels",
     "check_url_and_free_text",
     "check_mojibake",
+    "check_numeric_with_markup",
 ]
 
 #: The contract every quality check follows.
@@ -2140,4 +2142,5 @@ DEFAULT_CHECKS: tuple[Check, ...] = (
     check_rare_levels,
     check_url_and_free_text,
     check_mojibake,
+    check_numeric_with_markup,
 )

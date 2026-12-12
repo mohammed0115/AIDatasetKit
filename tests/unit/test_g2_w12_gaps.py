@@ -501,3 +501,48 @@ def test_the_cli_flag_reaches_the_config(tmp_path, capsys) -> None:
     artifact = json.loads(read_current(out).text("audit.json"))
     assert artifact["config"]["settings"]["thresholds"]["reveal_category_labels"] is True
     assert "Severe" in json.dumps(artifact["findings"])
+
+
+# --------------------------------------------------------------------------- #
+# 13. Numbers written with markup (D-139): 13-D2
+# --------------------------------------------------------------------------- #
+
+
+def _cars(n: int = 400) -> pd.DataFrame:
+    rng = np.random.default_rng(SEED)
+    low = rng.integers(1000, 2000, n)
+    weight = [
+        f"{lo} - {lo + rng.integers(50, 300)}" if i % 3 == 0 else (
+            "-" if i % 10 == 1 else str(lo))
+        for i, lo in enumerate(low)
+    ]
+    speed = [f"{v}*" if i % 4 == 0 else f"{v}" for i, v in enumerate(rng.integers(150, 300, n))]
+    power = [f"{v} hp" for v in rng.integers(80, 500, n)]
+    names = [f"model {chr(65 + i % 26)}" for i in range(n)]
+    return pd.DataFrame(
+        {"Weight": weight, "Top speed": speed, "Power": power, "Name": names,
+         "price": rng.normal(size=n)}
+    )
+
+
+def test_ranges_suffixes_and_placeholders_are_reported_with_shares() -> None:
+    report = _issues(_cars(), target="price")
+    found = {i.column: i for i in report.by_code("possible_numeric_with_markup")}
+    assert set(found) == {"Weight", "Top speed", "Power"}
+    weight = found["Weight"].details["pattern_shares"]
+    assert weight["range"] > 0.3 and weight["placeholder"] > 0.05
+    assert "midpoint" in found["Weight"].recommendation
+    assert found["Power"].details["pattern_shares"]["number_with_suffix"] == 1.0
+    assert found["Top speed"].severity.value == "info" and found["Top speed"].requires_review
+
+
+def test_markup_is_never_converted() -> None:
+    frame = _cars()
+    before = frame.copy()
+    _issues(frame, target="price")
+    pd.testing.assert_frame_equal(frame, before)
+
+
+def test_plain_text_and_plain_numbers_are_not_markup() -> None:
+    frame = pd.DataFrame({"n": [str(v) for v in range(100)], "t": ["red", "blue"] * 50})
+    assert not _issues(frame).by_code("possible_numeric_with_markup")

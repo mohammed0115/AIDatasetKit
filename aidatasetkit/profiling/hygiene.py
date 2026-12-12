@@ -14,7 +14,10 @@ list[QualityIssue]``, reads the frame and never changes it:
   low-cardinality text column (10-K3);
 * :func:`check_url_and_free_text` -- URL and free-text columns named as such
   (13-D4); :func:`is_url_or_free_text` keeps them out of ``high_cardinality``;
-* :func:`check_mojibake` -- UTF-8 read as Latin-1 (``coupÃ©``) (13-D5).
+* :func:`check_mojibake` -- UTF-8 read as Latin-1 (``coupÃ©``) (13-D5);
+* :func:`check_numeric_with_markup` -- numbers written with ranges
+  (``1915 - 2055``), footnote or unit suffixes (``250*``, ``120 hp``) and ``-``
+  placeholders (13-D2, D-139), never converted.
 
 Values are never shown in the findings, only counts, so nothing here weakens
 the audit's redaction.
@@ -33,12 +36,14 @@ import pandas as pd
 
 from aidatasetkit.core.types import ColumnKind, QualityIssue, Severity
 from aidatasetkit.profiling.context import QualityContext
+from aidatasetkit.profiling.sentinels import marker_mask
 
 __all__ = [
     "check_complementary_columns",
     "check_duplicate_columns",
     "check_implausible_years",
     "check_mojibake",
+    "check_numeric_with_markup",
     "check_one_to_one_columns",
     "check_possible_date_text",
     "check_rare_levels",
@@ -495,5 +500,101 @@ def check_mojibake(frame: pd.DataFrame, context: QualityContext) -> list[Quality
             requires_review=True,
             affected_row_count=cells,
             affected_row_ratio=cells / rows if rows else 0.0,
+        ))
+    return issues
+
+
+# --------------------------------------------------------------------------- #
+# Numbers written with markup (D-139)
+# --------------------------------------------------------------------------- #
+
+_NUMBER = r"[+-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?"
+_PLAIN = re.compile(rf"^{_NUMBER}$")
+_RANGE = re.compile(rf"^{_NUMBER}\s*(?:-|–|—|~|to)\s*{_NUMBER}$", re.IGNORECASE)
+_SUFFIX = re.compile(
+    rf"^{_NUMBER}\s*(?:[*†]+|[A-Za-z%°/][A-Za-z0-9%°/. ]{{0,15}})$"
+)
+_DASHES = re.compile(r"^[-–—?]+$")
+
+#: Share of the inspected values that must be numbers, with or without markup.
+_MARKUP_NUMERIC_SHARE = 0.9
+
+#: Share of the inspected values that must carry a range or a suffix.
+_MARKUP_MIN_SHARE = 0.02
+
+
+def check_numeric_with_markup(
+    frame: pd.DataFrame, context: QualityContext
+) -> list[QualityIssue]:
+    """Report text columns of numbers written with ranges, suffixes or placeholders.
+
+    On the first 1000 non-missing values: a value is a plain number, a range
+    (``1915 - 2055``, ``10 to 12``), a number with a footnote or unit suffix
+    (``250*``, ``120 hp``, ``8.5 L``), a placeholder (``-``, ``?`` or a
+    configured missing-value marker), or other text. The column is reported
+    when numbers with or without markup make up at least 90% of the values
+    that are not placeholders and ranges or suffixes at least 2%. The finding
+    gives each pattern's share and the cleaning to apply; nothing is converted,
+    because the right reading of a range (midpoint, lower or upper bound) is a
+    decision about the data.
+    """
+    issues: list[QualityIssue] = []
+    markers = context.config.missing_value_markers
+    for column in _columns(frame, context):
+        sample = _text_sample(frame[column])
+        if sample is None or len(sample) < 8:
+            continue
+        placeholder = marker_mask(sample, markers) | sample.str.match(_DASHES)
+        values = sample[~placeholder]
+        if values.empty:
+            continue
+        plain = values.str.match(_PLAIN)
+        ranged = ~plain & values.str.match(_RANGE)
+        suffixed = ~plain & ~ranged & values.str.match(_SUFFIX)
+        marked = int(ranged.sum() + suffixed.sum())
+        numeric = int(plain.sum()) + marked
+        if numeric < _MARKUP_NUMERIC_SHARE * len(values) or marked < max(
+            1, _MARKUP_MIN_SHARE * len(values)
+        ):
+            continue
+        total = len(sample)
+        shares = {
+            "plain_number": int(plain.sum()) / total,
+            "range": int(ranged.sum()) / total,
+            "number_with_suffix": int(suffixed.sum()) / total,
+            "placeholder": int(placeholder.sum()) / total,
+            "other_text": (len(values) - numeric) / total,
+        }
+        steps = []
+        if ranged.any():
+            steps.append(
+                "ranges: decide per column whether a range stands for its midpoint, "
+                "its lower or its upper bound (or keep both as two columns)"
+            )
+        if suffixed.any():
+            steps.append(
+                "suffixes: strip the footnote mark or unit after checking that every "
+                "value uses the same unit"
+            )
+        if placeholder.any():
+            steps.append("placeholders: read '-' and '?' as missing")
+        issues.append(QualityIssue(
+            code="possible_numeric_with_markup",
+            severity=Severity.INFO,
+            column=column,
+            message=(
+                f"Column {column!r} holds numbers written as text with markup: of "
+                f"{total} inspected value(s), {shares['plain_number']:.0%} are plain "
+                f"numbers, {shares['range']:.0%} ranges, "
+                f"{shares['number_with_suffix']:.0%} numbers with a suffix and "
+                f"{shares['placeholder']:.0%} placeholders. It is read as text "
+                "(a category) until it is cleaned."
+            ),
+            details={"inspected_count": total, "pattern_shares": shares},
+            recommendation=(
+                "Clean it into a number yourself -- " + "; ".join(steps) + ". "
+                "Nothing was converted."
+            ),
+            requires_review=True,
         ))
     return issues
