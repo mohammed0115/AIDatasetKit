@@ -51,6 +51,7 @@ from aidatasetkit.preprocessing.config import (
 from aidatasetkit.preprocessing.transformers import (
     CategoricalCaster,
     ExplicitMappingEncoder,
+    FrequencyEncoder,
     NumericCaster,
     NumericTextConverter,
     OrdinalDomainGuard,
@@ -472,7 +473,10 @@ class PreprocessorBuilder:
         ):
             mapped, encoded = self._split_mapped(plan, role)
             top = [name for name in encoded if name in self._top_level_names(plan)]
-            encoded = [name for name in encoded if name not in top]
+            frequency = [
+                name for name in encoded if name in self._step_names(plan, "frequency_encoding")
+            ]
+            encoded = [name for name in encoded if name not in top and name not in frequency]
             if encoded:
                 groups.append(
                     (label, self._categorical_pipeline(profile, sentinel), encoded)
@@ -486,6 +490,10 @@ class PreprocessorBuilder:
                         ),
                         top,
                     )
+                )
+            if frequency:
+                groups.append(
+                    (f"{label}_frequency", self._frequency_pipeline(sentinel), frequency)
                 )
             if mapped:
                 groups.append(
@@ -620,6 +628,24 @@ class PreprocessorBuilder:
                 ("encoder", encoder),
             ]
         )
+
+    def _frequency_pipeline(self, sentinel: str) -> Pipeline:
+        """Impute, then replace each level by its training-row share (D-142)."""
+        return Pipeline(
+            [
+                ("cast", CategoricalCaster()),
+                ("imputer", self._categorical_imputer(sentinel)),
+                ("encoder", FrequencyEncoder()),
+            ]
+        )
+
+    @staticmethod
+    def _step_names(plan: PreprocessingPlan, step: str) -> set[str]:
+        return {
+            _name(decision.feature, plan)
+            for decision in plan.decisions
+            if step in decision.steps
+        }
 
     @staticmethod
     def _top_level_names(plan: PreprocessingPlan) -> set[str]:

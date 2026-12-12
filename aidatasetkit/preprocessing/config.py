@@ -73,6 +73,12 @@ class HighCardinalityPolicy(StrEnum):
     #: handle_unknown="infrequent_if_exist")``). Fitted on training rows only, so
     #: fold-safe; no target statistic is used (D-112).
     TOP_LEVELS = "top_levels"
+    #: Each level replaced by its share of the training rows (frequency
+    #: encoding), one numeric column per feature; a level unseen in training is
+    #: 0. Fitted on training rows only -- inside each fold under
+    #: ``cross_validate`` -- and no target statistic is used, so it cannot leak
+    #: the label (04-C2, D-142). Target encoding is out of scope.
+    FREQUENCY = "frequency"
 
 
 class UnknownOrdinalPolicy(StrEnum):

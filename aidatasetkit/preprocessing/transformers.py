@@ -22,6 +22,7 @@ from aidatasetkit.core.exceptions import PreprocessingError
 __all__ = [
     "CategoricalCaster",
     "ExplicitMappingEncoder",
+    "FrequencyEncoder",
     "NumericCaster",
     "NumericTextConverter",
     "OrdinalDomainGuard",
@@ -123,6 +124,46 @@ class CategoricalCaster(BaseEstimator, TransformerMixin):
             else np.asarray([str(f) for f in input_features], dtype=object)
         )
         return np.asarray([str(name) for name in names], dtype=object)
+
+
+class FrequencyEncoder(BaseEstimator, TransformerMixin):
+    """Replaces each level by its share of the rows the encoder was fitted on.
+
+    The shares are learned in :meth:`fit` from the training rows alone and
+    stored in ``frequencies_``; :meth:`transform` only looks them up, so rows
+    seen later -- a validation fold, a test set -- never change them, and a level
+    unseen in training becomes ``0.0``. No target is read (04-C2, D-142).
+    """
+
+    def fit(self, X: pd.DataFrame, y: Any = None) -> FrequencyEncoder:
+        """Learn each column's level shares from these rows."""
+        frame = _as_frame(X)
+        self.feature_names_in_ = np.asarray([str(c) for c in frame.columns], dtype=object)
+        self.n_features_in_ = frame.shape[1]
+        rows = max(len(frame), 1)
+        self.frequencies_ = [
+            {key: count / rows for key, count in frame[column].value_counts(dropna=False).items()}
+            for column in frame.columns
+        ]
+        return self
+
+    def transform(self, X: pd.DataFrame) -> np.ndarray:
+        """Look each value up; unseen levels are ``0.0``."""
+        frame = _as_frame(X)
+        columns = [
+            frame[column].map(shares).astype("float64").fillna(0.0).to_numpy()
+            for column, shares in zip(frame.columns, self.frequencies_)
+        ]
+        return np.column_stack(columns) if columns else np.empty((len(frame), 0))
+
+    def get_feature_names_out(self, input_features: Any = None) -> np.ndarray:
+        """``<column>_frequency`` for each input column."""
+        names = (
+            self.feature_names_in_
+            if input_features is None
+            else np.asarray([str(f) for f in input_features], dtype=object)
+        )
+        return np.asarray([f"{name}_frequency" for name in names], dtype=object)
 
 
 class ExplicitMappingEncoder(BaseEstimator, TransformerMixin):

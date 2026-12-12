@@ -653,3 +653,56 @@ def test_the_facade_blocks_on_a_declared_column() -> None:
     ai.load(_admissions())
     report = ai.check_quality()
     assert report.by_code("declared_post_outcome_column")
+
+
+# --------------------------------------------------------------------------- #
+# 16. Fold-safe frequency encoding (D-142): 04-C2
+# --------------------------------------------------------------------------- #
+
+
+def _cities(n: int = 600) -> pd.DataFrame:
+    rng = np.random.default_rng(SEED)
+    y = (rng.random(n) < 0.3).astype(int)
+    city = np.array([f"c{i:03d}" for i in rng.integers(0, 120, n)])
+    return pd.DataFrame({"city": city, "x": rng.normal(size=n) + y, "y": y})
+
+
+def _frequency_step(training):
+    transformer = training.preprocessor._transformer
+    [pipeline] = [fitted for name, fitted, _ in transformer.transformers_
+                  if name == "nominal_frequency"]
+    return pipeline.named_steps["encoder"]
+
+
+def test_frequency_encoding_is_fitted_on_each_training_fold_only() -> None:
+    import pytest
+    from aidatasetkit.preprocessing import PreprocessingConfig
+    from aidatasetkit.validation import cross_validate
+
+    frame = _cities()
+    result = cross_validate(
+        frame, target="y", model="logistic_regression", positive_label=1,
+        preprocessing_config=PreprocessingConfig(high_cardinality_policy="frequency"),
+    )
+    assert "city" not in result.held_back_features
+    for fold in result.folds:
+        train = frame.iloc[np.asarray(fold.assignment.train_positions)]
+        expected = (train["city"].value_counts() / len(train)).to_dict()
+        learned = _frequency_step(fold.training).frequencies_[0]
+        assert learned == pytest.approx(expected)
+        # A city that only occurs in the evaluation rows has no share learned.
+        held = frame.iloc[np.asarray(fold.assignment.evaluation_positions)]
+        unseen = set(held["city"]) - set(train["city"])
+        assert not unseen & set(learned)
+    assert result.folds[0].training.feature_names == ("x", "city_frequency")
+
+
+def test_unseen_levels_encode_as_zero_and_no_target_is_read() -> None:
+    from aidatasetkit.preprocessing.transformers import FrequencyEncoder
+
+    train = pd.DataFrame({"c": ["a", "a", "b", "c"]})
+    encoder = FrequencyEncoder().fit(train, y=np.array([1, 0, 1, 0]))
+    out = encoder.transform(pd.DataFrame({"c": ["a", "b", "zzz"]}))
+    assert out[:, 0].tolist() == [0.5, 0.25, 0.0]
+    again = FrequencyEncoder().fit(train, y=np.array([0, 0, 0, 1]))
+    assert again.frequencies_ == encoder.frequencies_

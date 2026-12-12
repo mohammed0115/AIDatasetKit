@@ -58,6 +58,7 @@ STEP_MOST_FREQUENT_IMPUTE = "most_frequent_imputation"
 STEP_SENTINEL_IMPUTE = "sentinel_imputation"
 STEP_ONEHOT = "onehot_encoding"
 STEP_ONEHOT_TOP = "onehot_top_levels_encoding"
+STEP_FREQUENCY = "frequency_encoding"
 STEP_ORDINAL = "ordinal_encoding"
 STEP_EXPLICIT_MAPPING = "explicit_mapping"
 STEP_NUMERIC_TEXT = "numeric_text_conversion"
@@ -421,6 +422,30 @@ class PreprocessingPlanner:
                     "cardinality": spec.cardinality,
                     "top_levels": config.top_levels,
                     "sparse_output": profile.supports_sparse_input,
+                    "missing_count": spec.missing_count,
+                },
+            )
+        if (
+            spec.is_high_cardinality
+            and not binary
+            and config.high_cardinality_policy is HighCardinalityPolicy.FREQUENCY
+        ):
+            return FeatureDecision(
+                feature=spec.name,
+                role=spec.role,
+                action=FeatureAction.INCLUDE,
+                reason_code="high_cardinality_frequency",
+                reason=(
+                    f"Included because {spec.name!r} has {spec.cardinality} distinct "
+                    f"values and high_cardinality_policy='frequency': {impute_reason}, "
+                    "then each level is replaced by its share of the training rows "
+                    "(one numeric column; a level unseen in training is 0). No target "
+                    "statistic is used."
+                ),
+                steps=(impute_step, STEP_FREQUENCY),
+                requires_review=self._flagged(spec, forced),
+                details={
+                    "cardinality": spec.cardinality,
                     "missing_count": spec.missing_count,
                 },
             )

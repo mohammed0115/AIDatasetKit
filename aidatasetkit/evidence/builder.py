@@ -198,6 +198,7 @@ _LEARNED_STEPS: frozenset[str] = frozenset(
         "robust_scaling",
         "onehot_encoding",
         "onehot_top_levels_encoding",
+        "frequency_encoding",
     }
 )
 
