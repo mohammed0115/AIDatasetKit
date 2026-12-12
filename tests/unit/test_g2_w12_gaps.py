@@ -256,3 +256,40 @@ def test_the_positive_floor_is_a_parameter_and_defaults_stay_out_of_the_dict() -
     assert loose.to_dict()["min_group_positives"] == 5
     strict = fairness_from_predictions(truth, predicted, groups, positive_label=1)
     assert "min_group_positives" not in strict.to_dict()
+
+
+# --------------------------------------------------------------------------- #
+# 7. Drift severity reads the median PSI, not the largest (D-133): 09-Q5
+# --------------------------------------------------------------------------- #
+
+
+def _air(n: int, shifted: int, seed: int, shift: float = 0.0) -> pd.DataFrame:
+    rng = np.random.default_rng(seed)
+    return pd.DataFrame(
+        {f"p{i}": rng.normal(shift if i < shifted else 0.0, 1.0, n) for i in range(10)}
+    )
+
+
+def test_a_few_seasonal_columns_are_a_moderate_shift_to_investigate() -> None:
+    from aidatasetkit.monitoring import detect_drift
+
+    report = detect_drift(_air(2000, 0, 1), _air(2000, 2, 2, shift=1.5))
+    assert {"p0", "p1"} <= set(report.drifted_features)
+    assert report.severity == "medium"
+    assert report.recommendation == "investigate"
+    assert report.median_psi < 0.1 and report.share_psi_major == 0.2
+    assert report.to_dict()["median_psi"] == report.median_psi
+
+
+def test_a_shift_of_most_columns_is_high_and_asks_for_labels() -> None:
+    from aidatasetkit.monitoring import detect_drift
+
+    report = detect_drift(_air(2000, 0, 1), _air(2000, 8, 2, shift=1.5))
+    assert report.median_psi > 0.25
+    assert report.severity == "high" and report.recommendation == "collect labels"
+
+
+def test_no_psi_keeps_the_old_shape() -> None:
+    from aidatasetkit.monitoring.report import psi_summary
+
+    assert psi_summary(()) == (None, None)

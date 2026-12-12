@@ -289,6 +289,10 @@ class DriftReport:
         prediction: Prediction drift folded into the report, or ``None``.
         performance: A performance check folded into the report, or ``None``.
         guidance: What it means and what to do.
+        median_psi: Median PSI over the columns that have one (``None`` without
+            reference rows); the severity reads it, not the largest PSI (D-133).
+        share_psi_major: Share of those columns with a PSI of at least
+            ``psi_major``.
     """
 
     reference_source: str
@@ -306,6 +310,8 @@ class DriftReport:
     prediction: PredictionDrift | None
     performance: PerformanceCheck | None
     guidance: Guidance
+    median_psi: float | None = None
+    share_psi_major: float | None = None
 
     @property
     def drifted_features(self) -> tuple[str, ...]:
@@ -327,6 +333,8 @@ class DriftReport:
             "reference_rows": self.reference_rows,
             "current_rows": self.current_rows,
             "severity": self.severity,
+            **({"median_psi": self.median_psi, "share_psi_major": self.share_psi_major}
+               if self.median_psi is not None else {}),
             "recommendation": self.recommendation,
             "recommendation_detail": self.recommendation_detail,
             "top_features": list(self.top_features),

@@ -8,14 +8,28 @@ fitted/saved model's input profile) and may fold in a
 Severity and recommendation are stated rules over the findings (see
 :func:`severity_of` and :func:`recommend`):
 
-* ``high`` -- performance degraded, or a column at level ``major``;
-* ``medium`` -- a column at level ``moderate``, prediction drift, or a column
-  the model needs missing from the current rows;
+* ``high`` -- performance degraded; or, against reference rows, the *median*
+  column PSI is at least ``psi_major`` (0.25) or at least half the compared
+  columns are over it; or a column at level ``major`` together with
+  prediction drift. Without PSI values (a profile-only reference), a column at
+  level ``major`` is enough, as before;
+* ``medium`` -- the median PSI is at least ``psi_moderate`` (0.10), a column at
+  level ``moderate`` or ``major``, prediction drift, or a column the model
+  needs missing from the current rows;
 * ``low`` -- only ``minor`` or ``unknown`` findings;
 * ``none`` -- nothing found.
 
+The PSI bands are the standard credit-scoring convention (< 0.10 none,
+0.10-0.25 moderate, > 0.25 major; Siddiqi 2006, REF-25; Yurdakul & Naranjo
+2020, REF-37). They are applied to the median and to the share of columns over
+0.25 rather than to the largest single PSI, so one composition column (the set
+of reporting cities) or ordinary seasonality in a few columns is a moderate
+shift, while a shift of most columns is a major one (09-Q5, D-133).
+
 The recommendation is one of ``"none"``, ``"investigate"``, ``"collect
-labels"`` and ``"consider retraining"``. It is advice: **no code path in this
+labels"`` and ``"consider retraining"``. Labels are asked for when the
+severity is high or the model's outputs moved; a moderate input shift alone
+is investigated. It is advice: **no code path in this
 package fits, refits or replaces a model**, and a test instruments the
 training entry points to prove it.
 """
@@ -45,7 +59,7 @@ from aidatasetkit.monitoring.types import (
     PredictionDrift,
 )
 
-__all__ = ["detect_drift", "recommend", "severity_of"]
+__all__ = ["detect_drift", "psi_summary", "recommend", "severity_of"]
 
 
 def detect_drift(
@@ -106,8 +120,9 @@ def detect_drift(
         features, missing = compare_with_profile(profile, current, thresholds=overrides)
         known = {p.name for p in profile} | skip
         extra = tuple(str(c) for c in current.columns if str(c) not in known)
-    severity = severity_of(features, missing, prediction, performance)
+    severity = severity_of(features, missing, prediction, performance, thresholds=overrides)
     top = _top(features, top_n)
+    median_psi, share_psi_major = psi_summary(features, overrides)
     action, detail = recommend(severity, top, missing, prediction, performance)
     return DriftReport(
         reference_source=source, reference_rows=ref_rows, current_rows=int(len(current)),
@@ -118,6 +133,7 @@ def detect_drift(
         prediction=prediction, performance=performance,
         guidance=_guidance(source, features, missing, severity, top, detail, prediction,
                            performance),
+        median_psi=median_psi, share_psi_major=share_psi_major,
     )
 
 
@@ -165,17 +181,50 @@ def _frame_findings(
     return features, missing, extra
 
 
+def _psi_band(name: str, overrides: Mapping[str, float] | None) -> float:
+    default = next(t.value for t in THRESHOLDS if t.name == name)
+    return float((overrides or {}).get(name, default))
+
+
+def psi_summary(
+    features: tuple[FeatureDrift, ...], thresholds: Mapping[str, float] | None = None
+) -> tuple[float | None, float | None]:
+    """``(median PSI, share of columns with PSI >= psi_major)`` over the columns
+    that have a PSI, or ``(None, None)`` when none has one (D-133)."""
+    values = sorted(float(f.psi) for f in features if f.psi is not None)
+    if not values:
+        return None, None
+    middle = len(values) // 2
+    median = values[middle] if len(values) % 2 else (values[middle - 1] + values[middle]) / 2
+    major = _psi_band("psi_major", thresholds)
+    return median, sum(v >= major for v in values) / len(values)
+
+
 def severity_of(
     features: tuple[FeatureDrift, ...],
     missing: tuple[str, ...],
     prediction: PredictionDrift | None,
     performance: PerformanceCheck | None,
+    *,
+    thresholds: Mapping[str, float] | None = None,
 ) -> str:
     """The report severity from the findings, by the rules in the module docs."""
     levels = {f.level for f in features}
-    if (performance is not None and performance.degraded) or "major" in levels:
+    moved = prediction is not None and prediction.drifted
+    if performance is not None and performance.degraded:
         return "high"
-    if "moderate" in levels or missing or (prediction is not None and prediction.drifted):
+    median, share = psi_summary(features, thresholds)
+    if median is None:
+        if "major" in levels:
+            return "high"
+    elif (
+        median >= _psi_band("psi_major", thresholds)
+        or (share is not None and share >= 0.5)
+        or ("major" in levels and moved)
+    ):
+        return "high"
+    calibrated_moderate = median is not None and median >= _psi_band("psi_moderate", thresholds)
+    if levels & {"moderate", "major"} or calibrated_moderate or missing or moved:
         return "medium"
     if levels & {"minor", "unknown"}:
         return "low"
@@ -213,7 +262,8 @@ def recommend(
             f"Investigate the data pipeline: column(s) {list(missing)} are missing from the "
             "current rows."
         )
-    if severity in ("high", "medium") and performance is None:
+    moved = prediction is not None and prediction.drifted
+    if (severity == "high" or (severity == "medium" and moved)) and performance is None:
         return "collect labels", (
             f"Inputs or outputs moved{focus}. Collect labels for a sample of current rows "
             "and run check_performance: drift alone does not show the model got worse."
