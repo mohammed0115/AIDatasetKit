@@ -333,13 +333,15 @@ def test_a_name_alone_is_info_and_a_name_with_evidence_stays_a_warning() -> None
     y[300:] = (rng.random(n - 300) < 0.2).astype(int)
     frame = pd.DataFrame(
         {
-            "min_target": rng.normal(size=n),
+            # D-127: the domain word "target" is no longer a name signal (01-L2),
+            # so the name-only case uses an outcome word.
+            "predicted_risk": rng.normal(size=n),
             "classification_final": final,
             "died": y,
         }
     )
     report = _issues(frame, target="died")
-    named = _leak(report, "min_target")
+    named = _leak(report, "predicted_risk")
     assert named is not None and named.severity.value == "info"
     assert named.details["name_only"] is True
     final_issue = _leak(report, "classification_final")
