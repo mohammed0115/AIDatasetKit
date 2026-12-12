@@ -1,12 +1,12 @@
 # Hash-pinned lock of the minimum stack (R5-A). Generated, do not edit by hand:
 #
 #   printf 'setuptools>=68\nwheel\n' > build.in
-#   uv pip compile pyproject.toml build.in --extra dev --extra viz --extra boosting --extra parquet --extra excel --extra optimization --extra explain --extra persistence --extra forecasting --extra deep \
+#   uv pip compile pyproject.toml build.in --extra dev --extra viz --extra boosting --extra parquet --extra excel --extra optimization --extra explain --extra persistence --extra forecasting --extra deep --extra embedding \
 #     -c constraints/minimum.txt --python-version 3.11 --universal --generate-hashes --no-header
 #
 # uv 0.13.0, 2026-12-04; regenerated 2026-12-09 with the optimization extra (Gen II W2)
 # and again with the explain extra (Gen II W3), the persistence extra (Gen II W4)
-# and the forecasting extra (Gen II W6), and the deep extra (Gen II W7),
+# and the forecasting extra (Gen II W6), the deep extra (Gen II W7), and the embedding extra (Gen II W13),
 # each time keeping every earlier pin
 # (the old lock was the -o preference file). --universal resolves once for every platform (markers
 # select per OS); every pin carries the sha256 of every file PyPI publishes for
@@ -663,7 +663,9 @@ jinja2==3.1.6 \
 joblib==1.6.0 \
     --hash=sha256:2ccc96785b12046c08fd6d55839c12857831b54a3c1673ffadd2f04bfc4eda03 \
     --hash=sha256:3dbbf9f6e4b592a2357b854608e980fe6390d131d7a82f011a377ef2ebef7aba
-    # via scikit-learn
+    # via
+    #   pynndescent
+    #   scikit-learn
 keyring==25.7.0 ; platform_machine != 'ppc64le' and platform_machine != 's390x' \
     --hash=sha256:be4a0b195f149690c166e850609a477c532ddbfbaed96a404d4e43f8d5e2689f \
     --hash=sha256:fe01bd85eb3f8fb3dd0405defdeac9a5b4f6f0439edbb3149577f244a2e8245b
@@ -862,7 +864,9 @@ llvmlite==0.50.0 \
     --hash=sha256:f1ac2b9f699c46219fbbd66b304105f5e1b218f05ffac6fe03cd851f93718e58 \
     --hash=sha256:f2a2cd6ec9ffcc1b7147dea0d7a49efebf17a2b434e0c2844fe175999d571eb4 \
     --hash=sha256:ffe46ef508df226e54b5fe1f7bf11122e5297bcdbb3902cc5b670a429d56ff47
-    # via numba
+    # via
+    #   numba
+    #   pynndescent
 mako==1.4.3 \
     --hash=sha256:723296007c870bfd6b3f0c3230dba7198096e5269297ebf5e4eff9e7ffa39d4f \
     --hash=sha256:cd6537fe88d5fec315c55c2f8529bc4ce7a9a352ad7db3eeaa6a66e2dd4ec37a
@@ -1173,7 +1177,10 @@ numba==0.68.1 \
     --hash=sha256:f2170303a731542b5c16501a08b2b1cbb4596e5bb9ba6a661b65ed953e59b8a6 \
     --hash=sha256:fb83f1043e53753503d303036065990ff48fe0ef901e897153f57b2aec12c38d \
     --hash=sha256:fc764aa37deab88718de20151af0f53aa72d1c5cb3b54c6eb648473323f80a5c
-    # via shap
+    # via
+    #   pynndescent
+    #   shap
+    #   umap-learn
 numpy==1.26.4 \
     --hash=sha256:03a8c78d01d9781b28a6989f6fa1bb2c4f2d51201cf99d3dd875df6fbd96b23b \
     --hash=sha256:08beddf13648eb95f8d867350f6a018a4be2e5ad54c8d8caed89ebca558b2818 \
@@ -1223,11 +1230,13 @@ numpy==1.26.4 \
     #   pandas
     #   patsy
     #   pyarrow
+    #   pynndescent
     #   scikit-learn
     #   scipy
     #   shap
     #   skops
     #   statsmodels
+    #   umap-learn
     #   xgboost
 nvidia-cublas==13.1.1.3 ; sys_platform == 'linux' \
     --hash=sha256:37936a16db8fe4ac1f065c2139360608a543a09275cb1a1af612e08cfa065436 \
@@ -1523,6 +1532,10 @@ pygments==2.21.0 \
     # via
     #   readme-renderer
     #   rich
+pynndescent==0.8.0 \
+    --hash=sha256:1b14a80c4c02b4d737cf72bcd08a518d474d870507230af6cfa875589ac1970f \
+    --hash=sha256:a6333b8c4bea053c8ee5aee20f7b54f3f0e99b1e81b86c6f65c31c6638f39a74
+    # via umap-learn
 pyparsing==3.3.3 \
     --hash=sha256:928ae7e20211f3b6f3915a72f06a0cfd29ab9d24279dd6346b6b1a7146397d36 \
     --hash=sha256:ece8c00a69cf01b45d0b1dedabb469c90d8caf996d4fda40f147627a122849a4
@@ -1684,8 +1697,10 @@ scikit-learn==1.6.1 \
     # via
     #   -c constraints/minimum.txt
     #   aidatasetkit (pyproject.toml)
+    #   pynndescent
     #   shap
     #   skops
+    #   umap-learn
 scipy==1.11.4 \
     --hash=sha256:00150c5eae7b610c32589dda259eacc7c4f1665aedf25d921907f4d08a951b1c \
     --hash=sha256:028eccd22e654b3ea01ee63705681ee79933652b2d8f873e7949898dda6d11b6 \
@@ -1717,10 +1732,12 @@ scipy==1.11.4 \
     #   aidatasetkit (pyproject.toml)
     #   catboost
     #   lightgbm
+    #   pynndescent
     #   scikit-learn
     #   shap
     #   skops
     #   statsmodels
+    #   umap-learn
     #   xgboost
 secretstorage==3.5.0 ; platform_machine != 'ppc64le' and platform_machine != 's390x' and sys_platform == 'linux' \
     --hash=sha256:0ce65888c0725fcb2c5bc0fdb8e5438eece02c523557ea40ce0703c266248137 \
@@ -1921,6 +1938,7 @@ tqdm==4.70.1 \
     # via
     #   optuna
     #   shap
+    #   umap-learn
 triton==3.7.1 ; python_full_version < '3.15' and sys_platform == 'linux' \
     --hash=sha256:10ba85fa2cca4a2fbdeb36bf1cb082f2c252bda55bf9fccd74f65ec5bc647e68 \
     --hash=sha256:2020153b08280415ec0da6607834e79166442147e78e144df06b508c75b186d2 \
@@ -1952,6 +1970,12 @@ tzdata==2026.6 \
     # via
     #   pandas
     #   python-dateutil
+umap-learn==0.5.8 \
+    --hash=sha256:59664a69f7817b0adcd71da1c548ec5b113d562f608ef08560a08daad37c27c4 \
+    --hash=sha256:aecce4088c4e033cff1b5384016060a1b202a7b2bbd2dd14d596e8e80c29a885
+    # via
+    #   -c constraints/minimum.txt
+    #   aidatasetkit (pyproject.toml)
 urllib3==2.8.0 \
     --hash=sha256:0cf3cae568d36aa9576b28dfb35f11328f1cb974ca7647d9475ebb86c75ac6e3 \
     --hash=sha256:63bf2ead4c879426ebf22ef2a781eeb4aa3b4ae798a0435506f8687fd5bb9b63
