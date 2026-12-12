@@ -38,6 +38,7 @@ nor ``optimization`` may import it (architecture test).
 from aidatasetkit.explain.dependence import partial_dependence
 from aidatasetkit.explain.native import native_importance
 from aidatasetkit.explain.permutation import DEFAULT_SCORING, permutation_importance
+from aidatasetkit.explain.selection import FeatureSelection, selected_features
 from aidatasetkit.explain.shap_adapter import EXACT_MAX_FEATURES, shap_values
 from aidatasetkit.explain.stability import UNSTABLE_BELOW, explanation_stability
 from aidatasetkit.explain.types import (
@@ -67,6 +68,7 @@ __all__ = [
     "ExplanationMethod",
     "ExplanationStability",
     "FeatureImportance",
+    "FeatureSelection",
     "FeatureStability",
     "Level",
     "PartialDependence",
@@ -75,5 +77,6 @@ __all__ = [
     "native_importance",
     "partial_dependence",
     "permutation_importance",
+    "selected_features",
     "shap_values",
 ]
