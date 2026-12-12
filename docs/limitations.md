@@ -1420,6 +1420,52 @@ Status: implemented, **not certified** (independent review pending).
   (positives-based gap reliability), 13-D2 (range strings), 09-Q6 / 10-K6
   (redacted labels in key issues), input limits and performance.
 
+## Regression: what is calibrated and what is not (01-F3, D-143)
+
+The audit of a regression target says that its readiness thresholds and leakage
+checks were built on classification. This section states, check by check, what
+has since been measured on real regression data (experiments 01, 04, 11 and 13
+of the examples repository: puzzle step counts, used-car prices, Dubai
+property prices and UAE car prices) and what has not.
+
+**Measured on real regression targets (the evidence, not a calibration study):**
+
+- **Models and metrics.** The nine regressors, `mae`/`mse`/`rmse`/`r2`, the
+  dummy baseline and the bootstrap intervals ran as documented on all four
+  datasets (the baseline R^2 sits near 0, as it should).
+- **Derived leaks.** A target that is a product or ratio of two inputs
+  (`meter_sale_price` x `procedure_area` = `actual_worth`, 11-A1) is found as
+  an error-level `product_or_ratio_of_inputs` (D-114): with the leak, MAE on
+  log10 price falls from 0.0669 to 0.0114 and R^2 rises from 0.935 to 0.994.
+- **Strong associations.** A deliberate leak (the upper bound of the price
+  range, 13-D7) is flagged with `extreme_association`; `overhead_ratio` in
+  experiment 01 (Spearman 0.94 with the target) with `strong_association`
+  (W10). In experiment 01 the three solution-derived columns cut MAE from 5.05
+  to 0.68 (7.5x) and were flagged.
+- **Held-back columns.** Many-level and numeric-text columns held back by the
+  plan are named in the caveats (D-112); in experiment 13 converting them lifts
+  R^2 from 0.03 to 0.84, and in experiment 04 one-hot encoding `model` lowers
+  MAE from 1,655 to 1,432.
+
+**Not calibrated for regression:**
+
+- **The readiness verdict and its thresholds.** `leakage_correlation_threshold`
+  (0.98), `leakage_association_warning_threshold` (0.95) and
+  `leakage_derived_r2_threshold` (0.999) were chosen on classification targets
+  and confirmed on the four datasets above, which is evidence of usefulness,
+  not a calibration: no false-positive rate has been measured for regression.
+- **Name signals.** A column whose name refers to the target is a warning only
+  with a supporting correlation; in experiment 01 six such columns stay
+  warnings with |r| 0.50-0.91 (D-114, D-127). Whether that correlation band is
+  right for regression has not been measured.
+- **Outliers.** Tukey fences are reported on the pooled column; the
+  class-mixture explanation (D-131) exists only for categorical targets.
+- **Drift and monitoring.** The PSI bands (D-133) and the performance check are
+  conventions shared with classification; none of the four regression
+  experiments exercised them.
+- **Intervals of a forecast or a prediction.** Not produced for regression
+  models outside the forecasting module.
+
 ## Gaps closed in Gen II W12
 
 - **Leakage names (D-127).** Only the target's own name and a fixed list of
