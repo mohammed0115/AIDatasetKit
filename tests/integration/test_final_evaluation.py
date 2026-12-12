@@ -80,6 +80,22 @@ def _developed(train, test=None):
     }
 
 
+
+def _reads_only_the_declaration(source: str) -> None:
+    """No session read but the post-outcome declaration (D-141, Gate 8 W12).
+
+    A fitting delegate may call ``self._declared(...)``, which reads the
+    session's ``available_after_outcome`` list and nothing else, so the test
+    frame still cannot reach it. Any other ``self._`` read fails.
+    """
+    import inspect
+    import re
+
+    reads = re.findall(r"self\.(_\w+)", source)
+    assert set(reads) <= {"_declared"}, reads
+    helper = inspect.getsource(AIDataFacade._declared)
+    assert set(re.findall(r"self\.(_\w+)", helper)) == {"_available_after_outcome"}
+
 class TestTheTestFrameInfluencesNothing:
     @pytest.fixture(scope="class")
     @staticmethod
@@ -262,7 +278,7 @@ class TestNoOtherRouteExists:
         parameters = inspect.signature(method).parameters
         first = next(p for p in parameters.values() if p.name != "self")
         assert first.default is inspect.Parameter.empty
-        assert "self._" not in inspect.getsource(method)
+        _reads_only_the_declaration(inspect.getsource(method))
 
     @pytest.mark.parametrize(
         "name",
@@ -289,7 +305,7 @@ class TestNoOtherRouteExists:
             if p.name != "self" and p.kind is p.POSITIONAL_OR_KEYWORD
         ]
         assert required and all(p.default is inspect.Parameter.empty for p in required)
-        assert "self._" not in inspect.getsource(method)
+        _reads_only_the_declaration(inspect.getsource(method))
 
     def test_cross_validation_cannot_reach_the_test_frame(self):
         """Gen II W1 added ``cross_validate`` as a stateless delegate.
@@ -304,4 +320,4 @@ class TestNoOtherRouteExists:
         parameters = inspect.signature(AIDataFacade.cross_validate).parameters
         frame = parameters["frame"]
         assert frame.default is inspect.Parameter.empty
-        assert "self._" not in inspect.getsource(AIDataFacade.cross_validate)
+        _reads_only_the_declaration(inspect.getsource(AIDataFacade.cross_validate))
