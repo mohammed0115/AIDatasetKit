@@ -35,7 +35,7 @@ from aidatasetkit.models._boosting import (
     XGBoostClassifierAdapter,
     XGBoostRegressorAdapter,
 )
-from aidatasetkit.models._svm import CalibratedLinearSVC, CalibratedSVC, GuardedSVR
+from aidatasetkit.models._svm import CalibratedSVC, GuardedSVR
 from aidatasetkit.models.classification.logistic_elastic import elastic_net_penalty
 from aidatasetkit.preprocessing import PreprocessingConfig
 from aidatasetkit.validation.runner import cross_validate
@@ -141,14 +141,23 @@ class TestSklearnReference:
     @pytest.mark.parametrize(
         "model, estimator",
         [
-            ("svc", CalibratedSVC()),
-            ("linear_svc", CalibratedLinearSVC()),
+            ("svc", "plain_svc"),
+            ("linear_svc", "plain_linear_svc"),
             ("logistic_elastic_net", None),
         ],
     )
     def test_classifiers(self, model, estimator):
         from sklearn.linear_model import LogisticRegression
 
+        from sklearn.calibration import CalibratedClassifierCV
+        from sklearn.svm import SVC, LinearSVC
+
+        # Plain scikit-learn, not the library's wrapper: the reference is upstream.
+        if estimator == "plain_svc":
+            estimator = CalibratedClassifierCV(SVC(random_state=0), cv=3, method="sigmoid")
+        elif estimator == "plain_linear_svc":
+            estimator = CalibratedClassifierCV(
+                LinearSVC(dual="auto", max_iter=5000, random_state=0), cv=3, method="sigmoid")
         if estimator is None:
             estimator = LogisticRegression(
                 **elastic_net_penalty(), solver="saga", l1_ratio=0.5, C=1.0, max_iter=5000,
@@ -165,9 +174,10 @@ class TestSklearnReference:
     @pytest.mark.parametrize("model", ["svr", "elastic_net_regressor", "lasso"])
     def test_regressors(self, model):
         from sklearn.linear_model import ElasticNet, Lasso
+        from sklearn.svm import SVR
 
         estimator = {
-            "svr": GuardedSVR(),
+            "svr": SVR(),
             "elastic_net_regressor": ElasticNet(alpha=1.0, l1_ratio=0.5, max_iter=10_000,
                                                 random_state=0),
             "lasso": Lasso(alpha=1.0, max_iter=10_000, random_state=0),
