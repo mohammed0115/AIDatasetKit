@@ -378,3 +378,53 @@ def test_profile_segments_says_what_it_needs() -> None:
         profile_segments(frame)
     with pytest.raises(ValidationError, match="one label per row"):
         profile_segments(frame, [0, 1, 1])
+
+
+# --------------------------------------------------------------------------- #
+# 11. An input-limit refusal says how to raise the limit (D-137):
+#     02-F5, 06-H5, 07-S5
+# --------------------------------------------------------------------------- #
+
+
+def test_a_file_size_refusal_names_the_cli_option_and_the_parameter(tmp_path) -> None:
+    import pytest
+    from aidatasetkit.core.exceptions import FileSizeLimitError
+    from aidatasetkit.ingestion import IngestionLimits, load_table
+
+    path = tmp_path / "big.csv"
+    pd.DataFrame({"a": range(2000), "b": range(2000)}).to_csv(path, index=False)
+    size = path.stat().st_size
+    with pytest.raises(FileSizeLimitError) as caught:
+        load_table(path, limits=IngestionLimits(max_source_bytes=1000))
+    text = str(caught.value)
+    assert f"Measured {size:,}, limit 1,000" in text
+    assert "--max-input-bytes" in text and "IngestionLimits(max_source_bytes=" in text
+    suggested = int(text.split("--max-input-bytes ")[1].split(";")[0])
+    assert suggested > size
+    load_table(path, limits=IngestionLimits(max_source_bytes=suggested))
+
+
+def test_a_cell_refusal_names_max_cells(tmp_path) -> None:
+    import pytest
+    from aidatasetkit.core.exceptions import CellLimitError
+    from aidatasetkit.ingestion import IngestionLimits, load_table
+
+    path = tmp_path / "wide.csv"
+    pd.DataFrame({f"c{i}": range(50) for i in range(10)}).to_csv(path, index=False)
+    with pytest.raises(CellLimitError) as caught:
+        load_table(path, limits=IngestionLimits(max_cells=100))
+    text = str(caught.value)
+    assert "--max-cells N" in text and "IngestionLimits(max_cells=N)" in text
+    assert "(at least), limit 100" in text
+
+
+def test_the_cli_refusal_carries_the_hint(tmp_path, capsys) -> None:
+    from aidatasetkit.cli.main import main
+
+    path = tmp_path / "big.csv"
+    pd.DataFrame({"a": range(2000), "y": [0, 1] * 1000}).to_csv(path, index=False)
+    code = main(["audit", str(path), "--target", "y", "--max-input-bytes", "1000",
+                 "--output", str(tmp_path / "out")])
+    captured = capsys.readouterr()
+    assert code == 1
+    assert "--max-input-bytes" in captured.err + captured.out

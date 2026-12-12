@@ -209,7 +209,9 @@ class TestLimits:
             load_table(It(), limits=IngestionLimits(max_records=2))
         except RecordLimitError as exc:
             assert exc.observed_value == 3
-            assert "a" not in str(exc)
+            # No key or value of the records in the message (D-137 adds prose
+            # on how to raise the limit, so the bare letter is no longer a test).
+            assert "'a'" not in str(exc) and '"a"' not in str(exc) and "{" not in str(exc)
         else:
             raise AssertionError("max_records ignored")
         assert pulls["n"] == 3, "max_records ignored"

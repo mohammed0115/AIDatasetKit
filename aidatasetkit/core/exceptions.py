@@ -573,8 +573,60 @@ class DuplicateHeadersError(IngestionError, SchemaError):
     """
 
 
+#: Ingestion limit -> the CLI option that sets it (02-F5, 06-H5, 07-S5, D-137).
+#: The decoded-size budget of compressed inputs is derived from the source
+#: byte limit, so the same option raises it.
+_LIMIT_OPTIONS: dict[str, tuple[str, str]] = {
+    "max_source_bytes": ("--max-input-bytes", "max_source_bytes"),
+    "max_decoded_bytes": ("--max-input-bytes", "max_source_bytes"),
+    "max_rows": ("--max-rows", "max_rows"),
+    "max_columns": ("--max-columns", "max_columns"),
+    "max_cells": ("--max-cells", "max_cells"),
+    "max_field_length": ("--max-field-length", "max_field_length"),
+}
+
+
+def _roomier(observed: int) -> int:
+    """A round value above ``observed``: two significant digits, rounded up."""
+    step = 10 ** max(len(str(int(observed))) - 2, 0)
+    return (int(observed) // step + 1) * step
+
+
+def limit_hint(limit_name: str, configured: Any, observed: Any) -> str:
+    """How to raise an ingestion limit, from the CLI and from Python.
+
+    Empty for a limit with no user-facing setting (the compression ratio guard).
+    The defaults stay as they are; raising one widens what the caller trusts.
+    """
+    if limit_name in _LIMIT_OPTIONS:
+        option, parameter = _LIMIT_OPTIONS[limit_name]
+    elif limit_name in {"max_records", "max_keys_per_record", "max_record_chars"}:
+        option, parameter = "", limit_name
+    else:
+        return ""
+    numbers = isinstance(observed, int) and isinstance(configured, int)
+    # The file size is measured exactly; row, column and cell counts may stop
+    # at the first value past the limit, so no value is suggested for them.
+    exact = limit_name == "max_source_bytes" and numbers
+    shown: object = _roomier(observed) if exact else "N"
+    cli = f"the CLI option {option} {shown}" if option else "no CLI option"
+    size = (
+        f"Measured {observed:,}{'' if exact else ' (at least)'}, limit {configured:,}. "
+        if numbers else ""
+    )
+    return (
+        f" {size}To accept this input, raise the limit: {cli}; in Python, "
+        f"IngestionLimits({parameter}={shown}) passed as limits= (for example "
+        "load_table(path, limits=...)). Raise it only for a file you trust."
+    )
+
+
 class ResourceLimitError(LibraryResourceLimitError, IngestionError):
-    """A configured ingestion resource limit was exceeded."""
+    """A configured ingestion resource limit was exceeded.
+
+    The message ends with how to raise the limit -- the CLI option and the
+    ``IngestionLimits`` parameter -- and the measured size (D-137).
+    """
 
     code = "INGESTION_RESOURCE_LIMIT"
 
@@ -591,7 +643,7 @@ class ResourceLimitError(LibraryResourceLimitError, IngestionError):
         self.configured_limit = configured_limit
         self.observed_value = observed_value
         self.input_kind = input_kind
-        super().__init__(message)
+        super().__init__(message + limit_hint(limit_name, configured_limit, observed_value))
 
 
 class FileSizeLimitError(ResourceLimitError):
