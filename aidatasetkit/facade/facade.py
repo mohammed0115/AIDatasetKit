@@ -82,6 +82,7 @@ if TYPE_CHECKING:  # parameter and result types of the delegates (ARCH-004); imp
 
     import numpy as np
 
+    from aidatasetkit.anomaly import AnomalyResult as RowAnomalyResult
     from aidatasetkit.contracts.discovery import DiscoveryLimits, DiscoveryReport
     from aidatasetkit.contracts.relationship import (
         RelationshipContract,
@@ -1265,12 +1266,22 @@ class AIDataFacade:
         frame: pd.DataFrame,
         method: str = "isolation_forest",
         contamination: Any = "auto",
-        **options: Any,
-    ) -> Any:
-        """Delegate to :func:`~aidatasetkit.anomaly.detect_anomalies` (W13, D-150, D-151)."""
+        *,
+        columns: Sequence[Hashable] | None = None,
+        top_k: int = 3,
+        random_state: int = 42,
+        **params: Any,
+    ) -> RowAnomalyResult:
+        """Delegate to :func:`~aidatasetkit.anomaly.detect_anomalies` (W13, D-150, D-151).
+
+        ``**params`` are the detector's own parameters, as on the target.
+        """
         from aidatasetkit.anomaly import detect_anomalies
 
-        return detect_anomalies(frame, method, contamination, **options)
+        return detect_anomalies(
+            frame, method, contamination, columns=columns, top_k=top_k,
+            random_state=random_state, **params,
+        )
 
     def _declared(
         self, columns: Sequence[str] | None, frame: Any

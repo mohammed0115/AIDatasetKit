@@ -121,6 +121,8 @@ DELEGATES: dict[str, tuple[str, str, frozenset[str]]] = {
     # Gen II W6: forecasting delegates.
     "fit_forecast": ("aidatasetkit.forecasting", "fit_forecast", frozenset()),
     "rolling_backtest": ("aidatasetkit.forecasting", "rolling_backtest", frozenset()),
+    # Gen II W13: anomaly detection delegate.
+    "detect_anomalies": ("aidatasetkit.anomaly", "detect_anomalies", frozenset()),
 }
 
 #: Public methods that call a library function but are deliberately not a
@@ -215,10 +217,11 @@ def test_no_public_method_forwards_bare_keyword_arguments() -> None:
     assert with_var_keyword == [
         "build_multi_dataset_context",  # target: **sections
         "cluster",
+        "detect_anomalies",  # target: **params, the detector's own parameters
         "refuse_postgresql",  # target: **_kwargs, always raises
         "train",
     ]
-    for method in ("build_multi_dataset_context", "refuse_postgresql"):
+    for method in ("build_multi_dataset_context", "detect_anomalies", "refuse_postgresql"):
         assert any(
             p.kind is inspect.Parameter.VAR_KEYWORD for p in _parameters(_target(method), frozenset())
         )
