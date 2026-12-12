@@ -38,6 +38,7 @@ from aidatasetkit.evaluation import (
 from aidatasetkit.models import ModelFactory
 from aidatasetkit.preprocessing import BlueprintCache, PreprocessingConfig
 from aidatasetkit.profiling import TaskDetector
+from aidatasetkit.profiling.quality import declared_post_outcome_columns
 from aidatasetkit.profiling.task_detector import UNRESOLVED
 from aidatasetkit.training import ClassWeightSpec, ModelTrainer
 from aidatasetkit.validation.advisor import recommend_validation, require_columns
@@ -135,7 +136,7 @@ def cross_validate(
             message names the fact and the fix.
     """
     settings = config if config is not None else KitConfig()
-    declared = _declared_after_outcome(
+    declared = declared_after_outcome(
         frame, target, available_after_outcome, (group_column, time_column)
     )
     profile, plan = _profile_and_plan(
@@ -496,26 +497,41 @@ def _held_back_warnings(held: dict[str, str], converted: tuple[str, ...]) -> tup
     return warnings
 
 
-def _declared_after_outcome(
+def declared_after_outcome(
     frame: pd.DataFrame,
     target: str,
     columns: Sequence[str] | None,
-    roles: tuple[str | None, ...],
+    roles: tuple[str | None, ...] = (),
 ) -> tuple[str, ...]:
-    """The declared post-outcome columns present in the frame (D-141)."""
-    if columns is None:
-        return ()
-    if isinstance(columns, (str, bytes)) or not isinstance(columns, Sequence):
-        raise CrossValidationError(
-            "available_after_outcome must be a list of column names, such as "
-            "['refund_date']."
+    """The validated post-outcome declaration for a fitting entry point (D-141).
+
+    Shared by every entry point that fits a model, so a column declared once is
+    left out everywhere; an unknown name is refused (Gate 8, W12).
+
+    Raises:
+        CrossValidationError: For a non-list, the target or a role column, or a
+            name that is not a column.
+    """
+    return tuple(
+        str(c) for c in declared_post_outcome_columns(
+            frame, columns, target, roles=roles, error=CrossValidationError
         )
-    if target in columns or any(r is not None and r in columns for r in roles):
-        raise CrossValidationError(
-            "available_after_outcome names the target, group_column or time_column; "
-            "list only input columns recorded after the outcome."
-        )
-    return tuple(c for c in dict.fromkeys(columns) if c in frame.columns)
+    )
+
+
+def without_declared(
+    frame: pd.DataFrame,
+    target: str,
+    columns: Sequence[str] | None,
+    roles: tuple[str | None, ...] = (),
+) -> pd.DataFrame:
+    """``frame`` without its declared post-outcome columns (D-141, Gate 8 W12).
+
+    The entry points that tune or refit a model call this first, so a column
+    declared once never reaches a fit. The caller's frame is not modified.
+    """
+    declared = declared_after_outcome(frame, target, columns, roles)
+    return frame.drop(columns=list(declared)) if declared else frame
 
 
 def _validation_notes(

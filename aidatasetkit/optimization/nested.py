@@ -44,7 +44,7 @@ from aidatasetkit.preprocessing import PreprocessingConfig
 from aidatasetkit.profiling.task_detector import UNRESOLVED
 from aidatasetkit.validation import FoldOutcome, Strategy, plan_validation
 from aidatasetkit.validation.external import resolve_model
-from aidatasetkit.validation.runner import resolve_target_profile
+from aidatasetkit.validation.runner import resolve_target_profile, without_declared
 from aidatasetkit.validation.summary import summarise_metric
 
 __all__ = ["DEFAULT_INNER_SPLITS", "nested_cross_validate"]
@@ -75,13 +75,15 @@ def nested_cross_validate(
     cancel: CancelSignal | None = None,
     config: KitConfig | None = None,
     preprocessing_config: PreprocessingConfig | None = None,
+    available_after_outcome: Sequence[str] | None = None,
 ) -> NestedCrossValidationResult:
     """Estimate a tuned model honestly: search inside each outer training fold.
 
     Args:
         frame: Features, target, and any group or time column. Read, never modified.
         target, model, space, method, metric, fixed_params, task, positive_label,
-            config, preprocessing_config: As for :func:`~aidatasetkit.optimization.tune`.
+            config, preprocessing_config, available_after_outcome: As for
+            :func:`~aidatasetkit.optimization.tune`.
         budget: Applies to **each** inner search.
         outer: Outer validation strategy (``"auto"`` asks the advisor).
         inner: Inner validation strategy, drawn on each outer training fold.
@@ -96,6 +98,9 @@ def nested_cross_validate(
         CrossValidationError: If an outer or inner strategy is invalid.
         SearchError: If cancelled, or if every trial of an inner search failed.
     """
+    frame = without_declared(
+        frame, target, available_after_outcome, (group_column, time_column)
+    )
     settings = config if config is not None else KitConfig()
     chosen = coerce_method(method)
     plan = plan_validation(

@@ -4,6 +4,12 @@ Each new method's body must be: a docstring, one ``from aidatasetkit.<engine>
 import <name>``, and ``return <name>(...)`` forwarding every parameter under
 its own name. Any other statement -- a branch, a default computed here, a
 state read -- is logic in the facade and fails this test.
+
+One exception, by decision (D-141, Gate 8 W12): a column declared on the
+session with ``available_after_outcome`` must be left out of every fit, so
+the fitting delegates forward that one keyword as
+``self._declared(available_after_outcome, <frame>)``. It is the only session
+read allowed, and it is spelled exactly; nothing else may be computed here.
 """
 
 from __future__ import annotations
@@ -15,6 +21,24 @@ import textwrap
 import pytest
 
 from aidatasetkit.facade import AIDataFacade
+
+#: Delegates that forward the session's post-outcome declaration (D-141).
+SESSION_DECLARATION = {
+    "cross_validate": "frame",
+    "tune": "frame",
+    "nested_cross_validate": "frame",
+    "select_then_evaluate": "dev_frame",
+}
+
+
+def _is_session_declaration(method: str, keyword: ast.keyword) -> bool:
+    """``available_after_outcome=self._declared(available_after_outcome, <frame>)``."""
+    if method not in SESSION_DECLARATION or keyword.arg != "available_after_outcome":
+        return False
+    frame = SESSION_DECLARATION[method]
+    expected = f"self._declared(available_after_outcome, {frame})"
+    return ast.unparse(keyword.value) == expected
+
 
 #: facade method -> engine module it must delegate to.
 GEN2_DELEGATES = {
@@ -83,6 +107,9 @@ def test_the_method_only_imports_and_forwards(method: str) -> None:
     forwarded = {
         k.arg: k.value.id for k in call.keywords if isinstance(k.value, ast.Name)
     }
+    forwarded.update(
+        {k.arg: k.arg for k in call.keywords if _is_session_declaration(method, k) and k.arg}
+    )
     assert forwarded == {name: name for name in keyword}
     assert len(call.keywords) == len(keyword)
 
@@ -95,4 +122,5 @@ def test_the_method_reads_no_session_state(method: str) -> None:
         if isinstance(node, ast.Attribute)
         and isinstance(node.value, ast.Name) and node.value.id == "self"
     ]
-    assert not attributes
+    allowed = ["_declared"] if method in SESSION_DECLARATION else []
+    assert [a.attr for a in attributes] == allowed

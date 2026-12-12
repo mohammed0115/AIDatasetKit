@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
+import pytest
 from aidatasetkit.profiling import DataQualityInspector
 
 SEED = 12
@@ -648,7 +649,7 @@ def _admissions(n: int = 800) -> pd.DataFrame:
 
 def test_the_audit_lists_a_declared_post_outcome_column_as_an_error() -> None:
     frame = _admissions()
-    report = _issues(frame, target="died", available_after_outcome=["days_in_icu", "absent"])
+    report = _issues(frame, target="died", available_after_outcome=["days_in_icu"])
     [issue] = report.by_code("declared_post_outcome_column")
     assert issue.column == "days_in_icu" and issue.severity.value == "error"
     assert issue.requires_review is False
@@ -750,3 +751,125 @@ def test_unseen_levels_encode_as_zero_and_no_target_is_read() -> None:
     assert out[:, 0].tolist() == [0.5, 0.25, 0.0]
     again = FrequencyEncoder().fit(train, y=np.array([0, 0, 0, 1]))
     assert again.frequencies_ == encoder.frequencies_
+
+
+# --------------------------------------------------------------------------- #
+# Gate 8 (W12): corrections to D-133, D-135, D-139, D-140, D-141
+# --------------------------------------------------------------------------- #
+
+
+def _refunds(n: int = 400) -> pd.DataFrame:
+    rng = np.random.default_rng(SEED)
+    y = rng.integers(0, 2, n)
+    return pd.DataFrame(
+        {
+            "a": rng.normal(size=n),
+            "b": rng.normal(size=n),
+            # Recorded after the outcome and almost equal to it.
+            "refund_amount": y * 10 + rng.normal(scale=0.01, size=n),
+            "y": y,
+        }
+    )
+
+
+def test_a_misspelt_declaration_is_refused_with_the_close_name() -> None:
+    import pytest
+    from aidatasetkit.core.exceptions import ConfigurationError, CrossValidationError
+    from aidatasetkit.validation import cross_validate
+
+    frame = _refunds()
+    with pytest.raises(CrossValidationError, match="did you mean 'refund_amount'"):
+        cross_validate(
+            frame,
+            target="y",
+            model="logistic_regression",
+            available_after_outcome=["refund_ammount"],
+        )
+    with pytest.raises(ConfigurationError, match="refund_ammount"):
+        _issues(frame, target="y", available_after_outcome=["refund_ammount"])
+
+
+def _call(entry: str, frame: pd.DataFrame, declared, facade: bool) -> None:
+    """Run one fitting entry point, the column declared on the call or the session."""
+    from aidatasetkit import AIDataFacade, explain, optimization, validation
+
+    kwargs = {} if facade else {"available_after_outcome": declared}
+    api = (
+        AIDataFacade(target="y", task="classification", available_after_outcome=declared)
+        if facade
+        else None
+    )
+    module = {
+        "cross_validate": validation,
+        "tune": optimization,
+        "nested_cross_validate": optimization,
+        "select_then_evaluate": optimization,
+        "permutation_importance": explain,
+    }[entry]
+    call = getattr(api if api else module, entry)
+    small = {"space": {"C": [1.0]}}
+    if entry == "cross_validate":
+        call(frame, target="y", model="logistic_regression", **kwargs)
+    elif entry == "tune":
+        call(frame, target="y", model="logistic_regression", **small, **kwargs)
+    elif entry == "nested_cross_validate":
+        call(
+            frame,
+            target="y",
+            model="logistic_regression",
+            outer_splits=2,
+            inner_splits=2,
+            **small,
+            **kwargs,
+        )
+    elif entry == "select_then_evaluate":
+        call(
+            frame.iloc[:300],
+            frame.iloc[300:],
+            target="y",
+            model="logistic_regression",
+            **small,
+            **kwargs,
+        )
+    else:
+        call(frame, "logistic_regression", target="y", n_repeats=1, **kwargs)
+
+
+ENTRY_POINTS = [
+    "cross_validate",
+    "tune",
+    "nested_cross_validate",
+    "select_then_evaluate",
+]
+
+
+def _with_facade(entry: str) -> list:
+    return [pytest.param(entry, False, id=entry), pytest.param(entry, True, id=f"facade-{entry}")]
+
+
+@pytest.mark.parametrize(("entry", "facade"), [p for e in ENTRY_POINTS for p in _with_facade(e)])
+def test_a_column_declared_once_is_left_out_of_every_fit(
+    entry: str, facade: bool, monkeypatch
+) -> None:
+    from aidatasetkit.training import ModelTrainer
+
+    seen: list[set[str]] = []
+    original = ModelTrainer.train
+
+    def spy(self, train_frame, *args, **kwargs):
+        seen.append({str(c) for c in train_frame.columns})
+        return original(self, train_frame, *args, **kwargs)
+
+    monkeypatch.setattr(ModelTrainer, "train", spy)
+    _call(entry, _refunds(), ["refund_amount"], facade)
+    assert seen and all("refund_amount" not in columns for columns in seen)
+
+
+def test_the_facade_fit_steps_leave_the_session_declaration_out() -> None:
+    from aidatasetkit import AIDataFacade
+
+    ai = AIDataFacade(target="y", task="classification", available_after_outcome=["refund_amount"])
+    ai.load(_refunds())
+    without = ai._without_declared(ai._train, "y")
+    assert "refund_amount" not in without.columns and "refund_amount" in ai._train.columns
+

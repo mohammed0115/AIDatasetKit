@@ -70,7 +70,7 @@ from aidatasetkit.preprocessing import PreprocessingConfig
 from aidatasetkit.profiling.task_detector import UNRESOLVED
 from aidatasetkit.validation import SplitPlan, Strategy, cross_validate, plan_validation
 from aidatasetkit.validation.external import ResolvedModel, resolve_model
-from aidatasetkit.validation.runner import resolve_target_profile
+from aidatasetkit.validation.runner import resolve_target_profile, without_declared
 
 __all__ = ["tune"]
 
@@ -107,6 +107,7 @@ def tune(
     cancel: CancelSignal | None = None,
     config: KitConfig | None = None,
     preprocessing_config: PreprocessingConfig | None = None,
+    available_after_outcome: Sequence[str] | None = None,
 ) -> SearchResult:
     """Search hyper-parameters of one model by cross-validation on ``frame``.
 
@@ -136,6 +137,8 @@ def tune(
             between trials.
         config: Seed (folds, samplers, models), shuffle and thresholds.
         preprocessing_config: Preparation strategies, as for training.
+        available_after_outcome: Columns recorded only after the outcome; left
+            out of every trial's inputs, as in ``cross_validate`` (D-141).
 
     Returns:
         A :class:`~aidatasetkit.optimization.SearchResult`.
@@ -146,6 +149,9 @@ def tune(
         SearchError: If every trial failed, or the search was cancelled first.
         MissingDependencyError: For ``"bayesian"`` without Optuna.
     """
+    frame = without_declared(
+        frame, target, available_after_outcome, (group_column, time_column)
+    )
     settings = config if config is not None else KitConfig()
     request = _Request.build(
         frame, target, model, space, method, budget, metric, task, positive_label,

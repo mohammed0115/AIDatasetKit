@@ -11,8 +11,9 @@ Nothing here modifies the data. The inspector reports; the analyst decides.
 from __future__ import annotations
 
 import dataclasses
+import difflib
 import logging
-from collections.abc import Hashable, Mapping, Sequence
+from collections.abc import Hashable, Iterable, Mapping, Sequence
 
 import pandas as pd
 
@@ -151,7 +152,9 @@ class DataQualityInspector:
             id_column=id_column,
             domain_rules=rules,
             feature_groups=groups,
-            available_after_outcome=_declared_post_outcome(available_after_outcome, target),
+            available_after_outcome=declared_post_outcome_columns(
+                frame, available_after_outcome, target
+            ),
         )
 
         issues = []
@@ -188,23 +191,58 @@ class DataQualityInspector:
             return None
 
 
-def _declared_post_outcome(
-    columns: Sequence[Hashable] | None, target: Hashable | None
+def declared_post_outcome_columns(
+    frame: pd.DataFrame,
+    columns: Sequence[Hashable] | None,
+    target: Hashable | None,
+    *,
+    roles: Sequence[Hashable | None] = (),
+    error: type[Exception] = ConfigurationError,
 ) -> tuple[Hashable, ...]:
-    """Validate the ``available_after_outcome`` declaration (D-141)."""
+    """Validate the ``available_after_outcome`` declaration against ``frame`` (D-141).
+
+    A name that is not a column is refused, never ignored: a misspelt
+    declaration would otherwise leave the real column in the inputs (Gate 8,
+    W12). Used by the inspector and by every entry point that fits a model.
+
+    Raises:
+        error: For a non-list, the target or a role column, or an unknown name.
+    """
     if columns is None:
         return ()
     if isinstance(columns, (str, bytes)) or not isinstance(columns, Sequence):
-        raise ConfigurationError(
+        raise error(
             "available_after_outcome must be a sequence of column names, such as "
             "['refund_date']."
         )
     if target is not None and target in columns:
-        raise ConfigurationError(
+        raise error(
             f"available_after_outcome names the target {target!r}; list the columns "
             "recorded after the outcome, not the outcome itself."
         )
-    return tuple(dict.fromkeys(columns))
+    if any(r is not None and r in columns for r in roles):
+        raise error(
+            "available_after_outcome names the group_column or time_column; list "
+            "only input columns recorded after the outcome."
+        )
+    declared = tuple(dict.fromkeys(columns))
+    unknown = [c for c in declared if c not in frame.columns]
+    if unknown:
+        raise error(_unknown_columns_message(unknown, frame.columns))
+    return declared
+
+
+def _unknown_columns_message(unknown: Sequence[Hashable], columns: Iterable[Hashable]) -> str:
+    names = [str(c) for c in columns]
+    hints = []
+    for name in unknown:
+        close = difflib.get_close_matches(str(name), names, n=1)
+        hints.append(f"{name!r} (did you mean {close[0]!r}?)" if close else repr(name))
+    return (
+        "available_after_outcome names column(s) the frame does not have: "
+        f"{', '.join(hints)}. A misspelt name would leave the real column in the "
+        "inputs, so it is refused."
+    )
 
 
 def _resolve_feature_groups(

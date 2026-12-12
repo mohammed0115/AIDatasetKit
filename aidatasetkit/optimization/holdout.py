@@ -15,7 +15,7 @@ could have learned from).
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 import pandas as pd
@@ -37,7 +37,7 @@ from aidatasetkit.preprocessing import PreprocessingConfig
 from aidatasetkit.profiling.task_detector import UNRESOLVED
 from aidatasetkit.validation import Strategy
 from aidatasetkit.validation.external import resolve_model
-from aidatasetkit.validation.runner import resolve_target_profile
+from aidatasetkit.validation.runner import resolve_target_profile, without_declared
 
 __all__ = ["select_then_evaluate"]
 
@@ -64,6 +64,7 @@ def select_then_evaluate(
     cancel: CancelSignal | None = None,
     config: KitConfig | None = None,
     preprocessing_config: PreprocessingConfig | None = None,
+    available_after_outcome: Sequence[str] | None = None,
 ) -> HoldoutSelectionResult:
     """Tune on ``dev_frame`` only, refit the best on all of it, score once on ``holdout_frame``.
 
@@ -75,6 +76,9 @@ def select_then_evaluate(
         CrossValidationError: If a holdout time is not after every development time.
         SearchError, SearchSpaceError: As for :func:`~aidatasetkit.optimization.tune`.
     """
+    roles = (group_column, time_column)
+    dev_frame = without_declared(dev_frame, target, available_after_outcome, roles)
+    holdout_frame = without_declared(holdout_frame, target, available_after_outcome, roles)
     settings = config if config is not None else KitConfig()
     _check_frames(dev_frame, holdout_frame, time_column)
     search = tune(

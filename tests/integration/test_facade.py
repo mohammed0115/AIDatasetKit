@@ -962,7 +962,9 @@ class TestTheFacadeDoesNotDoScienceOfItsOwn:
         tune = inspect.signature(AIDataFacade.tune).parameters
         assert tune["model"].default is inspect.Parameter.empty
         assert tune["frame"].default is inspect.Parameter.empty
-        assert "self._" not in inspect.getsource(AIDataFacade.tune)
+        # The one session read is the post-outcome declaration (D-141, Gate 8 W12).
+        source = inspect.getsource(AIDataFacade.tune)
+        assert source.count("self._") == 1 and "self._declared(" in source
 
     def test_the_public_surface_is_small(self):
         public = {

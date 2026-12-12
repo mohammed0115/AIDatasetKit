@@ -1250,8 +1250,25 @@ class AIDataFacade:
             config=config,
             preprocessing_config=preprocessing_config,
             class_weight=class_weight,
-            available_after_outcome=available_after_outcome,
+            available_after_outcome=self._declared(available_after_outcome, frame),
         )
+
+    def _declared(
+        self, columns: Sequence[str] | None, frame: Any
+    ) -> list[str] | None:
+        """The call's post-outcome declaration, else the session's (D-141).
+
+        A column declared on the facade is left out of every fitting call
+        without repeating it (Gate 8, W12); pass ``[]`` to declare none. An
+        explicit list is checked strictly by the callee. The session's list was
+        checked against the loaded frame, so on another frame only the columns
+        it has are applied.
+        """
+        if columns is not None:
+            return list(columns)
+        if self._available_after_outcome is None or not isinstance(frame, pd.DataFrame):
+            return None
+        return [c for c in self._available_after_outcome if c in frame.columns]
 
     def recommend_validation(
         self,
@@ -1299,6 +1316,7 @@ class AIDataFacade:
         cancel: CancelSignal | None = None,
         config: KitConfig | None = None,
         preprocessing_config: PreprocessingConfig | None = None,
+        available_after_outcome: Sequence[str] | None = None,
     ) -> SearchResult:
         """Delegate to :func:`~aidatasetkit.optimization.tune` (G2-OPT-01..06).
 
@@ -1327,6 +1345,7 @@ class AIDataFacade:
             cancel=cancel,
             config=config,
             preprocessing_config=preprocessing_config,
+            available_after_outcome=self._declared(available_after_outcome, frame),
         )
 
     def nested_cross_validate(
@@ -1351,6 +1370,7 @@ class AIDataFacade:
         cancel: CancelSignal | None = None,
         config: KitConfig | None = None,
         preprocessing_config: PreprocessingConfig | None = None,
+        available_after_outcome: Sequence[str] | None = None,
     ) -> NestedCrossValidationResult:
         """Delegate to :func:`~aidatasetkit.optimization.nested_cross_validate` (G2-VAL-06)."""
         from aidatasetkit.optimization import nested_cross_validate
@@ -1375,6 +1395,7 @@ class AIDataFacade:
             cancel=cancel,
             config=config,
             preprocessing_config=preprocessing_config,
+            available_after_outcome=self._declared(available_after_outcome, frame),
         )
 
     def select_then_evaluate(
@@ -1400,6 +1421,7 @@ class AIDataFacade:
         cancel: CancelSignal | None = None,
         config: KitConfig | None = None,
         preprocessing_config: PreprocessingConfig | None = None,
+        available_after_outcome: Sequence[str] | None = None,
     ) -> HoldoutSelectionResult:
         """Delegate to :func:`~aidatasetkit.optimization.select_then_evaluate` (G2-OPT-05).
 
@@ -1429,6 +1451,7 @@ class AIDataFacade:
             cancel=cancel,
             config=config,
             preprocessing_config=preprocessing_config,
+            available_after_outcome=self._declared(available_after_outcome, dev_frame),
         )
 
     def permutation_importance(
@@ -2809,6 +2832,12 @@ class AIDataFacade:
     # Modelling
     # ------------------------------------------------------------------ #
 
+    def _without_declared(self, frame: pd.DataFrame, target: str) -> pd.DataFrame:
+        """``frame`` without the session's post-outcome columns (D-141, Gate 8 W12)."""
+        from aidatasetkit.validation.runner import without_declared
+
+        return without_declared(frame, target, self._available_after_outcome)
+
     def compare_models(
         self,
         models: list[str] | tuple[str, ...] | None = None,
@@ -2847,7 +2876,7 @@ class AIDataFacade:
             config=self._config,
             preprocessing_config=self._preprocessing,
         ).compare(
-            train,
+            self._without_declared(train, target),
             target=target,
             models=models,
             task=self.task,
@@ -2964,7 +2993,7 @@ class AIDataFacade:
             config=self._config, preprocessing_config=self._preprocessing
         )
         training = trainer.train(
-            split.take(train),
+            split.take(self._without_declared(train, target)),
             target=target,
             model=selected,
             target_profile=target_profile,
