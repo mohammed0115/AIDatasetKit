@@ -428,3 +428,76 @@ def test_the_cli_refusal_carries_the_hint(tmp_path, capsys) -> None:
     captured = capsys.readouterr()
     assert code == 1
     assert "--max-input-bytes" in captured.err + captured.out
+
+
+# --------------------------------------------------------------------------- #
+# 12. Opt-in clear-text category labels in the findings (D-138): 09-Q6, 10-K6
+# --------------------------------------------------------------------------- #
+
+
+def _aqi(n: int = 600) -> pd.DataFrame:
+    rng = np.random.default_rng(SEED)
+    bucket = rng.choice(["Good", "Moderate", "Poor", "Severe"], n, p=[0.45, 0.4, 0.13, 0.02])
+    return pd.DataFrame(
+        {
+            "pm": rng.normal(size=n),
+            "Z_CostContact": 3,
+            "email": [f"person{i}@example.org" for i in range(n)],
+            "AQI_Bucket": bucket,
+        }
+    )
+
+
+def _artifact(frame: pd.DataFrame, reveal: bool):
+    from aidatasetkit.core import KitConfig
+    from aidatasetkit.evidence import AuditBuilder
+    from aidatasetkit.profiling import DataProfiler, DataQualityInspector, TaskDetector
+
+    config = KitConfig(reveal_category_labels=reveal)
+    profile = DataProfiler(config).profile(frame)
+    quality = DataQualityInspector(config).inspect(frame, profile=profile, target="AQI_Bucket")
+    target = TaskDetector(config).detect(frame["AQI_Bucket"], target_name="AQI_Bucket")
+    return AuditBuilder().build(
+        frame, profile=profile, quality=quality, target=target, kit_config=config
+    )
+
+
+def _messages(artifact) -> str:
+    return " ".join(f.message for f in artifact.findings)
+
+
+def test_labels_stay_digests_by_default() -> None:
+    artifact = _artifact(_aqi(), reveal=False)
+    text = _messages(artifact)
+    assert "Severe" not in text and "sha256:" in text
+    assert "reveal_category_labels" not in artifact.config.settings["thresholds"]
+
+
+def test_reveal_shows_short_low_cardinality_labels_only() -> None:
+    artifact = _artifact(_aqi(), reveal=True)
+    text = _messages(artifact)
+    assert "Severe" in text  # the rarest class
+    constant = [f for f in artifact.findings if f.code == "constant_column"]
+    assert constant and "sha256:" not in constant[0].message
+    assert "@example.org" not in text
+    assert artifact.config.settings["thresholds"]["reveal_category_labels"] is True
+    assert (
+        artifact.config.fingerprint != _artifact(_aqi(), reveal=False).config.fingerprint
+    )
+
+
+def test_the_cli_flag_reaches_the_config(tmp_path, capsys) -> None:
+    import json
+
+    from aidatasetkit.cli.main import main
+    from aidatasetkit.evidence import read_current
+
+    path = tmp_path / "aqi.csv"
+    _aqi().to_csv(path, index=False)
+    out = tmp_path / "out"
+    main(["audit", str(path), "--target", "AQI_Bucket", "--reveal-labels",
+          "--output", str(out), "--fail-on", "never"])
+    capsys.readouterr()
+    artifact = json.loads(read_current(out).text("audit.json"))
+    assert artifact["config"]["settings"]["thresholds"]["reveal_category_labels"] is True
+    assert "Severe" in json.dumps(artifact["findings"])

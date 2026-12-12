@@ -249,6 +249,32 @@ def _refuse_text_collisions(labels: Iterable[Hashable], where: str) -> None:
         seen.setdefault(text, label)
 
 
+#: D-138 limits: at most this many levels, each at most this many characters.
+_REVEAL_MAX_LEVELS = 50
+_REVEAL_MAX_CHARS = 40
+
+
+def revealable_labels(frame: pd.DataFrame, profile: Any) -> dict[Hashable, frozenset[str]]:
+    """Columns whose labels the D-138 opt-in may show, with their labels as text.
+
+    A column qualifies when it has at most 50 distinct values, every one of them
+    at most 40 characters as text, and the profiler did not find it id-like.
+    """
+    if not frame.columns.is_unique:
+        return {}
+    found: dict[Hashable, frozenset[str]] = {}
+    for column in profile.column_profiles:
+        if column.is_id_like or column.name not in frame.columns:
+            continue
+        if column.unique_count > _REVEAL_MAX_LEVELS:
+            continue
+        values = frame[column.name].dropna().unique()
+        texts = frozenset(str(v) for v in values)
+        if texts and all(len(t) <= _REVEAL_MAX_CHARS for t in texts):
+            found[column.name] = texts
+    return found
+
+
 class AuditBuilder:
     """Collects established facts and emits one :class:`AuditArtifact`.
 
@@ -345,7 +371,12 @@ class AuditBuilder:
         facts = infer_strict_iso(frame)
         columns = _keep_detected_kinds(columns, facts)
         issues = quality.issues if quality is not None else ()
-        findings = tuple(self._finding_evidence(issue) for issue in issues)
+        labels = (
+            revealable_labels(frame, profile)
+            if self._redact and kit_config is not None and kit_config.reveal_category_labels
+            else {}
+        )
+        findings = tuple(self._finding_evidence(issue, labels) for issue in issues)
         decisions = tuple(self._decision_evidence(plan, model)) if plan is not None else ()
         lineage_entries = tuple(self._lineage_evidence(plan, lineage))
         verdict, reasons = decide_verdict(
@@ -585,7 +616,9 @@ class AuditBuilder:
         digest = hashlib.sha256(f"{type(value).__name__}:{value}".encode()).hexdigest()
         return f"sha256:{digest[:32]}"
 
-    def _finding_evidence(self, issue: Any) -> FindingEvidence:
+    def _finding_evidence(
+        self, issue: Any, labels: Mapping[Hashable, frozenset[str]] | None = None
+    ) -> FindingEvidence:
         """Record a finding, taking any raw value out of it first.
 
         A finding's message is prose written for the analyst who owns the data,
@@ -612,6 +645,10 @@ class AuditBuilder:
                     details[key], numbers_too=_names_a_data_value(key)
                 )
                 if not removed:
+                    continue
+                shown = (labels or {}).get(issue.column) if issue.column is not None else None
+                if shown is not None and all(str(raw) in shown for raw, _ in removed):
+                    # D-138 opt-in: a short label of a low-cardinality column.
                     continue
                 details[key] = redacted
                 for raw, digest in removed:

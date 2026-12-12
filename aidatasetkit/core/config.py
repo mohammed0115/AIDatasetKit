@@ -97,6 +97,12 @@ class KitConfig:
             probabilities.
         predicted_class_column: Output column name for multiclass predictions.
         prediction_column: Output column name for regression predictions.
+        reveal_category_labels: Opt-in (D-138, a privacy decision): with
+            redaction on, the labels of a column with at most 50 levels whose
+            values are all short (at most 40 characters) and that is not
+            id-like are shown in clear text in the findings (a class name, a
+            constant code) instead of a digest. Off by default. Recorded in the
+            config only when on.
         expected_datetime_cadence: Optional positive fixed duration applied to
             native datetime columns for gap and off-grid analysis. ``None``
             leaves cadence unknown and disables gap classification.
@@ -127,6 +133,7 @@ class KitConfig:
     sentinel_codes: tuple[float, ...] = (-1.0, 97.0, 98.0, 99.0, 999.0, 9999.0, 99999.0)
     leakage_association_warning_threshold: float = 0.95
     leakage_derived_r2_threshold: float = 0.999
+    reveal_category_labels: bool = False
 
     task_detection_max_classes: int = 20
     task_detection_unique_ratio: float = 0.05
@@ -362,5 +369,6 @@ _RECORDED_WHEN_CHANGED: tuple[str, ...] = (
     "sentinel_codes",
     "leakage_association_warning_threshold",
     "leakage_derived_r2_threshold",
+    "reveal_category_labels",
 )
 _DEFAULTS: dict[str, Any] = dataclasses.asdict(KitConfig())

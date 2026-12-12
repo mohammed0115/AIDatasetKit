@@ -202,6 +202,20 @@ def _add_value_disclosure_options(parser: argparse.ArgumentParser) -> None:
     )
 
 
+def _add_reveal_labels_option(parser: argparse.ArgumentParser) -> None:
+    """``--reveal-labels`` (D-138)."""
+    parser.add_argument(
+        "--reveal-labels",
+        action="store_true",
+        help=(
+            "Keep redaction on, but show the labels of a column with at most 50 "
+            "short (<= 40 characters), non-identifier values in clear text in the "
+            "findings (a class name, a constant code). Off by default: a label can "
+            "still identify a person. Recorded in the config fingerprint."
+        ),
+    )
+
+
 def _audit_builder(args: argparse.Namespace, path: Path) -> AuditBuilder:
     """The artifact builder the redaction flags ask for."""
     return AuditBuilder(
@@ -317,6 +331,7 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     _add_value_disclosure_options(audit)
+    _add_reveal_labels_option(audit)
     audit.add_argument(
         "--encoding",
         default="utf-8",
@@ -672,7 +687,7 @@ def _audit(args: argparse.Namespace) -> int:
     # --- established facts, each from the layer that owns it ---------------
     # One configuration, used by every layer and recorded in the artifact. Every
     # finding below depends on these thresholds, so the audit has to carry them.
-    kit_config = KitConfig()
+    kit_config = KitConfig(reveal_category_labels=bool(getattr(args, "reveal_labels", False)))
     profile = DataProfiler(kit_config).profile(frame)
     quality = DataQualityInspector(kit_config).inspect(
         frame, profile=profile, target=args.target
