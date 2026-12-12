@@ -1799,6 +1799,8 @@ class AIDataFacade:
         prediction: PredictionDrift | None = None,
         performance: PerformanceCheck | None = None,
         top_n: int = 5,
+        feature_importance: Mapping[str, float] | None = None,
+        major_share: float = 0.5,
     ) -> DriftReport:
         """Delegate to :func:`~aidatasetkit.monitoring.detect_drift` (G2-MON-01/03).
 
@@ -1817,6 +1819,8 @@ class AIDataFacade:
             prediction=prediction,
             performance=performance,
             top_n=top_n,
+            feature_importance=feature_importance,
+            major_share=major_share,
         )
 
     def prediction_drift(

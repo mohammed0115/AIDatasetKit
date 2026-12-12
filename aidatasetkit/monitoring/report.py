@@ -9,10 +9,11 @@ Severity and recommendation are stated rules over the findings (see
 :func:`severity_of` and :func:`recommend`):
 
 * ``high`` -- performance degraded; or, against reference rows, the *median*
-  column PSI is at least ``psi_major`` (0.25) or at least half the compared
-  columns are over it; or a column at level ``major`` together with
-  prediction drift. Without PSI values (a profile-only reference), a column at
-  level ``major`` is enough, as before;
+  column PSI is at least ``psi_major`` (0.25) or a share of at least
+  ``major_share`` (default 0.5, a parameter) of the compared columns is over
+  it; or a column at level ``major`` together with prediction drift. Without
+  PSI values (a profile-only reference), a column at level ``major`` is
+  enough, as before;
 * ``medium`` -- the median PSI is at least ``psi_moderate`` (0.10), a column at
   level ``moderate`` or ``major``, prediction drift, or a column the model
   needs missing from the current rows;
@@ -25,6 +26,15 @@ The PSI bands are the standard credit-scoring convention (< 0.10 none,
 0.25 rather than to the largest single PSI, so one composition column (the set
 of reporting cities) or ordinary seasonality in a few columns is a moderate
 shift, while a shift of most columns is a major one (09-Q5, D-133).
+
+Columns count equally unless ``feature_importance`` is given: then the median
+and the share are weighted by each column's importance (negative values count
+as 0), so one very important column far out of its reference range makes the
+severity high on its own, and a large shift in a column the model barely uses
+does not (Gate 8, W12). Without importances, one column with a PSI of 1.0 or
+more among many unshifted ones is ``medium`` and is first in
+``top_features``; the ``major_share`` boundary is a stated rule, not a
+measured one, and is a parameter for that reason.
 
 The recommendation is one of ``"none"``, ``"investigate"``, ``"collect
 labels"`` and ``"consider retraining"``. Labels are asked for when the
@@ -74,6 +84,8 @@ def detect_drift(
     prediction: PredictionDrift | None = None,
     performance: PerformanceCheck | None = None,
     top_n: int = 5,
+    feature_importance: Mapping[str, float] | None = None,
+    major_share: float = 0.5,
 ) -> DriftReport:
     """Compare current rows with a reference and recommend what to do; never retrains.
 
@@ -94,6 +106,11 @@ def detect_drift(
         prediction: A :func:`prediction_drift` result to fold into the report.
         performance: A :func:`check_performance` result to fold into the report.
         top_n: How many columns ``top_features`` lists at most.
+        feature_importance: Optional importance per column name (for example
+            from ``permutation_importance``); weights the median PSI and the
+            share of columns over ``psi_major``.
+        major_share: Share of columns (or of importance) over ``psi_major``
+            that makes the severity high; in (0, 1].
 
     Returns:
         A :class:`~aidatasetkit.monitoring.DriftReport`.
@@ -103,6 +120,11 @@ def detect_drift(
             unknown threshold name or a reference the engine cannot read.
     """
     overrides = _overrides(thresholds)
+    if isinstance(major_share, bool) or not isinstance(major_share, (int, float)) or not (
+        0.0 < float(major_share) <= 1.0
+    ):
+        raise MonitoringError(f"major_share={major_share!r}: need a number in (0, 1].")
+    weights = _importance_weights(feature_importance)
     if not isinstance(current, pd.DataFrame) or not len(current):
         raise MonitoringError("The current frame has no rows to compare.")
     if isinstance(bins, bool) or not isinstance(bins, int) or bins < 2:
@@ -120,9 +142,12 @@ def detect_drift(
         features, missing = compare_with_profile(profile, current, thresholds=overrides)
         known = {p.name for p in profile} | skip
         extra = tuple(str(c) for c in current.columns if str(c) not in known)
-    severity = severity_of(features, missing, prediction, performance, thresholds=overrides)
+    severity = severity_of(
+        features, missing, prediction, performance, thresholds=overrides,
+        weights=weights, major_share=float(major_share),
+    )
     top = _top(features, top_n)
-    median_psi, share_psi_major = psi_summary(features, overrides)
+    median_psi, share_psi_major = psi_summary(features, overrides, weights=weights)
     action, detail = recommend(severity, top, missing, prediction, performance)
     return DriftReport(
         reference_source=source, reference_rows=ref_rows, current_rows=int(len(current)),
@@ -134,7 +159,23 @@ def detect_drift(
         guidance=_guidance(source, features, missing, severity, top, detail, prediction,
                            performance),
         median_psi=median_psi, share_psi_major=share_psi_major,
+        psi_weighting="equal" if weights is None else "importance",
+        major_share=float(major_share),
     )
+
+
+def _importance_weights(importance: Mapping[str, float] | None) -> dict[str, float] | None:
+    if importance is None:
+        return None
+    if not isinstance(importance, Mapping):
+        raise MonitoringError("feature_importance must map a column name to a number.")
+    weights: dict[str, float] = {}
+    for name, value in importance.items():
+        number = float(value)
+        if number != number:
+            raise MonitoringError(f"feature_importance[{name!r}] is NaN.")
+        weights[str(name)] = max(number, 0.0)
+    return weights
 
 
 def _overrides(thresholds: Mapping[str, float] | None) -> dict[str, float]:
@@ -187,17 +228,45 @@ def _psi_band(name: str, overrides: Mapping[str, float] | None) -> float:
 
 
 def psi_summary(
-    features: tuple[FeatureDrift, ...], thresholds: Mapping[str, float] | None = None
+    features: tuple[FeatureDrift, ...],
+    thresholds: Mapping[str, float] | None = None,
+    *,
+    weights: Mapping[str, float] | None = None,
 ) -> tuple[float | None, float | None]:
     """``(median PSI, share of columns with PSI >= psi_major)`` over the columns
-    that have a PSI, or ``(None, None)`` when none has one (D-133)."""
-    values = sorted(float(f.psi) for f in features if f.psi is not None)
-    if not values:
+    that have a PSI, or ``(None, None)`` when none has one (D-133).
+
+    With ``weights`` (column -> importance), both are weighted by importance;
+    when no compared column has a positive weight, they are unweighted.
+    """
+    pairs = sorted((float(f.psi), f.name) for f in features if f.psi is not None)
+    if not pairs:
         return None, None
-    middle = len(values) // 2
-    median = values[middle] if len(values) % 2 else (values[middle - 1] + values[middle]) / 2
+    values = [v for v, _ in pairs]
+    mass = [1.0] * len(pairs)
+    if weights is not None:
+        weighted = [float(weights.get(name, 0.0)) for _, name in pairs]
+        if sum(weighted) > 0:
+            mass = weighted
+    total = sum(mass)
     major = _psi_band("psi_major", thresholds)
-    return median, sum(v >= major for v in values) / len(values)
+    share = sum(m for v, m in zip(values, mass, strict=True) if v >= major) / total
+    return _weighted_median(values, mass, total), share
+
+
+def _weighted_median(values: list[float], mass: list[float], total: float) -> float:
+    """The lower weighted median; with equal weights, the ordinary median."""
+    if len(set(mass)) == 1:
+        middle = len(values) // 2
+        if len(values) % 2:
+            return values[middle]
+        return (values[middle - 1] + values[middle]) / 2
+    running = 0.0
+    for value, weight in zip(values, mass, strict=True):
+        running += weight
+        if running >= total / 2:
+            return value
+    return values[-1]
 
 
 def severity_of(
@@ -207,19 +276,21 @@ def severity_of(
     performance: PerformanceCheck | None,
     *,
     thresholds: Mapping[str, float] | None = None,
+    weights: Mapping[str, float] | None = None,
+    major_share: float = 0.5,
 ) -> str:
     """The report severity from the findings, by the rules in the module docs."""
     levels = {f.level for f in features}
     moved = prediction is not None and prediction.drifted
     if performance is not None and performance.degraded:
         return "high"
-    median, share = psi_summary(features, thresholds)
+    median, share = psi_summary(features, thresholds, weights=weights)
     if median is None:
         if "major" in levels:
             return "high"
     elif (
         median >= _psi_band("psi_major", thresholds)
-        or (share is not None and share >= 0.5)
+        or (share is not None and share >= major_share)
         or ("major" in levels and moved)
     ):
         return "high"

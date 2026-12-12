@@ -1032,3 +1032,37 @@ def test_footnotes_and_spaced_ranges_are_still_markup() -> None:
     flagged = {str(i.column) for i in _issues(frame).by_code("possible_numeric_with_markup")}
     assert flagged == {"footnote", "engine_cc", "tight_range"}
 
+
+def _columns(shifted: set[int], k: int = 20, n: int = 2000, seed: int = SEED) -> pd.DataFrame:
+    rng = np.random.default_rng(seed)
+    return pd.DataFrame(
+        {f"c{i}": rng.normal(size=n) + (5.0 if i in shifted else 0.0) for i in range(k)}
+    )
+
+
+def test_one_important_column_far_out_is_high_when_importance_is_given() -> None:
+    from aidatasetkit.monitoring import detect_drift
+
+    reference, current = _columns(set(), seed=1), _columns({0}, seed=2)
+    equal = detect_drift(reference, current)
+    assert equal.severity == "medium" and equal.top_features[0] == "c0"
+    assert "psi_weighting" not in equal.to_dict()
+    weights = {"c0": 0.6, **{f"c{i}": 0.4 / 19 for i in range(1, 20)}}
+    weighted = detect_drift(reference, current, feature_importance=weights)
+    assert weighted.severity == "high" and weighted.recommendation == "collect labels"
+    assert weighted.to_dict()["psi_weighting"] == "importance"
+    # The same shift in a column the model barely uses stays moderate.
+    unused = {"c0": 0.0, **{f"c{i}": 1.0 for i in range(1, 20)}}
+    assert detect_drift(reference, current, feature_importance=unused).severity == "medium"
+
+
+def test_the_share_boundary_is_a_parameter() -> None:
+    from aidatasetkit.core.exceptions import MonitoringError
+    from aidatasetkit.monitoring import detect_drift
+
+    reference, current = _columns(set(), seed=1), _columns(set(range(9)), seed=2)
+    assert detect_drift(reference, current).severity == "medium"
+    lower = detect_drift(reference, current, major_share=0.4)
+    assert lower.severity == "high" and lower.to_dict()["major_share"] == 0.4
+    with pytest.raises(MonitoringError, match="major_share"):
+        detect_drift(reference, current, major_share=0.0)

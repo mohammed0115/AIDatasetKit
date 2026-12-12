@@ -293,6 +293,10 @@ class DriftReport:
             reference rows); the severity reads it, not the largest PSI (D-133).
         share_psi_major: Share of those columns with a PSI of at least
             ``psi_major``.
+        psi_weighting: ``"importance"`` when the median and share were weighted
+            by the caller's feature importances, else ``"equal"`` (Gate 8, W12).
+        major_share: The share of columns over ``psi_major`` that makes the
+            severity high (default 0.5).
     """
 
     reference_source: str
@@ -312,6 +316,8 @@ class DriftReport:
     guidance: Guidance
     median_psi: float | None = None
     share_psi_major: float | None = None
+    psi_weighting: str = "equal"
+    major_share: float = 0.5
 
     @property
     def drifted_features(self) -> tuple[str, ...]:
@@ -335,6 +341,10 @@ class DriftReport:
             "severity": self.severity,
             **({"median_psi": self.median_psi, "share_psi_major": self.share_psi_major}
                if self.median_psi is not None else {}),
+            # Non-default settings only, so earlier reports keep their shape.
+            **({"psi_weighting": self.psi_weighting}
+               if self.psi_weighting != "equal" else {}),
+            **({"major_share": self.major_share} if self.major_share != 0.5 else {}),
             "recommendation": self.recommendation,
             "recommendation_detail": self.recommendation_detail,
             "top_features": list(self.top_features),
