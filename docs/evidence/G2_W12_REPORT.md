@@ -8,7 +8,7 @@ experiments (decisions D-127..D-143). Out of scope and left open: 05-T2,
 
 ## Changes
 
-###, batch C: missing capabilities (D-139..D-143)
+### Batch C: missing capabilities (D-139..D-143)
 
 **Added**
 
@@ -25,7 +25,7 @@ experiments (decisions D-127..D-143). Out of scope and left open: 05-T2,
 - `docs/limitations.md`: what is and is not calibrated for regression (01-F3,
   D-143).
 
-###, batch B: friction (D-134..D-138)
+### Batch B: friction (D-134..D-138)
 
 **Added**
 
@@ -41,7 +41,7 @@ experiments (decisions D-127..D-143). Out of scope and left open: 05-T2,
   labels of low-cardinality columns in clear text in the findings (09-Q6,
   10-K6, D-138). Default unchanged.
 
-###, batch A: noise and consistency (D-127..D-133)
+### Batch A: noise and consistency (D-127..D-133)
 
 **Changed**
 
