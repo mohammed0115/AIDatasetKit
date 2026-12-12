@@ -51,6 +51,11 @@ _LIBRARY_TYPES = (
     "aidatasetkit.core.types.PreprocessingProfile",
     "aidatasetkit.deep.estimator.TorchMLPClassifier",
     "aidatasetkit.deep.estimator.TorchMLPRegressor",
+    # Gen II W13 (D-145): scikit-learn SVC/LinearSVC/SVR behind a row guard;
+    # they hold the fitted scikit-learn estimator and plain parameters only.
+    "aidatasetkit.models._svm.CalibratedLinearSVC",
+    "aidatasetkit.models._svm.CalibratedSVC",
+    "aidatasetkit.models._svm.GuardedSVR",
     "aidatasetkit.preprocessing.builder.FittedPreprocessor",
     "aidatasetkit.preprocessing.target.TargetLabelEncoder",
     "aidatasetkit.preprocessing.transformers.CategoricalCaster",

@@ -109,9 +109,18 @@ def test_every_registered_model_round_trips_with_identical_outputs(
     target = "churn" if task == "classification" else "value"
     result = _fit(frame.iloc[:160], target, name)
     saved = save_model(result, tmp_path / name)
-    assert saved.manifest.trust["requires_caller_trust"] == []
-    assert set(saved.manifest.trust["untrusted_types"]) <= DEFAULT_TRUSTED_TYPES
-    loaded = load_model(tmp_path / name)
+    needs_trust = saved.manifest.trust["requires_caller_trust"]
+    if name.split("_")[0] in ("xgboost", "lightgbm", "catboost"):
+        # W13 (D-146): the external boosters are third-party objects skops
+        # cannot vouch for; loading them is the caller's explicit decision.
+        assert needs_trust
+        with pytest.raises(Exception, match="trust"):
+            load_model(tmp_path / name)
+        loaded = load_model(tmp_path / name, trusted=needs_trust)
+    else:
+        assert needs_trust == []
+        assert set(saved.manifest.trust["untrusted_types"]) <= DEFAULT_TRUSTED_TYPES
+        loaded = load_model(tmp_path / name)
     held = frame.iloc[160:]
     want = predict_frame(result, held, with_probabilities=True)
     got = predict_frame(loaded.training, held, with_probabilities=True)
