@@ -32,6 +32,9 @@ from __future__ import annotations
 
 import inspect
 import tempfile
+import warnings
+from collections.abc import Iterator
+from contextlib import contextmanager
 from typing import Any, ClassVar
 
 import numpy as np
@@ -45,6 +48,25 @@ __all__ = [
     "XGBoostClassifierAdapter",
     "XGBoostRegressorAdapter",
 ]
+
+
+#: Warnings the floor versions of the backends raise about themselves, never
+#: about the caller's data: xgboost 2.0 calls pandas' deprecated ``is_sparse``
+#: (pandas 2.1), and lightgbm 4.6 under scikit-learn 1.6 reports feature names
+#: it set itself when predicting from the array it was fitted on.
+_BACKEND_NOISE = (
+    (DeprecationWarning, r"is_sparse is deprecated"),
+    (DeprecationWarning, r"is_categorical_dtype is deprecated"),
+    (UserWarning, r"X does not have valid feature names"),
+)
+
+
+@contextmanager
+def _quiet_backend() -> Iterator[None]:
+    with warnings.catch_warnings():
+        for category, message in _BACKEND_NOISE:
+            warnings.filterwarnings("ignore", message=message, category=category)
+        yield
 
 
 def _dense(X: Any) -> np.ndarray:
@@ -120,7 +142,10 @@ class _BoostingAdapter(BaseEstimator):
         model = self._make()
         x_val = None if held is None else self._frame(matrix[held])
         y_val = None if held is None else target[held]
-        self._fit_backend(model, self._frame(matrix[train]), target[train], weight, x_val, y_val)
+        with _quiet_backend():
+            self._fit_backend(
+                model, self._frame(matrix[train]), target[train], weight, x_val, y_val
+            )
         self.model_ = model
         self.n_features_in_ = int(matrix.shape[1])
         self.inner_validation_rows_ = 0 if held is None else int(held.shape[0])
@@ -133,7 +158,8 @@ class _BoostingAdapter(BaseEstimator):
         return np.asarray(self.model_.feature_importances_, dtype="float64")
 
     def _raw_predict(self, X: Any) -> np.ndarray:
-        return np.asarray(self.model_.predict(self._frame(_dense(X))))
+        with _quiet_backend():
+            return np.asarray(self.model_.predict(self._frame(_dense(X))))
 
     def predict(self, X: Any) -> np.ndarray:
         """Predicted classes (labels as given to ``fit``) or values."""
@@ -148,7 +174,10 @@ class _ClassifierAdapter(ClassifierMixin, _BoostingAdapter):
 
     def predict_proba(self, X: Any) -> np.ndarray:
         """Class probabilities, one column per class in ``classes_``."""
-        return np.asarray(self.model_.predict_proba(self._frame(_dense(X))), dtype="float64")
+        with _quiet_backend():
+            return np.asarray(
+                self.model_.predict_proba(self._frame(_dense(X))), dtype="float64"
+            )
 
 
 class _RegressorAdapter(RegressorMixin, _BoostingAdapter):

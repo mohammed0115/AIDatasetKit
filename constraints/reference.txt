@@ -36,3 +36,6 @@ statsmodels==0.15.0
 # from the PyTorch CPU index (--extra-index-url); the core floor stack does not,
 # and its training tests skip there.
 torch==2.15.0
+# Gen II W13: the embedding extra (umap-learn, UMAP). The + extras CI cells
+# install it; the core floor stack does not, and its UMAP tests skip there.
+umap-learn==0.6.0

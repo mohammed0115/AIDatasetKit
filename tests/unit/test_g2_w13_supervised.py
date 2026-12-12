@@ -332,6 +332,9 @@ class TestXGBoost:
 
 
 @pytest.mark.optional_backend
+# lightgbm 4.6 under scikit-learn 1.6 (the floor) warns about feature names it
+# set itself; the adapter silences it, the bare upstream reference here cannot.
+@pytest.mark.filterwarnings("ignore:X does not have valid feature names:UserWarning")
 class TestLightGBM:
     def test_matches_upstream_on_the_same_folds(self):
         lightgbm = pytest.importorskip("lightgbm")

@@ -123,6 +123,14 @@ forecasting = ["statsmodels>=0.14.2"]
 # GHSA-vgrw-7cvw-pwgx 2.9.1; GHSA-rrmf-rvhw-rf47, torch.jit.script, 2.13.0;
 # checked 2026-12-09). Not in "all" (size, D-093).
 deep = ["torch>=2.13.0"]
+# UMAP embeddings in aidatasetkit.decomposition and the "umap" preprocessing
+# step (Gen II W13, D-149). Imported lazily, only by umap_embedding and by a
+# configuration with decomposition="umap"; PCA, ICA and t-SNE need nothing
+# extra. 0.5.8 is the oldest release verified on the floor stack (Python 3.11,
+# NumPy 1.26, scikit-learn 1.6.1) with -W error; it pulls numba and
+# pynndescent. No advisory is listed for umap-learn, numba or pynndescent in
+# OSV (2026-12-12). Not in "all" (numba's size).
+embedding = ["umap-learn>=0.5.8"]
 all = ["aidatasetkit[boosting,viz,parquet,excel,optimization,explain,persistence,forecasting,dev,quality]"]
 
 [project.scripts]
