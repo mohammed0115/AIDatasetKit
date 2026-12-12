@@ -54,7 +54,8 @@ def pca(
         explained_variance_ratio=np.asarray(model.explained_variance_ratio_),
         embedding=np.asarray(embedding), row_index=tuple(frame.index),
         fit_params=_params(n_components=n_components, scale=scale, random_state=random_state,
-                           skipped_columns=skipped),
+                           skipped_columns=skipped,
+                           non_finite_columns=list(prep.non_finite_columns)),
         model=model, preparation=prep,
     )
 
@@ -78,7 +79,8 @@ def ica(
         explained_variance_ratio=None, embedding=np.asarray(embedding),
         row_index=tuple(frame.index),
         fit_params=_params(n_components=n_components, scale=scale, random_state=random_state,
-                           n_iter=int(model.n_iter_), skipped_columns=skipped),
+                           n_iter=int(model.n_iter_), skipped_columns=skipped,
+                           non_finite_columns=list(prep.non_finite_columns)),
         model=model, preparation=prep,
     )
 
@@ -112,7 +114,8 @@ def tsne_embedding(
         explained_variance=None, explained_variance_ratio=None,
         embedding=np.asarray(embedding), row_index=tuple(frame.index),
         fit_params=_params(perplexity=used, scale=scale, random_state=random_state,
-                           kl_divergence=float(model.kl_divergence_), skipped_columns=skipped),
+                           kl_divergence=float(model.kl_divergence_), skipped_columns=skipped,
+                           non_finite_columns=list(prep.non_finite_columns)),
         transformable=False, model=None, preparation=prep,
     )
 
@@ -139,7 +142,8 @@ def umap_embedding(
         embedding=np.asarray(embedding), row_index=tuple(frame.index),
         fit_params=_params(n_components=n_components, n_neighbors=n_neighbors,
                            min_dist=min_dist, scale=scale, random_state=random_state,
-                           skipped_columns=skipped),
+                           skipped_columns=skipped,
+                           non_finite_columns=list(prep.non_finite_columns)),
         model=model, preparation=prep,
     )
 

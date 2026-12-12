@@ -2,8 +2,8 @@
 
 One preparation shared by :mod:`aidatasetkit.decomposition` and
 :mod:`aidatasetkit.anomaly`: the numeric (non-boolean) columns of a frame, or
-the ones named; columns with no value or a single value left out; gaps filled
-with the column median; then, by default, standardised. The learned medians,
+the ones named; ``+inf``/``-inf`` read as missing (Gate 8 W13, D3); columns
+with no value or a single value left out; gaps filled with the column median; then, by default, standardised. The learned medians,
 means and scales are kept, so new rows are prepared exactly as the fitted ones.
 """
 
@@ -28,6 +28,8 @@ class NumericPreparation:
         columns: The columns used, in matrix order.
         medians, means, scales: Learned per column.
         scale: Whether :meth:`apply` standardises.
+        non_finite_columns: Columns that held ``+inf``/``-inf`` in the fitted
+            rows; those values were treated as missing.
     """
 
     columns: tuple[Hashable, ...]
@@ -35,6 +37,7 @@ class NumericPreparation:
     means: np.ndarray
     scales: np.ndarray
     scale: bool
+    non_finite_columns: tuple[str, ...] = ()
 
     def apply(self, frame: pd.DataFrame) -> np.ndarray:
         """Prepare ``frame``'s rows with the learned statistics."""
@@ -42,7 +45,7 @@ class NumericPreparation:
         if missing:
             raise ValidationError(f"Columns missing from the frame: {missing}.")
         values = frame.loc[:, list(self.columns)].to_numpy(dtype="float64", copy=True)
-        gaps = np.isnan(values)
+        gaps = ~np.isfinite(values)
         if gaps.any():
             values[gaps] = np.take(self.medians, np.nonzero(gaps)[1])
         if self.scale:
@@ -73,14 +76,19 @@ def numeric_matrix(
                or not pd.api.types.is_numeric_dtype(frame[c])]
         if bad:
             raise ValidationError(f"These columns are missing or not numeric: {bad}.")
-    usable = [c for c in chosen if frame[c].notna().any() and frame[c].nunique() > 1]
+    finite = frame.loc[:, chosen].astype("float64").replace([np.inf, -np.inf], np.nan)
+    non_finite = tuple(
+        str(c) for c in chosen
+        if bool(np.isinf(frame[c].to_numpy(dtype="float64", na_value=np.nan)).any())
+    )
+    usable = [c for c in chosen if finite[c].notna().any() and finite[c].nunique() > 1]
     skipped = [str(c) for c in frame.columns if c not in usable]
     if len(usable) < 2:
         raise ValidationError(
             "This analysis needs at least two numeric, non-constant columns; found "
             f"{[str(c) for c in usable]}. Convert numbers stored as text first."
         )
-    values = frame.loc[:, usable].to_numpy(dtype="float64", copy=True)
+    values = finite.loc[:, usable].to_numpy(dtype="float64", copy=True)
     medians = np.nanmedian(values, axis=0)
     gaps = np.isnan(values)
     if gaps.any():
@@ -88,7 +96,7 @@ def numeric_matrix(
     means = values.mean(axis=0)
     scales = values.std(axis=0)
     scales[scales == 0] = 1.0
-    prep = NumericPreparation(tuple(usable), medians, means, scales, scale)
+    prep = NumericPreparation(tuple(usable), medians, means, scales, scale, non_finite)
     if scale:
         values = (values - means) / scales
     return prep, values, skipped

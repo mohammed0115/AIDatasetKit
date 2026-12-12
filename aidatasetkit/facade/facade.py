@@ -1274,14 +1274,26 @@ class AIDataFacade:
     ) -> RowAnomalyResult:
         """Delegate to :func:`~aidatasetkit.anomaly.detect_anomalies` (W13, D-150, D-151).
 
+        Unlike the function, the facade leaves out the session's target, its
+        declared id column and its ``available_after_outcome`` columns when
+        ``columns`` is not given: an extreme target value or a row number is
+        not an anomalous record (Gate 8 W13, D2). Only those names are read
+        from the session, never its data. Pass ``columns=`` to choose exactly.
         ``**params`` are the detector's own parameters, as on the target.
         """
         from aidatasetkit.anomaly import detect_anomalies
 
+        if columns is None:
+            frame = frame.drop(columns=self._anomaly_exclusions(frame))
         return detect_anomalies(
             frame, method, contamination, columns=columns, top_k=top_k,
             random_state=random_state, **params,
         )
+
+    def _anomaly_exclusions(self, frame: pd.DataFrame) -> list[Hashable]:
+        """The session's target, id and post-outcome columns present in ``frame``."""
+        names = [self._target, self._id_column, *(self._available_after_outcome or ())]
+        return [name for name in dict.fromkeys(names) if name is not None and name in frame.columns]
 
     def _declared(
         self, columns: Sequence[str] | None, frame: Any
@@ -2693,8 +2705,9 @@ class AIDataFacade:
         ``anomaly_scan=True`` (opt-in, W13, D-150) also runs Isolation Forest
         over the numeric feature columns and, when it flags rows, adds the
         ``possible_anomalous_rows`` finding (info, requires review) to the
-        report -- and so to the audit. It never changes the verdict. Off by
-        default, so a report and an audit made without asking are unchanged.
+        report it returns. The cached report, later calls without the flag and
+        the audit are not changed, and neither is the verdict. The target, the
+        id column and declared post-outcome columns are not scanned.
 
         Delegates to
         :class:`~aidatasetkit.profiling.quality.DataQualityInspector`, **with the
@@ -2731,7 +2744,9 @@ class AIDataFacade:
                 },
             )
         if anomaly_scan:
-            self._quality = self._with_anomaly_finding(train, self._quality)
+            # Returned only: the cached report, later default calls and the
+            # audit stay as they were (Gate 8 W13, N1).
+            return self._with_anomaly_finding(train, self._quality)
         return self._quality
 
     def _with_anomaly_finding(self, train: pd.DataFrame, report: QualityReport) -> QualityReport:
@@ -2741,8 +2756,7 @@ class AIDataFacade:
 
         if any(issue.code == "possible_anomalous_rows" for issue in report.issues):
             return report
-        features = train.drop(columns=[c for c in (self._target, self._id_column)
-                                       if c is not None and c in train.columns])
+        features = train.drop(columns=self._anomaly_exclusions(train))
         try:
             result = detect_anomalies(features, random_state=self._config.random_state)
         except _ValidationError:

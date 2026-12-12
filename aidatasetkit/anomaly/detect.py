@@ -93,15 +93,19 @@ class AnomalyResult:
         }
 
 
-def _check_contamination(contamination: Any) -> None:
-    if contamination == "auto":
-        return
-    if isinstance(contamination, bool) or not isinstance(contamination, (int, float)) or not (
-        0.0 < float(contamination) <= 0.5
+def _check_contamination(contamination: Any) -> Any:
+    """``"auto"``, or the share as a Python float (NumPy scalars accepted, Gate 8 N3a)."""
+    if isinstance(contamination, str) and contamination == "auto":
+        return contamination
+    if (
+        isinstance(contamination, (bool, np.bool_))
+        or not isinstance(contamination, (int, float, np.integer, np.floating))
+        or not (0.0 < float(contamination) <= 0.5)
     ):
         raise ValidationError(
             f"contamination must be 'auto' or a share in (0, 0.5], got {contamination!r}."
         )
+    return float(contamination)
 
 
 def detect_anomalies(
@@ -135,7 +139,7 @@ def detect_anomalies(
     """
     if method not in ANOMALY_METHODS:
         raise ValidationError(f"method must be one of {list(ANOMALY_METHODS)}, got {method!r}.")
-    _check_contamination(contamination)
+    contamination = _check_contamination(contamination)
     prep, matrix, skipped = numeric_matrix(frame, columns, True)
     names = tuple(str(c) for c in prep.columns)
     if method == "isolation_forest":
@@ -177,7 +181,8 @@ def detect_anomalies(
         contributions=contributions,
         feature_names=names,
         contamination=contamination,
-        fit_params={**fitted, "random_state": random_state, "skipped_columns": skipped},
+        fit_params={**fitted, "random_state": random_state, "skipped_columns": skipped,
+                    "non_finite_columns": list(prep.non_finite_columns)},
         model=model,
     )
 

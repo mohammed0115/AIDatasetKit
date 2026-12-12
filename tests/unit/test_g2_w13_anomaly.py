@@ -165,3 +165,54 @@ class TestAutoencoder:
         resumed = TorchAutoencoder(max_epochs=8, encoding_dim=2).fit(
             X, checkpoint_path=path, resume=True)
         np.testing.assert_allclose(resumed.score_samples(X), whole.score_samples(X))
+
+
+class TestGate8Anomaly:
+    """Gate 8 W13: D2 (facade columns), D3 (infinities), N1 (cache), N3a (NumPy shares)."""
+
+    def _session(self):
+        from aidatasetkit import AIDataFacade
+
+        rng = np.random.default_rng(3)
+        frame = pd.DataFrame({"customer_id": np.arange(1000, 1300), "a": rng.normal(size=300),
+                              "b": rng.normal(size=300), "refund": rng.normal(size=300)})
+        frame["y"] = rng.normal(size=300)
+        frame.loc[50, "y"] = 40.0
+        session = AIDataFacade(target="y", id_column="customer_id",
+                               available_after_outcome=["refund"])
+        session.load(frame)
+        return session, frame
+
+    def test_the_facade_leaves_out_target_id_and_post_outcome_columns(self):
+        session, frame = self._session()
+        result = session.detect_anomalies(frame)
+        assert result.feature_names == ("a", "b")
+        assert 50 not in result.flagged
+        chosen = session.detect_anomalies(frame, columns=["a", "y"])
+        assert chosen.feature_names == ("a", "y")
+
+    def test_the_opt_in_scan_does_not_change_the_cached_report(self):
+        session, _ = self._session()
+        scanned = session.check_quality(anomaly_scan=True)
+        assert any(i.code == "possible_anomalous_rows" for i in scanned.issues)
+        assert not any(i.code == "possible_anomalous_rows"
+                       for i in session.check_quality().issues)
+
+    def test_infinities_are_missing_values_not_a_lost_column(self):
+        frame, _, planted = _planted()
+        frame.loc[3, "b"] = np.inf
+        frame.loc[4, "d"] = -np.inf
+        result = detect_anomalies(frame.drop(columns=["name"]))
+        assert "b" in result.feature_names
+        assert np.isfinite(result.scores).all()
+        assert result.fit_params["non_finite_columns"] == ["b", "d"]
+        from aidatasetkit.core.numeric_matrix import numeric_matrix
+
+        _, matrix, _ = numeric_matrix(frame.drop(columns=["name"]), None, True)
+        assert np.isfinite(matrix).all()
+
+    @pytest.mark.parametrize("share", [np.float32(0.02), np.float64(0.02)])
+    def test_numpy_shares_are_accepted(self, share):
+        frame, _, _ = _planted()
+        result = detect_anomalies(frame, contamination=share)
+        assert result.contamination == pytest.approx(0.02)
