@@ -2,7 +2,9 @@
 
 Recognition is evidence. It does not convert values, does not read the host
 locale or timezone, and does not change a DataFrame, a detected kind, or a
-verdict. The grammar is anchored to the whole string. Calendar checks use the
+verdict. The grammar is anchored to the whole string. The date and time may be
+separated by ``T`` or by one space (ISO 8601 / RFC 3339 allow the space; 05-T5,
+D-128). Calendar checks use the
 standard-library ``datetime`` constructor, which rejects impossible dates
 without consulting a locale.
 """
@@ -22,7 +24,7 @@ FORMAT_FAMILY = "strict_iso8601"
 _DATE = re.compile(r"\A(?P<y>[0-9]{4})-(?P<m>[0-9]{2})-(?P<d>[0-9]{2})\Z")
 _DATETIME = re.compile(
     r"\A(?P<y>[0-9]{4})-(?P<m>[0-9]{2})-(?P<d>[0-9]{2})"
-    r"T(?P<hh>[0-9]{2}):(?P<mm>[0-9]{2}):(?P<ss>[0-9]{2})"
+    r"[T ](?P<hh>[0-9]{2}):(?P<mm>[0-9]{2}):(?P<ss>[0-9]{2})"
     r"(?:\.[0-9]+)?"
     r"(?P<zone>Z|[+-][0-9]{2}:[0-9]{2})?\Z"
 )

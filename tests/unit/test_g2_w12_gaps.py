@@ -63,3 +63,24 @@ def test_outcome_words_and_the_target_name_still_count() -> None:
     report = _issues(frame, target="steps_above_lb")
     assert _leak(report, "churned").details["signals"] == ["post_outcome_name"]
     assert "name_contains_target" in _leak(report, "steps_above_lb_v2").details["signals"]
+
+
+# --------------------------------------------------------------------------- #
+# 2. ISO 8601 with a space separator is a strict timestamp (D-128): 05-T5
+# --------------------------------------------------------------------------- #
+
+
+def test_space_separated_iso_timestamps_are_inferred() -> None:
+    from aidatasetkit.profiling.date_inference import infer_strict_iso
+
+    stamps = pd.date_range("2002-12-31 01:00", periods=50, freq="h").strftime("%Y-%m-%d %H:%M:%S")
+    facts = infer_strict_iso(pd.DataFrame({"Datetime": stamps}))
+    assert [c.column for c in facts.columns] == ["Datetime"]
+    assert facts.columns[0].inferred_semantic_type == "datetime"
+
+
+def test_two_spaces_or_a_bad_hour_are_still_refused() -> None:
+    from aidatasetkit.profiling.date_inference import infer_strict_iso
+
+    for value in ("2024-01-31  13:45:00", "2024-01-31 25:00:00", "2024-01-31 13:45"):
+        assert infer_strict_iso(pd.DataFrame({"t": [value] * 10})).columns == ()
