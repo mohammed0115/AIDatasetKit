@@ -1559,8 +1559,14 @@ property prices and UAE car prices) and what has not.
   scikit-learn on 10k x 561; measured 9.1x after the fixes (bare 8.6 s, kit
   78 s). The remaining time is per-fold profiling, quality inspection and the
   leakage scan on each training fold, which the training-rows-only contract
-  requires; not removed. `n_jobs` helps by the number of cores, with one
-  process (and one copy of the frame) per worker.
+  requires; not removed. With a model whose own fit dominates (logistic
+  regression, 5 subject-grouped folds, experiment 17) the kit takes 116 s
+  against 88.7 s for bare scikit-learn: 1.31x. `n_jobs` runs one process (and
+  one copy of the frame) per worker; each keeps the parent's BLAS thread count
+  so the folds are identical, which means a BLAS-heavy model on few cores gains
+  nothing (experiment 17: 154 s with `n_jobs=4` against 134 s sequential on 4
+  cores; 55 s before the fix, with two folds differing in the third digit).
+  Single-threaded models (trees, boosting with `n_jobs=1`) gain the most.
 - **One-hot limit (D-153).** 500 levels per column, fixed; the total width
   over several columns is not limited.
 - **Sub-daily forecasting (D-154).** Hour and minute only (no seconds); a
