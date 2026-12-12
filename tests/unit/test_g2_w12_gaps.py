@@ -980,3 +980,55 @@ def test_groups_are_checked_one_by_one() -> None:
     assert result.details["missing_slots_by_period"] == {"2025-02": 5}
     assert result.details["duplicate_timestamps"] == 0
 
+
+def _codes(n: int = 300) -> pd.DataFrame:
+    rng = np.random.default_rng(SEED)
+    r = rng.integers
+    return pd.DataFrame(
+        {
+            "phone_dash": [f"{r(200, 999)}-{r(1000, 9999)}" for _ in range(n)],
+            "phone_mixed": [
+                f"05{r(10000000, 99999999)}" if i % 10 else f"050-{r(1000000, 9999999)}"
+                for i in range(n)
+            ],
+            "year_month": [f"20{r(10, 25)}-{r(1, 13):02d}" for _ in range(n)],
+            "dmy_date": [f"{r(1, 29):02d}/{r(1, 13):02d}/20{r(10, 25)}" for _ in range(n)],
+            "zip_plus_4": [
+                str(r(10000, 99999)) if i % 20 else f"{r(10000, 99999)}-{r(1000, 9999)}"
+                for i in range(n)
+            ],
+            "score": [f"{r(0, 5)}-{r(0, 5)}" for _ in range(n)],
+            "house_no": [str(r(1, 300)) if i % 10 else f"{r(1, 300)}B" for i in range(n)],
+        }
+    )
+
+
+@pytest.mark.parametrize(
+    "column",
+    ["phone_dash", "phone_mixed", "year_month", "dmy_date", "zip_plus_4", "score", "house_no"],
+)
+def test_codes_and_dates_written_with_a_dash_are_not_markup(column: str) -> None:
+    frame = _codes()[[column]]
+    assert not _issues(frame).by_code("possible_numeric_with_markup")
+
+
+def test_footnotes_and_spaced_ranges_are_still_markup() -> None:
+    rng = np.random.default_rng(SEED)
+    frame = pd.DataFrame(
+        {
+            "footnote": [
+                str(v) if i % 10 else f"{v}*" for i, v in enumerate(rng.integers(100, 300, 300))
+            ],
+            "engine_cc": [
+                str(v) if i % 10 else f"{v} - {v + 140}"
+                for i, v in enumerate(rng.integers(1000, 3000, 300))
+            ],
+            "tight_range": [
+                str(v) if i % 10 else f"{v}-{v + 2}"
+                for i, v in enumerate(rng.integers(5, 200, 300))
+            ],
+        }
+    )
+    flagged = {str(i.column) for i in _issues(frame).by_code("possible_numeric_with_markup")}
+    assert flagged == {"footnote", "engine_cc", "tight_range"}
+

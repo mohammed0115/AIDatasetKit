@@ -166,6 +166,42 @@ def check_possible_date_text(frame: pd.DataFrame, context: QualityContext) -> li
     return issues
 
 
+def _mostly_dates(values: pd.Series) -> bool:
+    """Whether the values are dates in one layout (D-121 shapes, ISO year-month)."""
+    for fmt in _DATE_FORMATS:
+        parsed = pd.to_datetime(values, format=fmt, errors="coerce")
+        if float(parsed.notna().mean()) >= _MARKUP_NUMERIC_SHARE:
+            return True
+    return False
+
+
+def _ranges(values: pd.Series, plain: pd.Series) -> pd.Series:
+    """Which values are real ranges, not codes written with a dash (Gate 8, W12).
+
+    A range needs its lower bound at most its upper bound. A range written
+    without spaces (``10-12``) also needs the rest of the column to be plain
+    numbers, and is refused when every such value has the same fixed-width
+    digit shape -- the signature of phone numbers, ZIP+4 codes and scores.
+    """
+    parts = values.str.extract(_RANGE)
+    matched = parts[0].notna()
+    if not bool(matched.any()):
+        return matched
+    low = pd.to_numeric(parts[0].str.replace(",", "", regex=False), errors="coerce")
+    high = pd.to_numeric(parts[2].str.replace(",", "", regex=False), errors="coerce")
+    ordered = matched & (low <= high)
+    spaced = parts[1].fillna("").str.match(r"^\s+\S+\s+$|^\s*(?:~|to)\s*$", case=False)
+    tight = ordered & ~spaced
+    if bool(tight.any()):
+        others = ~matched
+        others_plain = bool(plain[others].all()) if bool(others.any()) else False
+        shapes = values[tight].str.replace(_DIGIT_SHAPE, "9", regex=True)
+        one_shape = shapes.nunique() == 1
+        if not others_plain or one_shape:
+            ordered = ordered & spaced
+    return ordered.fillna(False).astype(bool)
+
+
 # --------------------------------------------------------------------------- #
 # Calendar years after the load date (D-122)
 # --------------------------------------------------------------------------- #
@@ -510,11 +546,29 @@ def check_mojibake(frame: pd.DataFrame, context: QualityContext) -> list[Quality
 
 _NUMBER = r"[+-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?"
 _PLAIN = re.compile(rf"^{_NUMBER}$")
-_RANGE = re.compile(rf"^{_NUMBER}\s*(?:-|–|—|~|to)\s*{_NUMBER}$", re.IGNORECASE)
+#: Two numbers around a range separator. Group 2 is the separator with its
+#: surrounding whitespace, so a spaced range can be told from ``555-1234``.
+_RANGE = re.compile(
+    rf"^({_NUMBER})(\s*(?:-|–|—|~|to)\s*)({_NUMBER})$", re.IGNORECASE
+)
+#: A footnote mark, or a unit: letters / symbols after the number. A suffix
+#: never starts with ``/`` and a digit (``12/05/2021``), and a single letter
+#: stuck to the number is a unit only for the common one-letter units, so a
+#: house number ``12B`` is not one (Gate 8, W12).
 _SUFFIX = re.compile(
-    rf"^{_NUMBER}\s*(?:[*†]+|[A-Za-z%°/][A-Za-z0-9%°/. ]{{0,15}})$"
+    rf"^{_NUMBER}\s*(?:[*†]+|%|°[A-Za-z]?"
+    r"|\s[A-Za-z/][A-Za-z0-9%°/. ]{0,15}"
+    r"|[A-Za-z][A-Za-z][A-Za-z0-9%°/. ]{0,14}"
+    r"|[LlmgKkM](?![A-Za-z0-9])"
+    r"|/(?!\d)[A-Za-z0-9%°/. ]{1,15})$"
 )
 _DASHES = re.compile(r"^[-–—?]+$")
+_DIGIT_SHAPE = re.compile(r"\d")
+#: Date layouts a column of dates is written in; such a column is not markup.
+_DATE_FORMATS = (
+    "%Y-%m", "%Y/%m", "%Y-%m-%d", "%Y/%m/%d", "%d/%m/%Y", "%m/%d/%Y",
+    "%d-%m-%Y", "%m-%d-%Y", "%d.%m.%Y",
+)
 
 #: Share of the inspected values that must be numbers, with or without markup.
 _MARKUP_NUMERIC_SHARE = 0.9
@@ -548,8 +602,10 @@ def check_numeric_with_markup(
         values = sample[~placeholder]
         if values.empty:
             continue
+        if _mostly_dates(values):
+            continue
         plain = values.str.match(_PLAIN)
-        ranged = ~plain & values.str.match(_RANGE)
+        ranged = ~plain & _ranges(values, plain)
         suffixed = ~plain & ~ranged & values.str.match(_SUFFIX)
         marked = int(ranged.sum() + suffixed.sum())
         numeric = int(plain.sum()) + marked
