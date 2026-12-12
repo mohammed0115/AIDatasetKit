@@ -129,6 +129,13 @@ def _validation_decls() -> list[_Decl]:
             matrix=("G2-VAL-01",),
         ),
         _Decl(
+            "validation.tuning_advice", validation.tuning_advice,
+            "unversioned:tuple[str]", kinds={"results": (K.STEPS, None)},
+            preconditions=("cross-validations with roc_auc among their metrics",),
+            example={"results": [_step("cv_linear"), _step("cv_boosting")]},
+            matrix=("G2-ALG-01",),
+        ),
+        _Decl(
             "validation.recommend_validation", validation.recommend_validation,
             validation.RECOMMENDATION_SCHEMA, kinds={"frame": (K.DATA, U.DESCRIBE)},
             hidden={"config": _CONFIG},
@@ -228,6 +235,12 @@ def _explain_decls() -> list[_Decl]:
             example={"result": _step("fit"), "frame": _data("validation"),
                      "target": "churned"},
             matrix=("G2-EXP-01",),
+        ),
+        _Decl(
+            "explain.selected_features", explain.selected_features,
+            "unversioned:FeatureSelection", kinds={"result": (K.STEP, None)},
+            preconditions=("a fitted model with coefficients (lasso, elastic net)",),
+            example={"result": _step("fit")}, matrix=("G2-ALG-01",),
         ),
         _Decl(
             "explain.shap_values", explain.shap_values, explain.SHAP_SCHEMA,
