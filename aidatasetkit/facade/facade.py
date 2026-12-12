@@ -1232,8 +1232,12 @@ class AIDataFacade:
         preprocessing_config: PreprocessingConfig | None = None,
         class_weight: ClassWeightSpec | None = None,
         available_after_outcome: Sequence[str] | None = None,
+        n_jobs: int | None = None,
     ) -> CrossValidationResult:
-        """Delegate to :func:`~aidatasetkit.validation.cross_validate` (G2-VAL-01..09, G2-IMB-01)."""
+        """Delegate to :func:`~aidatasetkit.validation.cross_validate` (G2-VAL-01..09, G2-IMB-01).
+
+        ``n_jobs`` fits folds in parallel processes with an identical result (W13, D-152).
+        """
         from aidatasetkit.validation import cross_validate
 
         return cross_validate(
@@ -1253,7 +1257,20 @@ class AIDataFacade:
             preprocessing_config=preprocessing_config,
             class_weight=class_weight,
             available_after_outcome=self._declared(available_after_outcome, frame),
+            n_jobs=n_jobs,
         )
+
+    def detect_anomalies(
+        self,
+        frame: pd.DataFrame,
+        method: str = "isolation_forest",
+        contamination: Any = "auto",
+        **options: Any,
+    ) -> Any:
+        """Delegate to :func:`~aidatasetkit.anomaly.detect_anomalies` (W13, D-150, D-151)."""
+        from aidatasetkit.anomaly import detect_anomalies
+
+        return detect_anomalies(frame, method, contamination, **options)
 
     def _declared(
         self, columns: Sequence[str] | None, frame: Any
@@ -2659,8 +2676,14 @@ class AIDataFacade:
             self._statistics = summaries
         return dict(self._statistics)
 
-    def check_quality(self) -> QualityReport:
+    def check_quality(self, *, anomaly_scan: bool = False) -> QualityReport:
         """Look for the problems that quietly ruin a model.
+
+        ``anomaly_scan=True`` (opt-in, W13, D-150) also runs Isolation Forest
+        over the numeric feature columns and, when it flags rows, adds the
+        ``possible_anomalous_rows`` finding (info, requires review) to the
+        report -- and so to the audit. It never changes the verdict. Off by
+        default, so a report and an audit made without asking are unchanged.
 
         Delegates to
         :class:`~aidatasetkit.profiling.quality.DataQualityInspector`, **with the
@@ -2696,7 +2719,27 @@ class AIDataFacade:
                     "verdict": None if self._verdict is None else self._verdict.value,
                 },
             )
+        if anomaly_scan:
+            self._quality = self._with_anomaly_finding(train, self._quality)
         return self._quality
+
+    def _with_anomaly_finding(self, train: pd.DataFrame, report: QualityReport) -> QualityReport:
+        """``report`` plus ``possible_anomalous_rows``, if the forest flags rows (W13)."""
+        from aidatasetkit.anomaly import anomaly_finding, detect_anomalies
+        from aidatasetkit.core.exceptions import ValidationError as _ValidationError
+
+        if any(issue.code == "possible_anomalous_rows" for issue in report.issues):
+            return report
+        features = train.drop(columns=[c for c in (self._target, self._id_column)
+                                       if c is not None and c in train.columns])
+        try:
+            result = detect_anomalies(features, random_state=self._config.random_state)
+        except _ValidationError:
+            return report  # fewer than two numeric columns: nothing to scan
+        finding = anomaly_finding(result)
+        if finding is None:
+            return report
+        return QualityReport(issues=(*report.issues, finding))
 
     def _decide(
         self, train: pd.DataFrame, report: QualityReport
