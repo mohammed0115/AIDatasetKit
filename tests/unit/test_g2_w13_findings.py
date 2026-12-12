@@ -152,6 +152,20 @@ class TestFoldParallelCrossValidation:
         assert sequential.summary_for("f1").mean == parallel.summary_for("f1").mean
         assert sequential.leakage == parallel.leakage
 
+    def test_workers_keep_the_parent_thread_counts(self):
+        """Experiment 17: lbfgs gave other digits under loky's reduced thread share."""
+        from aidatasetkit.validation.runner import _parent_threads
+
+        rng = np.random.RandomState(2)
+        X = rng.randn(400, 60)
+        frame = pd.DataFrame(X, columns=[f"x{i}" for i in range(60)])
+        frame["y"] = np.where(X[:, :5].sum(axis=1) + rng.randn(400) > 0, "yes", "no")
+        kwargs = dict(target="y", model="logistic_regression", strategy="stratified",
+                      n_splits=3, positive_label="yes", metrics=["f1", "roc_auc"])
+        assert [f.metrics for f in cross_validate(frame, **kwargs).folds] == [
+            f.metrics for f in cross_validate(frame, n_jobs=3, **kwargs).folds]
+        assert all(count >= 1 for count in _parent_threads().values())
+
     @pytest.mark.parametrize("bad", [0, -2, 1.5, True])
     def test_n_jobs_is_checked(self, bad):
         frame = pd.DataFrame({"a": range(20), "y": [0, 1] * 10})

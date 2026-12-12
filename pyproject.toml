@@ -192,6 +192,6 @@ warn_unused_configs = true
 warn_unused_ignores = true
 
 [[tool.mypy.overrides]]
-module = ["sklearn.*", "scipy.*", "openpyxl.*", "xlrd.*", "pyarrow.*", "optuna.*", "shap.*", "skops.*", "statsmodels.*", "joblib.*", "xgboost.*", "lightgbm.*", "catboost.*", "umap.*"]
+module = ["sklearn.*", "scipy.*", "openpyxl.*", "xlrd.*", "pyarrow.*", "optuna.*", "shap.*", "skops.*", "statsmodels.*", "joblib.*", "xgboost.*", "lightgbm.*", "catboost.*", "umap.*", "threadpoolctl.*"]
 ignore_missing_imports = true
 

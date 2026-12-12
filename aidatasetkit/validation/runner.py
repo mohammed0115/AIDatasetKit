@@ -134,8 +134,10 @@ def cross_validate(
             ``sklearn.utils.parallel``); ``None`` or
             1 (default) runs them one after the other, -1 uses every core. Each
             fold is fitted from its own rows and seed, so the result is
-            identical whatever ``n_jobs`` is (W13, 06-H6, D-152); only the time
-            and the memory (one copy of the frame per worker) change.
+            identical whatever ``n_jobs`` is (W13, 06-H6, D-152); each worker
+            keeps the parent's BLAS/OpenMP thread count, because some solvers
+            (lbfgs) give different digits with a different count. Only the
+            time and the memory (one copy of the frame per worker) change.
 
     Returns:
         A :class:`~aidatasetkit.validation.types.CrossValidationResult`.
@@ -390,9 +392,30 @@ def _check_n_jobs(n_jobs: Any) -> int:
     return n_jobs
 
 
-def _one_fold(run: _FoldRunner, assignment: FoldAssignment) -> tuple[FoldOutcome, Any, str]:
-    outcome = run.fold(assignment)
+def _one_fold(
+    run: _FoldRunner, assignment: FoldAssignment, threads: dict[str, int] | None = None
+) -> tuple[FoldOutcome, Any, str]:
+    if threads:
+        # A worker gets the parent's BLAS/OpenMP thread counts, not loky's
+        # reduced share: solvers such as lbfgs sum in a thread-dependent order,
+        # and experiment 17 measured different folds otherwise (D-152).
+        from threadpoolctl import threadpool_limits
+
+        with threadpool_limits(limits=threads):
+            outcome = run.fold(assignment)
+    else:
+        outcome = run.fold(assignment)
     return outcome, run.quality_reports[-1], run.model_name
+
+
+def _parent_threads() -> dict[str, int]:
+    from threadpoolctl import threadpool_info
+
+    threads: dict[str, int] = {}
+    for pool in threadpool_info():
+        api = str(pool.get("user_api"))
+        threads[api] = max(threads.get(api, 1), int(pool.get("num_threads") or 1))
+    return threads
 
 
 def _run_folds(
@@ -411,8 +434,9 @@ def _run_folds(
     # (its load is a pickle entry point the offline scan refuses).
     from sklearn.utils.parallel import Parallel, delayed
 
+    threads = _parent_threads()
     done = Parallel(n_jobs=workers, backend="loky")(
-        delayed(_one_fold)(run, assignment) for assignment in assignments
+        delayed(_one_fold)(run, assignment, threads) for assignment in assignments
     )
     run.quality_reports.extend(report for _, report, _ in done)
     run.model_name = done[-1][2]
