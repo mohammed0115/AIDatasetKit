@@ -168,6 +168,12 @@ def test_twenty_columns_are_still_listed_one_by_one() -> None:
 # --------------------------------------------------------------------------- #
 
 
+def _rare_positive(n: int = 1500) -> pd.DataFrame:
+    rng = np.random.default_rng(SEED)
+    y = (rng.random(n) < 0.1).astype(int)
+    return pd.DataFrame({"x": rng.normal(0, 1, n) + 1.5 * y, "z": rng.normal(0, 1, n), "y": y})
+
+
 def _crops(n_per: int = 100) -> pd.DataFrame:
     rng = np.random.default_rng(SEED)
     # Rice needs far more rain than the other crops: a small, distant regime.
@@ -293,3 +299,25 @@ def test_no_psi_keeps_the_old_shape() -> None:
     from aidatasetkit.monitoring.report import psi_summary
 
     assert psi_summary(()) == (None, None)
+
+
+# --------------------------------------------------------------------------- #
+# 8. print(cross_validate(...)) is a short table (D-134): 01-F1
+# --------------------------------------------------------------------------- #
+
+
+def test_a_cross_validation_result_prints_a_short_table() -> None:
+    from aidatasetkit.validation import cross_validate
+
+    result = cross_validate(
+        _rare_positive(), target="y", model="logistic_regression", positive_label=1
+    )
+    text = str(result)
+    lines = text.splitlines()
+    assert len(lines) <= 12
+    assert "logistic_regression" in lines[0] and "5 folds" in lines[0]
+    f1 = result.summary_for("f1")
+    assert any(
+        line.split()[0] == "f1" and f"{f1.mean:.4g} +/- {f1.std:.4g}" in line for line in lines
+    )
+    assert repr(result).startswith("CrossValidationResult(")

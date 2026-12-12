@@ -277,6 +277,36 @@ class CrossValidationResult:
         """The summary of :attr:`primary_metric`."""
         return self.summary_for(self.primary_metric)
 
+    def __str__(self) -> str:
+        """A short table: mean +/- std per metric beside the baseline (01-F1, D-134).
+
+        ``repr`` is unchanged (the full dataclass); this is what ``print`` shows.
+        """
+
+        def show(value: float | None) -> str:
+            return "n/a" if value is None else f"{value:.4g}"
+
+        strategy = getattr(self.plan.strategy, "value", self.plan.strategy)
+        lines = [
+            f"Cross-validation of {self.model_name} on {self.target_name!r} "
+            f"({self.task_type.value}): strategy {strategy}, {len(self.folds)} folds",
+        ]
+        rows = [("metric", "mean +/- std", "baseline")]
+        for summary in self.summaries:
+            mark = " *" if summary.name == self.primary_metric else ""
+            spread = (
+                f"{show(summary.mean)} +/- {show(summary.std)}"
+                if summary.mean is not None else "n/a"
+            )
+            rows.append((summary.name + mark, spread, show(summary.baseline_mean)))
+        widths = [max(len(row[i]) for row in rows) for i in range(3)]
+        for row in rows:
+            lines.append("  " + "  ".join(cell.ljust(widths[i]) for i, cell in enumerate(row)).rstrip())
+        lines.append("  (* primary metric; baseline: " + self.baseline_model + ")")
+        if self.warnings:
+            lines.append(f"  {len(self.warnings)} warning(s); see .warnings and .guidance")
+        return "\n".join(lines)
+
     def to_dict(self) -> dict[str, Any]:
         """JSON-safe mapping with a ``schema`` key; no data, no fitted object."""
         return {
