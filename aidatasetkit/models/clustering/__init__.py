@@ -79,11 +79,13 @@ from aidatasetkit.models.clustering.hierarchical import (
     AgglomerativeClusteringStrategy,
     BirchStrategy,
 )
+from aidatasetkit.models.clustering.mixture import GaussianMixtureStrategy
 
 __all__ = [
     "AgglomerativeClusteringStrategy",
     "BirchStrategy",
     "DBSCANStrategy",
+    "GaussianMixtureStrategy",
     "KMeansStrategy",
     "MiniBatchKMeansStrategy",
     "OPTICSStrategy",
