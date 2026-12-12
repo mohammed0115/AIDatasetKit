@@ -1036,6 +1036,9 @@ class TestTheFacadeDoesNotDoScienceOfItsOwn:
             # R3-B (ARCH-004). A target-free session for the delegates above;
             # load() refuses on it, so the modelling path is unchanged.
             "for_analytics",
+            # Gen II W13. Anomaly detection — a stateless delegate; the session
+            # scan is check_quality(anomaly_scan=True), opt-in (D-150).
+            "detect_anomalies",
         }
 
 
