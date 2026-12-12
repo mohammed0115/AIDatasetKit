@@ -84,6 +84,14 @@ class BICGaussianMixture(ClusterMixin, BaseEstimator):
         self.mixture_ = best
         self.bic_ = bic
         self.n_components_ = int(best.n_components)
+        # A choice on the largest count searched says the search was too
+        # narrow, not that this count is right (W13 experiment 15, D-148).
+        self.selection_note_ = (
+            f"BIC chose {self.n_components_} components, the largest count searched; "
+            "the data may favour more (often a heavy tail rather than more groups). "
+            "Widen n_components_range or fix n_components."
+            if len(counts) > 1 and self.n_components_ == max(counts) else None
+        )
         self.labels_ = np.asarray(best.predict(matrix), dtype="int64")
         self.n_features_in_ = int(matrix.shape[1])
         return self

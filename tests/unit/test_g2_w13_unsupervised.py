@@ -244,3 +244,12 @@ class TestDecompositionInsideCrossValidation:
     def test_bad_configurations_are_refused(self, method, count, message):
         with pytest.raises(ConfigurationError, match=message):
             PreprocessingConfig(decomposition=method, n_components=count)
+
+
+def test_a_bic_choice_on_the_edge_of_the_range_is_noted():
+    """Experiment 15: BIC picked 8 of 2..8 on heavy-tailed sales data."""
+    rng = np.random.RandomState(0)
+    heavy = rng.standard_cauchy(size=(600, 2))
+    edge = BICGaussianMixture(n_components_range=(2, 3), random_state=0).fit(heavy)
+    assert edge.n_components_ == 3 and "largest count searched" in edge.selection_note_
+    assert BICGaussianMixture(random_state=0).fit(_blobs()).selection_note_ is None
