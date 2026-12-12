@@ -6,6 +6,23 @@ Versions before `1.0` may change public interfaces and the artifact schema; see
 
 ## Unreleased
 
+### Generation II W12, batch C: missing capabilities (D-139..D-143)
+
+**Added**
+
+- `possible_numeric_with_markup` (info, review): ranges, suffixes and `-`
+  placeholders in numeric text, with each pattern's share; never converted
+  (13-D2, D-139).
+- `aggregate_by_period(..., sum)` warns about periods under 90% of the median
+  row count and repeated timestamps; `TemporalResult.details` (05-T3, D-140).
+- `available_after_outcome=[...]` (inspector, `cross_validate`, facade): an
+  error-level `declared_post_outcome_column`, and the columns left out of
+  cross-validation with a caveat (07-S3, 08-B6, D-141).
+- `HighCardinalityPolicy.FREQUENCY`: fold-safe frequency encoding (04-C2,
+  D-142).
+- `docs/limitations.md`: what is and is not calibrated for regression (01-F3,
+  D-143).
+
 ### Generation II W12, batch B: friction (D-134..D-138)
 
 **Added**

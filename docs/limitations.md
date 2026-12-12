@@ -1494,6 +1494,18 @@ property prices and UAE car prices) and what has not.
   characters, not id-like) cannot tell a public category from a rare, personal
   one (a small town in a 30-level column); the person who turns it on decides.
 
+- **Markup in numbers (D-139).** Ranges, footnote/unit suffixes and dash
+  placeholders only; prefixes (`$100`), fractions and mixed units in one column
+  are not recognised, and nothing is converted.
+- **Sum coverage (D-140).** Rows are counted per period over all groups; an
+  uneven group inside an even period is not seen.
+- **Declared availability (D-141).** Only what the user declares; a
+  post-outcome column nobody declares is caught only if a statistic sees it.
+- **Frequency encoding (D-142).** Two levels with the same share become the
+  same number; no target or hashing encoding exists.
+- **Still open after W12:** 05-T2 (sub-daily forecasting), 02-F4 (a
+  scikit-learn behaviour), 06-H6 and 13-D6 (performance).
+
 ## Not implemented
 
 **Text dataset checks (requested, not built).** A downstream consumer asked for

@@ -27,6 +27,7 @@ Contents
    - [4.14 Records from other libraries: images, texts and audio](#414-records-from-other-libraries-images-texts-and-audio-generation-ii)
    - [4.15 What real data taught the library](#415-what-real-data-taught-the-library-generation-ii-w10)
    - [4.16 More real-data findings, closed in W11](#416-more-real-data-findings-closed-in-w11-generation-ii)
+   - [4.17 The last real-data findings, closed in W12](#417-the-last-real-data-findings-closed-in-w12-generation-ii)
 5. [Errors, resource limits and timeouts](#5-errors-resource-limits-and-timeouts)
 6. [Important defaults and gotchas](#6-important-defaults-and-gotchas)
 7. [FAQ and where to find more](#7-faq-and-where-to-find-more)
@@ -2162,6 +2163,44 @@ cross_validate(crops, target="label", model="random_forest", metrics=["f1", "roc
   no `near_constant_column` on an imbalanced target, no statsmodels seed
   warning in forecast caveats; the class-weight next step says to tune the
   threshold first.
+
+---
+
+### 4.17 The last real-data findings, closed in W12 (Generation II)
+
+```python
+from aidatasetkit.explain import permutation_importance
+from aidatasetkit.preprocessing import PreprocessingConfig
+from aidatasetkit.validation import cross_validate
+
+result = cross_validate(frame, target="died", model="random_forest",
+                        available_after_outcome=["days_in_icu"],          # D-141
+                        preprocessing_config=PreprocessingConfig(
+                            high_cardinality_policy="frequency"))          # D-142
+print(result)                                   # a short table (D-134)
+permutation_importance(frame, "random_forest", target="died")              # D-135
+```
+
+- **Less noise.** The word `target` in a column name counts only when the
+  target is called `target` (D-127); `2002-12-31 01:00:00` is a strict ISO
+  timestamp and a recognised date column is not `high_cardinality` (D-128,
+  D-129); a finding code on more than 20 columns is one line in the CLI summary
+  (D-130); outliers of a mixture of class regimes say so
+  (`explained_by_target`, D-131).
+- **Fairer comparisons.** Fairness gaps leave out groups with fewer than 30
+  actual positives (negatives) (`min_group_positives`, D-132); drift severity
+  reads the median column PSI, and labels are asked for only when it is high
+  (D-133).
+- **Friction.** `profile_segments(frame, labels)` (D-136); a refused input says
+  how to raise the limit (D-137); `--reveal-labels` /
+  `KitConfig(reveal_category_labels=True)` shows short class labels in the
+  findings, an opt-in privacy decision (D-138).
+- **New checks.** `possible_numeric_with_markup` (D-139); a `sum` over uneven
+  periods is warned about (D-140); `declared_post_outcome_column` for columns
+  you declare available only after the outcome (D-141).
+
+What is and is not calibrated for regression is written down in
+`docs/limitations.md` (D-143).
 
 ## 5. Errors, resource limits and timeouts
 
