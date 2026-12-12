@@ -2217,8 +2217,8 @@ What is and is not calibrated for regression is written down in
 ### 4.18 The full algorithm catalogue (Generation II W13)
 
 Every model the registry knows, with what it is for. **Opt-in** models never
-join a default "compare all" run (that keeps earlier results and artifacts
-byte-identical, D-144); name them. Several models share an alias (`svm`, `xgboost`,
+join a default "compare all" run (earlier comparisons keep their models and
+scores, D-144; the capability record gains `native_categorical`, D-146); name them. Several models share an alias (`svm`, `xgboost`,
 `elastic_net`...): the task picks the canonical one.
 
 | Model (canonical name) | Task | Aliases | Default / opt-in | Extra | Notes |
@@ -2274,7 +2274,7 @@ Outside the registry (W13):
 | `plot_embedding(result, labels=...)` | `aidatasetkit.decomposition` | viz | scatter through the chart layer |
 | `PreprocessingConfig(decomposition="pca"/"ica"/"umap", n_components=...)` | preprocessing | (umap: embedding) | the reduction is fitted on each training fold, after imputation and scaling (D-149) |
 | `detect_anomalies(frame, method="isolation_forest"/"autoencoder")` | `aidatasetkit.anomaly` | (autoencoder: deep) | score per row, flagged rows, the columns that stand out (D-150, D-151) |
-| `AIDataFacade.check_quality(anomaly_scan=True)` | facade | - | adds an info finding `possible_anomalous_rows` asking for review; off by default |
+| `AIDataFacade.check_quality(anomaly_scan=True)` | facade | - | returns the report with an info finding `possible_anomalous_rows` asking for review; the cached report and the audit are unchanged; target, id and post-outcome columns are not scanned (D-157) |
 
 ```python
 from aidatasetkit.anomaly import detect_anomalies

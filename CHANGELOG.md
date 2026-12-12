@@ -6,7 +6,7 @@ Versions before `1.0` may change public interfaces and the artifact schema; see
 
 ## Unreleased
 
-W12 (D-127..D-143), W13 (D-144..D-156):
+W12 (D-127..D-143), W13 (D-144..D-157):
 `docs/evidence/G2_W12_REPORT.md`, `docs/evidence/G2_W13_REPORT.md`.
 
 ## 0.2.0a1 — 2026-12-11 (Generation II)

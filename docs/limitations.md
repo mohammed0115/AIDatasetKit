@@ -1526,7 +1526,9 @@ property prices and UAE car prices) and what has not.
 - **Boosting (D-146).** Defaults (100 trees, learning rate 0.1) are not tuned;
   early stopping is off unless `early_stopping_rounds` is set, and then it
   spends `validation_fraction` of the training fold. Only CatBoost declares
-  native categories; XGBoost and LightGBM use one-hot. LightGBM in
+  native categories; XGBoost and LightGBM use one-hot. (XGBoost given codes
+  directly fixes them at fit; an unseen code is a missing value.) A class with
+  one row is kept out of the early-stopping split. LightGBM in
   deterministic mode with `n_jobs=1` is slower than its default. Results match
   the upstream library at the same seed and version only. A saved boosting
   model holds the third-party booster, which skops cannot vouch for:
@@ -1547,7 +1549,10 @@ property prices and UAE car prices) and what has not.
   most 20,000 rows, inter-cluster distances meaningless) and is refused as a
   preprocessing step. UMAP output depends on the umap-learn and numba
   versions; it is reproducible only with `n_jobs=1` (the default here).
-- **Anomalies (D-150, D-151).** Numeric columns only; an anomaly score says a
+- **Anomalies (D-150, D-151, D-157).** `+inf`/`-inf` count as missing
+  (median-filled) and are listed in `fit_params`. The facade leaves out the
+  target, id and post-outcome columns; the function scores what it is given.
+  Numeric columns only; an anomaly score says a
   row is unusual, not wrong. Numeric codes (postal codes, IDs) are scored
   like measurements; pass `columns=` (experiment 15). `contamination="auto"` uses scikit-learn's
   offset for Isolation Forest and median + 3 MAD for the autoencoder; neither
@@ -1569,6 +1574,11 @@ property prices and UAE car prices) and what has not.
   Single-threaded models (trees, boosting with `n_jobs=1`) gain the most.
 - **One-hot limit (D-153).** 500 levels per column, fixed; the total width
   over several columns is not limited.
+- **Guards on the fitted rows (D-157).** The one-hot limit (500 levels) and the
+  SVM row limit (50,000) are evaluated on the rows being fitted. Near a
+  threshold, a cross-validation fold (fewer rows, fewer levels) and the full
+  `train` can decide differently: a column one-hot encoded in every fold may be
+  held back in `train`, and an SVM that ran in CV may be refused in `train`.
 - **Sub-daily forecasting (D-154).** Hour and minute only (no seconds); a
   missing slot is refused, not filled; ETS/ARIMA on 600,000 points is slow,
   so resample first where you can. One seasonal period per model.

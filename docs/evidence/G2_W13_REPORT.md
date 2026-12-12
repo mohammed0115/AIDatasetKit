@@ -1,6 +1,6 @@
 # Generation II W13 — report
 
-**Branch:** `gen2-w13`, cut from `main` at `4422801`. Decisions D-144..D-156.
+**Branch:** `gen2-w13`, cut from `main` at `4422801`. Decisions D-144..D-157.
 
 W13 adds the 13 missing algorithms (`TASK_AIDK_W13`), closes the four
 findings deferred from W12 (05-T2, 02-F4, 06-H6, 13-D6), and runs four new
@@ -9,8 +9,9 @@ real-data experiments (14-17 in the examples repository).
 ## Algorithms: module, test, and reference evidence
 
 Every supervised model runs inside `cross_validate` (preprocessing fitted per
-fold). Each one is opt-in (D-144), so default comparisons and artifacts are
-unchanged.
+fold). Each one is opt-in (D-144), so default comparisons keep their models and
+scores. Artifacts are not byte-identical: the capability record gains
+`native_categorical: false` (D-146), a chained fingerprint migration.
 
 | # | Algorithm | Module | Test | Reference-match evidence |
 |---|---|---|---|---|
@@ -150,6 +151,23 @@ data stays local and is never committed.
   - the architecture graph (anomaly, decomposition);
   - the registry count (39) and the shared aliases (16).
 - No new `groupby` call, so the groupby register is unchanged.
+
+## Gate 8 fixes (D-157)
+
+Gate 8 at e674e20: PASS WITH FIXES, with no leakage found. Each fix has a test
+in `test_g2_w13_supervised.py::TestGate8BoostingEdges` or
+`test_g2_w13_anomaly.py::TestGate8Anomaly`.
+
+- **D1.** Singleton classes are kept out of the early-stopping split, and the
+  boosting probabilities are re-indexed to `classes_`. All three boosters are
+  tested over 5 seeds.
+- **D2.** The facade's `detect_anomalies` leaves out the target, id and
+  post-outcome columns.
+- **D3.** Infinities are read as missing values and listed in `fit_params`.
+- **N1.** The anomaly scan no longer overwrites the cached quality report.
+- **N2.** The D-144 wording is corrected; see the paragraph above.
+- **N3.** NumPy contamination values are accepted; XGBoost codes are fixed at
+  fit; the guards are documented as evaluated on the fitted rows.
 
 ## Left open
 
