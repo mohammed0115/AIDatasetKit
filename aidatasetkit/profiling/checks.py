@@ -706,6 +706,7 @@ def check_outliers(frame: pd.DataFrame, context: QualityContext) -> list[Quality
     """
     issues: list[QualityIssue] = []
     multiplier = context.config.outlier_iqr_multiplier
+    classes = _outlier_classes(frame, context)
 
     for profile in context.profile.column_profiles:
         if profile.detected_kind is not ColumnKind.NUMERIC or profile.numeric is None:
@@ -769,6 +770,19 @@ def check_outliers(frame: pd.DataFrame, context: QualityContext) -> list[Quality
                 "These are candidates, not errors. Extreme values are often "
                 "the most informative rows; inspect them before deciding."
             )
+        explained = (
+            None if classes is None or profile.name == context.target
+            else _class_conditional_outliers(values, classes, lower, upper, multiplier)
+        )
+        if explained is not None and explained[0] * 3 <= explained[1]:
+            details["explained_by_target"] = True
+            details["outside_own_class_fences"] = explained[0]
+            message += (
+                f" Only {explained[0]} of these {explained[1]} lie outside the "
+                f"fences of their own {context.target!r} class: the column is a "
+                "mixture of class regimes, and the pooled fences describe the "
+                "mixture, not errors."
+            )
 
         issues.append(
             QualityIssue(
@@ -782,6 +796,48 @@ def check_outliers(frame: pd.DataFrame, context: QualityContext) -> list[Quality
             )
         )
     return issues
+
+
+def _outlier_classes(frame: pd.DataFrame, context: QualityContext) -> np.ndarray | None:
+    """Class codes of a categorical target (-1 where missing), else ``None``."""
+    target = context.target
+    if target is None or target not in frame.columns or not frame.columns.is_unique:
+        return None
+    series = frame[target]
+    if not _is_class_target(series, context):
+        return None
+    codes, _ = pd.factorize(series, use_na_sentinel=True)
+    return np.asarray(codes)
+
+
+def _class_conditional_outliers(
+    values: np.ndarray, classes: np.ndarray, lower: float, upper: float, multiplier: float
+) -> tuple[int, int] | None:
+    """How many pooled outliers also fall outside their own class's fences (03-M3).
+
+    Returns ``(outside own fences, pooled outliers)`` over rows with a finite
+    value and a known class, or ``None`` when no such outlier exists. A class
+    with fewer than four values has no fences, and its outliers count as
+    unexplained.
+    """
+    known = np.isfinite(values) & (classes >= 0)
+    x, c = values[known], classes[known]
+    pooled = (x < lower) | (x > upper)
+    total = int(np.count_nonzero(pooled))
+    if not total:
+        return None
+    outside = 0
+    for code in np.unique(c[pooled]):
+        own = x[c == code]
+        flagged = x[(c == code) & pooled]
+        if own.size < 4:
+            outside += int(flagged.size)
+            continue
+        q25, q75 = np.quantile(own, [0.25, 0.75])
+        iqr = q75 - q25
+        low, high = q25 - multiplier * iqr, q75 + multiplier * iqr
+        outside += int(np.count_nonzero((flagged < low) | (flagged > high)))
+    return outside, total
 
 
 # --------------------------------------------------------------------------- #

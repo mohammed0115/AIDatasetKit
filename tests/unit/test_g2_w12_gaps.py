@@ -161,3 +161,47 @@ def test_twenty_columns_are_still_listed_one_by_one() -> None:
     assert _flooded_codes([finding(f"c{i}") for i in range(21)]) == {
         "negative_values": ("info", 21)
     }
+
+
+# --------------------------------------------------------------------------- #
+# 5. Outliers of a mixture of class regimes (D-131): 03-M3
+# --------------------------------------------------------------------------- #
+
+
+def _crops(n_per: int = 100) -> pd.DataFrame:
+    rng = np.random.default_rng(SEED)
+    # Rice needs far more rain than the other crops: a small, distant regime.
+    centres = {"rice": (250.0, 30), "maize": (85.0, n_per), "chickpea": (80.0, n_per),
+               "lentil": (65.0, n_per), "mango": (95.0, n_per), "grapes": (70.0, n_per)}
+    rows = [
+        (crop, rng.normal(mu, 8.0), 0.0)
+        for crop, (mu, count) in centres.items() for _ in range(count)
+    ]
+    frame = pd.DataFrame(rows, columns=["label", "rainfall", "noise"])
+    # Heavy-tailed noise has genuine outliers inside every class.
+    frame["noise"] = rng.standard_t(1.5, len(frame))
+    return frame
+
+
+def test_outliers_of_a_class_mixture_are_explained_by_the_target() -> None:
+    report = _issues(_crops(), target="label")
+    [rain] = [i for i in report.by_code("possible_outliers") if i.column == "rainfall"]
+    assert rain.severity.value == "info"
+    assert rain.details["explained_by_target"] is True
+    assert rain.details["outside_own_class_fences"] * 3 <= rain.details["outlier_count"]
+    assert "mixture of class regimes" in rain.message
+    # Still a heuristic: it keeps asking for review (the outliers are real values).
+    assert rain.requires_review is True
+
+
+def test_outliers_inside_each_class_are_not_explained() -> None:
+    report = _issues(_crops(), target="label")
+    [noise] = [i for i in report.by_code("possible_outliers") if i.column == "noise"]
+    assert "explained_by_target" not in noise.details
+    assert noise.requires_review is True
+
+
+def test_without_a_class_target_nothing_changes() -> None:
+    frame = _crops().drop(columns="label")
+    [rain] = [i for i in _issues(frame).by_code("possible_outliers") if i.column == "rainfall"]
+    assert "explained_by_target" not in rain.details
