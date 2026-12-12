@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from types import MappingProxyType
 
+import numpy as np
 import pandas as pd
 
 from aidatasetkit.core.arguments import is_option
@@ -91,6 +92,7 @@ def aggregate_by_period(
     closed_periods_only: bool = False,
     as_of: pd.Timestamp | None = None,
     limits: TemporalLimits | KitLimits | None = None,
+    cadence: str | pd.Timedelta | None = None,
 ) -> TemporalResult:
     """Aggregate values into calendar periods (G5-06).
 
@@ -130,11 +132,10 @@ def aggregate_by_period(
     Without it, an incomplete first or last period is warned about, never kept
     in silence (``partial_last_period:...``; see :func:`_partial_edge_periods`).
 
-    With a ``sum`` aggregation, periods whose row count is under 90% of the
-    median period, and timestamps repeated within a group, are warned about
-    (``uneven_period_counts_for_sum:<n>``, ``duplicate_timestamps_for_sum:<n>``)
-    and listed in ``details`` with their counts: a sum absorbs gaps and doubles
-    (05-T3, D-140; see :func:`_sum_coverage`).
+    A ``sum`` over a regular series (cadence detected, or ``cadence="1h"``)
+    warns about periods with missing slots and repeated timestamps
+    (``uneven_period_counts_for_sum:<n>``, ``duplicate_timestamps_for_sum:<n>``;
+    counts in ``details``); event data gets no such warning (05-T3, D-140).
 
     ``timezone`` (``"Asia/Riyadh"``) buckets by that zone's wall clock (and reads
     ``as_of`` in it); naive values need ``naive_timezone``, never guessed (ADK-5;
@@ -144,6 +145,7 @@ def aggregate_by_period(
         raise ValidationError(
             f"A pandas DataFrame is required, got {type(frame).__name__}."
         )
+    declared_cadence = _declared_cadence(cadence)
     if not is_option(frequency, PERIOD_FREQUENCIES, name="frequency"):
         raise ValidationError(
             f"frequency must be one of {sorted(PERIOD_FREQUENCIES)}, got {frequency!r}."
@@ -303,7 +305,7 @@ def aggregate_by_period(
     if any(spec["fn"] == "sum" for spec in operation.parameters["aggregations"]):
         details, coverage_warnings = _sum_coverage(
             working, time_column, period_column, list(extra_groups),
-            {label for _, label, _ in partial},
+            {label for _, label, _ in partial}, declared_cadence,
         )
         warnings.extend(coverage_warnings)
 
@@ -323,6 +325,7 @@ def aggregate_by_period(
             "period_column": period_column,
             "closed_periods_only": closed_periods_only,
             "as_of": None if as_of is None else str(pd.Timestamp(as_of)),
+            **({} if declared_cadence is None else {"cadence": str(declared_cadence)}),
         }
     )
     metrics = {
@@ -361,9 +364,10 @@ def aggregate_by_period(
     )
 
 
-#: A period with fewer rows than this share of the median period is uneven
-#: for a sum (05-T3, D-140).
-_UNEVEN_SHARE = 0.9
+#: Gaps within this share of the median gap count as the same cadence; a
+#: series is regular when this share of its gaps does (Gate 8, W12).
+_CADENCE_TOLERANCE = 0.1
+_REGULAR_SHARE = 0.9
 
 #: Most uneven periods listed by name in the details.
 _UNEVEN_LISTED = 50
@@ -375,42 +379,100 @@ def _sum_coverage(
     period_column: str,
     group_columns: list[str],
     partial_edges: set[str],
+    cadence: pd.Timedelta | None,
 ) -> tuple[dict[str, object], list[str]]:
     """Whether a ``sum`` compares like with like across periods (05-T3, D-140).
 
-    A sum absorbs gaps and doubles: a month with 743 hourly rows instead of 744,
-    or a repeated daylight-saving hour, changes the total without any change in
-    the quantity. Rows per period are counted (over all groups); a period below
-    90% of the median count is uneven, and so is a timestamp repeated within a
-    group. Partial edge periods are already warned about and are left out.
-    Counts only; nothing is changed.
+    Only a series measured at a regular cadence has an expected row count:
+    an hourly meter owes 744 rows to a 31-day month, while sales arrive when
+    they arrive. The cadence is the one declared, or detected when at least
+    90% of the gaps between consecutive timestamps of a group are within 10%
+    of their median (Gate 8, W12). Without one, nothing is said. With one, a
+    gap of k cadence steps leaves k - 1 slots missing in the period it ends
+    in, and a timestamp repeated within a group is a double; the periods with
+    missing slots and the doubles are counted, per group. Partial edge periods
+    are already warned about and are left out. Counts only; nothing changes.
     """
-    labels = working[period_column].astype(str)
-    counts = labels.value_counts(sort=False).sort_index()
-    inner = counts[~counts.index.isin(partial_edges)]
-    if inner.empty:
+    times = _as_nanoseconds(working[time_column])
+    codes = _group_codes(working, group_columns)
+    order = np.lexsort((times, codes))
+    times, codes = times[order], codes[order]
+    labels = working[period_column].astype(str).to_numpy()[order]
+    same_group = codes[1:] == codes[:-1]
+    gaps = np.diff(times)
+    step = (
+        float(cadence.value) if cadence is not None
+        else _detected_cadence(gaps[same_group & (gaps > 0)])
+    )
+    if step is None or step <= 0:
         return {}, []
-    median = float(inner.median())
-    uneven = inner[inner < _UNEVEN_SHARE * median]
-    keys = [time_column, *group_columns]
-    duplicates = int(working.duplicated(subset=keys).sum())
+    within = same_group & (gaps > (1 + _CADENCE_TOLERANCE) * step)
+    missing_slots = np.rint(gaps[within] / step).astype(np.int64) - 1
+    ending = labels[1:][within]
+    keep = ~np.isin(ending, list(partial_edges)) & (missing_slots > 0)
+    per_period = pd.Series(missing_slots[keep], index=ending[keep], dtype="int64")
+    per_period = per_period.sort_index()
+    uneven = _sum_by_label(per_period)
+    duplicates = int(np.count_nonzero(same_group & (gaps == 0)))
     warnings: list[str] = []
-    if len(uneven):
+    if uneven:
         warnings.append(f"uneven_period_counts_for_sum:{len(uneven)}")
     if duplicates:
         warnings.append(f"duplicate_timestamps_for_sum:{duplicates}")
     if not warnings:
         return {}, []
+    listed = dict(list(uneven.items())[:_UNEVEN_LISTED])
     details: dict[str, object] = {
-        "median_period_rows": median,
-        "uneven_share_threshold": _UNEVEN_SHARE,
-        "uneven_period_count": int(len(uneven)),
-        "uneven_periods": {
-            str(label): int(count) for label, count in uneven.head(_UNEVEN_LISTED).items()
-        },
+        "cadence_seconds": step / 1e9,
+        "cadence_source": "declared" if cadence is not None else "detected",
+        "uneven_period_count": len(uneven),
+        "missing_slots_by_period": listed,
         "duplicate_timestamps": duplicates,
     }
     return details, warnings
+
+
+def _declared_cadence(cadence: str | pd.Timedelta | None) -> pd.Timedelta | None:
+    if cadence is None:
+        return None
+    try:
+        step = pd.Timedelta(cadence)
+    except (TypeError, ValueError) as error:
+        raise ValidationError(
+            f"cadence={cadence!r} is not a time step such as '1h' or '15min'."
+        ) from error
+    if pd.isna(step) or step <= pd.Timedelta(0):
+        raise ValidationError(f"cadence={cadence!r} must be a positive time step.")
+    return step
+
+
+def _as_nanoseconds(series: pd.Series) -> np.ndarray:
+    values = series
+    if isinstance(values.dtype, pd.DatetimeTZDtype):
+        values = values.dt.tz_convert("UTC").dt.tz_localize(None)
+    return pd.to_datetime(values).to_numpy(dtype="datetime64[ns]").astype(np.int64)
+
+
+def _group_codes(working: pd.DataFrame, group_columns: list[str]) -> np.ndarray:
+    if not group_columns:
+        return np.zeros(len(working), dtype=np.int64)
+    codes, _ = pd.MultiIndex.from_frame(working[group_columns]).factorize()
+    return np.asarray(codes, dtype=np.int64)
+
+
+def _detected_cadence(gaps: np.ndarray) -> float | None:
+    if gaps.size < 3:
+        return None
+    median = float(np.median(gaps))
+    regular = np.abs(gaps - median) <= _CADENCE_TOLERANCE * median
+    return median if float(regular.mean()) >= _REGULAR_SHARE else None
+
+
+def _sum_by_label(per_period: pd.Series) -> dict[str, int]:
+    totals: dict[str, int] = {}
+    for label, count in zip(per_period.index, per_period.to_numpy(), strict=True):
+        totals[str(label)] = totals.get(str(label), 0) + int(count)
+    return totals
 
 
 def _period_edges(

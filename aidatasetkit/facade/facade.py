@@ -829,6 +829,7 @@ class AIDataFacade:
         closed_periods_only: bool = False,
         as_of: pd.Timestamp | None = None,
         limits: TemporalLimits | KitLimits | None = None,
+        cadence: str | pd.Timedelta | None = None,
     ) -> TemporalResult:
         """Delegate to :func:`~aidatasetkit.trends.aggregate_by_period`."""
         from aidatasetkit.trends import aggregate_by_period
@@ -852,6 +853,7 @@ class AIDataFacade:
             closed_periods_only=closed_periods_only,
             as_of=as_of,
             limits=limits,
+            cadence=cadence,
         )
 
     def compare_periods(

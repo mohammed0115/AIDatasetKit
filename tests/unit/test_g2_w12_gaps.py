@@ -601,8 +601,9 @@ def test_a_sum_over_uneven_periods_is_warned_with_the_counts() -> None:
     )
     assert "uneven_period_counts_for_sum:1" in result.warnings
     assert "duplicate_timestamps_for_sum:1" in result.warnings
-    assert list(result.details["uneven_periods"]) == ["2002-02"]
-    assert result.details["uneven_periods"]["2002-02"] == 504
+    # The hourly cadence is detected; February misses 168 of its hours.
+    assert result.details["cadence_seconds"] == 3600.0
+    assert result.details["missing_slots_by_period"] == {"2002-02": 168}
     assert result.to_dict()["details"]["duplicate_timestamps"] == 1
 
 
@@ -915,4 +916,67 @@ def test_the_frame_form_evaluates_on_the_latest_rows_with_a_time_column() -> Non
     )
     assert "when" not in explanation.features
     assert any("time_series" in c for c in explanation.guidance.caveats)
+
+
+def _sales(n: int = 5000) -> pd.DataFrame:
+    rng = np.random.default_rng(SEED)
+    seconds = np.sort(rng.uniform(0, 52 * 7 * 24 * 3600, n)).astype(int)
+    stamps = pd.Timestamp("2025-01-06") + pd.to_timedelta(seconds, unit="s")
+    sales = pd.DataFrame({"ts": stamps, "amount": rng.gamma(2, 50, n)})
+    # Two sales in the same second are ordinary for event data.
+    return pd.concat([sales, sales.iloc[:3]], ignore_index=True)
+
+
+@pytest.mark.parametrize("frequency", ["week", "day"])
+def test_event_data_has_no_expected_count_and_no_sum_warning(frequency: str) -> None:
+    from aidatasetkit.trends import aggregate_by_period
+
+    result = aggregate_by_period(
+        _sales(),
+        time_column="ts",
+        frequency=frequency,
+        aggregations=[{"column": "amount", "fn": "sum", "name": "total"}],
+    )
+    assert not [w for w in result.warnings if "for_sum" in w]
+    assert not result.details and "cadence" not in result.parameters
+
+
+def test_a_declared_cadence_is_used_and_recorded() -> None:
+    from aidatasetkit.core.exceptions import ValidationError
+    from aidatasetkit.trends import aggregate_by_period
+
+    hours = pd.DataFrame({"t": pd.date_range("2025-01-01", periods=24 * 60, freq="h"), "v": 1.0})
+    gappy = hours.drop(index=range(100, 110)).reset_index(drop=True)
+    spec = [{"column": "v", "fn": "sum", "name": "s"}]
+    result = aggregate_by_period(
+        gappy, time_column="t", frequency="month", aggregations=spec, cadence="1h"
+    )
+    assert result.details["cadence_source"] == "declared"
+    assert result.details["missing_slots_by_period"] == {"2025-01": 10}
+    assert result.parameters["cadence"] == str(pd.Timedelta("1h"))
+    with pytest.raises(ValidationError, match="cadence"):
+        aggregate_by_period(
+            hours, time_column="t", frequency="month", aggregations=spec, cadence="soon"
+        )
+
+
+def test_groups_are_checked_one_by_one() -> None:
+    from aidatasetkit.trends import aggregate_by_period
+
+    hours = pd.date_range("2025-01-01", periods=24 * 59, freq="h")
+    meters = pd.concat(
+        [pd.DataFrame({"t": hours, "meter": m, "v": 1.0}) for m in ("a", "b")],
+        ignore_index=True,
+    )
+    # Meter b loses five hours in February; meter a is complete.
+    meters = meters.drop(index=len(hours) + np.arange(800, 805)).reset_index(drop=True)
+    result = aggregate_by_period(
+        meters,
+        time_column="t",
+        frequency="month",
+        group_by=["meter"],
+        aggregations=[{"column": "v", "fn": "sum", "name": "s"}],
+    )
+    assert result.details["missing_slots_by_period"] == {"2025-02": 5}
+    assert result.details["duplicate_timestamps"] == 0
 
