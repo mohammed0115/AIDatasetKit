@@ -45,22 +45,36 @@ DEFAULT_SCORING: dict[TaskType, str] = {
 
 
 def permutation_importance(
-    result: TrainingResult,
-    frame: pd.DataFrame,
+    result: TrainingResult | pd.DataFrame,
+    frame: pd.DataFrame | str,
     *,
     target: str,
     scoring: str | Callable[..., float] | None = None,
     n_repeats: int = 5,
     random_state: int = 42,
     level: Level | str = Level.ORIGINAL,
+    task: TaskType | str | None = None,
 ) -> Explanation:
     """How much the model's score drops when one column is shuffled, on held-out rows.
 
+    Two call forms:
+
+    * ``permutation_importance(result, holdout, target=...)``: a model you
+      already fitted, scored on held-out rows you supply;
+    * ``permutation_importance(frame, "random_forest", target=...)``, like
+      ``cross_validate``: the frame is split once with the library's train /
+      evaluation split (``KitConfig.validation_size``, default 20%, seeded,
+      stratified for classes), the named model is fitted on the training part
+      only, and the importance is measured on the held-out part (01-F2, D-135).
+      One split, not folds: for a stable ranking, repeat with other seeds or
+      use the first form on your own split.
+
     Args:
         result: A fitted model (``ModelTrainer.train``, the facade's
-            ``training``, or ``select_then_evaluate(...).training``).
+            ``training``, or ``select_then_evaluate(...).training``), or the
+            whole frame for the second form.
         frame: **Held-out** rows with the target: a validation or test frame.
-            Read, never modified.
+            Read, never modified. In the second form, a registered model name.
         target: The label column.
         scoring: A scikit-learn scorer name or callable. Default
             ``balanced_accuracy`` (classification) or
@@ -71,6 +85,7 @@ def permutation_importance(
         random_state: Seed of the shuffles.
         level: ``"original"`` (columns of ``frame``) or ``"transformed"``
             (columns the estimator received).
+        task: Second form only: an optional task hint for the task detector.
 
     Returns:
         An :class:`~aidatasetkit.explain.types.Explanation`.
@@ -81,6 +96,17 @@ def permutation_importance(
     """
     from sklearn.inspection import permutation_importance as sklearn_permutation_importance
 
+    if isinstance(result, pd.DataFrame):
+        result, frame = _fit_on_a_split(result, frame, target, task)
+    elif task is not None:
+        raise ExplanationError(
+            "task= applies only to the (frame, model) form; a fitted model already "
+            "knows its task."
+        )
+    if not isinstance(frame, pd.DataFrame):
+        raise ExplanationError(
+            f"frame must be held-out rows (a DataFrame); got {type(frame).__name__}."
+        )
     if isinstance(n_repeats, bool) or not isinstance(n_repeats, int) or n_repeats < 1:
         raise ExplanationError(f"n_repeats={n_repeats!r}: need a whole number >= 1.")
     chosen_level = coerce_level(level)
@@ -101,6 +127,29 @@ def permutation_importance(
     return _explanation(
         result, chosen_level, names, bunch, scorer, n_repeats, random_state, len(X), seen
     )
+
+
+def _fit_on_a_split(
+    data: pd.DataFrame, model: Any, target: str, task: TaskType | str | None
+) -> tuple[TrainingResult, pd.DataFrame]:
+    """Fit ``model`` on the training side of one library split; return the held-out side."""
+    from aidatasetkit.profiling import TaskDetector
+    from aidatasetkit.training import ModelTrainer, split_rows
+
+    if not isinstance(model, str):
+        raise ExplanationError(
+            "In the (frame, model) form, model must be a registered model name such "
+            f"as 'random_forest'; got {type(model).__name__}. Fit an estimator "
+            "yourself and pass (result, holdout) instead."
+        )
+    if target not in data.columns:
+        raise ExplanationError(f"target={target!r} is not a column of the frame.")
+    profile = TaskDetector().detect(data[target], hint=task, target_name=target)
+    split = split_rows(data[target], profile.task_type)
+    training = ModelTrainer().train(
+        split.take(data), target=target, model=model, target_profile=profile
+    )
+    return training, split.take(data, evaluation=True)
 
 
 def scorer_name(scorer: str | Callable[..., float]) -> str:

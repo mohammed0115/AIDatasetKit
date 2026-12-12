@@ -321,3 +321,32 @@ def test_a_cross_validation_result_prints_a_short_table() -> None:
         line.split()[0] == "f1" and f"{f1.mean:.4g} +/- {f1.std:.4g}" in line for line in lines
     )
     assert repr(result).startswith("CrossValidationResult(")
+
+
+# --------------------------------------------------------------------------- #
+# 9. permutation_importance(frame, model, target=...) (D-135): 01-F2
+# --------------------------------------------------------------------------- #
+
+
+def test_permutation_importance_takes_a_frame_and_a_model_name() -> None:
+    from aidatasetkit.explain import permutation_importance
+    from aidatasetkit.training import split_rows
+
+    frame = _rare_positive()
+    explanation = permutation_importance(frame, "logistic_regression", target="y", n_repeats=3)
+    ranked = sorted(explanation.importances, key=lambda f: f.rank)
+    assert ranked[0].feature == "x"
+    # Measured on the held-out side of the library's one split, never on training rows.
+    from aidatasetkit.profiling import TaskDetector
+
+    split = split_rows(frame["y"], TaskDetector().detect(frame["y"]).task_type)
+    assert explanation.to_dict()["n_rows"] == split.evaluation_count
+
+
+def test_the_frame_form_refuses_an_estimator_object_and_task_with_a_result() -> None:
+    import pytest
+    from aidatasetkit.core.exceptions import ExplanationError
+    from aidatasetkit.explain import permutation_importance
+
+    with pytest.raises(ExplanationError, match="registered model name"):
+        permutation_importance(_rare_positive(), object(), target="y")

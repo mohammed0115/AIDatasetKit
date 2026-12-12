@@ -1422,18 +1422,21 @@ class AIDataFacade:
 
     def permutation_importance(
         self,
-        result: TrainingResult,
-        frame: pd.DataFrame,
+        result: TrainingResult | pd.DataFrame,
+        frame: pd.DataFrame | str,
         *,
         target: str,
         scoring: str | Callable[..., float] | None = None,
         n_repeats: int = 5,
         random_state: int = 42,
         level: Level | str = "original",
+        task: TaskType | str | None = None,
     ) -> Explanation:
         """Delegate to :func:`~aidatasetkit.explain.permutation_importance` (G2-EXP-01).
 
         Stateless: ``frame`` must be held-out rows; training rows are refused.
+        Also ``(frame, model_name, target=...)`` like ``cross_validate``: one
+        held-out split, the model fitted on its training side (D-135).
         """
         from aidatasetkit.explain import permutation_importance
 
@@ -1445,6 +1448,7 @@ class AIDataFacade:
             n_repeats=n_repeats,
             random_state=random_state,
             level=level,
+            task=task,
         )
 
     def partial_dependence(
