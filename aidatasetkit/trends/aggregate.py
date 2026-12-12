@@ -130,6 +130,12 @@ def aggregate_by_period(
     Without it, an incomplete first or last period is warned about, never kept
     in silence (``partial_last_period:...``; see :func:`_partial_edge_periods`).
 
+    With a ``sum`` aggregation, periods whose row count is under 90% of the
+    median period, and timestamps repeated within a group, are warned about
+    (``uneven_period_counts_for_sum:<n>``, ``duplicate_timestamps_for_sum:<n>``)
+    and listed in ``details`` with their counts: a sum absorbs gaps and doubles
+    (05-T3, D-140; see :func:`_sum_coverage`).
+
     ``timezone`` (``"Asia/Riyadh"``) buckets by that zone's wall clock (and reads
     ``as_of`` in it); naive values need ``naive_timezone``, never guessed (ADK-5;
     :func:`~aidatasetkit.trends.periods.validate_time_column`).
@@ -293,6 +299,14 @@ def aggregate_by_period(
             observed_value=group_cardinality,
         )
 
+    details: dict[str, object] = {}
+    if any(spec["fn"] == "sum" for spec in operation.parameters["aggregations"]):
+        details, coverage_warnings = _sum_coverage(
+            working, time_column, period_column, list(extra_groups),
+            {label for _, label, _ in partial},
+        )
+        warnings.extend(coverage_warnings)
+
     parameters = MappingProxyType(
         {
             "time_column": time_column,
@@ -343,7 +357,60 @@ def aggregate_by_period(
         warnings=tuple(warnings),
         metrics=MappingProxyType(metrics),
         assumptions=assumptions,
+        details=MappingProxyType(details),
     )
+
+
+#: A period with fewer rows than this share of the median period is uneven
+#: for a sum (05-T3, D-140).
+_UNEVEN_SHARE = 0.9
+
+#: Most uneven periods listed by name in the details.
+_UNEVEN_LISTED = 50
+
+
+def _sum_coverage(
+    working: pd.DataFrame,
+    time_column: str,
+    period_column: str,
+    group_columns: list[str],
+    partial_edges: set[str],
+) -> tuple[dict[str, object], list[str]]:
+    """Whether a ``sum`` compares like with like across periods (05-T3, D-140).
+
+    A sum absorbs gaps and doubles: a month with 743 hourly rows instead of 744,
+    or a repeated daylight-saving hour, changes the total without any change in
+    the quantity. Rows per period are counted (over all groups); a period below
+    90% of the median count is uneven, and so is a timestamp repeated within a
+    group. Partial edge periods are already warned about and are left out.
+    Counts only; nothing is changed.
+    """
+    labels = working[period_column].astype(str)
+    counts = labels.value_counts(sort=False).sort_index()
+    inner = counts[~counts.index.isin(partial_edges)]
+    if inner.empty:
+        return {}, []
+    median = float(inner.median())
+    uneven = inner[inner < _UNEVEN_SHARE * median]
+    keys = [time_column, *group_columns]
+    duplicates = int(working.duplicated(subset=keys).sum())
+    warnings: list[str] = []
+    if len(uneven):
+        warnings.append(f"uneven_period_counts_for_sum:{len(uneven)}")
+    if duplicates:
+        warnings.append(f"duplicate_timestamps_for_sum:{duplicates}")
+    if not warnings:
+        return {}, []
+    details: dict[str, object] = {
+        "median_period_rows": median,
+        "uneven_share_threshold": _UNEVEN_SHARE,
+        "uneven_period_count": int(len(uneven)),
+        "uneven_periods": {
+            str(label): int(count) for label, count in uneven.head(_UNEVEN_LISTED).items()
+        },
+        "duplicate_timestamps": duplicates,
+    }
+    return details, warnings
 
 
 def _period_edges(

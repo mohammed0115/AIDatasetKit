@@ -546,3 +546,48 @@ def test_markup_is_never_converted() -> None:
 def test_plain_text_and_plain_numbers_are_not_markup() -> None:
     frame = pd.DataFrame({"n": [str(v) for v in range(100)], "t": ["red", "blue"] * 50})
     assert not _issues(frame).by_code("possible_numeric_with_markup")
+
+
+# --------------------------------------------------------------------------- #
+# 14. A sum over uneven periods is warned about (D-140): 05-T3
+# --------------------------------------------------------------------------- #
+
+
+def _hourly() -> pd.DataFrame:
+    stamps = pd.date_range("2002-01-01", "2002-04-30 23:00", freq="h")
+    frame = pd.DataFrame({"Datetime": stamps, "MW": 1.0})
+    # February loses a quarter of its hours; one March hour is repeated.
+    feb = frame["Datetime"].dt.month == 2
+    frame = frame.drop(frame[feb].index[: int(feb.sum() * 0.25)])
+    repeated = frame[frame["Datetime"] == pd.Timestamp("2002-03-31 02:00")]
+    return pd.concat([frame, repeated]).sort_values("Datetime").reset_index(drop=True)
+
+
+def test_a_sum_over_uneven_periods_is_warned_with_the_counts() -> None:
+    from aidatasetkit.trends import aggregate_by_period
+
+    result = aggregate_by_period(
+        _hourly(), time_column="Datetime", frequency="month",
+        aggregations=[{"column": "MW", "fn": "sum", "name": "total"}],
+    )
+    assert "uneven_period_counts_for_sum:1" in result.warnings
+    assert "duplicate_timestamps_for_sum:1" in result.warnings
+    assert list(result.details["uneven_periods"]) == ["2002-02"]
+    assert result.details["uneven_periods"]["2002-02"] == 504
+    assert result.to_dict()["details"]["duplicate_timestamps"] == 1
+
+
+def test_a_mean_or_even_periods_carry_no_details() -> None:
+    from aidatasetkit.trends import aggregate_by_period
+
+    mean = aggregate_by_period(
+        _hourly(), time_column="Datetime", frequency="month",
+        aggregations=[{"column": "MW", "fn": "mean", "name": "avg"}],
+    )
+    assert not mean.details and "details" not in mean.to_dict()
+    days = pd.DataFrame({"t": pd.date_range("2002-01-01", periods=90, freq="D"), "v": 1.0})
+    even = aggregate_by_period(
+        days[days["t"] < "2002-03-01"], time_column="t", frequency="month",
+        aggregations=[{"column": "v", "fn": "sum", "name": "s"}],
+    )
+    assert not even.details

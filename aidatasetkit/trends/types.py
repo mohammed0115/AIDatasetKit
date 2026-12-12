@@ -177,9 +177,10 @@ class TemporalResult:
     warnings: tuple[str, ...] = ()
     metrics: Mapping[str, int] = field(default_factory=_empty_metrics)
     assumptions: tuple[str, ...] = ()
+    details: Mapping[str, Any] = field(default_factory=_empty_metrics)
 
     def to_dict(self) -> dict[str, Any]:
-        """Serialize evidence without raw row payloads."""
+        """Serialize evidence without raw row payloads; ``details`` only when set."""
         return {
             "operation_id": self.operation_id,
             "parameters": dict(self.parameters),
@@ -197,4 +198,5 @@ class TemporalResult:
             "warnings": list(self.warnings),
             "metrics": dict(self.metrics),
             "assumptions": list(self.assumptions),
+            **({"details": dict(self.details)} if self.details else {}),
         }
