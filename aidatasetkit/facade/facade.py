@@ -1997,14 +1997,15 @@ class AIDataFacade:
 
     def profile_segments(
         self,
-        assignment: SegmentAssignment,
+        assignment: SegmentAssignment | pd.DataFrame,
+        labels: Any = None,
         *,
         value_columns: Sequence[str] | None = None,
     ) -> tuple[SegmentProfile, ...]:
-        """Delegate to segmentation.profile_segments (G6-05)."""
+        """Delegate to segmentation.profile_segments (G6-05); also (frame, labels)."""
         from aidatasetkit.segmentation import profile_segments
 
-        return profile_segments(assignment, value_columns=value_columns)
+        return profile_segments(assignment, labels, value_columns=value_columns)
 
     def compare_assigned_segments(
         self,

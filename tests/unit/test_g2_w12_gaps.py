@@ -350,3 +350,31 @@ def test_the_frame_form_refuses_an_estimator_object_and_task_with_a_result() -> 
 
     with pytest.raises(ExplanationError, match="registered model name"):
         permutation_importance(_rare_positive(), object(), target="y")
+
+
+# --------------------------------------------------------------------------- #
+# 10. profile_segments(frame, cluster_labels) (D-136): 10-K5
+# --------------------------------------------------------------------------- #
+
+
+def test_profile_segments_takes_a_frame_and_cluster_labels() -> None:
+    from aidatasetkit.segmentation import profile_segments
+
+    frame = pd.DataFrame({"income": [10.0, 12.0, 50.0, 52.0, 54.0], "segment": list("abcde")})
+    for labels in (np.array([0, 0, 1, 1, 1]), pd.Series([0, 0, 1, 1, 1], index=[9, 8, 7, 6, 5])):
+        profiles = profile_segments(frame, labels, value_columns=["income"])
+        assert [(p.segment, p.row_count) for p in profiles] == [("0", 2), ("1", 3)]
+        assert profiles[1].metrics["income.mean"] == 52.0
+    assert "_segment" not in frame.columns
+
+
+def test_profile_segments_says_what_it_needs() -> None:
+    import pytest
+    from aidatasetkit.core.exceptions import ValidationError
+    from aidatasetkit.segmentation import profile_segments
+
+    frame = pd.DataFrame({"x": [1.0, 2.0]})
+    with pytest.raises(ValidationError, match="needs labels"):
+        profile_segments(frame)
+    with pytest.raises(ValidationError, match="one label per row"):
+        profile_segments(frame, [0, 1, 1])

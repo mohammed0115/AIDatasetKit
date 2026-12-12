@@ -344,11 +344,23 @@ def assign_rule_segments(
 
 
 def profile_segments(
-    assignment: SegmentAssignment,
+    assignment: SegmentAssignment | pd.DataFrame,
+    labels: Any = None,
     *,
     value_columns: Sequence[str] | None = None,
 ) -> tuple[SegmentProfile, ...]:
-    """G6-05: per-segment profiling via DataProfiler + numeric means."""
+    """G6-05: per-segment profiling via DataProfiler + numeric means.
+
+    Two call forms: a :class:`SegmentAssignment`, or a frame with ``labels``,
+    an array or Series of segment labels (cluster labels) aligned to its rows
+    by position (10-K5, D-136). The second form goes through
+    :func:`assign_categorical_segments` on a copy, so the same text rules apply.
+
+    Raises:
+        ValidationError: A frame without labels, labels of another length, or
+            anything else in place of the assignment.
+    """
+    assignment = _as_assignment(assignment, labels)
     frame = assignment.frame
     column = assignment.segment_column
     profiles: list[SegmentProfile] = []
@@ -386,6 +398,39 @@ def profile_segments(
             )
         )
     return tuple(profiles)
+
+
+def _as_assignment(assignment: Any, labels: Any) -> SegmentAssignment:
+    """A ``SegmentAssignment`` from either call form of :func:`profile_segments`."""
+    if isinstance(assignment, SegmentAssignment):
+        if labels is not None:
+            raise ValidationError(
+                "labels= is for the (frame, labels) form; a SegmentAssignment already "
+                "carries its segments."
+            )
+        return assignment
+    if not isinstance(assignment, pd.DataFrame):
+        raise ValidationError(
+            "profile_segments takes a SegmentAssignment, or a DataFrame and an array "
+            f"of segment labels; got {type(assignment).__name__}."
+        )
+    if labels is None:
+        raise ValidationError(
+            "profile_segments(frame) needs labels: pass the cluster labels as the "
+            "second argument (an array or Series, one per row), or a "
+            "SegmentAssignment from assign_categorical_segments."
+        )
+    values = labels.to_numpy() if isinstance(labels, pd.Series) else np.asarray(labels)
+    if values.ndim != 1 or len(values) != len(assignment):
+        raise ValidationError(
+            f"labels have shape {values.shape}; need one label per row "
+            f"({len(assignment)} rows), aligned by position."
+        )
+    name = "segment"
+    while name in assignment.columns:
+        name = f"_{name}"
+    with_labels = assignment.assign(**{name: values})
+    return assign_categorical_segments(with_labels, name, segment_column=name)
 
 
 def compare_assigned_segments(
