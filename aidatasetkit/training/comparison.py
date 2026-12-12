@@ -132,7 +132,12 @@ class ModelOutcome:
 #: (W13, 02-F4, D-155).
 BOOSTING_GAP = 0.1
 
-_BOOSTERS = ("hist_gradient_boosting_classifier", "gradient_boosting_classifier")
+_BOOSTERS = (
+    "hist_gradient_boosting_classifier", "gradient_boosting_classifier",
+    # Experiment 16: LightGBM at its defaults scored ROC-AUC 0.45 on the fraud
+    # data, below chance, so the external boosters get the same advice.
+    "lightgbm_classifier", "xgboost_classifier", "catboost_classifier",
+)
 _LINEAR = (
     "logistic_regression", "elastic_net_logistic_classifier", "linear_svc_classifier",
 )
@@ -166,8 +171,9 @@ def boosting_tuning_advice(roc_auc: Mapping[str, float | None]) -> tuple[str, ..
                 f"({best:.3f}). Boosting at its defaults often trails on strong class "
                 "imbalance; before dropping it, tune learning_rate, max_leaf_nodes and "
                 "class_weight with optimize() (e.g. learning_rate 0.01-0.3, "
-                "max_leaf_nodes 7-63, class_weight='balanced'). This is advice; nothing "
-                "was changed."
+                "max_leaf_nodes 7-63, class_weight='balanced'; for xgboost, lightgbm "
+                "and catboost the same ideas are learning_rate, max_depth and "
+                "class weights). This is advice; nothing was changed."
             )
     return tuple(advice)
 

@@ -104,6 +104,12 @@ class TestBoostingTuningAdvice:
         for knob in ("learning_rate", "max_leaf_nodes", "class_weight"):
             assert knob in advice[0]
 
+    def test_the_external_boosters_get_it_too(self):
+        """Experiment 16: LightGBM at its defaults scored 0.45 on the fraud data."""
+        advice = boosting_tuning_advice({"lightgbm_classifier": 0.45,
+                                         "logistic_regression": 0.97})
+        assert len(advice) == 1 and advice[0].startswith("lightgbm_classifier")
+
     @pytest.mark.parametrize("scores", [
         {"hist_gradient_boosting_classifier": 0.90, "logistic_regression": 0.95},
         {"hist_gradient_boosting_classifier": 0.70},
