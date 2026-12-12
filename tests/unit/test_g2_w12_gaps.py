@@ -97,9 +97,7 @@ def test_a_strict_iso_date_column_is_not_high_cardinality() -> None:
     frame = pd.DataFrame(
         {
             "Date": pd.date_range("2015-01-01", periods=n, freq="D").strftime("%Y-%m-%d"),
-            "Stamp": pd.date_range("2015-01-01", periods=n, freq="h").strftime(
-                "%Y-%m-%d %H:%M:%S"
-            ),
+            "Stamp": pd.date_range("2015-01-01", periods=n, freq="h").strftime("%Y-%m-%d %H:%M:%S"),
             "code": [f"C{i:05d}" for i in rng.permutation(n)],
             "y": rng.integers(0, 2, n),
         }
@@ -177,11 +175,18 @@ def _rare_positive(n: int = 1500) -> pd.DataFrame:
 def _crops(n_per: int = 100) -> pd.DataFrame:
     rng = np.random.default_rng(SEED)
     # Rice needs far more rain than the other crops: a small, distant regime.
-    centres = {"rice": (250.0, 30), "maize": (85.0, n_per), "chickpea": (80.0, n_per),
-               "lentil": (65.0, n_per), "mango": (95.0, n_per), "grapes": (70.0, n_per)}
+    centres = {
+        "rice": (250.0, 30),
+        "maize": (85.0, n_per),
+        "chickpea": (80.0, n_per),
+        "lentil": (65.0, n_per),
+        "mango": (95.0, n_per),
+        "grapes": (70.0, n_per),
+    }
     rows = [
         (crop, rng.normal(mu, 8.0), 0.0)
-        for crop, (mu, count) in centres.items() for _ in range(count)
+        for crop, (mu, count) in centres.items()
+        for _ in range(count)
     ]
     frame = pd.DataFrame(rows, columns=["label", "rainfall", "noise"])
     # Heavy-tailed noise has genuine outliers inside every class.
@@ -423,8 +428,18 @@ def test_the_cli_refusal_carries_the_hint(tmp_path, capsys) -> None:
 
     path = tmp_path / "big.csv"
     pd.DataFrame({"a": range(2000), "y": [0, 1] * 1000}).to_csv(path, index=False)
-    code = main(["audit", str(path), "--target", "y", "--max-input-bytes", "1000",
-                 "--output", str(tmp_path / "out")])
+    code = main(
+        [
+            "audit",
+            str(path),
+            "--target",
+            "y",
+            "--max-input-bytes",
+            "1000",
+            "--output",
+            str(tmp_path / "out"),
+        ]
+    )
     captured = capsys.readouterr()
     assert code == 1
     assert "--max-input-bytes" in captured.err + captured.out
@@ -481,9 +496,7 @@ def test_reveal_shows_short_low_cardinality_labels_only() -> None:
     assert constant and "sha256:" not in constant[0].message
     assert "@example.org" not in text
     assert artifact.config.settings["thresholds"]["reveal_category_labels"] is True
-    assert (
-        artifact.config.fingerprint != _artifact(_aqi(), reveal=False).config.fingerprint
-    )
+    assert artifact.config.fingerprint != _artifact(_aqi(), reveal=False).config.fingerprint
 
 
 def test_the_cli_flag_reaches_the_config(tmp_path, capsys) -> None:
@@ -495,8 +508,19 @@ def test_the_cli_flag_reaches_the_config(tmp_path, capsys) -> None:
     path = tmp_path / "aqi.csv"
     _aqi().to_csv(path, index=False)
     out = tmp_path / "out"
-    main(["audit", str(path), "--target", "AQI_Bucket", "--reveal-labels",
-          "--output", str(out), "--fail-on", "never"])
+    main(
+        [
+            "audit",
+            str(path),
+            "--target",
+            "AQI_Bucket",
+            "--reveal-labels",
+            "--output",
+            str(out),
+            "--fail-on",
+            "never",
+        ]
+    )
     capsys.readouterr()
     artifact = json.loads(read_current(out).text("audit.json"))
     assert artifact["config"]["settings"]["thresholds"]["reveal_category_labels"] is True
@@ -512,16 +536,20 @@ def _cars(n: int = 400) -> pd.DataFrame:
     rng = np.random.default_rng(SEED)
     low = rng.integers(1000, 2000, n)
     weight = [
-        f"{lo} - {lo + rng.integers(50, 300)}" if i % 3 == 0 else (
-            "-" if i % 10 == 1 else str(lo))
+        f"{lo} - {lo + rng.integers(50, 300)}" if i % 3 == 0 else ("-" if i % 10 == 1 else str(lo))
         for i, lo in enumerate(low)
     ]
     speed = [f"{v}*" if i % 4 == 0 else f"{v}" for i, v in enumerate(rng.integers(150, 300, n))]
     power = [f"{v} hp" for v in rng.integers(80, 500, n)]
     names = [f"model {chr(65 + i % 26)}" for i in range(n)]
     return pd.DataFrame(
-        {"Weight": weight, "Top speed": speed, "Power": power, "Name": names,
-         "price": rng.normal(size=n)}
+        {
+            "Weight": weight,
+            "Top speed": speed,
+            "Power": power,
+            "Name": names,
+            "price": rng.normal(size=n),
+        }
     )
 
 
@@ -567,7 +595,9 @@ def test_a_sum_over_uneven_periods_is_warned_with_the_counts() -> None:
     from aidatasetkit.trends import aggregate_by_period
 
     result = aggregate_by_period(
-        _hourly(), time_column="Datetime", frequency="month",
+        _hourly(),
+        time_column="Datetime",
+        frequency="month",
         aggregations=[{"column": "MW", "fn": "sum", "name": "total"}],
     )
     assert "uneven_period_counts_for_sum:1" in result.warnings
@@ -581,13 +611,17 @@ def test_a_mean_or_even_periods_carry_no_details() -> None:
     from aidatasetkit.trends import aggregate_by_period
 
     mean = aggregate_by_period(
-        _hourly(), time_column="Datetime", frequency="month",
+        _hourly(),
+        time_column="Datetime",
+        frequency="month",
         aggregations=[{"column": "MW", "fn": "mean", "name": "avg"}],
     )
     assert not mean.details and "details" not in mean.to_dict()
     days = pd.DataFrame({"t": pd.date_range("2002-01-01", periods=90, freq="D"), "v": 1.0})
     even = aggregate_by_period(
-        days[days["t"] < "2002-03-01"], time_column="t", frequency="month",
+        days[days["t"] < "2002-03-01"],
+        time_column="t",
+        frequency="month",
         aggregations=[{"column": "v", "fn": "sum", "name": "s"}],
     )
     assert not even.details
@@ -625,7 +659,10 @@ def test_cross_validate_leaves_declared_columns_out_with_a_caveat() -> None:
     from aidatasetkit.validation import cross_validate
 
     result = cross_validate(
-        _admissions(), target="died", model="logistic_regression", positive_label=1,
+        _admissions(),
+        target="died",
+        model="logistic_regression",
+        positive_label=1,
         available_after_outcome=["days_in_icu"],
     )
     assert "days_in_icu" not in result.folds[0].training.input_columns
@@ -639,8 +676,12 @@ def test_the_target_cannot_be_declared_post_outcome() -> None:
     from aidatasetkit.validation import cross_validate
 
     with pytest.raises(CrossValidationError):
-        cross_validate(_admissions(), target="died", model="logistic_regression",
-                       available_after_outcome=["died"])
+        cross_validate(
+            _admissions(),
+            target="died",
+            model="logistic_regression",
+            available_after_outcome=["died"],
+        )
     with pytest.raises(ConfigurationError):
         _issues(_admissions(), target="died", available_after_outcome=["died"])
 
@@ -648,8 +689,7 @@ def test_the_target_cannot_be_declared_post_outcome() -> None:
 def test_the_facade_blocks_on_a_declared_column() -> None:
     from aidatasetkit import AIDataFacade
 
-    ai = AIDataFacade(target="died", task="classification",
-                      available_after_outcome=["days_in_icu"])
+    ai = AIDataFacade(target="died", task="classification", available_after_outcome=["days_in_icu"])
     ai.load(_admissions())
     report = ai.check_quality()
     assert report.by_code("declared_post_outcome_column")
@@ -669,8 +709,9 @@ def _cities(n: int = 600) -> pd.DataFrame:
 
 def _frequency_step(training):
     transformer = training.preprocessor._transformer
-    [pipeline] = [fitted for name, fitted, _ in transformer.transformers_
-                  if name == "nominal_frequency"]
+    [pipeline] = [
+        fitted for name, fitted, _ in transformer.transformers_ if name == "nominal_frequency"
+    ]
     return pipeline.named_steps["encoder"]
 
 
@@ -681,7 +722,10 @@ def test_frequency_encoding_is_fitted_on_each_training_fold_only() -> None:
 
     frame = _cities()
     result = cross_validate(
-        frame, target="y", model="logistic_regression", positive_label=1,
+        frame,
+        target="y",
+        model="logistic_regression",
+        positive_label=1,
         preprocessing_config=PreprocessingConfig(high_cardinality_policy="frequency"),
     )
     assert "city" not in result.held_back_features
