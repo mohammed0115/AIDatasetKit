@@ -97,10 +97,15 @@ Check = Callable[[pd.DataFrame, QualityContext], list[QualityIssue]]
 #: Bare ``score`` is deliberately absent: ``credit_score`` and ``exam_score`` are
 #: ordinary pre-outcome features, and flagging every one of them would train the
 #: analyst to ignore this check.
+#:
+#: The generic token ``target`` is absent too (01-L2, D-127): in ``min_target`` or
+#: ``target_span_log10`` it is a domain word, not *this* target. A name refers to
+#: the target only through the target's own name (``name_contains_target``, which
+#: covers a target column that is itself called ``target``) or an outcome word.
 _POST_OUTCOME_PATTERN = re.compile(
     r"(^|[^a-z])(outcome|result|resolution|final|closed|cancel(?:led|lation)?|"
     r"churn(?:ed)?|converted|conversion|repaid|refund(?:ed)?|settled|"
-    r"label|target|ground_?truth|probability|prediction|predicted)([^a-z]|$)",
+    r"label|ground_?truth|probability|prediction|predicted)([^a-z]|$)",
     re.IGNORECASE,
 )
 
