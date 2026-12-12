@@ -2178,8 +2178,14 @@ result = cross_validate(frame, target="died", model="random_forest",
                         preprocessing_config=PreprocessingConfig(
                             high_cardinality_policy="frequency"))          # D-142
 print(result)                                   # a short table (D-134)
-permutation_importance(frame, "random_forest", target="died")              # D-135
+permutation_importance(frame, "random_forest", target="died",             # D-135
+                       available_after_outcome=["days_in_icu"])
 ```
+
+A column declared once (on `cross_validate`, `tune`, `nested_cross_validate`,
+`select_then_evaluate`, `permutation_importance`, or on `AIDataFacade(...)` for
+the whole session) is left out of every fit; a misspelt name is refused with
+the closest column name, never ignored.
 
 - **Less noise.** The word `target` in a column name counts only when the
   target is called `target` (D-127); `2002-12-31 01:00:00` is a strict ISO
@@ -2189,14 +2195,19 @@ permutation_importance(frame, "random_forest", target="died")              # D-1
   (`explained_by_target`, D-131).
 - **Fairer comparisons.** Fairness gaps leave out groups with fewer than 30
   actual positives (negatives) (`min_group_positives`, D-132); drift severity
-  reads the median column PSI, and labels are asked for only when it is high
-  (D-133).
-- **Friction.** `profile_segments(frame, labels)` (D-136); a refused input says
+  reads the median column PSI (weighted by `feature_importance=` when you pass
+  it; the 0.5 share boundary is `major_share=`), and labels are asked for only
+  when it is high (D-133).
+- **Friction.** `permutation_importance(frame, model_name, target=...)` uses
+  one fold of the plan `cross_validate` would draw, so groups and time order
+  are kept (D-135); `profile_segments(frame, labels)` (D-136); a refused input says
   how to raise the limit (D-137); `--reveal-labels` /
   `KitConfig(reveal_category_labels=True)` shows short class labels in the
   findings, an opt-in privacy decision (D-138).
-- **New checks.** `possible_numeric_with_markup` (D-139); a `sum` over uneven
-  periods is warned about (D-140); `declared_post_outcome_column` for columns
+- **New checks.** `possible_numeric_with_markup` (D-139; dates, phone numbers
+  and other dash codes are not markup); a `sum` over a regular series with
+  missing slots or doubled timestamps is warned about, event data is not
+  (cadence detected or `cadence="1h"`, D-140); `declared_post_outcome_column` for columns
   you declare available only after the outcome (D-141).
 
 What is and is not calibrated for regression is written down in
